@@ -1,57 +1,43 @@
 package com.vn.test.bshoes.entity;
 
-/**
- *
- * @author DELL
- *///2. ChatLieu
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.Nationalized;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+@Getter
+@Setter
+@Entity
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(name = "chat_lieu", schema = "dbo")
 public class ChatLieu {
-    private int id_chat_lieu;
-    private String ma_chat_lieu;
-    private String ten_chat_lieu;
-    private boolean trang_thai;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_chat_lieu", nullable = false)
+    private Integer id;
 
-    // constructor
-    public ChatLieu() {
-    }
+    @Column(name = "ma_chat_lieu", length = 20)
+    private String maChatLieu;
 
-    public ChatLieu(int id_chat_lieu, String ma_chat_lieu, String ten_chat_lieu, boolean trang_thai) {
-        this.id_chat_lieu = id_chat_lieu;
-        this.ma_chat_lieu = ma_chat_lieu;
-        this.ten_chat_lieu = ten_chat_lieu;
-        this.trang_thai = trang_thai;
-    }
-    //Getters & Setters
+    @Nationalized
+    @Column(name = "ten_chat_lieu", length = 100)
+    private String tenChatLieu;
 
-    public int getId_chat_lieu() {
-        return id_chat_lieu;
-    }
+    @Column(name = "trang_thai")
+    private Boolean trangThai;
 
-    public void setId_chat_lieu(int id_chat_lieu) {
-        this.id_chat_lieu = id_chat_lieu;
-    }
+    @ColumnDefault("0")
+    @Column(name = "trang_thai_xoa")
+    private Boolean trangThaiXoa;
 
-    public String getMa_chat_lieu() {
-        return ma_chat_lieu;
-    }
-
-    public void setMa_chat_lieu(String ma_chat_lieu) {
-        this.ma_chat_lieu = ma_chat_lieu;
-    }
-
-    public String getTen_chat_lieu() {
-        return ten_chat_lieu;
-    }
-
-    public void setTen_chat_lieu(String ten_chat_lieu) {
-        this.ten_chat_lieu = ten_chat_lieu;
-    }
-
-    public boolean isTrang_thai() {
-        return trang_thai;
-    }
-
-    public void setTrang_thai(boolean trang_thai) {
-        this.trang_thai = trang_thai;
-    }
+    @OneToMany(mappedBy = "idChatLieu")
+    private Set<com.vn.test.bshoes.entity.SanPham> sanPhams = new LinkedHashSet<>();
 
 }
