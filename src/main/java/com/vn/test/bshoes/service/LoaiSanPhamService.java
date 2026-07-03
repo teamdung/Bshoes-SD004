@@ -1,13 +1,10 @@
 package com.vn.test.bshoes.service;
-
-import com.vn.test.bshoes.entity.LoaiSanPham;
+import com.vn.test.bshoes.dto.AttributeMoTaDto;
 import java.util.List;
-
 public interface LoaiSanPhamService {
-    List<LoaiSanPham> findAll();
-    LoaiSanPham findById(int id);
-    LoaiSanPham findByTen(String ten);
-    LoaiSanPham create(LoaiSanPham e);
-    void update(LoaiSanPham e);
+    List<AttributeMoTaDto> findAll();
+    AttributeMoTaDto findById(int id);
+    AttributeMoTaDto create(AttributeMoTaDto dto);
+    AttributeMoTaDto update(AttributeMoTaDto dto);
     void delete(int id);
 }
