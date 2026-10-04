@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!-- Note: logback's PatternLayout appends the full exception stack trace
+         after the pattern automatically whenever %ex/%xEx/%rEx is not present
+         in it (and %nopex is not used), so %msg%n below is sufficient to get
+         full stack traces in both appenders. -->
+    <property name="LOG_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"/>
+
+    <!-- Where the log file lands. Defaults to ./logs (relative to the directory the
+         app is STARTED from). On a deploy machine pin it to an absolute path so it
+         never depends on the working directory:
+             java -DLOG_DIR=/var/log/bshoes -jar bshoes.jar
+             (or set an environment variable LOG_DIR=D:\bshoes-logs)
+         This directory is on the SERVER filesystem only — it is deliberately NOT
+         served over HTTP (WebConfig exposes /api/uploads/** and nothing else), so
+         the browser/frontend can never read these logs. -->
+    <property name="LOG_DIR" value="${LOG_DIR:-logs}"/>
+
+    <!-- Dev console output, unchanged from Spring Boot defaults in shape. -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${LOG_PATTERN}</pattern>
+            <!-- Without this, logback writes with the platform default charset
+                 (windows-1252 here) and every Vietnamese message in the file
+                 turns into "B?n c?n ??ng nh?p" — useless for diagnosis. -->
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- Rolling file the ops/tester can collect after a run and send for diagnosis.
+         Rolls daily AND once the active file hits ~10MB; keeps ~7 days of history
+         capped at ~100MB total. -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/bshoes.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/bshoes-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>7</maxHistory>
+            <totalSizeCap>100MB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${LOG_PATTERN}</pattern>
+            <!-- Without this, logback writes with the platform default charset
+                 (windows-1252 here) and every Vietnamese message in the file
+                 turns into "B?n c?n ??ng nh?p" — useless for diagnosis. -->
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- Our own code: verbose. Everything else: standard INFO. -->
+    <logger name="com.vn.test.bshoes" level="DEBUG"/>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </root>
+
+</configuration>

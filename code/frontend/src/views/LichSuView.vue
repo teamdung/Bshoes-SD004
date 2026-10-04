@@ -1,0 +1,138 @@
+<script setup>
+import { ref } from 'vue'
+import AppShell from '../components/layout/AppShell.vue'
+import PageHeader from '../components/ui/PageHeader.vue'
+import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
+import SearchBar from '../components/ui/SearchBar.vue'
+import AppSelect from '../components/ui/AppSelect.vue'
+import DataTable from '../components/ui/DataTable.vue'
+import AppButton from '../components/ui/AppButton.vue'
+import AppModal from '../components/ui/AppModal.vue'
+import StatusBadge from '../components/ui/StatusBadge.vue'
+import { useLichSu } from '../composables/useLichSu'
+import { useToast } from '../composables/useToast'
+import { useAuth } from '../composables/useAuth'
+import { hoaDonApi } from '../api/hoaDon'
+import { vnd } from '../utils/format'
+import { printReceipt } from '../utils/receipt'
+
+const { keyword, trangThai, filtered, load, isDemo } = useLichSu()
+const { notify } = useToast()
+const { user } = useAuth()
+
+async function daGiao() {
+  try { await hoaDonApi.daGiao(chon.value.id); notify('Đã giao ' + chon.value.ma, 'success'); modalOpen.value = false; await load() }
+  catch (e) { notify('Chỉ đơn "Chờ giao" mới đánh dấu Đã giao', 'warning') }
+}
+async function traHang() {
+  if (!confirm(`Trả hàng ${chon.value.ma}? Kho sẽ được hoàn lại.`)) return
+  try { await hoaDonApi.traHang(chon.value.id, user.value?.id); notify('Đã trả hàng ' + chon.value.ma, 'success'); modalOpen.value = false; await load() }
+  catch (e) { notify('Không thể trả hàng', 'warning') }
+}
+
+const statusOptions = [
+  { value: '', label: '-- Trạng thái --' },
+  { value: 'Chờ', label: 'Chờ' },
+  { value: 'Thành công', label: 'Thành công' },
+  { value: 'Huỷ', label: 'Huỷ' }
+]
+
+const columns = [
+  { key: 'ma', label: 'Mã HĐ' },
+  { key: 'khach', label: 'Khách' },
+  { key: 'nhanVien', label: 'Nhân viên' },
+  { key: 'ngayTao', label: 'Ngày tạo' },
+  { key: 'tongTien', label: 'Tổng tiền', align: 'end' },
+  { key: 'trangThai', label: 'Trạng thái' }
+]
+
+function statusOf(t) {
+  return t === 'Thành công' ? 'success' : (t === 'Chờ' ? 'warning' : 'danger')
+}
+
+const modalOpen = ref(false)
+const chon = ref(null)
+
+function xem(row) {
+  chon.value = row
+  modalOpen.value = true
+}
+
+// Reprint an already-recorded invoice. Maps the lịch sử row (`chon`) into the
+// normalized receipt shape shared with the POS (see utils/receipt.js). Fields
+// not present on the history payload (voucher amount, subtotal, payment method)
+// default sensibly rather than being fabricated.
+function inHoaDon() {
+  if (!chon.value) return
+  const c = chon.value
+  const items = (c.chiTiet || []).map(d => ({
+    ten: d.ten,
+    soLuong: d.soLuong,
+    donGia: d.donGia,
+    thanhTien: d.thanhTien != null ? d.thanhTien : (d.donGia || 0) * (d.soLuong || 0),
+  }))
+  const phiShip = Number(c.phiShip) || 0
+  const giamGia = Number(c.tienGiamGia) || 0
+  const tongTien = Number(c.tongTien) || 0
+  const tamTinh = c.tongTienBanDau != null ? Number(c.tongTienBanDau) : tongTien + giamGia - phiShip
+  const ok = printReceipt({
+    ma: c.ma,
+    ngay: c.ngayTao,
+    khach: c.khach || 'Khách lẻ',
+    hinhThuc: c.phuongThucThanhToan || '',
+    items,
+    tamTinh, giamGia, phiShip,
+    phaiTra: tongTien,
+    paid: true,
+  })
+  if (!ok) notify('In hoá đơn thất bại — vui lòng thử lại', 'danger')
+}
+</script>
+
+<template>
+  <AppShell>
+    <DemoDataBanner v-if="isDemo" what="lịch sử hoá đơn" @retry="load" />
+    <PageHeader title="Lịch sử hoá đơn" />
+
+    <div class="d-flex gap-2 mb-3">
+      <SearchBar v-model="keyword" placeholder="Tìm mã HĐ / khách..." />
+      <AppSelect v-model="trangThai" :options="statusOptions" style="max-width: 200px" />
+    </div>
+
+    <DataTable :columns="columns" :rows="filtered">
+      <template #cell-tongTien="{ value }">{{ vnd(value) }}</template>
+      <template #cell-trangThai="{ value }"><StatusBadge :status="statusOf(value)" :label="value" /></template>
+      <template #actions="{ row }">
+        <AppButton size="sm" variant="outline-secondary" @click="xem(row)">Chi tiết</AppButton>
+      </template>
+    </DataTable>
+
+    <AppModal v-model:open="modalOpen" :title="chon ? `Hoá đơn ${chon.ma}` : ''">
+      <template v-if="chon">
+        <p class="mb-2">
+          <b>Khách:</b> {{ chon.khach }} — <b>NV:</b> {{ chon.nhanVien }} — <b>Ngày:</b> {{ chon.ngayTao }}
+        </p>
+        <table class="table table-sm">
+          <thead>
+            <tr><th>Sản phẩm</th><th class="text-end">SL</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="d in chon.chiTiet" :key="d.ten">
+              <td>{{ d.ten }}</td>
+              <td class="text-end">{{ d.soLuong }}</td>
+              <td class="text-end">{{ vnd(d.donGia) }}</td>
+              <td class="text-end">{{ vnd(d.donGia * d.soLuong) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="text-end fs-5">Tổng: <b style="color: var(--c-primary)">{{ vnd(chon.tongTien) }}</b></div>
+      </template>
+      <template #footer>
+        <AppButton v-if="chon" variant="outline-secondary" @click="inHoaDon">In hóa đơn</AppButton>
+        <AppButton v-if="chon && chon.trangThai === 'Chờ giao'" variant="primary" @click="daGiao">Đánh dấu Đã giao</AppButton>
+        <AppButton v-if="chon && ['Thành công','Chờ giao','Đã giao'].includes(chon.trangThai)" variant="outline-danger" @click="traHang">Trả hàng</AppButton>
+        <AppButton variant="secondary" @click="modalOpen = false">Đóng</AppButton>
+      </template>
+    </AppModal>
+  </AppShell>
+</template>

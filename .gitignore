@@ -1,0 +1,52 @@
+# ===== Dependencies / build output =====
+**/node_modules/
+**/target/
+**/dist/
+**/build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+.vite/
+*.local
+*.class
+
+# ===== Logs =====
+**/logs/
+*.log
+hs_err_pid*.log
+replay_pid*.log
+
+# ===== IDE / editor =====
+.idea/
+**/.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+/nbproject/private/
+/nbbuild/
+/nbdist/
+/.nb-gradle/
+
+# ===== Backups =====
+*.bak
+*.bak-*
+*.orig.bak
+
+# ===== Secrets / local config =====
+code/backend/credential.txt
+code/backend/gitconfig.txt
+.env*
+
+# ===== Runtime uploads =====
+code/backend/uploads/
+
+# ===== OS =====
+.DS_Store
+Thumbs.db

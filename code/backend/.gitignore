@@ -1,0 +1,48 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Project reference / raw assets (not needed in repo) ###
+/frontend/refui/
+/images/
+
+### JVM crash dumps + local backups ###
+hs_err_pid*.log
+replay_pid*.log
+*.orig.bak
+
+### Locally-uploaded images (see UploadController) ###
+uploads/
+
+### Backend rolling log files (see logback-spring.xml) ###
+logs/
