@@ -51,6 +51,12 @@ const ton = computed(() => chon.value?.ton ?? 0)
 const conHang = computed(() => choPhepMua(chon.value))
 const duocDatTruoc = computed(() => choPhepDatTruoc(chon.value))
 const ngayCoHang = computed(() => ngayVN(chon.value?.ngayDuKienCoHang))
+// san_pham.thoi_han_bao_hanh (tháng). 0 = không bảo hành; null = dữ liệu cũ chưa có.
+const baoHanh = computed(() => {
+  const t = sp.value?.thoiHanBaoHanh
+  if (t == null) return ''
+  return Number(t) > 0 ? `Bảo hành ${t} tháng` : 'Không bảo hành'
+})
 
 // Ô bị gạch khi không có biến thể mua được, xét cùng chiều còn lại đang chọn.
 function hetMau(m) { return !muaDuocTheo(bienThe.value, { mau: m, size: sizeChon.value }) }
@@ -59,6 +65,13 @@ function hetSize(s) { return !muaDuocTheo(bienThe.value, { mau: mauChon.value, s
 async function load() {
   dangTai.value = true
   loi.value = ''
+  sp.value = null
+  // id không phải số dương thì khỏi gọi API — báo không tìm thấy luôn.
+  if (!/^\d+$/.test(String(route.params.id))) {
+    loi.value = 'Không tìm thấy sản phẩm này.'
+    dangTai.value = false
+    return
+  }
   try {
     sp.value = await sanPhamPublicApi.findById(route.params.id)
     if (!sp.value) { loi.value = 'Không tìm thấy sản phẩm này.'; return }
@@ -66,7 +79,11 @@ async function load() {
     mauChon.value = first?.mau ?? null
     sizeChon.value = first?.size ?? null
   } catch (e) {
-    loi.value = 'Không tải được sản phẩm (backend offline?).'
+    // Server trả 404/400 nghĩa là id sai, khác hẳn với lỗi mạng / backend tắt.
+    const st = e?.response?.status
+    loi.value = st === 404 || st === 400
+      ? 'Không tìm thấy sản phẩm này.'
+      : 'Không tải được sản phẩm (backend offline?).'
   } finally {
     dangTai.value = false
   }
@@ -158,6 +175,9 @@ watch(() => route.params.id, load)
               <div class="col-6" v-if="sp.chatLieu"><span class="text-muted">Chất liệu:</span> <b>{{ sp.chatLieu }}</b></div>
               <div class="col-6" v-if="sp.kieuDang"><span class="text-muted">Kiểu dáng:</span> <b>{{ sp.kieuDang }}</b></div>
               <div class="col-6" v-if="sp.loaiSP"><span class="text-muted">Danh mục:</span> <b>{{ sp.loaiSP }}</b></div>
+              <div class="col-6" v-if="sp.thoiHanBaoHanh != null"><span class="text-muted">Bảo hành:</span>
+                <b>{{ baoHanh }}</b>
+              </div>
               <div class="col-6"><span class="text-muted">Tồn kho:</span>
                 <b :class="conHang ? 'text-success' : 'text-danger'">{{ ton }}</b>
               </div>
@@ -221,7 +241,7 @@ watch(() => route.params.id, load)
 
             <div class="mt-3 pt-3 border-top small text-muted">
               <div><i class="bi bi-truck" style="color:#0B895A"></i> Freeship đơn từ 500.000₫ · thanh toán khi nhận hàng</div>
-              <div><i class="bi bi-shield-check" style="color:#0B895A"></i> Bảo hành 6 tháng · đổi trả 30 ngày</div>
+              <div><i class="bi bi-shield-check" style="color:#0B895A"></i> {{ baoHanh || 'Bảo hành theo chính sách cửa hàng' }} · đổi trả 30 ngày</div>
             </div>
           </div>
         </div>
