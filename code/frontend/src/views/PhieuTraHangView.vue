@@ -1,6 +1,6 @@
 <script setup>
 // M-21 — Nhân viên xử lý phiếu trả hàng / bảo hành.
-// UC-DT-04 kiểm tra điều kiện; các bước sau (duyệt, xử lý, sản phẩm trả về) gắn vào
+// UC-DT-04 kiểm tra điều kiện, UC-DT-05 duyệt; các bước sau (duyệt, xử lý, sản phẩm trả về) gắn vào
 // cùng modal theo buocTiepTheo(trangThai).
 import { ref, computed, onMounted } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
@@ -69,7 +69,7 @@ const buoc = computed(() => (chon.value ? buocTiepTheo(chon.value.trangThai) : n
 
 function mo(row) {
   chon.value = row
-  form.value = { datDieuKien: null, ghiChu: '' }
+  form.value = { datDieuKien: null, ketQua: null, ghiChu: '' }
   modalOpen.value = true
 }
 
@@ -80,6 +80,10 @@ async function luu() {
     if (buoc.value === 'kiem-tra') {
       if (form.value.datDieuKien === null) { notify('Chọn đạt hay không đạt điều kiện.', 'warning'); return }
       kq = await traHangApi.kiemTra(chon.value.id, form.value)
+    } else if (buoc.value === 'duyet') {
+      if (form.value.ketQua === null) { notify('Chọn chấp nhận hoặc từ chối.', 'warning'); return }
+      if (form.value.ketQua === false && !form.value.ghiChu.trim()) { notify('Nhập lý do từ chối.', 'warning'); return }
+      kq = await traHangApi.duyet(chon.value.id, form.value)
     }
     notify(`${kq.ma}: ${kq.trangThaiText}`, 'success')
     modalOpen.value = false
@@ -144,6 +148,24 @@ onMounted(load)
                       placeholder="Tình trạng sản phẩm, lỗi phát hiện..."></textarea>
           </FormField>
           <div class="small text-muted">Hệ thống tự tính "trong hạn" theo ngày khách gửi yêu cầu.</div>
+        </template>
+
+        <!-- UC-DT-05: duyệt -->
+        <template v-if="buoc === 'duyet'">
+          <div v-if="!chon.datDieuKien || !chon.trongHan" class="alert alert-warning py-1 px-2 small">
+            Sản phẩm {{ !chon.datDieuKien ? 'không đạt điều kiện' : 'đã quá hạn' }} — chỉ có thể từ chối.
+          </div>
+          <FormField label="Kết quả duyệt">
+            <div class="btn-group btn-group-sm">
+              <button type="button" class="btn" :disabled="!chon.datDieuKien || !chon.trongHan"
+                      :class="form.ketQua === true ? 'btn-success' : 'btn-outline-secondary'" @click="form.ketQua = true">Chấp nhận</button>
+              <button type="button" class="btn" :class="form.ketQua === false ? 'btn-danger' : 'btn-outline-secondary'"
+                      @click="form.ketQua = false">Từ chối</button>
+            </div>
+          </FormField>
+          <FormField :label="form.ketQua === false ? 'Lý do từ chối (khách sẽ thấy)' : 'Ghi chú duyệt'">
+            <textarea rows="2" class="form-control" maxlength="255" v-model="form.ghiChu"></textarea>
+          </FormField>
         </template>
       </template>
       <template #footer>

@@ -207,6 +207,35 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         return toDto(luu(p), hd);
     }
 
+    // ---------- UC-DT-05 ----------
+
+    @Override
+    @Transactional
+    public PhieuTraHangDto duyet(int id, CapNhatPhieuTraRequest req, Integer idNhanVien, String nguoiCapNhat) {
+        PhieuTraHang p = timPhieu(id);
+        yeuCauTrangThai(p, TT_CHO_DUYET, "duyệt");
+        if (req == null || req.getKetQua() == null) {
+            throw new IllegalArgumentException("Chọn chấp nhận hoặc từ chối.");
+        }
+        String ghiChu = ghiChu(req.getGhiChu());
+        if (req.getKetQua()) {
+            if (!Boolean.TRUE.equals(p.getDatDieuKien()) || !Boolean.TRUE.equals(p.getTrongHan())) {
+                throw new IllegalStateException("Không chấp nhận được phiếu " + p.getMaPhieuTra()
+                        + ": sản phẩm không đạt điều kiện hoặc đã quá hạn.");
+            }
+        } else if (ghiChu == null) {
+            throw new IllegalArgumentException("Nhập lý do từ chối để khách hàng nắm được.");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        p.setKetQuaDuyet(req.getKetQua());
+        p.setGhiChuDuyet(ghiChu);
+        p.setIdNvDuyet(idNhanVien);
+        p.setNgayDuyet(now);
+        p.setTrangThai(req.getKetQua() ? TT_HOP_LE : TT_TU_CHOI);
+        dauVet(p, nguoiCapNhat, now);
+        return toDto(luu(p), hoaDonReader.findHoaDonById(p.getIdHoaDon()).orElse(null));
+    }
+
     /**
      * Trong hạn tính tại ngày khách gửi yêu cầu (không phải ngày nhân viên kiểm tra):
      * trả hàng — HAN_TRA_HANG_NGAY ngày từ ngày mua; bảo hành — mọi dòng còn trong

@@ -7,5 +7,7 @@ import lombok.Data;
 public class CapNhatPhieuTraRequest {
     /** Kiểm tra (UC-DT-04): sản phẩm có đạt điều kiện trả / bảo hành không. */
     private Boolean datDieuKien;
+    /** Duyệt (UC-DT-05): true = chấp nhận, false = từ chối. */
+    private Boolean ketQua;
     private String ghiChu;
 }

@@ -31,4 +31,10 @@ public interface PhieuTraHangService {
      * phiếu chuyển Chờ kiểm tra → Chờ duyệt.
      */
     PhieuTraHangDto kiemTra(int id, CapNhatPhieuTraRequest req, Integer idNhanVien, String nguoiCapNhat);
+
+    /**
+     * UC-DT-05: duyệt phiếu đã kiểm tra. Chấp nhận chỉ khi đạt điều kiện và trong hạn;
+     * từ chối phải có lý do. Chờ duyệt → Hợp lệ / Từ chối.
+     */
+    PhieuTraHangDto duyet(int id, CapNhatPhieuTraRequest req, Integer idNhanVien, String nguoiCapNhat);
 }

@@ -24,7 +24,7 @@ export function tienTrinh(trangThai) {
 
 /** Bước nhân viên làm tiếp theo cho phiếu ở trạng thái này (M-21), null khi phiếu đã đóng. */
 export function buocTiepTheo(trangThai) {
-  return { 0: 'kiem-tra' }[trangThai] || null
+  return { 0: 'kiem-tra', 1: 'duyet' }[trangThai] || null
 }
 
 /** Lớp màu huy hiệu theo trạng thái phiếu (cùng bảng màu b-* của storefront). */
