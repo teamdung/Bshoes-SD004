@@ -8,6 +8,25 @@ export const LOAI_PHIEU = [
 
 const PHONE_RE = /^0\d{8,10}$/
 
+// phieu_tra_hang.trang_thai: 0 Chờ kiểm tra, 1 Chờ duyệt, 2 Hợp lệ, 3 Từ chối, 4 Hoàn tất
+const BUOC = ['Gửi yêu cầu', 'Kiểm tra', 'Duyệt', 'Xử lý']
+
+/**
+ * Thanh tiến trình của một phiếu: mỗi bước có state done | current | fail | todo.
+ * Từ chối (3) dừng ở bước Duyệt, bước Xử lý không bao giờ tới.
+ */
+export function tienTrinh(trangThai) {
+  const tt = Number(trangThai)
+  if (tt === 3) return BUOC.map((label, i) => ({ label, state: i < 2 ? 'done' : i === 2 ? 'fail' : 'todo' }))
+  const xong = tt === 4 ? 4 : tt + 1          // số bước đã xong
+  return BUOC.map((label, i) => ({ label, state: i < xong ? 'done' : i === xong ? 'current' : 'todo' }))
+}
+
+/** Lớp màu huy hiệu theo trạng thái phiếu (cùng bảng màu b-* của storefront). */
+export function badgeTrangThai(trangThai) {
+  return { 0: 'b-wait', 1: 'b-wait', 2: 'b-done', 3: 'b-fail', 4: 'b-done' }[trangThai] || 'b-exp'
+}
+
 /** Kiểm tra ô tra cứu trước khi gọi API. Trả về thông báo lỗi hoặc ''. */
 export function loiTraCuu(ma, sdt) {
   if (!String(ma || '').trim()) return 'Nhập mã hóa đơn (ví dụ HD001).'

@@ -73,6 +73,21 @@ class TraHangDbIT {
     }
 
     @Test
+    @DisplayName("UC-DT-02: khách xem phiếu seed PT001 (HD001) và phiếu vừa tạo")
+    void theoDoi() {
+        PhieuTraHangDto seed = service.chiTietCuaKhach("PT001", "0911000001");
+        assertThat(seed.getTrangThaiText()).isEqualTo("Hoàn tất");
+        assertThat(seed.getHinhThucXuLyText()).isEqualTo("Hoàn tiền");
+        assertThat(seed.getDong()).hasSize(1);
+
+        PhieuTraHangDto moi = service.taoPhieu(req("HD004", "0911000004", 1, 6, 1), "KH");
+        assertThat(service.danhSachCuaKhach("HD004", "0911000004"))
+                .extracting(PhieuTraHangDto::getMa).contains(moi.getMa());
+        assertThatThrownBy(() -> service.chiTietCuaKhach(moi.getMa(), "0911000001"))
+                .hasMessageContaining("Không tìm thấy phiếu");
+    }
+
+    @Test
     @DisplayName("UC-DT-01: đơn đang giao (HD003) không tạo được phiếu")
     void donChuaHoanThanh() {
         assertThatThrownBy(() -> service.taoPhieu(req("HD003", "0911000003", 0, 4, 1), "KH"))

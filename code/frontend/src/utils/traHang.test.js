@@ -1,5 +1,25 @@
 import { describe, it, expect } from 'vitest'
-import { loiTraCuu, quaHan, dungYeuCau } from './traHang'
+import { loiTraCuu, quaHan, dungYeuCau, tienTrinh, badgeTrangThai } from './traHang'
+
+const states = (tt) => tienTrinh(tt).map(s => s.state)
+
+describe('UC-DT-02 tienTrinh', () => {
+  it('chờ kiểm tra / chờ duyệt / hợp lệ / hoàn tất', () => {
+    expect(states(0)).toEqual(['done', 'current', 'todo', 'todo'])
+    expect(states(1)).toEqual(['done', 'done', 'current', 'todo'])
+    expect(states(2)).toEqual(['done', 'done', 'done', 'current'])
+    expect(states(4)).toEqual(['done', 'done', 'done', 'done'])
+  })
+  it('từ chối dừng ở bước Duyệt', () => {
+    expect(states(3)).toEqual(['done', 'done', 'fail', 'todo'])
+    expect(tienTrinh(3)[2].label).toBe('Duyệt')
+  })
+  it('màu huy hiệu', () => {
+    expect(badgeTrangThai(3)).toBe('b-fail')
+    expect(badgeTrangThai(4)).toBe('b-done')
+    expect(badgeTrangThai(9)).toBe('b-exp')
+  })
+})
 
 const dong = [
   { idHoaDonChiTiet: 5, sku: 'UB-41', conLai: 2, hanTraHang: '2026-10-31T10:00', hanBaoHanh: '2027-10-01T10:00' },

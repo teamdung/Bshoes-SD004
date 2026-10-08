@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -139,6 +140,28 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         p.setMaPhieuTra(maPhieu(loai, p.getId()));
         // flush ngay: các truy vấn SQL thuần (số lượng còn lại) trong cùng giao dịch phải thấy phiếu này
         return toDto(phieuRepository.saveAndFlush(p), hd);
+    }
+
+    // ---------- UC-DT-02 ----------
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PhieuTraHangDto> danhSachCuaKhach(String maHoaDon, String soDienThoai) {
+        HoaDonInfo hd = xacThucKhach(maHoaDon, soDienThoai);
+        return phieuRepository.findByHoaDon(hd.id()).stream().map(p -> toDto(p, hd)).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PhieuTraHangDto chiTietCuaKhach(String maPhieu, String soDienThoai) {
+        String sdt = digits(soDienThoai);
+        String ma = maPhieu == null ? "" : maPhieu.trim();
+        PhieuTraHang p = ma.isEmpty() || sdt.isEmpty() ? null : phieuRepository.findByMa(ma).orElse(null);
+        HoaDonInfo hd = p == null ? null : hoaDonReader.findHoaDonById(p.getIdHoaDon()).orElse(null);
+        if (hd == null || !sdt.equals(digits(hd.soDienThoai()))) {
+            throw new IllegalArgumentException("Không tìm thấy phiếu khớp mã và số điện thoại.");
+        }
+        return toDto(p, hd);
     }
 
     // ---------- helpers ----------

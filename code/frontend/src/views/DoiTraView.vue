@@ -1,9 +1,11 @@
 <script setup>
-// M-20 — Khách gửi yêu cầu trả hàng / bảo hành (UC-DT-01).
+// M-20 — Khách gửi yêu cầu trả hàng / bảo hành (UC-DT-01) và xem các yêu cầu
+// đã gửi cho hóa đơn đó (UC-DT-02).
 // Trang công khai: khách chưa có đăng nhập (UC-TK-02) nên xác thực bằng mã hóa
 // đơn + SĐT. Không dùng AppShell — tự gắn ToastHost như GioHangView.
 import { ref } from 'vue'
 import ToastHost from '../components/ui/ToastHost.vue'
+import PhieuTraHangCard from '../components/ui/PhieuTraHangCard.vue'
 import { useToast } from '../composables/useToast'
 import { traHangKhachApi } from '../api/traHang'
 import { LOAI_PHIEU, loiTraCuu, quaHan, dungYeuCau } from '../utils/traHang'
@@ -20,6 +22,7 @@ const chon = ref({})
 const loi = ref('')
 const dangGui = ref(false)
 const phieuVuaTao = ref(null)
+const daGui = ref([])     // phiếu đã gửi cho hóa đơn đang xem (UC-DT-02)
 
 async function traCuu() {
   loi.value = loiTraCuu(tim.value.ma, tim.value.sdt)
@@ -30,11 +33,21 @@ async function traCuu() {
     localStorage.setItem(PHONE_KEY, tim.value.sdt.trim())
     chon.value = Object.fromEntries(hoaDon.value.dong.map(d => [d.idHoaDonChiTiet, { chon: false, soLuong: 1, lyDo: '' }]))
     phieuVuaTao.value = null
+    await taiDaGui()
   } catch (e) {
     hoaDon.value = null
+    daGui.value = []
     loi.value = e?.response?.data?.message || 'Không tra cứu được hóa đơn, vui lòng thử lại.'
   } finally {
     dangTim.value = false
+  }
+}
+
+async function taiDaGui() {
+  try {
+    daGui.value = await traHangKhachApi.danhSach(hoaDon.value.ma, tim.value.sdt.trim())
+  } catch {
+    daGui.value = []
   }
 }
 
@@ -84,6 +97,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
         <h5 class="fw-bold mt-2 mb-1">Đã gửi yêu cầu {{ phieuVuaTao.loaiPhieuText.toLowerCase() }}</h5>
         <p class="text-muted mb-1">Mã phiếu: <b style="color:#0B895A">{{ phieuVuaTao.ma }}</b> — {{ phieuVuaTao.trangThaiText }}</p>
         <p class="text-muted small mb-3">Cửa hàng sẽ kiểm tra sản phẩm và liên hệ số {{ tim.sdt }}.</p>
+        <router-link class="btn btn-cart px-4 me-2" :to="{ path: `/doi-tra/${phieuVuaTao.ma}` }">Theo dõi yêu cầu</router-link>
         <button class="btn btn-outline-secondary px-4" @click="lamLai">Gửi yêu cầu khác</button>
       </div>
 
@@ -164,6 +178,14 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
               </button>
             </div>
           </template>
+        </div>
+
+        <!-- ===== yêu cầu đã gửi cho hóa đơn này (UC-DT-02) ===== -->
+        <div v-if="hoaDon && daGui.length" class="sec p-3 mt-3">
+          <h6 class="fw-bold mb-2">Yêu cầu đã gửi cho {{ hoaDon.ma }}</h6>
+          <div class="d-grid gap-2">
+            <PhieuTraHangCard v-for="p in daGui" :key="p.id" :phieu="p" />
+          </div>
         </div>
       </template>
     </div>
