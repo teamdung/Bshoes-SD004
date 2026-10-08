@@ -5,6 +5,7 @@ describe('M-21 buocTiepTheo', () => {
   it('UC-DT-04: phiếu chờ kiểm tra cần kiểm tra', () => {
     expect(buocTiepTheo(0)).toBe('kiem-tra')
     expect(buocTiepTheo(1)).toBe('duyet')
+    expect(buocTiepTheo(2)).toBe('xu-ly')
     expect(buocTiepTheo(3)).toBeNull()
     expect(buocTiepTheo(4)).toBeNull()
   })

@@ -37,4 +37,11 @@ public interface PhieuTraHangService {
      * từ chối phải có lý do. Chờ duyệt → Hợp lệ / Từ chối.
      */
     PhieuTraHangDto duyet(int id, CapNhatPhieuTraRequest req, Integer idNhanVien, String nguoiCapNhat);
+
+    /**
+     * UC-DT-03: xử lý phiếu Hợp lệ → Hoàn tất. Trả lại khách: không đổi kho/tiền.
+     * Đổi mới: trừ kho đúng biến thể khách đã mua. Hoàn tiền: hoàn đơn giá × số lượng,
+     * ghi thanh toán trạng thái Hoàn tiền. Đổi mới / hoàn tiền ghi hàng trả về (Chờ kiểm tra).
+     */
+    PhieuTraHangDto xuLy(int id, CapNhatPhieuTraRequest req, Integer idNhanVien, String nguoiCapNhat);
 }

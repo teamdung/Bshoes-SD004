@@ -31,7 +31,9 @@ class PhieuTraHangTheoDoiTest {
     void setUp() {
         repo = mock(PhieuTraHangRepository.class);
         reader = mock(TraHangHoaDonReader.class);
-        service = new PhieuTraHangServiceImpl(repo, reader);
+        service = new PhieuTraHangServiceImpl(repo, reader,
+                mock(com.vn.test.bshoes.repository.SanPhamTraVeRepository.class),
+                mock(com.vn.test.bshoes.repository.TraHangKhoWriter.class));
         HoaDonInfo hd = new HoaDonInfo(10, "HD010", 4, "0911000004", "Phạm D", 3, LocalDateTime.now());
         when(reader.findHoaDonByMa("HD010")).thenReturn(Optional.of(hd));
         when(reader.findHoaDonById(10)).thenReturn(Optional.of(hd));

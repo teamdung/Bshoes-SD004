@@ -1,6 +1,6 @@
 <script setup>
 // M-21 — Nhân viên xử lý phiếu trả hàng / bảo hành.
-// UC-DT-04 kiểm tra điều kiện, UC-DT-05 duyệt; các bước sau (duyệt, xử lý, sản phẩm trả về) gắn vào
+// UC-DT-04 kiểm tra điều kiện, UC-DT-05 duyệt, UC-DT-03 xử lý; các bước sau (duyệt, xử lý, sản phẩm trả về) gắn vào
 // cùng modal theo buocTiepTheo(trangThai).
 import { ref, computed, onMounted } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
@@ -14,7 +14,8 @@ import PhieuTraHangCard from '../components/ui/PhieuTraHangCard.vue'
 import { traHangApi } from '../api/traHang'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
-import { LOAI_PHIEU, badgeTrangThai, buocTiepTheo } from '../utils/traHang'
+import { LOAI_PHIEU, HINH_THUC, badgeTrangThai, buocTiepTheo, tienHoanDuKien } from '../utils/traHang'
+import { vnd } from '../utils/format'
 
 const { notify } = useToast()
 
@@ -69,7 +70,7 @@ const buoc = computed(() => (chon.value ? buocTiepTheo(chon.value.trangThai) : n
 
 function mo(row) {
   chon.value = row
-  form.value = { datDieuKien: null, ketQua: null, ghiChu: '' }
+  form.value = { datDieuKien: null, ketQua: null, hinhThuc: null, ghiChu: '' }
   modalOpen.value = true
 }
 
@@ -84,6 +85,9 @@ async function luu() {
       if (form.value.ketQua === null) { notify('Chọn chấp nhận hoặc từ chối.', 'warning'); return }
       if (form.value.ketQua === false && !form.value.ghiChu.trim()) { notify('Nhập lý do từ chối.', 'warning'); return }
       kq = await traHangApi.duyet(chon.value.id, form.value)
+    } else if (buoc.value === 'xu-ly') {
+      if (form.value.hinhThuc === null) { notify('Chọn hình thức xử lý.', 'warning'); return }
+      kq = await traHangApi.xuLy(chon.value.id, form.value)
     }
     notify(`${kq.ma}: ${kq.trangThaiText}`, 'success')
     modalOpen.value = false
@@ -148,6 +152,23 @@ onMounted(load)
                       placeholder="Tình trạng sản phẩm, lỗi phát hiện..."></textarea>
           </FormField>
           <div class="small text-muted">Hệ thống tự tính "trong hạn" theo ngày khách gửi yêu cầu.</div>
+        </template>
+
+        <!-- UC-DT-03: xử lý -->
+        <template v-if="buoc === 'xu-ly'">
+          <FormField label="Hình thức xử lý">
+            <div class="d-grid gap-1">
+              <label v-for="h in HINH_THUC" :key="h.value" class="border rounded px-2 py-1 small"
+                     :class="{ 'border-success': form.hinhThuc === h.value }" style="cursor:pointer">
+                <input type="radio" class="form-check-input me-1" :value="h.value" v-model="form.hinhThuc">
+                <b>{{ h.label }}</b> — <span class="text-muted">{{ h.moTa }}</span>
+              </label>
+            </div>
+          </FormField>
+          <div v-if="form.hinhThuc === 2" class="small mb-2">Số tiền hoàn: <b>{{ vnd(tienHoanDuKien(chon)) }}</b></div>
+          <FormField label="Ghi chú xử lý">
+            <textarea rows="2" class="form-control" maxlength="255" v-model="form.ghiChu"></textarea>
+          </FormField>
         </template>
 
         <!-- UC-DT-05: duyệt -->

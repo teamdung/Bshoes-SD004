@@ -9,5 +9,7 @@ public class CapNhatPhieuTraRequest {
     private Boolean datDieuKien;
     /** Duyệt (UC-DT-05): true = chấp nhận, false = từ chối. */
     private Boolean ketQua;
+    /** Xử lý (UC-DT-03): 0 Trả lại khách, 1 Đổi mới, 2 Hoàn tiền. */
+    private Integer hinhThuc;
     private String ghiChu;
 }

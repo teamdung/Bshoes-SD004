@@ -6,7 +6,10 @@ import com.vn.test.bshoes.dto.PhieuTraHangDto;
 import com.vn.test.bshoes.dto.TaoPhieuTraRequest;
 import com.vn.test.bshoes.entity.PhieuTraHang;
 import com.vn.test.bshoes.entity.PhieuTraHangChiTiet;
+import com.vn.test.bshoes.entity.SanPhamTraVe;
 import com.vn.test.bshoes.repository.PhieuTraHangRepository;
+import com.vn.test.bshoes.repository.SanPhamTraVeRepository;
+import com.vn.test.bshoes.repository.TraHangKhoWriter;
 import com.vn.test.bshoes.repository.TraHangHoaDonReader;
 import com.vn.test.bshoes.repository.TraHangHoaDonReader.DongHoaDon;
 import com.vn.test.bshoes.repository.TraHangHoaDonReader.HoaDonInfo;
@@ -33,10 +36,15 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
 
     private final PhieuTraHangRepository phieuRepository;
     private final TraHangHoaDonReader hoaDonReader;
+    private final SanPhamTraVeRepository traVeRepository;
+    private final TraHangKhoWriter khoWriter;
 
-    public PhieuTraHangServiceImpl(PhieuTraHangRepository phieuRepository, TraHangHoaDonReader hoaDonReader) {
+    public PhieuTraHangServiceImpl(PhieuTraHangRepository phieuRepository, TraHangHoaDonReader hoaDonReader,
+                                   SanPhamTraVeRepository traVeRepository, TraHangKhoWriter khoWriter) {
         this.phieuRepository = phieuRepository;
         this.hoaDonReader = hoaDonReader;
+        this.traVeRepository = traVeRepository;
+        this.khoWriter = khoWriter;
     }
 
     // ---------- UC-DT-01 ----------
@@ -232,6 +240,54 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         p.setIdNvDuyet(idNhanVien);
         p.setNgayDuyet(now);
         p.setTrangThai(req.getKetQua() ? TT_HOP_LE : TT_TU_CHOI);
+        dauVet(p, nguoiCapNhat, now);
+        return toDto(luu(p), hoaDonReader.findHoaDonById(p.getIdHoaDon()).orElse(null));
+    }
+
+    // ---------- UC-DT-03 ----------
+
+    @Override
+    @Transactional
+    public PhieuTraHangDto xuLy(int id, CapNhatPhieuTraRequest req, Integer idNhanVien, String nguoiCapNhat) {
+        PhieuTraHang p = timPhieu(id);
+        yeuCauTrangThai(p, TT_HOP_LE, "xử lý");
+        Integer hinhThuc = req == null ? null : req.getHinhThuc();
+        if (hinhThuc == null || !HINH_THUC.containsKey(hinhThuc)) {
+            throw new IllegalArgumentException("Chọn hình thức xử lý: trả lại khách, đổi mới hoặc hoàn tiền.");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        BigDecimal tongHoan = BigDecimal.ZERO;
+        for (PhieuTraHangChiTiet ct : p.getChiTiet()) {
+            if (hinhThuc == XL_DOI_MOI && !khoWriter.truTon(ct.getIdSanPhamChiTiet(), ct.getSoLuong())) {
+                // ném lỗi để @Transactional hoàn tác các dòng đã trừ trước đó
+                throw new IllegalStateException("Không đủ tồn kho " + ct.getSku() + " để đổi mới.");
+            }
+            BigDecimal hoan = hinhThuc == XL_HOAN_TIEN
+                    ? ct.getDonGia().multiply(BigDecimal.valueOf(ct.getSoLuong())) : BigDecimal.ZERO;
+            ct.setSoTienHoan(hoan);
+            tongHoan = tongHoan.add(hoan);
+            if (hinhThuc != XL_TRA_LAI_KHACH) {
+                SanPhamTraVe tv = new SanPhamTraVe();
+                tv.setPhieuTraHangChiTiet(ct);
+                tv.setIdSanPhamChiTiet(ct.getIdSanPhamChiTiet());
+                tv.setSku(ct.getSku());
+                tv.setSoLuong(ct.getSoLuong());
+                tv.setNgayTraVe(now);
+                tv.setTrangThai(SPTV_CHO_KIEM_TRA);
+                traVeRepository.save(tv);
+            }
+        }
+        if (hinhThuc == XL_HOAN_TIEN && tongHoan.signum() > 0) {
+            khoWriter.ghiHoanTien(p.getIdHoaDon(), tongHoan, "Hoàn tiền phiếu " + p.getMaPhieuTra(), cat(nguoiCapNhat, 50));
+        }
+        p.setHinhThucXuLy(hinhThuc);
+        p.setSoTienHoan(tongHoan);
+        p.setNgayXuLy(now);
+        p.setTrangThai(TT_HOAN_TAT);
+        if (req.getGhiChu() != null && !req.getGhiChu().isBlank()) {
+            String gc = ghiChu(req.getGhiChu());
+            p.getChiTiet().forEach(ct -> ct.setGhiChu(gc));
+        }
         dauVet(p, nguoiCapNhat, now);
         return toDto(luu(p), hoaDonReader.findHoaDonById(p.getIdHoaDon()).orElse(null));
     }

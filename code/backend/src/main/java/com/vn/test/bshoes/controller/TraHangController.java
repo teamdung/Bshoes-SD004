@@ -45,6 +45,12 @@ public class TraHangController {
         return service.duyet(id, req, idNv(s), ma(s));
     }
 
+    @PutMapping("/{id}/xu-ly")
+    public PhieuTraHangDto xuLy(@PathVariable int id, @RequestBody CapNhatPhieuTraRequest req,
+                                @RequestAttribute(name = "bshoes.session", required = false) SessionRegistry.Session s) {
+        return service.xuLy(id, req, idNv(s), ma(s));
+    }
+
     static Integer idNv(SessionRegistry.Session s) {
         return s == null ? null : s.idNhanVien();
     }

@@ -36,7 +36,9 @@ class PhieuTraHangTaoPhieuTest {
     void setUp() {
         repo = mock(PhieuTraHangRepository.class);
         reader = mock(TraHangHoaDonReader.class);
-        service = new PhieuTraHangServiceImpl(repo, reader);
+        service = new PhieuTraHangServiceImpl(repo, reader,
+                mock(com.vn.test.bshoes.repository.SanPhamTraVeRepository.class),
+                mock(com.vn.test.bshoes.repository.TraHangKhoWriter.class));
         org.mockito.stubbing.Answer<PhieuTraHang> giaLapIdentity = inv -> {
             PhieuTraHang p = inv.getArgument(0);
             if (p.getId() == null) p.setId(7);

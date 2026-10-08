@@ -24,7 +24,19 @@ export function tienTrinh(trangThai) {
 
 /** Bước nhân viên làm tiếp theo cho phiếu ở trạng thái này (M-21), null khi phiếu đã đóng. */
 export function buocTiepTheo(trangThai) {
-  return { 0: 'kiem-tra', 1: 'duyet' }[trangThai] || null
+  return { 0: 'kiem-tra', 1: 'duyet', 2: 'xu-ly' }[trangThai] || null
+}
+
+// phieu_tra_hang.hinh_thuc_xu_ly
+export const HINH_THUC = [
+  { value: 0, label: 'Trả lại khách', moTa: 'Không đổi kho, không hoàn tiền (vd. bảo hành sửa xong trả khách).' },
+  { value: 1, label: 'Đổi mới', moTa: 'Đổi đúng biến thể đã mua, trừ kho; hàng cũ chuyển vào Sản phẩm trả về.' },
+  { value: 2, label: 'Hoàn tiền', moTa: 'Hoàn đơn giá × số lượng; hàng cũ chuyển vào Sản phẩm trả về.' },
+]
+
+/** Tổng tiền hoàn nếu chọn hoàn tiền: đơn giá × số lượng từng dòng. */
+export function tienHoanDuKien(phieu) {
+  return (phieu?.dong || []).reduce((s, l) => s + Number(l.donGia) * Number(l.soLuong), 0)
 }
 
 /** Lớp màu huy hiệu theo trạng thái phiếu (cùng bảng màu b-* của storefront). */
