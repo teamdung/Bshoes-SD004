@@ -233,7 +233,7 @@ function xemChiTiet(p) {
           </div>
         </div>
         <div class="col-6 col-md-2"><h6>Về BShoes</h6><a href="#">Giới thiệu</a><a href="#">Tuyển dụng</a><a href="#">Tin tức</a></div>
-        <div class="col-6 col-md-2"><h6>Hỗ trợ</h6><router-link to="/bao-hanh">Chính sách bảo hành</router-link><a href="#">Đổi trả 30 ngày</a><a href="#">Hướng dẫn chọn size</a></div>
+        <div class="col-6 col-md-2"><h6>Hỗ trợ</h6><router-link to="/doi-tra">Chính sách bảo hành</router-link><router-link to="/doi-tra">Đổi trả 30 ngày</router-link><a href="#">Hướng dẫn chọn size</a></div>
         <div class="col-6 col-md-2"><h6>Thanh toán</h6><a href="#">Tiền mặt (COD)</a><a href="#">Chuyển khoản</a><a href="#">Thẻ / Ví</a></div>
         <div class="col-6 col-md-3"><h6>Vận chuyển</h6><a href="#">Giao hàng nhanh</a><router-link to="/gio-hang">Theo dõi đơn hàng</router-link><a href="#">Freeship đơn từ 500K</a></div>
       </div>

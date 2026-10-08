@@ -49,6 +49,12 @@ class ScreenPermissionsTest {
     }
 
     @Test
+    void customerReturnRequestsArePublic() {
+        assertTrue(ScreenPermissions.isPublic("GET", "/api/tra-hang/khach/hoa-don"));
+        assertTrue(ScreenPermissions.isPublic("POST", "/api/tra-hang/khach/phieu"));
+    }
+
+    @Test
     void adminEndpointsAreNotPublic() {
         assertFalse(ScreenPermissions.isPublic("GET", "/api/nhan-vien"));
         assertFalse(ScreenPermissions.isPublic("GET", "/api/thong-ke/hom-nay"));

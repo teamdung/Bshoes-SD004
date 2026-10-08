@@ -8,6 +8,8 @@ const routes = [
   // chi tiết SP ở storefront (công khai). Không đụng /san-pham của màn quản trị:
   // '/san-pham' và '/san-pham/:id' là 2 path khác nhau nên không che nhau.
   { path: '/san-pham/:id', name: 'san-pham-detail', component: () => import('../views/SanPhamDetailView.vue') },
+  // M-20 đổi trả / bảo hành phía khách (công khai, xác thực bằng mã HĐ + SĐT)
+  { path: '/doi-tra', name: 'doi-tra', component: () => import('../views/DoiTraView.vue') },
   { path: '/', name: 'dashboard', component: () => import('../views/DashboardView.vue') },
   { path: '/san-pham', name: 'san-pham', component: () => import('../views/SanPhamView.vue') },
   { path: '/nhan-vien', name: 'nhan-vien', component: () => import('../views/NhanVienView.vue') },
@@ -26,7 +28,7 @@ const routes = [
 const router = createRouter({ history: createWebHistory(), routes })
 
 // Public routes bypass auth; storefront + chi tiết SP + giỏ hàng + login are open to everyone.
-const PUBLIC = ['login', 'home', 'gio-hang', 'san-pham-detail', 'style-guide']
+const PUBLIC = ['login', 'home', 'gio-hang', 'san-pham-detail', 'doi-tra', 'style-guide']
 
 router.beforeEach((to) => {
   const { isAuthed, allowed, landingRoute } = useAuth()

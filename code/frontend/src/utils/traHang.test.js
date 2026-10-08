@@ -1,0 +1,44 @@
+import { describe, it, expect } from 'vitest'
+import { loiTraCuu, quaHan, dungYeuCau } from './traHang'
+
+const dong = [
+  { idHoaDonChiTiet: 5, sku: 'UB-41', conLai: 2, hanTraHang: '2026-10-31T10:00', hanBaoHanh: '2027-10-01T10:00' },
+  { idHoaDonChiTiet: 6, sku: 'UB-42', conLai: 0, hanTraHang: '2026-10-31T10:00', hanBaoHanh: '2027-10-01T10:00' },
+]
+const base = { maHoaDon: ' HD004 ', soDienThoai: '0911000004', loaiPhieu: 0, dong }
+
+describe('UC-DT-01 loiTraCuu', () => {
+  it('bắt buộc mã hóa đơn và SĐT hợp lệ', () => {
+    expect(loiTraCuu('', '0911000004')).toMatch(/mã hóa đơn/)
+    expect(loiTraCuu('HD1', '123')).toMatch(/điện thoại/)
+    expect(loiTraCuu('HD1', '0911 000 004')).toBe('')
+  })
+})
+
+describe('UC-DT-01 quaHan', () => {
+  it('theo hạn trả hàng hoặc hạn bảo hành tùy loại phiếu', () => {
+    const now = new Date('2026-11-15T00:00')
+    expect(quaHan(dong[0], 0, now)).toBe(true)
+    expect(quaHan(dong[0], 1, now)).toBe(false)
+  })
+})
+
+describe('UC-DT-01 dungYeuCau', () => {
+  it('chỉ lấy dòng được chọn, trim mã và lý do', () => {
+    const r = dungYeuCau({ ...base, chon: { 5: { chon: true, soLuong: 2, lyDo: '  Rộng size ' }, 6: { chon: false } } })
+    expect(r).toEqual({
+      ok: true,
+      req: { maHoaDon: 'HD004', soDienThoai: '0911000004', loaiPhieu: 0, dong: [{ idHoaDonChiTiet: 5, soLuong: 2, lyDo: 'Rộng size' }] },
+    })
+  })
+  it('chặn khi không chọn dòng nào', () => {
+    expect(dungYeuCau({ ...base, chon: {} }).message).toMatch(/ít nhất một/)
+  })
+  it('chặn số lượng ngoài khoảng 1..còn lại và thiếu lý do', () => {
+    expect(dungYeuCau({ ...base, chon: { 5: { chon: true, soLuong: 3, lyDo: 'x' } } }).message).toMatch(/từ 1 đến 2/)
+    expect(dungYeuCau({ ...base, chon: { 5: { chon: true, soLuong: 1, lyDo: ' ' } } }).message).toMatch(/lý do/)
+  })
+  it('chặn loại phiếu không hợp lệ', () => {
+    expect(dungYeuCau({ ...base, loaiPhieu: null, chon: {} }).message).toMatch(/loại yêu cầu/)
+  })
+})

@@ -37,7 +37,9 @@ public final class ScreenPermissions {
             "GET /api/loai-san-pham",
             // customer cart / orders / pre-order
             "* /api/gio-hang/",
-            "POST /api/dat-truoc"
+            "POST /api/dat-truoc",
+            // customer return / warranty requests (xác thực bằng mã HĐ + SĐT)
+            "* /api/tra-hang/khach/"
     );
 
     /**
