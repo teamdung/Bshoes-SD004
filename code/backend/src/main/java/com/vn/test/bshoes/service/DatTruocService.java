@@ -12,8 +12,8 @@ public interface DatTruocService {
     /** Khách đăng ký đặt trước một biến thể đang hết hàng. */
     DatTruocDto dangKy(DatTruocRequest req);
 
-    /** Đổi trạng thái: Chờ hàng / Đã có hàng / Đã chuyển đơn / Đã hủy. */
-    DatTruocDto capNhatTrangThai(int id, String trangThai);
+    /** Đổi trạng thái: 0 Đang chờ / 1 Đã thông báo / 3 Hủy (2 chỉ qua chuyenDon). */
+    DatTruocDto capNhatTrangThai(int id, Integer trangThai);
 
     /** Chuyển phiếu đặt trước thành hóa đơn chờ (giữ hàng cho khách). */
     DatTruocDto chuyenDon(int id, Integer idNhanVien);

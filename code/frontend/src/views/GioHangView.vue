@@ -242,7 +242,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                   <td class="small">{{ p.tenSanPham }} <span class="text-muted">{{ p.mauSize }}</span></td>
                   <td class="text-center">{{ p.soLuong }}</td>
                   <td class="small">{{ d(p.ngayDuKien) }}</td>
-                  <td><span class="badge-soft b-wait">{{ p.trangThai }}</span></td>
+                  <td><span class="badge-soft b-wait">{{ p.tenTrangThai }}</span></td>
                 </tr>
               </tbody>
             </table>

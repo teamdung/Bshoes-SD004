@@ -5,7 +5,9 @@ import com.vn.test.bshoes.dto.DatTruocDto;
 import com.vn.test.bshoes.dto.DatTruocRequest;
 import com.vn.test.bshoes.dto.HoaDonDto;
 import com.vn.test.bshoes.entity.DatTruoc;
+import com.vn.test.bshoes.entity.KhachHang;
 import com.vn.test.bshoes.entity.SanPhamChiTiet;
+import com.vn.test.bshoes.entity.TrangThaiDatTruoc;
 import com.vn.test.bshoes.repository.DatTruocRepository;
 import com.vn.test.bshoes.repository.HoaDonRepository;
 import com.vn.test.bshoes.repository.KhachHangRepository;
@@ -20,14 +22,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class DatTruocServiceImpl implements DatTruocService {
-
-    public static final String CHO_HANG = "Chờ hàng";
-    public static final String DA_CO_HANG = "Đã có hàng";
-    public static final String DA_CHUYEN_DON = "Đã chuyển đơn";
-    public static final String DA_HUY = "Đã hủy";
 
     private final DatTruocRepository repo;
     private final SanPhamChiTietRepository sanPhamChiTietRepository;
@@ -52,7 +50,7 @@ public class DatTruocServiceImpl implements DatTruocService {
     private DatTruocDto toDto(DatTruoc d) {
         DatTruocDto x = new DatTruocDto();
         x.setId(d.getId());
-        x.setMa(d.getMaDatTruoc());
+        x.setMa(d.getMa());
         SanPhamChiTiet v = d.getIdSanPhamChiTiet();
         if (v != null) {
             x.setIdSanPhamChiTiet(v.getId());
@@ -72,18 +70,15 @@ public class DatTruocServiceImpl implements DatTruocService {
         x.setNgayDangKy(ds(d.getNgayDangKy()));
         x.setNgayDuKien(ds(d.getNgayDuKien()));
         x.setTrangThai(d.getTrangThai());
+        x.setTenTrangThai(TrangThaiDatTruoc.ten(d.getTrangThai()));
         x.setGhiChu(d.getGhiChu());
-        if (d.getIdHoaDon() != null) {
-            x.setIdHoaDon(d.getIdHoaDon().getId());
-            x.setMaHoaDon(d.getIdHoaDon().getMaHoaDon());
-        }
         return x;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<DatTruocDto> findAll() {
-        return repo.findActive().stream().map(this::toDto).toList();
+        return repo.findAllMoiNhat().stream().map(this::toDto).toList();
     }
 
     @Override
@@ -104,32 +99,61 @@ public class DatTruocServiceImpl implements DatTruocService {
         if (req.getIdSanPhamChiTiet() == null) throw new IllegalArgumentException("Thiếu sản phẩm cần đặt trước.");
         if (!StringUtils.hasText(req.getTenKhachHang())) throw new IllegalArgumentException("Nhập tên khách hàng.");
         if (!StringUtils.hasText(req.getSoDienThoai())) throw new IllegalArgumentException("Nhập số điện thoại.");
+
         SanPhamChiTiet v = sanPhamChiTietRepository.findById(req.getIdSanPhamChiTiet())
                 .orElseThrow(() -> new IllegalArgumentException("Sản phẩm không tồn tại."));
         int ton = v.getSoLuongTon() == null ? 0 : v.getSoLuongTon();
         if (ton > 0) {
             throw new IllegalStateException("Sản phẩm vẫn còn hàng — khách có thể mua trực tiếp, không cần đặt trước.");
         }
+
+        String sdt = req.getSoDienThoai().trim();
         DatTruoc d = new DatTruoc();
         d.setIdSanPhamChiTiet(v);
-        if (req.getIdKhachHang() != null) {
-            khachHangRepository.findById(req.getIdKhachHang()).ifPresent(d::setIdKhachHang);
-        }
-        d.setTenKhachHang(req.getTenKhachHang());
-        d.setSoDienThoai(req.getSoDienThoai());
-        d.setEmail(req.getEmail());
+        d.setIdKhachHang(timHoacTaoKhach(req.getIdKhachHang(), req.getTenKhachHang().trim(), sdt, req.getEmail()));
+        // Snapshot: giữ đúng thông tin khách nhập lúc đăng ký, kể cả khi hồ sơ khách đổi sau này.
+        d.setTenKhachHang(req.getTenKhachHang().trim());
+        d.setSoDienThoai(sdt);
+        d.setEmail(StringUtils.hasText(req.getEmail()) ? req.getEmail().trim() : null);
         d.setSoLuong(req.getSoLuong() == null || req.getSoLuong() < 1 ? 1 : req.getSoLuong());
         Instant now = Instant.now();
         d.setNgayDangKy(now);
         d.setNgayDuKien(parseDate(req.getNgayDuKien(), now.plusSeconds(60L * 60 * 24 * 30)));
-        d.setTrangThai(CHO_HANG);
+        d.setTrangThai(TrangThaiDatTruoc.DANG_CHO);
         d.setGhiChu(req.getGhiChu());
-        d.setNgayTao(now);
-        d.setNgayCapNhat(now);
-        d.setTrangThaiXoa(false);
-        d = repo.save(d);
-        d.setMaDatTruoc("DT" + String.format("%04d", d.getId()));
         return toDto(repo.save(d));
+    }
+
+    /**
+     * dat_truoc.id_khach_hang là bắt buộc trong CSDL mới. Ưu tiên id khách đã đăng nhập;
+     * nếu không có thì tìm theo số điện thoại, chưa có thì tạo khách mới tối thiểu.
+     */
+    private KhachHang timHoacTaoKhach(Integer idKhachHang, String ten, String sdt, String email) {
+        if (idKhachHang != null) {
+            return khachHangRepository.findById(idKhachHang)
+                    .orElseThrow(() -> new IllegalArgumentException("Khách hàng không tồn tại."));
+        }
+        KhachHang k = khachHangRepository.findFirstBySoDienThoaiOrderByIdAsc(sdt);
+        if (k != null) return k;
+
+        k = new KhachHang();
+        k.setTenKhachHang(ten);
+        k.setSoDienThoai(sdt);
+        if (StringUtils.hasText(email) && !khachHangRepository.existsByEmail(email.trim())) {
+            k.setEmail(email.trim());
+        }
+        Instant now = Instant.now();
+        // ngay_tao_ma / ngay_cap_nhat / trang_thai / trang_thai_xoa NOT NULL: Hibernate ghi
+        // NULL tường minh nên DEFAULT của cột không được áp — phải tự đặt.
+        k.setNgayTaoMa(now);
+        k.setNgayCapNhat(now);
+        k.setTrangThai(true);
+        k.setTrangThaiXoa(false);
+        // ma_khach_hang NOT NULL + UNIQUE: mã tạm duy nhất rồi đổi thành KH<id>.
+        k.setMaKhachHang(("T" + UUID.randomUUID().toString().replace("-", "")).substring(0, 20));
+        k = khachHangRepository.save(k);
+        k.setMaKhachHang("KH" + k.getId());
+        return khachHangRepository.save(k);
     }
 
     private Instant parseDate(String s, Instant fallback) {
@@ -143,10 +167,18 @@ public class DatTruocServiceImpl implements DatTruocService {
 
     @Override
     @Transactional
-    public DatTruocDto capNhatTrangThai(int id, String trangThai) {
+    public DatTruocDto capNhatTrangThai(int id, Integer trangThai) {
+        if (!TrangThaiDatTruoc.hopLe(trangThai)) {
+            throw new IllegalArgumentException("Trạng thái không hợp lệ (0 Đang chờ, 1 Đã thông báo, 2 Đã chuyển đơn, 3 Hủy).");
+        }
+        if (trangThai == TrangThaiDatTruoc.DA_CHUYEN_DON) {
+            throw new IllegalArgumentException("Dùng chức năng Chuyển đơn để tạo hóa đơn cho phiếu.");
+        }
         DatTruoc d = require(id);
+        if (d.getTrangThai() != null && d.getTrangThai() == TrangThaiDatTruoc.DA_CHUYEN_DON) {
+            throw new IllegalStateException("Phiếu đã chuyển thành đơn hàng, không đổi trạng thái được.");
+        }
         d.setTrangThai(trangThai);
-        d.setNgayCapNhat(Instant.now());
         return toDto(repo.save(d));
     }
 
@@ -154,10 +186,11 @@ public class DatTruocServiceImpl implements DatTruocService {
     @Transactional
     public DatTruocDto chuyenDon(int id, Integer idNhanVien) {
         DatTruoc d = require(id);
-        if (DA_CHUYEN_DON.equals(d.getTrangThai())) {
+        Integer tt = d.getTrangThai();
+        if (tt != null && tt == TrangThaiDatTruoc.DA_CHUYEN_DON) {
             throw new IllegalStateException("Phiếu này đã được chuyển thành đơn hàng.");
         }
-        if (DA_HUY.equals(d.getTrangThai())) {
+        if (tt != null && tt == TrangThaiDatTruoc.HUY) {
             throw new IllegalStateException("Phiếu đã hủy, không thể chuyển đơn.");
         }
         SanPhamChiTiet v = d.getIdSanPhamChiTiet();
@@ -167,6 +200,7 @@ public class DatTruocServiceImpl implements DatTruocService {
         if (ton < can) {
             throw new IllegalStateException("Chưa đủ hàng để chuyển đơn (cần " + can + ", còn " + ton + ").");
         }
+
         // Tạo hóa đơn chờ và thêm hàng — tái dùng logic POS (đã tự trừ kho, giữ hàng cho khách)
         HoaDonDto inv = hoaDonService.createEmpty(idNhanVien);
         AddItemRequest item = new AddItemRequest();
@@ -175,24 +209,29 @@ public class DatTruocServiceImpl implements DatTruocService {
         hoaDonService.addItem(inv.getId(), item);
 
         hoaDonRepository.findById(inv.getId()).ifPresent(h -> {
-            if (d.getIdKhachHang() != null) h.setIdKhachHang(d.getIdKhachHang());
+            h.setIdKhachHang(d.getIdKhachHang());
             h.setTenNguoiNhan(d.getTenKhachHang());
             h.setSoDienThoai(d.getSoDienThoai());
-            h.setGhiChu("Từ phiếu đặt trước " + d.getMaDatTruoc());
+            // CSDL mới bỏ dat_truoc.id_hoa_don: dấu vết liên kết nằm ở ghi chú hóa đơn.
+            h.setGhiChu("Từ phiếu đặt trước " + d.getMa());
             hoaDonRepository.save(h);
-            d.setIdHoaDon(h);
         });
-        d.setTrangThai(DA_CHUYEN_DON);
-        d.setNgayCapNhat(Instant.now());
-        return toDto(repo.save(d));
+        d.setTrangThai(TrangThaiDatTruoc.DA_CHUYEN_DON);
+        DatTruocDto kq = toDto(repo.save(d));
+        kq.setIdHoaDon(inv.getId());
+        kq.setMaHoaDon(inv.getMa());
+        return kq;
     }
 
+    /** CSDL mới không còn trang_thai_xoa: "xóa" phiếu = chuyển sang Hủy, giữ lại lịch sử. */
     @Override
     @Transactional
     public void softDelete(int id) {
         DatTruoc d = require(id);
-        d.setTrangThaiXoa(true);
-        d.setNgayCapNhat(Instant.now());
+        if (d.getTrangThai() != null && d.getTrangThai() == TrangThaiDatTruoc.DA_CHUYEN_DON) {
+            throw new IllegalStateException("Phiếu đã chuyển thành đơn hàng, không hủy được.");
+        }
+        d.setTrangThai(TrangThaiDatTruoc.HUY);
         repo.save(d);
     }
 
