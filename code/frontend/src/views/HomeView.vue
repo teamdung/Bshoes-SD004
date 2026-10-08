@@ -34,7 +34,8 @@ const categories = ref([])
 async function loadCategories() {
   try {
     const rows = await loaiSanPhamApi.findAll()
-    categories.value = (rows || []).map((c, i) => ({
+    // Danh mục đang tắt (trang_thai = 0) không hiện ở cửa hàng.
+    categories.value = (rows || []).filter(c => c.trangThai !== false).map((c, i) => ({
       id: c.id,
       name: c.ten,
       img: IMG(10001 + (i % 6)),
