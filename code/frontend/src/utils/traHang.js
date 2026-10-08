@@ -22,6 +22,11 @@ export function tienTrinh(trangThai) {
   return BUOC.map((label, i) => ({ label, state: i < xong ? 'done' : i === xong ? 'current' : 'todo' }))
 }
 
+/** Bước nhân viên làm tiếp theo cho phiếu ở trạng thái này (M-21), null khi phiếu đã đóng. */
+export function buocTiepTheo(trangThai) {
+  return { 0: 'kiem-tra' }[trangThai] || null
+}
+
 /** Lớp màu huy hiệu theo trạng thái phiếu (cùng bảng màu b-* của storefront). */
 export function badgeTrangThai(trangThai) {
   return { 0: 'b-wait', 1: 'b-wait', 2: 'b-done', 3: 'b-fail', 4: 'b-done' }[trangThai] || 'b-exp'

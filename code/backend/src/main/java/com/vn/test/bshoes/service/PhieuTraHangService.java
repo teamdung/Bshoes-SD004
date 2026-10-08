@@ -1,5 +1,6 @@
 package com.vn.test.bshoes.service;
 
+import com.vn.test.bshoes.dto.CapNhatPhieuTraRequest;
 import com.vn.test.bshoes.dto.HoaDonTraHangDto;
 import com.vn.test.bshoes.dto.PhieuTraHangDto;
 import com.vn.test.bshoes.dto.TaoPhieuTraRequest;
@@ -19,4 +20,15 @@ public interface PhieuTraHangService {
 
     /** UC-DT-02: chi tiết một phiếu; SĐT phải khớp hóa đơn của phiếu. */
     PhieuTraHangDto chiTietCuaKhach(String maPhieu, String soDienThoai);
+
+    /** M-21: danh sách phiếu cho nhân viên, lọc theo trạng thái / loại (null = tất cả). */
+    List<PhieuTraHangDto> danhSach(Integer trangThai, Integer loaiPhieu);
+
+    PhieuTraHangDto chiTiet(int id);
+
+    /**
+     * UC-DT-04: nhân viên kiểm tra sản phẩm. Trong hạn được tự tính theo ngày yêu cầu;
+     * phiếu chuyển Chờ kiểm tra → Chờ duyệt.
+     */
+    PhieuTraHangDto kiemTra(int id, CapNhatPhieuTraRequest req, Integer idNhanVien, String nguoiCapNhat);
 }

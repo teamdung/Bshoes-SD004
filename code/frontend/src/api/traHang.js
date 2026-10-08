@@ -1,5 +1,12 @@
 import { http } from './http'
 
+// Màn quản trị M-21 (screen key tra-hang).
+export const traHangApi = {
+  danhSach: (params) => http.get('/tra-hang', { params }).then(r => r.data),
+  chiTiet: (id) => http.get(`/tra-hang/${id}`).then(r => r.data),
+  kiemTra: (id, body) => http.put(`/tra-hang/${id}/kiem-tra`, body).then(r => r.data),
+}
+
 // Đổi trả / bảo hành phía khách — công khai, xác thực bằng mã hóa đơn + SĐT.
 export const traHangKhachApi = {
   traCuuHoaDon: (ma, sdt) => http.get('/tra-hang/khach/hoa-don', { params: { ma, sdt } }).then(r => r.data),

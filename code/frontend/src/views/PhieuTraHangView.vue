@@ -1,0 +1,161 @@
+<script setup>
+// M-21 — Nhân viên xử lý phiếu trả hàng / bảo hành.
+// UC-DT-04 kiểm tra điều kiện; các bước sau (duyệt, xử lý, sản phẩm trả về) gắn vào
+// cùng modal theo buocTiepTheo(trangThai).
+import { ref, computed, onMounted } from 'vue'
+import AppShell from '../components/layout/AppShell.vue'
+import PageHeader from '../components/ui/PageHeader.vue'
+import AppButton from '../components/ui/AppButton.vue'
+import AppSelect from '../components/ui/AppSelect.vue'
+import DataTable from '../components/ui/DataTable.vue'
+import AppModal from '../components/ui/AppModal.vue'
+import FormField from '../components/ui/FormField.vue'
+import PhieuTraHangCard from '../components/ui/PhieuTraHangCard.vue'
+import { traHangApi } from '../api/traHang'
+import { useToast } from '../composables/useToast'
+import { crudErrorMessage } from '../composables/useCrud'
+import { LOAI_PHIEU, badgeTrangThai, buocTiepTheo } from '../utils/traHang'
+
+const { notify } = useToast()
+
+const TABS = [
+  { key: null, label: 'Tất cả' },
+  { key: 0, label: 'Chờ kiểm tra' },
+  { key: 1, label: 'Chờ duyệt' },
+  { key: 2, label: 'Hợp lệ' },
+  { key: 3, label: 'Từ chối' },
+  { key: 4, label: 'Hoàn tất' },
+]
+const loaiOptions = [{ value: '', label: 'Mọi loại' }, ...LOAI_PHIEU]
+
+const columns = [
+  { key: 'ma', label: 'Mã phiếu' },
+  { key: 'loaiPhieuText', label: 'Loại' },
+  { key: 'maHoaDon', label: 'Hóa đơn' },
+  { key: 'tenKhach', label: 'Khách' },
+  { key: 'soDienThoai', label: 'SĐT' },
+  { key: 'ngayYeuCau', label: 'Ngày yêu cầu' },
+  { key: 'trangThaiText', label: 'Trạng thái' },
+]
+
+const tab = ref(null)
+const loai = ref('')
+const rows = ref([])
+const dangTai = ref(false)
+
+async function load() {
+  dangTai.value = true
+  try {
+    rows.value = await traHangApi.danhSach({
+      trangThai: tab.value ?? undefined,
+      loaiPhieu: loai.value === '' ? undefined : loai.value,
+    })
+  } catch (e) {
+    rows.value = []
+    notify(crudErrorMessage(e), 'warning')
+  } finally {
+    dangTai.value = false
+  }
+}
+
+function chonTab(k) { tab.value = k; load() }
+
+// ---- modal chi tiết + thao tác ----
+const modalOpen = ref(false)
+const chon = ref(null)
+const form = ref({})
+const dangLuu = ref(false)
+const buoc = computed(() => (chon.value ? buocTiepTheo(chon.value.trangThai) : null))
+
+function mo(row) {
+  chon.value = row
+  form.value = { datDieuKien: null, ghiChu: '' }
+  modalOpen.value = true
+}
+
+async function luu() {
+  dangLuu.value = true
+  try {
+    let kq
+    if (buoc.value === 'kiem-tra') {
+      if (form.value.datDieuKien === null) { notify('Chọn đạt hay không đạt điều kiện.', 'warning'); return }
+      kq = await traHangApi.kiemTra(chon.value.id, form.value)
+    }
+    notify(`${kq.ma}: ${kq.trangThaiText}`, 'success')
+    modalOpen.value = false
+    await load()
+  } catch (e) {
+    notify(crudErrorMessage(e), 'warning')
+  } finally {
+    dangLuu.value = false
+  }
+}
+
+function d(s) { return s ? String(s).slice(0, 10) : '' }
+
+onMounted(load)
+</script>
+
+<template>
+  <AppShell>
+    <PageHeader title="Phiếu trả hàng / bảo hành">
+      <template #actions>
+        <div style="width:160px"><AppSelect v-model="loai" :options="loaiOptions" @update:modelValue="load" /></div>
+        <AppButton variant="outline-secondary" icon="arrow-clockwise" :disabled="dangTai" @click="load">Làm mới</AppButton>
+      </template>
+    </PageHeader>
+
+    <div class="d-flex flex-wrap gap-1 mb-3">
+      <button v-for="t in TABS" :key="String(t.key)" class="btn btn-sm"
+              :class="tab === t.key ? 'btn-success' : 'btn-outline-secondary'" @click="chonTab(t.key)">{{ t.label }}</button>
+    </div>
+
+    <DataTable :columns="columns" :rows="rows" empty-text="Không có phiếu nào">
+      <template #cell-ma="{ value }"><b>{{ value }}</b></template>
+      <template #cell-ngayYeuCau="{ value }">{{ d(value) }}</template>
+      <template #cell-trangThaiText="{ row, value }"><span class="badge-soft" :class="badgeTrangThai(row.trangThai)">{{ value }}</span></template>
+      <template #actions="{ row }">
+        <AppButton size="sm" :variant="buocTiepTheo(row.trangThai) ? 'primary' : 'outline-secondary'" @click="mo(row)">
+          {{ buocTiepTheo(row.trangThai) ? 'Xử lý' : 'Xem' }}
+        </AppButton>
+      </template>
+    </DataTable>
+
+    <AppModal v-model:open="modalOpen" :title="chon ? `Phiếu ${chon.ma}` : ''">
+      <template v-if="chon">
+        <PhieuTraHangCard :phieu="chon" class="mb-3" />
+        <div class="small text-muted mb-3" v-if="chon.ngayKiemTra">
+          Kiểm tra {{ d(chon.ngayKiemTra) }}: {{ chon.datDieuKien ? 'đạt điều kiện' : 'không đạt' }},
+          {{ chon.trongHan ? 'trong hạn' : 'quá hạn' }}
+        </div>
+
+        <!-- UC-DT-04: kiểm tra điều kiện -->
+        <template v-if="buoc === 'kiem-tra'">
+          <FormField label="Kết quả kiểm tra">
+            <div class="btn-group btn-group-sm">
+              <button type="button" class="btn" :class="form.datDieuKien === true ? 'btn-success' : 'btn-outline-secondary'"
+                      @click="form.datDieuKien = true">Đạt điều kiện</button>
+              <button type="button" class="btn" :class="form.datDieuKien === false ? 'btn-danger' : 'btn-outline-secondary'"
+                      @click="form.datDieuKien = false">Không đạt</button>
+            </div>
+          </FormField>
+          <FormField label="Ghi chú kiểm tra">
+            <textarea rows="2" class="form-control" maxlength="255" v-model="form.ghiChu"
+                      placeholder="Tình trạng sản phẩm, lỗi phát hiện..."></textarea>
+          </FormField>
+          <div class="small text-muted">Hệ thống tự tính "trong hạn" theo ngày khách gửi yêu cầu.</div>
+        </template>
+      </template>
+      <template #footer>
+        <AppButton variant="secondary" @click="modalOpen = false">Đóng</AppButton>
+        <AppButton v-if="buoc" :disabled="dangLuu" @click="luu">Lưu</AppButton>
+      </template>
+    </AppModal>
+  </AppShell>
+</template>
+
+<style scoped>
+.badge-soft { font-weight:600; font-size:11px; padding:4px 8px; border-radius:999px; white-space:nowrap; }
+.b-wait { background:#FFF4E0; color:#9A6700; } .b-done { background:#E6F4EA; color:#157347; }
+.b-fail { background:#FDECEA; color:#B42318; } .b-exp { background:#eceff3; color:#556; }
+</style>

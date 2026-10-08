@@ -20,6 +20,7 @@ const routes = [
   { path: '/dat-truoc', name: 'dat-truoc', component: () => import('../views/DatTruocView.vue') },
   { path: '/lich-su', name: 'lich-su', component: () => import('../views/LichSuView.vue') },
   { path: '/bao-hanh', name: 'bao-hanh', component: () => import('../views/BaoHanhView.vue') },
+  { path: '/tra-hang', name: 'tra-hang', component: () => import('../views/PhieuTraHangView.vue') },
   { path: '/phieu-giam-gia', name: 'phieu-giam-gia', component: () => import('../views/PhieuGiamGiaView.vue') },
   { path: '/he-thong', name: 'he-thong', component: () => import('../views/HeThongView.vue') },
   { path: '/style-guide', name: 'style-guide', component: () => import('../views/StyleGuideView.vue') },

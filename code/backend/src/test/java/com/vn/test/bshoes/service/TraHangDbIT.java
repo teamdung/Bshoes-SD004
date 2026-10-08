@@ -1,5 +1,6 @@
 package com.vn.test.bshoes.service;
 
+import com.vn.test.bshoes.dto.CapNhatPhieuTraRequest;
 import com.vn.test.bshoes.dto.HoaDonTraHangDto;
 import com.vn.test.bshoes.dto.PhieuTraHangDto;
 import com.vn.test.bshoes.dto.TaoPhieuTraRequest;
@@ -85,6 +86,22 @@ class TraHangDbIT {
                 .extracting(PhieuTraHangDto::getMa).contains(moi.getMa());
         assertThatThrownBy(() -> service.chiTietCuaKhach(moi.getMa(), "0911000001"))
                 .hasMessageContaining("Không tìm thấy phiếu");
+    }
+
+    @Test
+    @DisplayName("UC-DT-04: kiểm tra phiếu mới → Chờ duyệt, trong hạn, lưu NV kiểm tra")
+    void kiemTra() {
+        PhieuTraHangDto moi = service.taoPhieu(req("HD004", "0911000004", 1, 7, 1), "KH");
+        CapNhatPhieuTraRequest r = new CapNhatPhieuTraRequest();
+        r.setDatDieuKien(true);
+        r.setGhiChu("Bong keo");
+        PhieuTraHangDto d = service.kiemTra(moi.getId(), r, 5, "NV005");
+        assertThat(d.getTrangThaiText()).isEqualTo("Chờ duyệt");
+        Integer nv = jdbc.queryForObject(
+                "SELECT id_nv_kiem_tra FROM phieu_tra_hang WHERE id_phieu_tra_hang = ? AND trong_han = 1 AND trang_thai = 1",
+                Integer.class, moi.getId());
+        assertThat(nv).isEqualTo(5);
+        assertThat(service.danhSach(TraHangCodes.TT_CHO_DUYET, null)).extracting(PhieuTraHangDto::getMa).contains(moi.getMa());
     }
 
     @Test

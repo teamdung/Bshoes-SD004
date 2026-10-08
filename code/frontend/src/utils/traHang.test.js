@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { loiTraCuu, quaHan, dungYeuCau, tienTrinh, badgeTrangThai } from './traHang'
+import { loiTraCuu, quaHan, dungYeuCau, tienTrinh, badgeTrangThai, buocTiepTheo } from './traHang'
+
+describe('M-21 buocTiepTheo', () => {
+  it('UC-DT-04: phiếu chờ kiểm tra cần kiểm tra', () => {
+    expect(buocTiepTheo(0)).toBe('kiem-tra')
+    expect(buocTiepTheo(3)).toBeNull()
+    expect(buocTiepTheo(4)).toBeNull()
+  })
+})
 
 const states = (tt) => tienTrinh(tt).map(s => s.state)
 
