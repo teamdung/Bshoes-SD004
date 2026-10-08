@@ -104,6 +104,37 @@ class TraHangDbIT {
         assertThat(service.danhSach(TraHangCodes.TT_CHO_DUYET, null)).extracting(PhieuTraHangDto::getMa).contains(moi.getMa());
     }
 
+    private PhieuTraHangDto taoVaKiemTra(int idHdct, boolean dat) {
+        PhieuTraHangDto moi = service.taoPhieu(req("HD004", "0911000004", 0, idHdct, 1), "KH");
+        CapNhatPhieuTraRequest r = new CapNhatPhieuTraRequest();
+        r.setDatDieuKien(dat);
+        return service.kiemTra(moi.getId(), r, 5, "NV005");
+    }
+
+    private CapNhatPhieuTraRequest duyet(boolean ketQua, String ghiChu) {
+        CapNhatPhieuTraRequest r = new CapNhatPhieuTraRequest();
+        r.setKetQua(ketQua);
+        r.setGhiChu(ghiChu);
+        return r;
+    }
+
+    @Test
+    @DisplayName("UC-DT-05: chấp nhận → Hợp lệ; không đạt chỉ từ chối được, từ chối trả lại số lượng cho khách")
+    void duyetVaTuChoi() {
+        PhieuTraHangDto ok = service.duyet(taoVaKiemTra(5, true).getId(), duyet(true, null), 2, "NV002");
+        assertThat(jdbc.queryForObject("SELECT trang_thai FROM phieu_tra_hang WHERE id_phieu_tra_hang = ?",
+                Integer.class, ok.getId())).isEqualTo(TraHangCodes.TT_HOP_LE);
+
+        PhieuTraHangDto khongDat = taoVaKiemTra(6, false);
+        assertThatThrownBy(() -> service.duyet(khongDat.getId(), duyet(true, null), 2, "NV002"))
+                .isInstanceOf(IllegalStateException.class);
+        service.duyet(khongDat.getId(), duyet(false, "Đế mòn do sử dụng"), 2, "NV002");
+        // phiếu bị từ chối không còn giữ số lượng → khách gửi lại được
+        assertThat(service.traCuuHoaDon("HD004", "0911000004").getDong())
+                .filteredOn(l -> l.getIdHoaDonChiTiet() == 6).singleElement()
+                .extracting(HoaDonTraHangDto.Dong::getConLai).isEqualTo(1);
+    }
+
     @Test
     @DisplayName("UC-DT-01: đơn đang giao (HD003) không tạo được phiếu")
     void donChuaHoanThanh() {
