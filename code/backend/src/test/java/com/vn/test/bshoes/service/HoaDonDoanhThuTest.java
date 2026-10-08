@@ -11,7 +11,9 @@ import com.vn.test.bshoes.repository.KhachHangRepository;
 import com.vn.test.bshoes.repository.LichSuHoaDonRepository;
 import com.vn.test.bshoes.repository.NhanVienRepository;
 import com.vn.test.bshoes.repository.PhieuGiamGiaRepository;
+import com.vn.test.bshoes.repository.PhuongThucThanhToanRepository;
 import com.vn.test.bshoes.repository.SanPhamChiTietRepository;
+import com.vn.test.bshoes.repository.ThanhToanHoaDonRepository;
 import com.vn.test.bshoes.service.impl.HoaDonServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -56,7 +58,8 @@ class HoaDonDoanhThuTest {
         service = new HoaDonServiceImpl(
                 hoaDonRepo, chiTietRepo, spctRepo,
                 nhanVienRepo, mock(KhachHangRepository.class),
-                mock(PhieuGiamGiaRepository.class), lichSuRepo);
+                mock(PhieuGiamGiaRepository.class), lichSuRepo,
+                mock(ThanhToanHoaDonRepository.class), mock(PhuongThucThanhToanRepository.class));
         when(chiTietRepo.findByHoaDon(anyInt())).thenReturn(List.of());
         when(hoaDonRepo.save(any(HoaDon.class))).thenAnswer(i -> i.getArgument(0));
         nv = new NhanVien();
@@ -87,6 +90,7 @@ class HoaDonDoanhThuTest {
     @DisplayName("Đơn online đi đủ vòng: Chờ xác nhận → Đã xác nhận → Đang giao → Hoàn thành")
     void vongDoiDonOnline() {
         HoaDon h = hoaDon(10, CHO_XAC_NHAN, ONLINE);
+        h.setTienConThieu(BigDecimal.ZERO);
 
         service.xacNhan(10, 5);
         assertThat(h.getTrangThai()).isEqualTo(DA_XAC_NHAN);

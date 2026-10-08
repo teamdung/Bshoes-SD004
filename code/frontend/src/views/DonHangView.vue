@@ -11,6 +11,7 @@ import { useAuth } from '../composables/useAuth'
 import { vnd } from '../utils/format'
 import { printReceipt } from '../utils/receipt'
 import { TT, trangThaiTone, thaoTac, laHoaDonChoQuay } from '../utils/hoaDonTrangThai'
+import { trangThaiThanhToan } from '../utils/thanhToan'
 
 const { notify } = useToast()
 const { user } = useAuth()
@@ -168,6 +169,10 @@ onMounted(load)
             <li v-if="sel.phuongThucThanhToan"><b>Thanh toán:</b> {{ sel.phuongThucThanhToan }}</li>
             <li><b>Kênh:</b> {{ sel.online ? 'Online' : 'Tại quầy' }}</li>
             <li v-if="Number(sel.tienConThieu) > 0" class="text-danger"><b>Còn thiếu:</b> {{ vnd(sel.tienConThieu) }}</li>
+            <li v-for="t in (sel.thanhToans || [])" :key="t.id" class="ps-2">
+              · {{ t.phuongThuc }} {{ vnd(t.soTien) }}
+              <span class="text-muted">({{ trangThaiThanhToan(t.trangThai) }}<template v-if="t.ghiChu"> — {{ t.ghiChu }}</template>)</span>
+            </li>
             <li class="fw-bold" style="color:#0B895A"><b>Tổng phải trả:</b> {{ vnd(sel.tongTien) }}</li>
           </ul>
           <div class="d-flex gap-2">

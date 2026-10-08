@@ -1,7 +1,8 @@
 // Discount maths for the POS screen.
 //
-// Mirrors the SQL function dbo.tinh_tien_giam_gia (sqlBshoes.sql §3.2), which is
-// what HoaDonServiceImpl.thanhToan() actually charges. The two MUST agree: if
+// Mirrors VoucherRules.tinhGiam (backend), which is what HoaDonServiceImpl
+// .thanhToan() actually charges — the new schema dropped the SQL function
+// dbo.tinh_tien_giam_gia. The two MUST agree: if
 // the counter shows a discount the server does not apply, the customer is
 // charged a different total than the screen promised.
 //

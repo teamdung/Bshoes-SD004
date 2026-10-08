@@ -12,7 +12,9 @@ public class ThanhToanRequest {
     private String tenNguoiNhan;
     private String soDienThoai;
     private String diaChi;
-    private String phuongThucThanhToan;   // "Tiền mặt" / "Chuyển khoản" / "Thẻ"
+    private String phuongThucThanhToan;   // cũ: "Tiền mặt" / "Chuyển khoản" / "Thẻ" — dùng khi không gửi thanhToans
     private String ghiChu;
+    /** Các dòng thanh toán (UC-AD-09). Trống thì trả đủ bằng phuongThucThanhToan. */
+    private java.util.List<ThanhToanDong> thanhToans;
     private Boolean giaoHang;             // true → delivery order (status "Đã xác nhận"), else counter sale
 }

@@ -20,6 +20,13 @@ public interface PhieuGiamGiaRepository extends JpaRepository<PhieuGiamGia, Inte
 
     boolean existsByMaPhieuGiam(String ma);
 
+    /** Phiếu dùng được ngay lúc này ở quầy (thay view_phieu_giam_gia_hoat_dong cũ). */
+    @Query("select p from PhieuGiamGia p where p.trangThai = true " +
+            "and (p.trangThaiXoa = false or p.trangThaiXoa is null) " +
+            "and p.thoiGianBatDau <= ?1 and p.thoiGianKetThuc >= ?1 " +
+            "and (p.soLuong is null or p.soLuong > 0) order by p.thoiGianKetThuc")
+    List<PhieuGiamGia> findDangHieuLuc(java.time.Instant now);
+
     /**
      * Consumes one use of a voucher. Conditional on so_luong > 0 so two tills
      * checking out at the same instant cannot both take the last one; returns 0

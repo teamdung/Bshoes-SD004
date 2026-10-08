@@ -9,6 +9,7 @@ import { hoaDonApi } from '../api/hoaDon'
 import { khachHangApi } from '../api/khachHang'
 import { useAuth } from './useAuth'
 import { posSanPham, posHinhThuc } from '../mock/data'
+import { tachThanhToan } from '../utils/thanhToan'
 import { tinhGiamGia } from '../utils/voucher'
 
 const deep = v => JSON.parse(JSON.stringify(v))
@@ -543,6 +544,8 @@ export function useHoaDon() {
         idKhachHang: active.value.idKhachHang || null,
         idNhanVien: nvId(),
         idPhieuGiamGia: voucher > 0 ? voucher : null,
+        // UC-AD-09: mỗi phương thức một dòng thanh_toan_hoa_don (kết hợp = 2 dòng).
+        thanhToans: tachThanhToan(active.value.hinhThuc, phaiTra.value, active.value.khachDua),
         giaoHang,
         ...payment,
       })

@@ -31,4 +31,5 @@ public class HoaDonDto {
     private BigDecimal tienGiamGia;      // voucher discount amount
     private BigDecimal tongTienDaThanhToan;
     private BigDecimal tienConThieu;
+    private List<ThanhToanDto> thanhToans;
 }
