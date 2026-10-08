@@ -50,6 +50,18 @@ export function choPhepMua(v) {
   return Number(v.ton) > 0 && t !== TT_NGUNG_BAN && t !== TT_DAT_TRUOC
 }
 
+/**
+ * UC-SP-04: ô màu / size có mua được không, xét cùng chiều còn lại đang chọn.
+ * Ví dụ đang chọn màu Đen thì ô size 42 bị đánh dấu nếu biến thể Đen/42 hết hàng
+ * hoặc ngừng bán — dù size 42 màu khác vẫn còn.
+ * @param {Array} bienThe danh sách biến thể { mau, size, ton, trangThai }
+ * @param {{ mau?: string|null, size?: string|null }} chon
+ */
+export function muaDuocTheo(bienThe, { mau = null, size = null } = {}) {
+  return (bienThe || []).some(b =>
+    (mau == null || b.mau === mau) && (size == null || b.size === size) && choPhepMua(b))
+}
+
 /** Ngày từ API ('2026-11-01' hoặc ISO datetime) → 'dd/mm/yyyy'; rỗng → ''. */
 export function ngayVN(d) {
   if (!d) return ''

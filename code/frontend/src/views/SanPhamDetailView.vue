@@ -12,7 +12,7 @@ import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
 import { vnd } from '../utils/format'
-import { choPhepDatTruoc, choPhepMua, ngayVN } from '../utils/bienThe'
+import { choPhepDatTruoc, choPhepMua, muaDuocTheo, ngayVN } from '../utils/bienThe'
 
 const route = useRoute()
 const router = useRouter()
@@ -27,7 +27,9 @@ const chon = ref(null)        // biến thể đang chọn
 const qty = ref(1)
 const preOrder = ref(null)
 
-const bienThe = computed(() => (sp.value?.bienThe || []).filter(b => b.trangThai !== false))
+// Giữ cả biến thể ngừng bán / hết hàng để ô chọn hiện ra nhưng bị đánh dấu (UC-SP-04),
+// thay vì biến mất khiến khách tưởng mẫu không có màu / size đó.
+const bienThe = computed(() => sp.value?.bienThe || [])
 const mauList = computed(() => [...new Set(bienThe.value.map(b => b.mau).filter(Boolean))])
 const sizeList = computed(() => [...new Set(bienThe.value.map(b => b.size).filter(Boolean))])
 const mauChon = ref(null)
@@ -50,12 +52,9 @@ const conHang = computed(() => choPhepMua(chon.value))
 const duocDatTruoc = computed(() => choPhepDatTruoc(chon.value))
 const ngayCoHang = computed(() => ngayVN(chon.value?.ngayDuKienCoHang))
 
-function tonCuaMau(m) {
-  return bienThe.value.filter(b => b.mau === m).reduce((s, b) => s + (b.ton || 0), 0)
-}
-function tonCuaSize(s) {
-  return bienThe.value.filter(b => b.size === s).reduce((x, b) => x + (b.ton || 0), 0)
-}
+// Ô bị gạch khi không có biến thể mua được, xét cùng chiều còn lại đang chọn.
+function hetMau(m) { return !muaDuocTheo(bienThe.value, { mau: m, size: sizeChon.value }) }
+function hetSize(s) { return !muaDuocTheo(bienThe.value, { mau: mauChon.value, size: s }) }
 
 async function load() {
   dangTai.value = true
@@ -81,15 +80,16 @@ function cartItem() {
     img: anh.value,
     mauSize: [chon.value.mau, chon.value.size].filter(Boolean).join(' / '),
     ton: ton.value,
+    trangThai: chon.value.trangThai,
   }
 }
 function themGio() {
-  if (!chon.value) return
+  if (!chon.value || !conHang.value) return
   const r = addToCart(cartItem(), qty.value)
   notify(r.ok ? `Đã thêm ${qty.value} × "${sp.value.ten}" vào giỏ` : r.message, r.ok ? 'success' : 'warning')
 }
 function muaNgay() {
-  if (!chon.value) return
+  if (!chon.value || !conHang.value) return
   const r = addToCart(cartItem(), qty.value)
   if (r.ok) router.push('/gio-hang')
   else notify(r.message, 'warning')
@@ -167,7 +167,7 @@ watch(() => route.params.id, load)
             <div class="mb-2" v-if="mauList.length">
               <div class="lbl mb-1">Màu sắc</div>
               <div class="d-flex flex-wrap gap-1">
-                <button v-for="m in mauList" :key="m" class="opt" :class="{ on: mauChon === m, out: tonCuaMau(m) === 0 }"
+                <button v-for="m in mauList" :key="m" class="opt" :class="{ on: mauChon === m, out: hetMau(m) }" :title="hetMau(m) ? 'Hết hàng / ngừng bán' : ''"
                         @click="mauChon = m">{{ m }}</button>
               </div>
             </div>
@@ -175,7 +175,7 @@ watch(() => route.params.id, load)
             <div class="mb-3" v-if="sizeList.length">
               <div class="lbl mb-1">Kích cỡ</div>
               <div class="d-flex flex-wrap gap-1">
-                <button v-for="s in sizeList" :key="s" class="opt" :class="{ on: sizeChon === s, out: tonCuaSize(s) === 0 }"
+                <button v-for="s in sizeList" :key="s" class="opt" :class="{ on: sizeChon === s, out: hetSize(s) }" :title="hetSize(s) ? 'Hết hàng / ngừng bán' : ''"
                         @click="sizeChon = s">{{ s }}</button>
               </div>
             </div>
