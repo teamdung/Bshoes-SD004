@@ -21,6 +21,8 @@ const years = ref([]); const year = ref(new Date().getFullYear())
 // True while the whole dashboard is showing illustrative fallback numbers
 // because the thống kê endpoints failed.
 const isDemo = ref(false)
+// API chạy nhưng chưa sản phẩm nào đủ giá nhập để tính ROI (UC-AD-22)
+const roiTrong = ref(false)
 const retData = ref({ quayLai: 62, moi: 38, tyLe: 62 })
 let cashData = null, catData = null, roiData = null
 let chartInstances = []
@@ -47,7 +49,8 @@ function buildKpis(tq) {
   const aov = tq.donThanhCong ? tq.doanhThu / tq.donThanhCong : 0
   kpis.value = [
     { lbl: 'Doanh thu', val: vndShort(tq.doanhThu || 0), icon: 'bi-cash-stack' },
-    { lbl: 'Lợi nhuận', val: vndShort(tq.loiNhuan || 0), icon: 'bi-graph-up' },
+    // giaVonDayDu = false: còn hàng đã bán chưa có giá nhập (CSDL mới cho phép NULL)
+    { lbl: tq.giaVonDayDu === false ? 'Lợi nhuận (ước tính)' : 'Lợi nhuận', val: vndShort(tq.loiNhuan || 0), icon: 'bi-graph-up' },
     { lbl: 'Đơn hàng', val: (tq.soDon || 0).toLocaleString('vi-VN'), icon: 'bi-receipt' },
     { lbl: 'Hoàn thành', val: (tq.donThanhCong || 0).toLocaleString('vi-VN'), icon: 'bi-check-circle' },
     { lbl: 'Đơn huỷ', val: (tq.donHuy || 0).toLocaleString('vi-VN'), icon: 'bi-x-circle' },
@@ -99,8 +102,10 @@ async function loadData() {
     cashData = { rev, cost, prof }
 
     // ROI — real (revenue vs cost)
+    // Không còn rơi về số liệu giả khi API trả rỗng: rỗng nghĩa là chưa sản phẩm nào có
+    // đủ giá nhập để tính ROI (UC-AD-22), khung ROI hiện lời nhắc thay vì số bịa.
     roiData = (roi || []).map(r => ({ t: r.ten, v: Math.round(Number(r.roi) || 0) })).sort((a, b) => b.v - a.v)
-    if (!roiData.length) roiData = roiMock
+    roiTrong.value = roiData.length === 0
     isDemo.value = false
   } catch (e) {
     console.warn('API offline, using mock dashboard', e)
@@ -123,6 +128,7 @@ async function loadData() {
     const rev = [98, 112, 120, 135, 148, 160, 171, 182, 190, 205, 220, 236].map(x => x * 1e6)
     cashData = { rev, cost: rev.map(v => Math.round(v * 0.63)), prof: rev.map(v => Math.round(v * 0.37)) }
     roiData = roiMock
+    roiTrong.value = false
     trending.value = trendingMock
     retData.value = { quayLai: 62, moi: 38, tyLe: 62 }
   }
@@ -157,8 +163,8 @@ function drawCharts() {
     data: { labels: ['Khách quay lại', 'Khách mới'], datasets: [{ data: [retData.value.quayLai, retData.value.moi], backgroundColor: [S.green, S.blue], borderWidth: 2, borderColor: '#fff' }] },
     options: { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.label + ': ' + c.raw } } } }
   }))
-  const roi = (roiData && roiData.length) ? roiData : roiMock
-  chartInstances.push(new Chart(roiEl.value, {
+  const roi = roiData || []
+  if (roi.length && roiEl.value) chartInstances.push(new Chart(roiEl.value, {
     type: 'bar',
     data: { labels: roi.map(r => r.t), datasets: [{ data: roi.map(r => r.v), backgroundColor: S.brand, borderRadius: 4, barPercentage: .7 }] },
     options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => 'ROI ' + c.raw + '%' } } }, scales: { x: { grid: { color: GRID }, border: { display: false }, ticks: { color: MUTED, callback: v => v + '%' } }, y: { grid: { display: false }, border: { display: false }, ticks: { color: '#52514e', font: { size: 12 } } } } }
@@ -254,7 +260,13 @@ function onYearChange() { reload() }
       <div class="row g-3 mb-3">
         <div class="col-lg-6"><div class="card-x h-100">
           <div class="hd"><span><i class="bi bi-percent text-success"></i> ROI theo sản phẩm</span><span class="small text-muted">Lợi nhuận / giá vốn</span></div>
-          <div class="bd"><div style="height:230px"><canvas ref="roiEl"></canvas></div></div>
+          <div class="bd"><div style="height:230px">
+            <div v-if="roiTrong" class="h-100 d-flex flex-column align-items-center justify-content-center text-muted small text-center px-3">
+              <i class="bi bi-info-circle fs-4 mb-2"></i>
+              Chưa có sản phẩm nào đủ giá nhập để tính ROI.<br>Nhập "Giá nhập (vốn)" cho biến thể ở màn Sản phẩm.
+            </div>
+            <canvas v-else ref="roiEl"></canvas>
+          </div></div>
         </div></div>
         <div class="col-lg-6"><div class="card-x h-100">
           <div class="hd"><span><i class="bi bi-bar-chart text-success"></i> Doanh thu theo danh mục</span></div>

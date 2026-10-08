@@ -97,13 +97,24 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, Integer> {
             + "JOIN hoa_don hd ON hd.id_hoa_don = hdct.id_hoa_don WHERE hd.trang_thai = 3", nativeQuery = true)
     Long soSanPhamBan();
 
-    /** Total cost of goods sold (giá vốn) across completed invoices — needs san_pham_chi_tiet.gia_nhap. */
+    /**
+     * Giá vốn hàng đã bán (hóa đơn Hoàn thành). san_pham_chi_tiet.gia_nhap là NULL được
+     * (CSDL mới, UC-AD-22): SUM bỏ qua dòng chưa có giá nhập, nên đây là giá vốn ĐÃ BIẾT —
+     * xem {@link #soDongThieuGiaNhap()}.
+     */
     @Query(value = "SELECT ISNULL(SUM(hdct.so_luong * spct.gia_nhap), 0) "
             + "FROM hoa_don_chi_tiet hdct "
             + "JOIN hoa_don hd ON hd.id_hoa_don = hdct.id_hoa_don "
             + "JOIN san_pham_chi_tiet spct ON spct.id_san_pham_chi_tiet = hdct.id_san_pham_chi_tiet "
             + "WHERE hd.trang_thai = 3", nativeQuery = true)
     java.math.BigDecimal giaVonTong();
+
+    /** Số dòng hàng đã bán (Hoàn thành) mà biến thể chưa có giá nhập. > 0 thì lợi nhuận chỉ là ước tính. */
+    @Query(value = "SELECT COUNT(*) FROM hoa_don_chi_tiet hdct "
+            + "JOIN hoa_don hd ON hd.id_hoa_don = hdct.id_hoa_don "
+            + "JOIN san_pham_chi_tiet spct ON spct.id_san_pham_chi_tiet = hdct.id_san_pham_chi_tiet "
+            + "WHERE hd.trang_thai = 3 AND spct.gia_nhap IS NULL", nativeQuery = true)
+    Long soDongThieuGiaNhap();
 
     /** Monthly cash flow for a year: revenue, cost of goods (giá vốn), profit. */
     @Query(value = "SELECT m.thang, m.doanhThu, ISNULL(c.giaVon,0) AS giaVon, (m.doanhThu - ISNULL(c.giaVon,0)) AS loiNhuan FROM "
@@ -116,7 +127,10 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, Integer> {
             + "ORDER BY m.thang", nativeQuery = true)
     List<Object[]> dongTien(int nam);
 
-    /** ROI per product: revenue, cost, ordered by ROI% desc. */
+    /**
+     * ROI theo sản phẩm. Chỉ lấy sản phẩm mà MỌI dòng đã bán đều có giá nhập
+     * (COUNT(gia_nhap) = COUNT(*)): thiếu một phần giá vốn thì ROI bị thổi phồng.
+     */
     @Query(value = "SELECT TOP 8 sp.ten_san_pham AS ten, SUM(hdct.thanh_tien) AS doanhThu, "
             + "SUM(hdct.so_luong * spct.gia_nhap) AS giaVon "
             + "FROM hoa_don_chi_tiet hdct "
@@ -125,7 +139,7 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, Integer> {
             + "JOIN san_pham sp ON sp.id_san_pham = spct.id_san_pham "
             + "WHERE hd.trang_thai = 3 "
             + "GROUP BY sp.ten_san_pham "
-            + "HAVING SUM(hdct.so_luong * spct.gia_nhap) > 0 "
+            + "HAVING COUNT(spct.gia_nhap) = COUNT(*) AND SUM(hdct.so_luong * spct.gia_nhap) > 0 "
             + "ORDER BY (SUM(hdct.thanh_tien) - SUM(hdct.so_luong * spct.gia_nhap)) / SUM(hdct.so_luong * spct.gia_nhap) DESC",
             nativeQuery = true)
     List<Object[]> roiSanPham();

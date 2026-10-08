@@ -80,8 +80,9 @@ public class ThongKeServiceImpl implements ThongKeService {
         Long ban = repo.soSanPhamBan();
         BigDecimal giaVon = bd(repo.giaVonTong());
         BigDecimal loiNhuan = doanhThu.subtract(giaVon == null ? BigDecimal.ZERO : giaVon);
+        Long thieu = repo.soDongThieuGiaNhap();
         return new ThongKeTongQuanDto(doanhThu, loiNhuan, doanhThuThang, soDon, thanhCong, cho, huy,
-                ban == null ? 0 : ban.intValue());
+                ban == null ? 0 : ban.intValue(), thieu == null || thieu == 0);
     }
 
     @Override
