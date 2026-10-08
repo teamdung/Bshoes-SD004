@@ -135,6 +135,45 @@ class TraHangDbIT {
                 .extracting(HoaDonTraHangDto.Dong::getConLai).isEqualTo(1);
     }
 
+    private Integer ton(int idSpct) {
+        return jdbc.queryForObject("SELECT so_luong_ton FROM san_pham_chi_tiet WHERE id_san_pham_chi_tiet = ?", Integer.class, idSpct);
+    }
+
+    private PhieuTraHangDto hopLe(int idHdct) {
+        return service.duyet(taoVaKiemTra(idHdct, true).getId(), duyet(true, null), 2, "NV002");
+    }
+
+    private CapNhatPhieuTraRequest xuLy(int hinhThuc) {
+        CapNhatPhieuTraRequest r = new CapNhatPhieuTraRequest();
+        r.setHinhThuc(hinhThuc);
+        return r;
+    }
+
+    @Test
+    @DisplayName("UC-DT-03: hoàn tiền ghi thanh_toan_hoa_don trạng thái 3 + hàng trả về; kho không đổi")
+    void xuLyHoanTien() {
+        int tonTruoc = ton(11);
+        PhieuTraHangDto d = service.xuLy(hopLe(5).getId(), xuLy(TraHangCodes.XL_HOAN_TIEN), 2, "NV002");
+        assertThat(d.getSoTienHoan()).isEqualByComparingTo("3890000");
+        assertThat(d.getTrangThaiText()).isEqualTo("Hoàn tất");
+        java.math.BigDecimal hoan = jdbc.queryForObject(
+                "SELECT so_tien FROM thanh_toan_hoa_don WHERE id_hoa_don = 4 AND trang_thai = 3 AND ghi_chu LIKE ?",
+                java.math.BigDecimal.class, "%" + d.getMa());
+        assertThat(hoan).isEqualByComparingTo("3890000");
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM san_pham_tra_ve tv JOIN phieu_tra_hang_chi_tiet ct ON ct.id_phieu_tra_hang_chi_tiet = tv.id_phieu_tra_hang_chi_tiet "
+                        + "WHERE ct.id_phieu_tra_hang = ? AND tv.trang_thai = 0", Integer.class, d.getId())).isEqualTo(1);
+        assertThat(ton(11)).isEqualTo(tonTruoc);
+    }
+
+    @Test
+    @DisplayName("UC-DT-03: đổi mới trừ 1 tồn kho của đúng biến thể đã mua")
+    void xuLyDoiMoi() {
+        int tonTruoc = ton(12);
+        service.xuLy(hopLe(6).getId(), xuLy(TraHangCodes.XL_DOI_MOI), 2, "NV002");
+        assertThat(ton(12)).isEqualTo(tonTruoc - 1);
+    }
+
     @Test
     @DisplayName("UC-DT-01: đơn đang giao (HD003) không tạo được phiếu")
     void donChuaHoanThanh() {
