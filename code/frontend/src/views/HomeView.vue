@@ -7,6 +7,7 @@ import { useCart } from '../composables/useCart'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'   // storefront không nằm trong AppShell nên phải tự gắn
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
+import { choPhepDatTruoc, choPhepMua, ngayVN } from '../utils/bienThe'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import { vnd } from '../utils/format'
 import { filterByCategory, filterByKeyword } from '../utils/catalog'
@@ -71,6 +72,7 @@ async function loadProducts() {
     if (rows && rows.length) {
       products.value = rows.map((p, i) => ({
         id: p.id, idSanPham: p.idSanPham, ten: p.ten, brand: brandOf(p.ten), gia: p.gia, ton: p.ton ?? 0,
+        trangThai: p.trangThai, ngayDuKienCoHang: p.ngayDuKienCoHang,
         mauSize: [p.mau, p.size].filter(Boolean).join(' / '),
         idLoaiSanPham: p.idLoaiSanPham,
         sale: [50, 30, 40, 0, 35, 45, 20, 15, 30, 25][i % 10], ban: 60 + (i * 13) % 90,
@@ -192,10 +194,10 @@ function xemChiTiet(p) {
         </div>
         <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
           <div class="col" v-for="p in sorted" :key="p.id">
-            <div class="p-card" :class="{ soldout: p.ton === 0 }">
+            <div class="p-card" :class="{ soldout: !choPhepMua(p) }">
               <div class="p-thumb" @click="xemChiTiet(p)" style="cursor:pointer">
                 <span class="sale" v-if="p.sale && p.ton > 0">-{{ p.sale }}%</span>
-                <span class="tag-pre" v-if="p.ton === 0">HẾT HÀNG</span>
+                <span class="tag-pre" v-if="!choPhepMua(p)">{{ choPhepDatTruoc(p) && p.ton > 0 ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
                 <i class="bi bi-heart wish"></i>
                 <img :src="p.img" :alt="p.ten">
               </div>
@@ -207,12 +209,15 @@ function xemChiTiet(p) {
                   <span class="p-price">{{ vnd(p.gia) }}</span>
                   <span class="p-old" v-if="p.sale && p.ton > 0">{{ vnd(oldPrice(p)) }}</span>
                 </div>
-                <button v-if="p.ton > 0" class="btn btn-cart w-100 mt-2" @click="add(p)">
+                <button v-if="choPhepMua(p)" class="btn btn-cart w-100 mt-2" @click="add(p)">
                   <i class="bi bi-cart-plus"></i> Thêm vào giỏ
                 </button>
-                <button v-else class="btn btn-pre w-100 mt-2" @click="openPreOrder(p)">
+                <button v-else-if="choPhepDatTruoc(p)" class="btn btn-pre w-100 mt-2" @click="openPreOrder(p)">
                   <i class="bi bi-bookmark-star"></i> Đặt trước
                 </button>
+                <div v-if="choPhepDatTruoc(p) && p.ngayDuKienCoHang" class="small text-muted mt-1 text-center">
+                  Dự kiến có hàng {{ ngayVN(p.ngayDuKienCoHang) }}
+                </div>
               </div>
             </div>
           </div>

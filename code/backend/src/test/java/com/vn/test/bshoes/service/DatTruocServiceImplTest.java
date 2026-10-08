@@ -7,6 +7,7 @@ import com.vn.test.bshoes.dto.HoaDonDto;
 import com.vn.test.bshoes.entity.DatTruoc;
 import com.vn.test.bshoes.entity.KhachHang;
 import com.vn.test.bshoes.entity.SanPhamChiTiet;
+import com.vn.test.bshoes.entity.TrangThaiBienThe;
 import com.vn.test.bshoes.entity.TrangThaiDatTruoc;
 import com.vn.test.bshoes.repository.DatTruocRepository;
 import com.vn.test.bshoes.repository.HoaDonRepository;
@@ -21,6 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -151,5 +153,40 @@ class DatTruocServiceImplTest {
         assertEquals(5, item.getValue().getIdSanPhamChiTiet());
         assertEquals(TrangThaiDatTruoc.DA_CHUYEN_DON, kq.getTrangThai());
         assertEquals("HD099", kq.getMaHoaDon());
+    }
+
+    @Test
+    void bienTheDatTruocConHangVanDuocDatTruoc() {
+        SanPhamChiTiet v = hetHang();
+        v.setSoLuongTon(4);
+        v.setTrangThai(TrangThaiBienThe.DAT_TRUOC);
+        v.setNgayDuKienCoHang(LocalDateTime.of(2026, 12, 1, 0, 0));
+        KhachHang co = new KhachHang();
+        co.setId(7);
+        when(spctRepo.findById(5)).thenReturn(Optional.of(v));
+        when(khachHangRepo.findFirstBySoDienThoaiOrderByIdAsc("0912345678")).thenReturn(co);
+        when(repo.save(any(DatTruoc.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        DatTruocDto kq = service.dangKy(req());
+        assertTrue(kq.getNgayDuKien().startsWith("2026-12-01"), "mặc định lấy ngày dự kiến có hàng của biến thể");
+    }
+
+    @Test
+    void conHangDangBanThiKhongDatTruoc() {
+        SanPhamChiTiet v = hetHang();
+        v.setSoLuongTon(4);
+        v.setTrangThai(TrangThaiBienThe.DANG_BAN);
+        when(spctRepo.findById(5)).thenReturn(Optional.of(v));
+        assertThrows(IllegalStateException.class, () -> service.dangKy(req()));
+    }
+
+    @Test
+    void ngungBanThiKhongDatTruoc() {
+        SanPhamChiTiet v = hetHang();
+        v.setTrangThai(TrangThaiBienThe.NGUNG_BAN);
+        when(spctRepo.findById(5)).thenReturn(Optional.of(v));
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> service.dangKy(req()));
+        assertTrue(e.getMessage().contains("ngừng bán"));
+        verify(repo, never()).save(any());
     }
 }

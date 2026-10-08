@@ -32,6 +32,24 @@ export function conBayBan(t) {
   return trangThaiSo(t) !== TT_NGUNG_BAN
 }
 
+/**
+ * UC-SP-06: được đặt trước khi biến thể ở trạng thái Đặt trước, hoặc hết tồn mà chưa
+ * ngừng bán. Khớp DatTruocServiceImpl.kiemTraDuocDatTruoc ở backend.
+ */
+export function choPhepDatTruoc(v) {
+  if (!v) return false
+  const t = trangThaiSo(v.trangThai)
+  if (t === TT_NGUNG_BAN) return false
+  return t === TT_DAT_TRUOC || !(Number(v.ton) > 0)
+}
+
+/** Mua ngay được khi đang có hàng và không phải hàng chỉ nhận đặt trước. */
+export function choPhepMua(v) {
+  if (!v) return false
+  const t = trangThaiSo(v.trangThai)
+  return Number(v.ton) > 0 && t !== TT_NGUNG_BAN && t !== TT_DAT_TRUOC
+}
+
 /** Ngày từ API ('2026-11-01' hoặc ISO datetime) → 'dd/mm/yyyy'; rỗng → ''. */
 export function ngayVN(d) {
   if (!d) return ''

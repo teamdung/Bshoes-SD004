@@ -1,7 +1,7 @@
 <script setup>
 // Trang chi tiết sản phẩm ở storefront (công khai). Chọn biến thể (màu/size):
-//   tồn > 0  -> thêm giỏ / mua ngay
-//   tồn = 0  -> đặt trước (server chỉ cho đăng ký khi tồn = 0)
+//   đang bán, tồn > 0          -> thêm giỏ / mua ngay
+//   trạng thái Đặt trước / tồn 0 -> đặt trước (cùng điều kiện với server, xem utils/bienThe)
 // Nút bám theo BIẾN THỂ đang chọn, không phải theo sản phẩm — cùng một mẫu có thể
 // hết size 42 nhưng còn size 40.
 import { ref, computed, onMounted, watch } from 'vue'
@@ -12,6 +12,7 @@ import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
 import { vnd } from '../utils/format'
+import { choPhepDatTruoc, choPhepMua, ngayVN } from '../utils/bienThe'
 
 const route = useRoute()
 const router = useRouter()
@@ -45,7 +46,9 @@ const anh = computed(() => chon.value?.imageUrl || sp.value?.imageUrl || PLACEHO
 // backend tổng hợp — sản phẩm cha không còn trường `gia` của riêng nó.
 const gia = computed(() => chon.value?.gia ?? sp.value?.giaTu ?? 0)
 const ton = computed(() => chon.value?.ton ?? 0)
-const conHang = computed(() => ton.value > 0)
+const conHang = computed(() => choPhepMua(chon.value))
+const duocDatTruoc = computed(() => choPhepDatTruoc(chon.value))
+const ngayCoHang = computed(() => ngayVN(chon.value?.ngayDuKienCoHang))
 
 function tonCuaMau(m) {
   return bienThe.value.filter(b => b.mau === m).reduce((s, b) => s + (b.ton || 0), 0)
@@ -99,6 +102,7 @@ function moDatTruoc() {
     gia: gia.value,
     img: anh.value,
     mauSize: [chon.value.mau, chon.value.size].filter(Boolean).join(' / '),
+    ngayDuKienCoHang: chon.value.ngayDuKienCoHang,
   }
 }
 
@@ -137,7 +141,7 @@ watch(() => route.params.id, load)
           <!-- ảnh -->
           <div class="detail-img">
             <img :src="anh" :alt="sp.ten" @error="e => e.target.src = PLACEHOLDER">
-            <span class="tag-out" v-if="!conHang">HẾT HÀNG</span>
+            <span class="tag-out" v-if="chon && !conHang">{{ duocDatTruoc && ton > 0 ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
           </div>
 
           <!-- thông tin -->
@@ -199,17 +203,21 @@ watch(() => route.params.id, load)
               </div>
             </template>
 
-            <!-- hết hàng -> đặt trước -->
-            <template v-else>
+            <!-- hết hàng / hàng đặt trước -> đặt trước -->
+            <template v-else-if="duocDatTruoc">
               <div class="pre-note mb-2">
                 <i class="bi bi-info-circle"></i>
-                Biến thể <b>{{ [chon.mau, chon.size].filter(Boolean).join(' / ') }}</b> đang hết hàng.
+                Biến thể <b>{{ [chon.mau, chon.size].filter(Boolean).join(' / ') }}</b>
+                {{ ton > 0 ? 'chỉ nhận đặt trước' : 'đang hết hàng' }}.
                 Đặt trước để cửa hàng báo bạn ngay khi có — không cần trả trước.
+                <div v-if="ngayCoHang" class="mt-1">Dự kiến có hàng: <b>{{ ngayCoHang }}</b></div>
               </div>
               <button class="btn btn-pre w-100" @click="moDatTruoc">
                 <i class="bi bi-bookmark-star"></i> Đặt trước
               </button>
             </template>
+
+            <div v-else class="alert alert-secondary py-2 small">Biến thể này đã ngừng bán.</div>
 
             <div class="mt-3 pt-3 border-top small text-muted">
               <div><i class="bi bi-truck" style="color:#0B895A"></i> Freeship đơn từ 500.000₫ · thanh toán khi nhận hàng</div>

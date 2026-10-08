@@ -7,6 +7,7 @@ import com.vn.test.bshoes.dto.HoaDonDto;
 import com.vn.test.bshoes.entity.DatTruoc;
 import com.vn.test.bshoes.entity.KhachHang;
 import com.vn.test.bshoes.entity.SanPhamChiTiet;
+import com.vn.test.bshoes.entity.TrangThaiBienThe;
 import com.vn.test.bshoes.entity.TrangThaiDatTruoc;
 import com.vn.test.bshoes.repository.DatTruocRepository;
 import com.vn.test.bshoes.repository.HoaDonRepository;
@@ -102,10 +103,7 @@ public class DatTruocServiceImpl implements DatTruocService {
 
         SanPhamChiTiet v = sanPhamChiTietRepository.findById(req.getIdSanPhamChiTiet())
                 .orElseThrow(() -> new IllegalArgumentException("Sản phẩm không tồn tại."));
-        int ton = v.getSoLuongTon() == null ? 0 : v.getSoLuongTon();
-        if (ton > 0) {
-            throw new IllegalStateException("Sản phẩm vẫn còn hàng — khách có thể mua trực tiếp, không cần đặt trước.");
-        }
+        kiemTraDuocDatTruoc(v);
 
         String sdt = req.getSoDienThoai().trim();
         DatTruoc d = new DatTruoc();
@@ -118,10 +116,30 @@ public class DatTruocServiceImpl implements DatTruocService {
         d.setSoLuong(req.getSoLuong() == null || req.getSoLuong() < 1 ? 1 : req.getSoLuong());
         Instant now = Instant.now();
         d.setNgayDangKy(now);
-        d.setNgayDuKien(parseDate(req.getNgayDuKien(), now.plusSeconds(60L * 60 * 24 * 30)));
+        // Khách không chọn ngày thì lấy ngày dự kiến có hàng của biến thể, chưa có thì +30 ngày.
+        Instant macDinh = v.getNgayDuKienCoHang() != null
+                ? v.getNgayDuKienCoHang().toInstant(ZoneOffset.UTC)
+                : now.plusSeconds(60L * 60 * 24 * 30);
+        d.setNgayDuKien(parseDate(req.getNgayDuKien(), macDinh));
         d.setTrangThai(TrangThaiDatTruoc.DANG_CHO);
         d.setGhiChu(req.getGhiChu());
         return toDto(repo.save(d));
+    }
+
+    /**
+     * UC-SP-06: chỉ cho đặt trước khi biến thể ở trạng thái Đặt trước (3) hoặc hết tồn.
+     * Ngừng bán (0) thì không nhận đặt trước.
+     */
+    static void kiemTraDuocDatTruoc(SanPhamChiTiet v) {
+        Integer tt = v.getTrangThai();
+        if (tt != null && tt == TrangThaiBienThe.NGUNG_BAN) {
+            throw new IllegalStateException("Sản phẩm đã ngừng bán, không nhận đặt trước.");
+        }
+        int ton = v.getSoLuongTon() == null ? 0 : v.getSoLuongTon();
+        boolean datTruoc = tt != null && tt == TrangThaiBienThe.DAT_TRUOC;
+        if (!datTruoc && ton > 0) {
+            throw new IllegalStateException("Sản phẩm vẫn còn hàng — khách có thể mua trực tiếp, không cần đặt trước.");
+        }
     }
 
     /**

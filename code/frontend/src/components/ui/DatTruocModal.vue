@@ -1,10 +1,12 @@
 <script setup>
 // Modal đăng ký đặt trước, dùng chung cho trang chủ và trang chi tiết sản phẩm.
-// Truyền vào biến thể đang hết hàng: { id, ten, gia, img, mauSize }.
-// id = id_san_pham_chi_tiet — server chỉ cho đăng ký khi tồn = 0.
+// Truyền vào biến thể được đặt trước: { id, ten, gia, img, mauSize, ngayDuKienCoHang }.
+// id = id_san_pham_chi_tiet — server chỉ cho đăng ký khi biến thể ở trạng thái
+// Đặt trước hoặc tồn = 0 (xem utils/bienThe.choPhepDatTruoc).
 import { ref, watch } from 'vue'
 import { datTruocApi } from '../../api/datTruoc'
 import { vnd } from '../../utils/format'
+import { ngayVN } from '../../utils/bienThe'
 
 const props = defineProps({
   product: { type: Object, default: null },   // null = đóng
@@ -66,7 +68,7 @@ async function submit() {
         <p class="text-muted mb-2">Mã phiếu của bạn: <span class="fw-bold" style="color:#0B895A">{{ done.ma }}</span></p>
         <p class="text-muted small mb-3">
           BShoes sẽ gọi lại số <b>{{ done.soDienThoai }}</b> ngay khi hàng về
-          <span v-if="done.ngayDuKien">(dự kiến {{ String(done.ngayDuKien).slice(0, 10) }})</span>.
+          <span v-if="done.ngayDuKien">(dự kiến {{ ngayVN(done.ngayDuKien) }})</span>.
         </p>
         <button class="btn btn-pre-ok px-4" @click="emit('close')">Đóng</button>
       </div>
@@ -83,7 +85,8 @@ async function submit() {
         </div>
         <div class="pre-note mb-3">
           <i class="bi bi-info-circle"></i>
-          Sản phẩm đang hết hàng. Để lại thông tin, cửa hàng sẽ báo ngay khi có hàng — <b>không cần trả trước</b>.
+          Sản phẩm chưa có hàng. Để lại thông tin, cửa hàng sẽ báo ngay khi có hàng — <b>không cần trả trước</b>.
+          <div v-if="product.ngayDuKienCoHang" class="mt-1">Dự kiến có hàng: <b>{{ ngayVN(product.ngayDuKienCoHang) }}</b></div>
           <div v-if="waiting > 0" class="mt-1">Hiện có <b>{{ waiting }}</b> khách đang chờ mẫu này.</div>
         </div>
 

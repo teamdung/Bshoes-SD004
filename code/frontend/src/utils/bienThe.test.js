@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { trangThaiSo, nhanTrangThai, conBayBan, ngayVN, ngayInput } from './bienThe'
+import { trangThaiSo, nhanTrangThai, conBayBan, ngayVN, ngayInput, choPhepDatTruoc, choPhepMua } from './bienThe'
 
 describe('trạng thái biến thể (CSDL mới 0–3)', () => {
   it('nhận mã số 0–3', () => {
@@ -24,6 +24,28 @@ describe('trạng thái biến thể (CSDL mới 0–3)', () => {
   it('chỉ Ngừng bán là không còn bày bán', () => {
     expect(conBayBan(0)).toBe(false)
     expect([1, 2, 3].every(conBayBan)).toBe(true)
+  })
+})
+
+describe('điều kiện đặt trước / mua (UC-SP-06)', () => {
+  it('Đặt trước (3) luôn cho đặt trước, không cho mua', () => {
+    expect(choPhepDatTruoc({ trangThai: 3, ton: 5 })).toBe(true)
+    expect(choPhepMua({ trangThai: 3, ton: 5 })).toBe(false)
+  })
+
+  it('hết tồn thì cho đặt trước', () => {
+    expect(choPhepDatTruoc({ trangThai: 2, ton: 0 })).toBe(true)
+    expect(choPhepDatTruoc({ trangThai: 1, ton: 0 })).toBe(true)
+  })
+
+  it('còn hàng đang bán thì mua, không đặt trước', () => {
+    expect(choPhepDatTruoc({ trangThai: 1, ton: 4 })).toBe(false)
+    expect(choPhepMua({ trangThai: 1, ton: 4 })).toBe(true)
+  })
+
+  it('ngừng bán thì không mua, không đặt trước', () => {
+    expect(choPhepDatTruoc({ trangThai: 0, ton: 0 })).toBe(false)
+    expect(choPhepMua({ trangThai: 0, ton: 4 })).toBe(false)
   })
 })
 
