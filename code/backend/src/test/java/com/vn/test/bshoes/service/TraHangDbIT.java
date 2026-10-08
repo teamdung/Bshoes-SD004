@@ -175,6 +175,23 @@ class TraHangDbIT {
     }
 
     @Test
+    @DisplayName("UC-DT-06: hàng trả về sau hoàn tiền → nhập lại kho cộng tồn, xử lý lần hai bị chặn")
+    void sanPhamTraVe() {
+        service.xuLy(hopLe(7).getId(), xuLy(TraHangCodes.XL_HOAN_TIEN), 2, "NV002");
+        var cho = service.danhSachTraVe(TraHangCodes.SPTV_CHO_KIEM_TRA);
+        assertThat(cho).extracting(com.vn.test.bshoes.dto.SanPhamTraVeDto::getSku).contains("CON-WHT-40");
+        var tv = cho.stream().filter(x -> x.getSku().equals("CON-WHT-40")).findFirst().orElseThrow();
+
+        int tonTruoc = ton(17);
+        com.vn.test.bshoes.dto.XuLyTraVeRequest r = new com.vn.test.bshoes.dto.XuLyTraVeRequest();
+        r.setTrangThai(TraHangCodes.SPTV_NHAP_LAI_KHO);
+        assertThat(service.xuLyTraVe(tv.getId(), r, 5).getTrangThaiText()).isEqualTo("Nhập lại kho");
+        assertThat(ton(17)).isEqualTo(tonTruoc + 1);
+        assertThatThrownBy(() -> service.xuLyTraVe(tv.getId(), r, 5)).isInstanceOf(IllegalStateException.class);
+        assertThat(ton(17)).isEqualTo(tonTruoc + 1);
+    }
+
+    @Test
     @DisplayName("UC-DT-01: đơn đang giao (HD003) không tạo được phiếu")
     void donChuaHoanThanh() {
         assertThatThrownBy(() -> service.taoPhieu(req("HD003", "0911000003", 0, 4, 1), "KH"))
