@@ -1,0 +1,23 @@
+#!/bin/sh
+# Luật commit — xem README.md và .claude/skills/bshoes-quy-trinh/SKILL.md.
+# 1) Dòng đầu: <loai>(<MA-UC>|QT-nn): <mo ta> #<so-issue>
+# 2) Không ghi công cho Claude/Anthropic.
+msg=$(head -n 1 "$1")
+
+if grep -Eiq '(co-authored-by:.*(claude|anthropic))|(generated with .*claude)' "$1"; then
+  echo "Commit bị từ chối: không được ghi công Claude (Co-Authored-By / Generated with Claude)." >&2
+  echo "  Commit phải mang tên và email của thành viên." >&2
+  exit 1
+fi
+
+case "$msg" in
+  "Merge branch"*|"Merge remote-tracking branch"*|Revert*) exit 0 ;;
+esac
+
+if ! printf '%s' "$msg" | grep -Eq '^(feat|fix|refactor|test|docs|style|chore)\((UC-(SP|TK|MH|DT|AD)-[0-9]{2}|QT-[0-9]{2})\): .+ #[0-9]+$'; then
+  echo "Commit bị từ chối: sai định dạng message." >&2
+  echo "  Mẫu:   <loai>(<MA-UC>): <mo ta> #<so-issue>" >&2
+  echo "  Ví dụ: feat(UC-DT-01): tạo bảng phieu_tra_hang #15" >&2
+  echo "  Xem README.md mục Luật làm việc" >&2
+  exit 1
+fi

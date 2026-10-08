@@ -1,0 +1,24 @@
+#!/bin/sh
+# Chặn commit vào main/develop và commit thiếu hoặc sai danh tính — xem README.md mục Luật làm việc.
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+case "$branch" in
+  main|develop)
+    echo "Commit bị từ chối: tuyệt đối không commit vào '$branch'." >&2
+    echo "  Chuyển sang nhánh feature của bạn: git switch feature/<nhanh-cua-ban>" >&2
+    exit 1 ;;
+  feature/*) ;;
+  *)
+    echo "Commit bị từ chối: chỉ được commit trên nhánh feature/* được giao (đang ở '$branch')." >&2
+    exit 1 ;;
+esac
+
+name=$(git config user.name)
+email=$(git config user.email)
+if [ -z "$name" ] || [ -z "$email" ]; then
+  echo "Commit bị từ chối: chưa đặt git user.name / user.email của bạn." >&2
+  exit 1
+fi
+if printf '%s %s' "$name" "$email" | grep -Eiq 'claude|anthropic'; then
+  echo "Commit bị từ chối: commit phải mang tên/email của thành viên, không phải Claude." >&2
+  exit 1
+fi
