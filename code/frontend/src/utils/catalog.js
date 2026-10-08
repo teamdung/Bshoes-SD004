@@ -30,6 +30,41 @@ export function filterByKeyword(products, keyword) {
   )
 }
 
+/**
+ * UC-SP-02: lọc theo thương hiệu, màu, size và khoảng giá. Mỗi điều kiện để trống
+ * (''/null/undefined) thì bỏ qua; các điều kiện kết hợp với nhau bằng AND, và kết hợp
+ * được với filterByCategory / filterByKeyword / sắp xếp vì chỉ trả về mảng con.
+ * @param {Array<{brand?: string, mau?: string, size?: string, gia?: number}>} products
+ * @param {{thuongHieu?: string, mau?: string, size?: string, giaMin?: number|string, giaMax?: number|string}} f
+ * @returns {Array} filtered products (new array)
+ */
+export function filterByAttrs(products, f = {}) {
+  const giaMin = soHopLe(f.giaMin)
+  const giaMax = soHopLe(f.giaMax)
+  return products.filter(p =>
+    (!f.thuongHieu || p.brand === f.thuongHieu) &&
+    (!f.mau || p.mau === f.mau) &&
+    (!f.size || String(p.size) === String(f.size)) &&
+    (giaMin == null || Number(p.gia) >= giaMin) &&
+    (giaMax == null || Number(p.gia) <= giaMax)
+  )
+}
+
+/** Giá trị khác nhau (bỏ rỗng) của một trường, đã sắp xếp — làm option cho ô lọc. */
+export function uniqueValues(products, key) {
+  const vals = [...new Set(products.map(p => p[key]).filter(v => v != null && v !== ''))]
+  return vals.sort((a, b) => {
+    const na = Number(a), nb = Number(b)
+    return Number.isFinite(na) && Number.isFinite(nb) ? na - nb : String(a).localeCompare(String(b), 'vi')
+  })
+}
+
+function soHopLe(v) {
+  if (v === '' || v == null) return null
+  const n = Number(v)
+  return Number.isFinite(n) && n >= 0 ? n : null
+}
+
 // Lowercases and strips Vietnamese diacritics so "giay the thao" matches
 // "Giày thể thao". đ/Đ has no combining form, so it is replaced explicitly.
 function normalize(value) {

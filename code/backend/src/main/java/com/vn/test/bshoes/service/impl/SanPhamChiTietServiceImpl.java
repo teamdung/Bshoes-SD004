@@ -220,6 +220,9 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         dto.setNgayDuKienRaMat(toDate(v.getNgayDuKienRaMat()));
         dto.setNgayDuKienCoHang(toDate(v.getNgayDuKienCoHang()));
         dto.setThoiHanBaoHanh(v.getIdSanPham() != null ? v.getIdSanPham().getThoiHanBaoHanh() : null);
+        if (v.getIdSanPham() != null && v.getIdSanPham().getIdThuongHieu() != null) {
+            dto.setThuongHieu(v.getIdSanPham().getIdThuongHieu().getTenThuongHieu());
+        }
         if (v.getIdSanPham() != null && v.getIdSanPham().getIdLoaiSanPham() != null) {
             dto.setIdLoaiSanPham(v.getIdSanPham().getIdLoaiSanPham().getId());
             dto.setLoaiSP(v.getIdSanPham().getIdLoaiSanPham().getTenLoaiSanPham());

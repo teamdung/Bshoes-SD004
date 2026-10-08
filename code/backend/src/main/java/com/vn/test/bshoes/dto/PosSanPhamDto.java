@@ -25,6 +25,7 @@ public class PosSanPhamDto {
     private String imageUrl;
     private Integer idLoaiSanPham;   // danh mục sản phẩm — storefront cần để lọc theo danh mục
     private String loaiSP;           // tên danh mục hiển thị
+    private String thuongHieu;       // thương hiệu thật — storefront lọc theo hãng
     private Integer trangThai;       // 0 Ngừng bán, 1 Đang bán, 2 Hết hàng, 3 Đặt trước
     private LocalDate ngayDuKienRaMat;
     private LocalDate ngayDuKienCoHang; // storefront hiện cho khách đặt trước
