@@ -11,7 +11,7 @@ The original desktop app lives under `ref/BShoes_lts/` for reference only.
 ```
 bshoes2607/
 ├─ src/main/java/com/vn/test/bshoes/
-│  ├─ entity/        JPA entities (reverse-engineered from sqlBshoes.sql)
+│  ├─ entity/        JPA entities (reverse-engineered from bshoes.sql)
 │  ├─ repository/    Spring Data JPA repositories (derived / JPQL / native queries)
 │  ├─ service/       service interfaces + service/impl/ implementations
 │  ├─ dto/           frontend-shaped DTOs (the REST contract)
@@ -23,7 +23,7 @@ bshoes2607/
 │  └─ application.properties   (port 8085, SQL Server datasource, JPA)
 ├─ frontend/         Vite + Vue 3 SPA (the primary UI) — see frontend/README.md
 ├─ preview/          standalone no-build HTML preview of the screens (open in a browser)
-├─ sqlBshoes.sql     SQL Server schema + seed (database name: BShoes)
+├─ bshoes.sql        SQL Server schema + seed (database name: BShoes)
 ├─ ref/BShoes_lts/   legacy NetBeans app (reference only, not built)
 └─ docs/superpowers/ design spec + phase plans
 ```
@@ -40,7 +40,7 @@ bshoes2607/
 - **JDK 17** — installed at `C:\Users\DREAMSTORE\AppData\Local\Programs\Eclipse Adoptium\jdk-17.0.19.10-hotspot`
   (not on PATH; export `JAVA_HOME` before building — see below).
 - **Node 24 / npm 11** (for the SPA).
-- **SQL Server** with the `BShoes` database created from `sqlBshoes.sql` (default creds in
+- **SQL Server** with the `BShoes` database created from `bshoes.sql` (default creds in
   `application.properties`: `sa` / `123` on `localhost:1433`).
 
 ## Build & run

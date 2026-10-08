@@ -1,0 +1,2569 @@
+
+USE master;
+GO
+
+
+
+CREATE DATABASE BShoes;
+GO
+
+USE BShoes;
+GO
+
+
+/* ============================================================
+   A. TÀI KHOẢN & PHÂN QUYỀN
+   ============================================================ */
+
+CREATE TABLE vai_tro
+(
+    id_vai_tro INT IDENTITY(1,1) NOT NULL,
+    ma_vai_tro VARCHAR(20) NOT NULL,
+    ten_vai_tro NVARCHAR(100) NOT NULL,
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_vai_tro
+        PRIMARY KEY (id_vai_tro),
+
+    CONSTRAINT UQ_vai_tro_ma
+        UNIQUE (ma_vai_tro)
+);
+GO
+
+
+CREATE TABLE nhan_vien
+(
+    id_nhan_vien INT IDENTITY(1,1) NOT NULL,
+    id_vai_tro INT NOT NULL,
+
+    ma_nhan_vien VARCHAR(20) NOT NULL,
+    ten_nhan_vien NVARCHAR(100) NOT NULL,
+
+    tai_khoan VARCHAR(50) NOT NULL,
+    email VARCHAR(100),
+    mat_khau VARCHAR(255),
+
+    cccd VARCHAR(20),
+    so_dien_thoai VARCHAR(20),
+    dia_chi NVARCHAR(255),
+
+    chuc_vu NVARCHAR(50),
+    ngay_sinh DATE,
+    gioi_tinh NVARCHAR(10),
+
+    nguoi_tao_ma NVARCHAR(50),
+    nguoi_cap_nhat NVARCHAR(50),
+
+    ngay_tao_ma DATETIME NOT NULL DEFAULT GETDATE(),
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT GETDATE(),
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_nhan_vien
+        PRIMARY KEY (id_nhan_vien),
+
+    CONSTRAINT UQ_nhan_vien_ma
+        UNIQUE (ma_nhan_vien),
+
+    CONSTRAINT UQ_nhan_vien_tai_khoan
+        UNIQUE (tai_khoan),
+
+    CONSTRAINT FK_nhan_vien_vai_tro
+        FOREIGN KEY (id_vai_tro)
+        REFERENCES vai_tro(id_vai_tro)
+);
+GO
+
+
+/* ============================================================
+   B. DANH MỤC THUỘC TÍNH
+   ============================================================ */
+
+CREATE TABLE loai_san_pham
+(
+    id_loai_san_pham INT IDENTITY(1,1) NOT NULL,
+    ma_loai_san_pham VARCHAR(20) NOT NULL,
+    ten_loai_san_pham NVARCHAR(100) NOT NULL,
+    mo_ta NVARCHAR(255),
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_loai_san_pham
+        PRIMARY KEY (id_loai_san_pham),
+
+    CONSTRAINT UQ_loai_san_pham_ma
+        UNIQUE (ma_loai_san_pham)
+);
+GO
+
+
+CREATE TABLE chat_lieu
+(
+    id_chat_lieu INT IDENTITY(1,1) NOT NULL,
+    ma_chat_lieu VARCHAR(20) NOT NULL,
+    ten_chat_lieu NVARCHAR(100) NOT NULL,
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_chat_lieu
+        PRIMARY KEY (id_chat_lieu),
+
+    CONSTRAINT UQ_chat_lieu_ma
+        UNIQUE (ma_chat_lieu)
+);
+GO
+
+
+CREATE TABLE kieu_dang
+(
+    id_kieu_dang INT IDENTITY(1,1) NOT NULL,
+    ma_kieu_dang VARCHAR(20) NOT NULL,
+    ten_kieu_dang NVARCHAR(100) NOT NULL,
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_kieu_dang
+        PRIMARY KEY (id_kieu_dang),
+
+    CONSTRAINT UQ_kieu_dang_ma
+        UNIQUE (ma_kieu_dang)
+);
+GO
+
+
+CREATE TABLE kieu_co_giay
+(
+    id_kieu_co_giay INT IDENTITY(1,1) NOT NULL,
+    ma_co_giay VARCHAR(20) NOT NULL,
+    ten_co_giay NVARCHAR(100) NOT NULL,
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_kieu_co_giay
+        PRIMARY KEY (id_kieu_co_giay),
+
+    CONSTRAINT UQ_kieu_co_giay_ma
+        UNIQUE (ma_co_giay)
+);
+GO
+
+
+CREATE TABLE kieu_day_giay
+(
+    id_kieu_day_giay INT IDENTITY(1,1) NOT NULL,
+    ma_day_giay VARCHAR(20) NOT NULL,
+    ten_day_giay NVARCHAR(100) NOT NULL,
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_kieu_day_giay
+        PRIMARY KEY (id_kieu_day_giay),
+
+    CONSTRAINT UQ_kieu_day_giay_ma
+        UNIQUE (ma_day_giay)
+);
+GO
+
+
+CREATE TABLE thuong_hieu
+(
+    id_thuong_hieu INT IDENTITY(1,1) NOT NULL,
+    ma_thuong_hieu VARCHAR(20) NOT NULL,
+    ten_thuong_hieu NVARCHAR(100) NOT NULL,
+    mo_ta NVARCHAR(255),
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_thuong_hieu
+        PRIMARY KEY (id_thuong_hieu),
+
+    CONSTRAINT UQ_thuong_hieu_ma
+        UNIQUE (ma_thuong_hieu)
+);
+GO
+
+
+CREATE TABLE xuat_su
+(
+    id_xuat_su INT IDENTITY(1,1) NOT NULL,
+    ma_xuat_su VARCHAR(20) NOT NULL,
+    ten_xuat_su NVARCHAR(100) NOT NULL,
+    mo_ta NVARCHAR(255),
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_xuat_su
+        PRIMARY KEY (id_xuat_su),
+
+    CONSTRAINT UQ_xuat_su_ma
+        UNIQUE (ma_xuat_su)
+);
+GO
+
+
+CREATE TABLE kich_co
+(
+    id_kich_co INT IDENTITY(1,1) NOT NULL,
+    ma_kich_co VARCHAR(20) NOT NULL,
+    ten_kich_co NVARCHAR(50) NOT NULL,
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_kich_co
+        PRIMARY KEY (id_kich_co),
+
+    CONSTRAINT UQ_kich_co_ma
+        UNIQUE (ma_kich_co)
+);
+GO
+
+
+CREATE TABLE mau_sac
+(
+    id_mau_sac INT IDENTITY(1,1) NOT NULL,
+    ma_mau_sac VARCHAR(20) NOT NULL,
+    ten_mau_sac NVARCHAR(50) NOT NULL,
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_mau_sac
+        PRIMARY KEY (id_mau_sac),
+
+    CONSTRAINT UQ_mau_sac_ma
+        UNIQUE (ma_mau_sac)
+);
+GO
+
+
+/* ============================================================
+   C. SẢN PHẨM
+   ============================================================ */
+
+CREATE TABLE san_pham
+(
+    id_san_pham INT IDENTITY(1,1) NOT NULL,
+
+    id_loai_san_pham INT NOT NULL,
+    id_chat_lieu INT NOT NULL,
+    id_kieu_dang INT NOT NULL,
+    id_kieu_co_giay INT NOT NULL,
+    id_kieu_day_giay INT NOT NULL,
+    id_thuong_hieu INT NOT NULL,
+    id_xuat_su INT NOT NULL,
+
+    ma_san_pham VARCHAR(20) NOT NULL,
+    ten_san_pham NVARCHAR(100) NOT NULL,
+    mo_ta NVARCHAR(255),
+
+    thoi_han_bao_hanh INT NOT NULL DEFAULT 12,
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT GETDATE(),
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_san_pham
+        PRIMARY KEY (id_san_pham),
+
+    CONSTRAINT UQ_san_pham_ma
+        UNIQUE (ma_san_pham),
+
+    CONSTRAINT FK_san_pham_loai
+        FOREIGN KEY (id_loai_san_pham)
+        REFERENCES loai_san_pham(id_loai_san_pham),
+
+    CONSTRAINT FK_san_pham_chat_lieu
+        FOREIGN KEY (id_chat_lieu)
+        REFERENCES chat_lieu(id_chat_lieu),
+
+    CONSTRAINT FK_san_pham_kieu_dang
+        FOREIGN KEY (id_kieu_dang)
+        REFERENCES kieu_dang(id_kieu_dang),
+
+    CONSTRAINT FK_san_pham_co_giay
+        FOREIGN KEY (id_kieu_co_giay)
+        REFERENCES kieu_co_giay(id_kieu_co_giay),
+
+    CONSTRAINT FK_san_pham_day_giay
+        FOREIGN KEY (id_kieu_day_giay)
+        REFERENCES kieu_day_giay(id_kieu_day_giay),
+
+    CONSTRAINT FK_san_pham_thuong_hieu
+        FOREIGN KEY (id_thuong_hieu)
+        REFERENCES thuong_hieu(id_thuong_hieu),
+
+    CONSTRAINT FK_san_pham_xuat_su
+        FOREIGN KEY (id_xuat_su)
+        REFERENCES xuat_su(id_xuat_su),
+
+    CONSTRAINT CK_san_pham_bao_hanh
+        CHECK (thoi_han_bao_hanh >= 0)
+);
+GO
+
+
+/* ============================================================
+   SKU
+   ============================================================ */
+
+CREATE TABLE san_pham_chi_tiet
+(
+    id_san_pham_chi_tiet INT IDENTITY(1,1) NOT NULL,
+
+    id_san_pham INT NOT NULL,
+    id_kich_co INT NOT NULL,
+    id_mau_sac INT NOT NULL,
+
+    sku VARCHAR(50) NOT NULL,
+
+    so_luong_ton INT NOT NULL DEFAULT 0,
+    don_gia DECIMAL(19,2) NOT NULL DEFAULT 0,
+
+    /*
+        Ngày dự kiến SKU bắt đầu bán
+    */
+    ngay_du_kien_ra_mat DATETIME NULL,
+
+    /*
+        Ngày dự kiến nhập hàng / có hàng
+        phục vụ preorder
+    */
+    ngay_du_kien_co_hang DATETIME NULL,
+
+    image_url VARCHAR(500),
+
+    nguoi_tao NVARCHAR(50),
+    nguoi_cap_nhat NVARCHAR(50),
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT GETDATE(),
+
+    /*
+        0 = Ngừng bán
+        1 = Đang bán
+        2 = Hết hàng
+        3 = Đặt trước
+    */
+    trang_thai INT NOT NULL DEFAULT 1,
+
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_san_pham_chi_tiet
+        PRIMARY KEY (id_san_pham_chi_tiet),
+
+    CONSTRAINT UQ_san_pham_chi_tiet_sku
+        UNIQUE (sku),
+
+    /*
+        Không cho phép trùng:
+        1 sản phẩm + 1 size + 1 màu
+    */
+    CONSTRAINT UQ_san_pham_size_mau
+        UNIQUE (id_san_pham, id_kich_co, id_mau_sac),
+
+    CONSTRAINT FK_spct_san_pham
+        FOREIGN KEY (id_san_pham)
+        REFERENCES san_pham(id_san_pham),
+
+    CONSTRAINT FK_spct_kich_co
+        FOREIGN KEY (id_kich_co)
+        REFERENCES kich_co(id_kich_co),
+
+    CONSTRAINT FK_spct_mau_sac
+        FOREIGN KEY (id_mau_sac)
+        REFERENCES mau_sac(id_mau_sac),
+
+    CONSTRAINT CK_spct_ton
+        CHECK (so_luong_ton >= 0),
+
+    CONSTRAINT CK_spct_gia
+        CHECK (don_gia >= 0),
+
+    CONSTRAINT CK_spct_trang_thai
+        CHECK (trang_thai IN (0,1,2,3))
+);
+GO
+
+
+/* ============================================================
+   D. KHÁCH HÀNG
+   ============================================================ */
+
+CREATE TABLE khach_hang
+(
+    id_khach_hang INT IDENTITY(1,1) NOT NULL,
+
+    ma_khach_hang VARCHAR(20) NOT NULL,
+    ten_khach_hang NVARCHAR(100) NOT NULL,
+
+    gioi_tinh NVARCHAR(10),
+    so_dien_thoai VARCHAR(20),
+    email VARCHAR(100),
+
+    dia_chi NVARCHAR(255),
+
+    nguoi_tao_ma NVARCHAR(50),
+    nguoi_cap_nhat NVARCHAR(50),
+
+    ngay_tao_ma DATETIME NOT NULL DEFAULT GETDATE(),
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT GETDATE(),
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_khach_hang
+        PRIMARY KEY (id_khach_hang),
+
+    CONSTRAINT UQ_khach_hang_ma
+        UNIQUE (ma_khach_hang)
+);
+GO
+
+
+CREATE TABLE dia_chi
+(
+    id_dia_chi INT IDENTITY(1,1) NOT NULL,
+
+    id_khach_hang INT NOT NULL,
+
+    dia_chi_mac_dinh BIT NOT NULL DEFAULT 0,
+
+    thanh_pho NVARCHAR(100),
+    phuong NVARCHAR(100),
+    dia_chi_them NVARCHAR(255),
+
+    nguoi_tao NVARCHAR(50),
+    nguoi_cap_nhat NVARCHAR(50),
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT GETDATE(),
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_dia_chi
+        PRIMARY KEY (id_dia_chi),
+
+    CONSTRAINT FK_dia_chi_khach_hang
+        FOREIGN KEY (id_khach_hang)
+        REFERENCES khach_hang(id_khach_hang)
+);
+GO
+
+
+/* ============================================================
+   E. CHƯƠNG TRÌNH GIẢM GIÁ
+   ============================================================ */
+
+CREATE TABLE chuong_trinh_giam_gia
+(
+    id_chuong_trinh INT IDENTITY(1,1) NOT NULL,
+
+    ma_chuong_trinh VARCHAR(20) NOT NULL,
+    ten_chuong_trinh NVARCHAR(150) NOT NULL,
+
+    /*
+        0 = giảm %
+        1 = giảm tiền
+    */
+    loai_giam_gia INT NOT NULL,
+
+    gia_tri_giam DECIMAL(19,2) NOT NULL,
+
+    giam_toi_da DECIMAL(19,2) NULL,
+    don_toi_thieu DECIMAL(19,2) NULL,
+
+    so_luong INT NULL,
+
+    thoi_gian_bat_dau DATETIME NOT NULL,
+    thoi_gian_ket_thuc DATETIME NOT NULL,
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    nguoi_tao NVARCHAR(50),
+    nguoi_cap_nhat NVARCHAR(50),
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_chuong_trinh_giam_gia
+        PRIMARY KEY (id_chuong_trinh),
+
+    CONSTRAINT UQ_chuong_trinh_giam_gia_ma
+        UNIQUE (ma_chuong_trinh),
+
+    CONSTRAINT CK_ctgg_loai
+        CHECK (loai_giam_gia IN (0,1)),
+
+    CONSTRAINT CK_ctgg_gia_tri
+        CHECK (gia_tri_giam >= 0),
+
+    CONSTRAINT CK_ctgg_thoi_gian
+        CHECK (thoi_gian_ket_thuc > thoi_gian_bat_dau),
+
+    CONSTRAINT CK_ctgg_so_luong
+        CHECK (so_luong IS NULL OR so_luong >= 0)
+);
+GO
+
+
+/*
+    Liên kết chương trình giảm giá
+    với từng SKU
+*/
+CREATE TABLE chuong_trinh_giam_gia_spct
+(
+    id_chuong_trinh_spct INT IDENTITY(1,1) NOT NULL,
+
+    id_chuong_trinh INT NOT NULL,
+    id_san_pham_chi_tiet INT NOT NULL,
+
+    gia_goc DECIMAL(19,2) NOT NULL,
+    gia_sau_giam DECIMAL(19,2) NOT NULL,
+
+    gioi_han_so_luong INT NULL,
+    so_luong_da_ban INT NOT NULL DEFAULT 0,
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_ctgg_spct
+        PRIMARY KEY (id_chuong_trinh_spct),
+
+    CONSTRAINT FK_ctgg_spct_ctgg
+        FOREIGN KEY (id_chuong_trinh)
+        REFERENCES chuong_trinh_giam_gia(id_chuong_trinh),
+
+    CONSTRAINT FK_ctgg_spct_spct
+        FOREIGN KEY (id_san_pham_chi_tiet)
+        REFERENCES san_pham_chi_tiet(id_san_pham_chi_tiet),
+
+    CONSTRAINT UQ_ctgg_spct
+        UNIQUE (id_chuong_trinh, id_san_pham_chi_tiet),
+
+    CONSTRAINT CK_ctgg_spct_gia_goc
+        CHECK (gia_goc >= 0),
+
+    CONSTRAINT CK_ctgg_spct_gia_sau_giam
+        CHECK (gia_sau_giam >= 0),
+
+    CONSTRAINT CK_ctgg_spct_so_luong
+        CHECK
+        (
+            gioi_han_so_luong IS NULL
+            OR gioi_han_so_luong >= 0
+        )
+);
+GO
+
+
+/* ============================================================
+   F. PHIẾU GIẢM GIÁ / VOUCHER
+   ============================================================ */
+
+CREATE TABLE phieu_giam_gia
+(
+    id_phieu_giam_gia INT IDENTITY(1,1) NOT NULL,
+
+    ma_phieu_giam VARCHAR(20) NOT NULL,
+    ten_phieu_giam NVARCHAR(100) NOT NULL,
+
+    /*
+        0 = %
+        1 = tiền
+    */
+    loai_giam_gia INT NOT NULL,
+
+    gia_tri_giam DECIMAL(19,2) NOT NULL,
+
+    don_toi_thieu DECIMAL(19,2) NULL,
+    giam_toi_da DECIMAL(19,2) NULL,
+
+    so_luong INT NULL,
+
+    thoi_gian_bat_dau DATETIME NOT NULL,
+    thoi_gian_ket_thuc DATETIME NOT NULL,
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    nguoi_tao NVARCHAR(50),
+    nguoi_cap_nhat NVARCHAR(50),
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_phieu_giam_gia
+        PRIMARY KEY (id_phieu_giam_gia),
+
+    CONSTRAINT UQ_phieu_giam_gia_ma
+        UNIQUE (ma_phieu_giam),
+
+    CONSTRAINT CK_pgg_loai
+        CHECK (loai_giam_gia IN (0,1)),
+
+    CONSTRAINT CK_pgg_gia_tri
+        CHECK (gia_tri_giam >= 0),
+
+    CONSTRAINT CK_pgg_thoi_gian
+        CHECK (thoi_gian_ket_thuc > thoi_gian_bat_dau)
+);
+GO
+
+
+/* ============================================================
+   G. HÓA ĐƠN
+   ============================================================ */
+
+CREATE TABLE hoa_don
+(
+    id_hoa_don INT IDENTITY(1,1) NOT NULL,
+
+    id_khach_hang INT NULL,
+    id_phieu_giam_gia INT NULL,
+    id_nhan_vien INT NULL,
+
+    ma_hoa_don VARCHAR(20) NOT NULL,
+
+    tong_tien_ban_dau DECIMAL(19,2) NOT NULL DEFAULT 0,
+    tien_giam_gia DECIMAL(19,2) NOT NULL DEFAULT 0,
+
+    tong_tien_phai_tra DECIMAL(19,2) NOT NULL DEFAULT 0,
+
+    tong_tien_da_thanh_toan DECIMAL(19,2) NOT NULL DEFAULT 0,
+    tien_con_thieu DECIMAL(19,2) NOT NULL DEFAULT 0,
+
+    ten_nguoi_nhan NVARCHAR(100),
+    so_dien_thoai VARCHAR(20),
+    dia_chi NVARCHAR(255),
+
+    ghi_chu NVARCHAR(255),
+
+    nguoi_tao NVARCHAR(50),
+    nguoi_cap_nhat NVARCHAR(50),
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT GETDATE(),
+
+    /*
+        0 = Chờ xác nhận
+        1 = Đã xác nhận
+        2 = Đang giao
+        3 = Hoàn thành
+        4 = Đã hủy
+    */
+    trang_thai INT NOT NULL DEFAULT 0,
+
+    /*
+        0 = POS
+        1 = Online
+    */
+    loai_hoa_don BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_hoa_don
+        PRIMARY KEY (id_hoa_don),
+
+    CONSTRAINT UQ_hoa_don_ma
+        UNIQUE (ma_hoa_don),
+
+    CONSTRAINT FK_hoa_don_khach_hang
+        FOREIGN KEY (id_khach_hang)
+        REFERENCES khach_hang(id_khach_hang),
+
+    CONSTRAINT FK_hoa_don_phieu_giam_gia
+        FOREIGN KEY (id_phieu_giam_gia)
+        REFERENCES phieu_giam_gia(id_phieu_giam_gia),
+
+    CONSTRAINT FK_hoa_don_nhan_vien
+        FOREIGN KEY (id_nhan_vien)
+        REFERENCES nhan_vien(id_nhan_vien),
+
+    CONSTRAINT CK_hoa_don_tien
+        CHECK
+        (
+            tong_tien_ban_dau >= 0
+            AND tien_giam_gia >= 0
+            AND tong_tien_phai_tra >= 0
+            AND tong_tien_da_thanh_toan >= 0
+            AND tien_con_thieu >= 0
+        ),
+
+    CONSTRAINT CK_hoa_don_trang_thai
+        CHECK (trang_thai IN (0,1,2,3,4))
+);
+GO
+
+
+/* ============================================================
+   HÓA ĐƠN CHI TIẾT
+   ============================================================ */
+
+CREATE TABLE hoa_don_chi_tiet
+(
+    id_hoa_don_chi_tiet INT IDENTITY(1,1) NOT NULL,
+
+    id_hoa_don INT NOT NULL,
+    id_san_pham_chi_tiet INT NOT NULL,
+
+    /*
+        Snapshot tại thời điểm bán
+    */
+    sku VARCHAR(50) NOT NULL,
+    ten_san_pham NVARCHAR(100) NOT NULL,
+
+    don_gia DECIMAL(19,2) NOT NULL,
+    so_luong INT NOT NULL,
+
+    tien_giam DECIMAL(19,2) NOT NULL DEFAULT 0,
+    thanh_tien DECIMAL(19,2) NOT NULL,
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_hoa_don_chi_tiet
+        PRIMARY KEY (id_hoa_don_chi_tiet),
+
+    CONSTRAINT FK_hdct_hoa_don
+        FOREIGN KEY (id_hoa_don)
+        REFERENCES hoa_don(id_hoa_don),
+
+    CONSTRAINT FK_hdct_spct
+        FOREIGN KEY (id_san_pham_chi_tiet)
+        REFERENCES san_pham_chi_tiet(id_san_pham_chi_tiet),
+
+    CONSTRAINT CK_hdct_so_luong
+        CHECK (so_luong > 0),
+
+    CONSTRAINT CK_hdct_don_gia
+        CHECK (don_gia >= 0),
+
+    CONSTRAINT CK_hdct_tien_giam
+        CHECK (tien_giam >= 0),
+
+    CONSTRAINT CK_hdct_thanh_tien
+        CHECK (thanh_tien >= 0)
+);
+GO
+
+
+/* ============================================================
+   H. PHƯƠNG THỨC THANH TOÁN
+   ============================================================ */
+
+CREATE TABLE phuong_thuc_thanh_toan
+(
+    id_phuong_thuc_thanh_toan INT IDENTITY(1,1) NOT NULL,
+
+    ma_phuong_thuc VARCHAR(20) NOT NULL,
+    ten_phuong_thuc NVARCHAR(100) NOT NULL,
+
+    trang_thai BIT NOT NULL DEFAULT 1,
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_phuong_thuc_thanh_toan
+        PRIMARY KEY (id_phuong_thuc_thanh_toan),
+
+    CONSTRAINT UQ_phuong_thuc_ma
+        UNIQUE (ma_phuong_thuc)
+);
+GO
+
+
+/*
+    Một hóa đơn có thể có N phương thức thanh toán
+*/
+CREATE TABLE thanh_toan_hoa_don
+(
+    id_thanh_toan INT IDENTITY(1,1) NOT NULL,
+
+    id_hoa_don INT NOT NULL,
+    id_phuong_thuc_thanh_toan INT NOT NULL,
+
+    so_tien DECIMAL(19,2) NOT NULL,
+
+    ma_giao_dich VARCHAR(100),
+    ma_tra_soat VARCHAR(100),
+
+    thoi_gian_thanh_toan DATETIME NOT NULL DEFAULT GETDATE(),
+
+    /*
+        0 = Chờ thanh toán
+        1 = Thành công
+        2 = Thất bại
+        3 = Hoàn tiền
+    */
+    trang_thai INT NOT NULL DEFAULT 0,
+
+    ghi_chu NVARCHAR(255),
+
+    nguoi_tao NVARCHAR(50),
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_thanh_toan_hoa_don
+        PRIMARY KEY (id_thanh_toan),
+
+    CONSTRAINT FK_tt_hd
+        FOREIGN KEY (id_hoa_don)
+        REFERENCES hoa_don(id_hoa_don),
+
+    CONSTRAINT FK_tt_pttt
+        FOREIGN KEY (id_phuong_thuc_thanh_toan)
+        REFERENCES phuong_thuc_thanh_toan(id_phuong_thuc_thanh_toan),
+
+    CONSTRAINT CK_tt_so_tien
+        CHECK (so_tien > 0),
+
+    CONSTRAINT CK_tt_trang_thai
+        CHECK (trang_thai IN (0,1,2,3))
+);
+GO
+
+
+/* ============================================================
+   I. LỊCH SỬ HÓA ĐƠN
+   ============================================================ */
+
+CREATE TABLE lich_su_hoa_don
+(
+    id_lich_su INT IDENTITY(1,1) NOT NULL,
+
+    id_hoa_don INT NOT NULL,
+    id_nhan_vien INT NOT NULL,
+
+    trang_thai_cu INT NULL,
+    trang_thai_moi INT NOT NULL,
+
+    ghi_chu NVARCHAR(255),
+
+    thoi_gian_thay_doi DATETIME NOT NULL DEFAULT GETDATE(),
+
+    nguoi_tao NVARCHAR(50),
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_lich_su_hoa_don
+        PRIMARY KEY (id_lich_su),
+
+    CONSTRAINT FK_lshd_hoa_don
+        FOREIGN KEY (id_hoa_don)
+        REFERENCES hoa_don(id_hoa_don),
+
+    CONSTRAINT FK_lshd_nhan_vien
+        FOREIGN KEY (id_nhan_vien)
+        REFERENCES nhan_vien(id_nhan_vien)
+);
+GO
+
+
+/* ============================================================
+   J. TRẢ HÀNG / BẢO HÀNH
+   ============================================================ */
+
+CREATE TABLE phieu_tra_hang
+(
+    id_phieu_tra_hang INT IDENTITY(1,1) NOT NULL,
+
+    ma_phieu_tra VARCHAR(20) NOT NULL,
+
+    id_hoa_don INT NOT NULL,
+    id_khach_hang INT NULL,
+
+    /*
+        0 = Trả hàng
+        1 = Bảo hành
+    */
+    loai_phieu INT NOT NULL,
+
+    ngay_yeu_cau DATETIME NOT NULL DEFAULT GETDATE(),
+
+    id_nv_kiem_tra INT NULL,
+    ngay_kiem_tra DATETIME NULL,
+
+    dat_dieu_kien BIT NULL,
+    trong_han BIT NULL,
+
+    ghi_chu_kiem_tra NVARCHAR(255),
+
+    id_nv_duyet INT NULL,
+    ngay_duyet DATETIME NULL,
+
+    ket_qua_duyet BIT NULL,
+    ghi_chu_duyet NVARCHAR(255),
+
+    /*
+        0 = Trả lại khách
+        1 = Đổi mới
+        2 = Hoàn tiền
+    */
+    hinh_thuc_xu_ly INT NULL,
+
+    so_tien_hoan DECIMAL(19,2) NOT NULL DEFAULT 0,
+
+    ngay_xu_ly DATETIME NULL,
+
+    /*
+        0 = Chờ kiểm tra
+        1 = Chờ duyệt
+        2 = Hợp lệ
+        3 = Từ chối
+        4 = Hoàn tất
+    */
+    trang_thai INT NOT NULL DEFAULT 0,
+
+    nguoi_tao NVARCHAR(50),
+    nguoi_cap_nhat NVARCHAR(50),
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT GETDATE(),
+
+    trang_thai_xoa BIT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_phieu_tra_hang
+        PRIMARY KEY (id_phieu_tra_hang),
+
+    CONSTRAINT UQ_phieu_tra_hang_ma
+        UNIQUE (ma_phieu_tra),
+
+    CONSTRAINT FK_pt_hoa_don
+        FOREIGN KEY (id_hoa_don)
+        REFERENCES hoa_don(id_hoa_don),
+
+    CONSTRAINT FK_pt_khach_hang
+        FOREIGN KEY (id_khach_hang)
+        REFERENCES khach_hang(id_khach_hang),
+
+    CONSTRAINT FK_pt_nv_kiem_tra
+        FOREIGN KEY (id_nv_kiem_tra)
+        REFERENCES nhan_vien(id_nhan_vien),
+
+    CONSTRAINT FK_pt_nv_duyet
+        FOREIGN KEY (id_nv_duyet)
+        REFERENCES nhan_vien(id_nhan_vien),
+
+    CONSTRAINT CK_pt_loai
+        CHECK (loai_phieu IN (0,1)),
+
+    CONSTRAINT CK_pt_hinh_thuc
+        CHECK
+        (
+            hinh_thuc_xu_ly IS NULL
+            OR hinh_thuc_xu_ly IN (0,1,2)
+        ),
+
+    CONSTRAINT CK_pt_so_tien
+        CHECK (so_tien_hoan >= 0),
+
+    CONSTRAINT CK_pt_trang_thai
+        CHECK (trang_thai IN (0,1,2,3,4))
+);
+GO
+
+
+/* ============================================================
+   CHI TIẾT TRẢ HÀNG
+   ============================================================ */
+
+CREATE TABLE phieu_tra_hang_chi_tiet
+(
+    id_phieu_tra_hang_chi_tiet INT IDENTITY(1,1) NOT NULL,
+
+    id_phieu_tra_hang INT NOT NULL,
+
+    id_hoa_don_chi_tiet INT NOT NULL,
+
+    id_san_pham_chi_tiet INT NOT NULL,
+
+    /*
+        Snapshot SKU
+    */
+    sku VARCHAR(50) NOT NULL,
+
+    ten_san_pham NVARCHAR(100) NOT NULL,
+
+    don_gia DECIMAL(19,2) NOT NULL,
+
+    so_luong INT NOT NULL,
+
+    so_tien_hoan DECIMAL(19,2) NOT NULL DEFAULT 0,
+
+    ly_do NVARCHAR(255),
+
+    ghi_chu NVARCHAR(255),
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_phieu_tra_hang_chi_tiet
+        PRIMARY KEY (id_phieu_tra_hang_chi_tiet),
+
+    CONSTRAINT FK_ptct_phieu_tra
+        FOREIGN KEY (id_phieu_tra_hang)
+        REFERENCES phieu_tra_hang(id_phieu_tra_hang),
+
+    CONSTRAINT FK_ptct_hoa_don_ct
+        FOREIGN KEY (id_hoa_don_chi_tiet)
+        REFERENCES hoa_don_chi_tiet(id_hoa_don_chi_tiet),
+
+    CONSTRAINT FK_ptct_spct
+        FOREIGN KEY (id_san_pham_chi_tiet)
+        REFERENCES san_pham_chi_tiet(id_san_pham_chi_tiet),
+
+    CONSTRAINT CK_ptct_so_luong
+        CHECK (so_luong > 0),
+
+    CONSTRAINT CK_ptct_don_gia
+        CHECK (don_gia >= 0),
+
+    CONSTRAINT CK_ptct_tien_hoan
+        CHECK (so_tien_hoan >= 0)
+);
+GO
+
+
+/* ============================================================
+   SẢN PHẨM TRẢ VỀ KHO
+   ============================================================ */
+
+CREATE TABLE san_pham_tra_ve
+(
+    id_san_pham_tra_ve INT IDENTITY(1,1) NOT NULL,
+
+    id_phieu_tra_hang_chi_tiet INT NOT NULL,
+
+    id_san_pham_chi_tiet INT NOT NULL,
+
+    /*
+        Snapshot SKU
+    */
+    sku VARCHAR(50) NOT NULL,
+
+    so_luong INT NOT NULL,
+
+    ngay_tra_ve DATETIME NOT NULL DEFAULT GETDATE(),
+
+    id_nv_kiem_tra INT NULL,
+
+    ghi_chu NVARCHAR(255),
+
+    /*
+        0 = Chờ kiểm tra
+        1 = Nhập lại kho
+        2 = Trả nhà máy
+    */
+    trang_thai INT NOT NULL DEFAULT 0,
+
+    CONSTRAINT PK_san_pham_tra_ve
+        PRIMARY KEY (id_san_pham_tra_ve),
+
+    CONSTRAINT FK_sptv_ptct
+        FOREIGN KEY (id_phieu_tra_hang_chi_tiet)
+        REFERENCES phieu_tra_hang_chi_tiet(id_phieu_tra_hang_chi_tiet),
+
+    CONSTRAINT FK_sptv_spct
+        FOREIGN KEY (id_san_pham_chi_tiet)
+        REFERENCES san_pham_chi_tiet(id_san_pham_chi_tiet),
+
+    CONSTRAINT FK_sptv_nv
+        FOREIGN KEY (id_nv_kiem_tra)
+        REFERENCES nhan_vien(id_nhan_vien),
+
+    CONSTRAINT CK_sptv_so_luong
+        CHECK (so_luong > 0),
+
+    CONSTRAINT CK_sptv_trang_thai
+        CHECK (trang_thai IN (0,1,2))
+);
+GO
+
+
+/* ============================================================
+   K. ĐẶT TRƯỚC
+   ============================================================ */
+
+CREATE TABLE dat_truoc
+(
+    id_dat_truoc INT IDENTITY(1,1) NOT NULL,
+
+    id_san_pham_chi_tiet INT NOT NULL,
+    id_khach_hang INT NOT NULL,
+
+    /*
+        Snapshot thông tin khách
+    */
+    ten_khach_hang NVARCHAR(100) NOT NULL,
+    so_dien_thoai VARCHAR(20),
+    email VARCHAR(100),
+
+    ngay_dang_ky DATETIME NOT NULL DEFAULT GETDATE(),
+
+    ngay_du_kien DATETIME NULL,
+
+    so_luong INT NOT NULL DEFAULT 1,
+
+    /*
+        0 = Đang chờ
+        1 = Đã thông báo
+        2 = Đã chuyển đơn
+        3 = Hủy
+    */
+    trang_thai INT NOT NULL DEFAULT 0,
+
+    ghi_chu NVARCHAR(255),
+
+    CONSTRAINT PK_dat_truoc
+        PRIMARY KEY (id_dat_truoc),
+
+    CONSTRAINT FK_dat_truoc_spct
+        FOREIGN KEY (id_san_pham_chi_tiet)
+        REFERENCES san_pham_chi_tiet(id_san_pham_chi_tiet),
+
+    CONSTRAINT FK_dat_truoc_khach_hang
+        FOREIGN KEY (id_khach_hang)
+        REFERENCES khach_hang(id_khach_hang),
+
+    CONSTRAINT CK_dat_truoc_so_luong
+        CHECK (so_luong > 0),
+
+    CONSTRAINT CK_dat_truoc_trang_thai
+        CHECK (trang_thai IN (0,1,2,3))
+);
+GO
+
+
+/* ============================================================
+   L. INDEX
+   ============================================================ */
+
+CREATE INDEX IX_nhan_vien_vai_tro
+ON nhan_vien(id_vai_tro);
+GO
+
+CREATE INDEX IX_spct_san_pham
+ON san_pham_chi_tiet(id_san_pham);
+GO
+
+CREATE INDEX IX_spct_kich_co
+ON san_pham_chi_tiet(id_kich_co);
+GO
+
+CREATE INDEX IX_spct_mau_sac
+ON san_pham_chi_tiet(id_mau_sac);
+GO
+
+CREATE INDEX IX_spct_trang_thai
+ON san_pham_chi_tiet(trang_thai);
+GO
+
+CREATE INDEX IX_dia_chi_khach_hang
+ON dia_chi(id_khach_hang);
+GO
+
+CREATE INDEX IX_ctgg_spct
+ON chuong_trinh_giam_gia_spct(id_san_pham_chi_tiet);
+GO
+
+CREATE INDEX IX_ctgg_thoi_gian
+ON chuong_trinh_giam_gia(thoi_gian_bat_dau, thoi_gian_ket_thuc);
+GO
+
+CREATE INDEX IX_hoa_don_khach_hang
+ON hoa_don(id_khach_hang);
+GO
+
+CREATE INDEX IX_hoa_don_nhan_vien
+ON hoa_don(id_nhan_vien);
+GO
+
+CREATE INDEX IX_hoa_don_ngay_tao
+ON hoa_don(ngay_tao);
+GO
+
+CREATE INDEX IX_hdct_hoa_don
+ON hoa_don_chi_tiet(id_hoa_don);
+GO
+
+CREATE INDEX IX_hdct_spct
+ON hoa_don_chi_tiet(id_san_pham_chi_tiet);
+GO
+
+CREATE INDEX IX_thanh_toan_hoa_don
+ON thanh_toan_hoa_don(id_hoa_don);
+GO
+
+CREATE INDEX IX_lich_su_hoa_don
+ON lich_su_hoa_don(id_hoa_don);
+GO
+
+CREATE INDEX IX_phieu_tra_hang_hoa_don
+ON phieu_tra_hang(id_hoa_don);
+GO
+
+CREATE INDEX IX_ptct_phieu_tra
+ON phieu_tra_hang_chi_tiet(id_phieu_tra_hang);
+GO
+
+CREATE INDEX IX_ptct_spct
+ON phieu_tra_hang_chi_tiet(id_san_pham_chi_tiet);
+GO
+
+CREATE INDEX IX_sptv_spct
+ON san_pham_tra_ve(id_san_pham_chi_tiet);
+GO
+
+CREATE INDEX IX_dat_truoc_spct
+ON dat_truoc(id_san_pham_chi_tiet);
+GO
+
+CREATE INDEX IX_dat_truoc_khach_hang
+ON dat_truoc(id_khach_hang);
+GO
+
+
+/* ============================================================
+   M. DỮ LIỆU MẶC ĐỊNH
+   ============================================================ */
+
+INSERT INTO vai_tro
+(
+    ma_vai_tro,
+    ten_vai_tro
+)
+VALUES
+('ADMIN', N'Quản trị viên'),
+('MANAGER', N'Quản lý'),
+('STAFF', N'Nhân viên');
+GO
+
+
+INSERT INTO phuong_thuc_thanh_toan
+(
+    ma_phuong_thuc,
+    ten_phuong_thuc
+)
+VALUES
+('CASH', N'Tiền mặt'),
+('BANK', N'Chuyển khoản'),
+('QR', N'QR Code'),
+('CARD', N'Thẻ ngân hàng');
+GO
+
+
+/* ============================================================
+   N. KIỂM TRA
+   ============================================================ */
+
+SELECT
+    DB_NAME() AS DatabaseName;
+GO
+
+SELECT
+    TABLE_NAME
+FROM INFORMATION_SCHEMA.TABLES
+WHERE TABLE_TYPE = 'BASE TABLE'
+ORDER BY TABLE_NAME;
+GO
+
+
+/* ============================================================
+   O. KIỂM TRA FOREIGN KEY
+   ============================================================ */
+
+SELECT
+    fk.name AS ForeignKeyName,
+    OBJECT_NAME(fk.parent_object_id) AS TableName,
+    COL_NAME(fkc.parent_object_id, fkc.parent_column_id) AS ColumnName,
+    OBJECT_NAME(fk.referenced_object_id) AS ReferencedTable,
+    COL_NAME(fkc.referenced_object_id, fkc.referenced_column_id) AS ReferencedColumn
+FROM sys.foreign_keys fk
+INNER JOIN sys.foreign_key_columns fkc
+    ON fk.object_id = fkc.constraint_object_id
+ORDER BY TableName, ForeignKeyName;
+GO
+
+
+
+USE BShoes;
+GO
+
+/* ============================================================
+   BShoes - SEED DATA
+   Dữ liệu mẫu phục vụ phát triển và demo
+   ============================================================ */
+
+
+/* ============================================================
+   1. DỮ LIỆU SIZE
+   ============================================================ */
+
+INSERT INTO kich_co (ma_kich_co, ten_kich_co)
+VALUES
+('SIZE36', '36'),
+('SIZE37', '37'),
+('SIZE38', '38'),
+('SIZE39', '39'),
+('SIZE40', '40'),
+('SIZE41', '41'),
+('SIZE42', '42'),
+('SIZE43', '43'),
+('SIZE44', '44'),
+('SIZE45', '45');
+GO
+
+
+/* ============================================================
+   2. DỮ LIỆU MÀU SẮC
+   ============================================================ */
+
+INSERT INTO mau_sac (ma_mau_sac, ten_mau_sac)
+VALUES
+('BLACK', N'Đen'),
+('WHITE', N'Trắng'),
+('RED', N'Đỏ'),
+('BLUE', N'Xanh dương'),
+('GREEN', N'Xanh lá'),
+('GRAY', N'Xám'),
+('BEIGE', N'Be'),
+('NAVY', N'Xanh navy');
+GO
+
+
+/* ============================================================
+   3. LOẠI SẢN PHẨM
+   ============================================================ */
+
+INSERT INTO loai_san_pham
+(
+    ma_loai_san_pham,
+    ten_loai_san_pham,
+    mo_ta
+)
+VALUES
+('LSP001', N'Sneaker', N'Giày sneaker thời trang'),
+('LSP002', N'Running', N'Giày chạy bộ'),
+('LSP003', N'Football', N'Giày bóng đá'),
+('LSP004', N'Basketball', N'Giày bóng rổ'),
+('LSP005', N'Casual', N'Giày đi hàng ngày');
+GO
+
+
+/* ============================================================
+   4. CHẤT LIỆU
+   ============================================================ */
+
+INSERT INTO chat_lieu
+(
+    ma_chat_lieu,
+    ten_chat_lieu
+)
+VALUES
+('CL001', N'Da tổng hợp'),
+('CL002', N'Da thật'),
+('CL003', N'Mesh'),
+('CL004', N'Canvas'),
+('CL005', N'Flyknit');
+GO
+
+
+/* ============================================================
+   5. KIỂU DÁNG
+   ============================================================ */
+
+INSERT INTO kieu_dang
+(
+    ma_kieu_dang,
+    ten_kieu_dang
+)
+VALUES
+('KD001', N'Thấp cổ'),
+('KD002', N'Cao cổ'),
+('KD003', N'Slip-on'),
+('KD004', N'Sport'),
+('KD005', N'Retro');
+GO
+
+
+/* ============================================================
+   6. KIỂU CỔ GIÀY
+   ============================================================ */
+
+INSERT INTO kieu_co_giay
+(
+    ma_co_giay,
+    ten_co_giay
+)
+VALUES
+('CG001', N'Cổ thấp'),
+('CG002', N'Cổ cao'),
+('CG003', N'Cổ trung');
+GO
+
+
+/* ============================================================
+   7. KIỂU DÂY GIÀY
+   ============================================================ */
+
+INSERT INTO kieu_day_giay
+(
+    ma_day_giay,
+    ten_day_giay
+)
+VALUES
+('DG001', N'Dây dẹt'),
+('DG002', N'Dây tròn'),
+('DG003', N'Dây co giãn'),
+('DG004', N'Không dây');
+GO
+
+
+/* ============================================================
+   8. THƯƠNG HIỆU
+   ============================================================ */
+
+INSERT INTO thuong_hieu
+(
+    ma_thuong_hieu,
+    ten_thuong_hieu,
+    mo_ta
+)
+VALUES
+('TH001', N'Nike', N'Thương hiệu thể thao quốc tế'),
+('TH002', N'Adidas', N'Thương hiệu thể thao Đức'),
+('TH003', N'Puma', N'Thương hiệu thể thao Đức'),
+('TH004', N'Converse', N'Thương hiệu giày casual'),
+('TH005', N'New Balance', N'Thương hiệu giày thể thao');
+GO
+
+
+/* ============================================================
+   9. XUẤT XỨ
+   ============================================================ */
+
+INSERT INTO xuat_su
+(
+    ma_xuat_su,
+    ten_xuat_su,
+    mo_ta
+)
+VALUES
+('XS001', N'Việt Nam', N'Sản xuất tại Việt Nam'),
+('XS002', N'Indonesia', N'Sản xuất tại Indonesia'),
+('XS003', N'China', N'Sản xuất tại Trung Quốc'),
+('XS004', N'Vietnam Factory', N'Nhà máy Việt Nam'),
+('XS005', N'Japan', N'Sản xuất tại Nhật Bản');
+GO
+
+
+/* ============================================================
+   10. NHÂN VIÊN
+   ============================================================ */
+
+INSERT INTO nhan_vien
+(
+    id_vai_tro,
+    ma_nhan_vien,
+    ten_nhan_vien,
+    tai_khoan,
+    email,
+    mat_khau,
+    cccd,
+    so_dien_thoai,
+    dia_chi,
+    chuc_vu,
+    ngay_sinh,
+    gioi_tinh
+)
+VALUES
+(
+    1,
+    'NV001',
+    N'Nguyễn Văn Admin',
+    'admin',
+    'admin@bshoes.vn',
+    '123456',
+    '001234567890',
+    '0901000001',
+    N'Hà Nội',
+    N'Quản trị viên',
+    '1995-01-10',
+    N'Nam'
+),
+(
+    2,
+    'NV002',
+    N'Trần Minh Quân',
+    'quan.manager',
+    'quan@bshoes.vn',
+    '123456',
+    '001234567891',
+    '0901000002',
+    N'Hà Nội',
+    N'Quản lý',
+    '1996-05-15',
+    N'Nam'
+),
+(
+    3,
+    'NV003',
+    N'Lê Thị Mai',
+    'mai.staff',
+    'mai@bshoes.vn',
+    '123456',
+    '001234567892',
+    '0901000003',
+    N'Hà Nội',
+    N'Nhân viên bán hàng',
+    '1999-03-20',
+    N'Nữ'
+),
+(
+    3,
+    'NV004',
+    N'Phạm Văn Nam',
+    'nam.staff',
+    'nam@bshoes.vn',
+    '123456',
+    '001234567893',
+    '0901000004',
+    N'Hà Nội',
+    N'Nhân viên bán hàng',
+    '1998-08-12',
+    N'Nam'
+),
+(
+    3,
+    'NV005',
+    N'Hoàng Thu Hà',
+    'ha.staff',
+    'ha@bshoes.vn',
+    '123456',
+    '001234567894',
+    '0901000005',
+    N'Hà Nội',
+    N'Nhân viên kho',
+    '2000-11-05',
+    N'Nữ'
+);
+GO
+
+
+/* ============================================================
+   11. KHÁCH HÀNG
+   ============================================================ */
+
+INSERT INTO khach_hang
+(
+    ma_khach_hang,
+    ten_khach_hang,
+    gioi_tinh,
+    so_dien_thoai,
+    email,
+    dia_chi
+)
+VALUES
+('KH001', N'Nguyễn Minh Anh', N'Nữ', '0911000001',
+ 'minhanh@gmail.com', N'Hà Nội'),
+
+('KH002', N'Trần Quốc Bảo', N'Nam', '0911000002',
+ 'quocbao@gmail.com', N'Hà Nội'),
+
+('KH003', N'Lê Hoàng Long', N'Nam', '0911000003',
+ 'hoanglong@gmail.com', N'Hải Phòng'),
+
+('KH004', N'Phạm Ngọc Lan', N'Nữ', '0911000004',
+ 'ngoclan@gmail.com', N'Bắc Ninh'),
+
+('KH005', N'Đỗ Minh Đức', N'Nam', '0911000005',
+ 'minhduc@gmail.com', N'Hà Nội'),
+
+('KH006', N'Vũ Thanh Hằng', N'Nữ', '0911000006',
+ 'thanhhang@gmail.com', N'Hà Nội'),
+
+('KH007', N'Nguyễn Thành Công', N'Nam', '0911000007',
+ 'thanhcong@gmail.com', N'Hải Dương'),
+
+('KH008', N'Bùi Thu Trang', N'Nữ', '0911000008',
+ 'thutrang@gmail.com', N'Hà Nội'),
+
+('KH009', N'Hoàng Văn Sơn', N'Nam', '0911000009',
+ 'vanson@gmail.com', N'Hưng Yên'),
+
+('KH010', N'Đặng Mỹ Linh', N'Nữ', '0911000010',
+ 'mylinh@gmail.com', N'Hà Nội');
+GO
+
+
+/* ============================================================
+   12. ĐỊA CHỈ KHÁCH HÀNG
+   ============================================================ */
+
+INSERT INTO dia_chi
+(
+    id_khach_hang,
+    dia_chi_mac_dinh,
+    thanh_pho,
+    phuong,
+    dia_chi_them
+)
+VALUES
+(1, 1, N'Hà Nội', N'Cầu Giấy', N'12 Trần Thái Tông'),
+(1, 0, N'Hà Nội', N'Nam Từ Liêm', N'25 Lê Đức Thọ'),
+
+(2, 1, N'Hà Nội', N'Đống Đa', N'35 Nguyễn Lương Bằng'),
+
+(3, 1, N'Hải Phòng', N'Lê Chân', N'20 Tô Hiệu'),
+
+(4, 1, N'Bắc Ninh', N'Võ Cường', N'15 Nguyễn Quyền'),
+
+(5, 1, N'Hà Nội', N'Hoàng Mai', N'45 Giải Phóng'),
+
+(6, 1, N'Hà Nội', N'Thanh Xuân', N'80 Nguyễn Trãi'),
+
+(7, 1, N'Hải Dương', N'Thành phố Hải Dương', N'12 Đại lộ Hồ Chí Minh'),
+
+(8, 1, N'Hà Nội', N'Ba Đình', N'100 Đội Cấn'),
+
+(9, 1, N'Hưng Yên', N'Văn Giang', N'20 Ecopark'),
+
+(10, 1, N'Hà Nội', N'Hai Bà Trưng', N'50 Bạch Mai');
+GO
+
+
+/* ============================================================
+   13. SẢN PHẨM
+   ============================================================ */
+
+INSERT INTO san_pham
+(
+    id_loai_san_pham,
+    id_chat_lieu,
+    id_kieu_dang,
+    id_kieu_co_giay,
+    id_kieu_day_giay,
+    id_thuong_hieu,
+    id_xuat_su,
+    ma_san_pham,
+    ten_san_pham,
+    mo_ta,
+    thoi_han_bao_hanh
+)
+VALUES
+(
+    1, 1, 1, 1, 1, 1, 2,
+    'SP001',
+    N'Nike Air Force 1 White',
+    N'Giày Nike Air Force 1 màu trắng',
+    12
+),
+(
+    1, 1, 5, 1, 1, 1, 2,
+    'SP002',
+    N'Nike Dunk Low Panda',
+    N'Nike Dunk Low màu Panda',
+    12
+),
+(
+    2, 3, 4, 1, 2, 1, 2,
+    'SP003',
+    N'Nike Air Zoom Pegasus',
+    N'Giày chạy bộ Nike Pegasus',
+    12
+),
+(
+    2, 5, 4, 1, 2, 2, 3,
+    'SP004',
+    N'Adidas Ultraboost',
+    N'Giày chạy bộ Adidas Ultraboost',
+    12
+),
+(
+    3, 1, 4, 1, 2, 1, 3,
+    'SP005',
+    N'Nike Mercurial',
+    N'Giày bóng đá Nike Mercurial',
+    12
+),
+(
+    4, 3, 2, 2, 1, 1, 2,
+    'SP006',
+    N'Nike Air Jordan 1',
+    N'Giày bóng rổ Air Jordan 1',
+    12
+),
+(
+    5, 4, 1, 1, 1, 4, 1,
+    'SP007',
+    N'Converse Chuck Taylor',
+    N'Giày Converse Chuck Taylor Classic',
+    6
+),
+(
+    2, 3, 4, 1, 2, 5, 5,
+    'SP008',
+    N'New Balance 530',
+    N'New Balance 530 thời trang',
+    12
+);
+GO
+
+
+/* ============================================================
+   14. SKU - SẢN PHẨM CHI TIẾT
+   ============================================================ */
+
+INSERT INTO san_pham_chi_tiet
+(
+    id_san_pham,
+    id_kich_co,
+    id_mau_sac,
+    sku,
+    so_luong_ton,
+    don_gia,
+    ngay_du_kien_ra_mat,
+    ngay_du_kien_co_hang,
+    image_url,
+    nguoi_tao
+)
+VALUES
+
+-- Nike Air Force 1
+(1, 5, 2, 'AF1-WHT-40', 20, 2890000,
+ '2026-01-01', NULL,
+ 'https://example.com/af1-white.jpg', N'NV001'),
+
+(1, 6, 2, 'AF1-WHT-41', 25, 2890000,
+ '2026-01-01', NULL,
+ 'https://example.com/af1-white.jpg', N'NV001'),
+
+(1, 7, 2, 'AF1-WHT-42', 18, 2890000,
+ '2026-01-01', NULL,
+ 'https://example.com/af1-white.jpg', N'NV001'),
+
+(1, 8, 2, 'AF1-WHT-43', 12, 2890000,
+ '2026-01-01', NULL,
+ 'https://example.com/af1-white.jpg', N'NV001'),
+
+-- Nike Dunk Panda
+(2, 5, 1, 'DUNK-PANDA-40', 15, 3190000,
+ '2026-02-01', NULL,
+ 'https://example.com/dunk-panda.jpg', N'NV001'),
+
+(2, 6, 1, 'DUNK-PANDA-41', 17, 3190000,
+ '2026-02-01', NULL,
+ 'https://example.com/dunk-panda.jpg', N'NV001'),
+
+(2, 7, 1, 'DUNK-PANDA-42', 10, 3190000,
+ '2026-02-01', NULL,
+ 'https://example.com/dunk-panda.jpg', N'NV001'),
+
+-- Pegasus
+(3, 6, 4, 'PEG-BLU-41', 30, 2790000,
+ '2026-01-15', NULL,
+ 'https://example.com/pegasus-blue.jpg', N'NV001'),
+
+(3, 7, 4, 'PEG-BLU-42', 25, 2790000,
+ '2026-01-15', NULL,
+ 'https://example.com/pegasus-blue.jpg', N'NV001'),
+
+(3, 8, 4, 'PEG-BLU-43', 20, 2790000,
+ '2026-01-15', NULL,
+ 'https://example.com/pegasus-blue.jpg', N'NV001'),
+
+-- Adidas Ultraboost
+(4, 6, 1, 'UB-BLK-41', 15, 3890000,
+ '2026-03-01', NULL,
+ 'https://example.com/ultraboost.jpg', N'NV001'),
+
+(4, 7, 1, 'UB-BLK-42', 18, 3890000,
+ '2026-03-01', NULL,
+ 'https://example.com/ultraboost.jpg', N'NV001'),
+
+-- Mercurial
+(5, 7, 3, 'MER-RED-42', 12, 2490000,
+ '2026-02-15', NULL,
+ 'https://example.com/mercurial.jpg', N'NV001'),
+
+(5, 8, 3, 'MER-RED-43', 10, 2490000,
+ '2026-02-15', NULL,
+ 'https://example.com/mercurial.jpg', N'NV001'),
+
+-- Jordan
+(6, 6, 1, 'AJ1-BLK-41', 8, 4290000,
+ '2026-04-01', NULL,
+ 'https://example.com/jordan.jpg', N'NV001'),
+
+(6, 7, 1, 'AJ1-BLK-42', 10, 4290000,
+ '2026-04-01', NULL,
+ 'https://example.com/jordan.jpg', N'NV001'),
+
+-- Converse
+(7, 5, 2, 'CON-WHT-40', 20, 1590000,
+ '2026-01-01', NULL,
+ 'https://example.com/converse.jpg', N'NV001'),
+
+(7, 6, 2, 'CON-WHT-41', 22, 1590000,
+ '2026-01-01', NULL,
+ 'https://example.com/converse.jpg', N'NV001'),
+
+-- New Balance
+(8, 6, 6, 'NB530-GRY-41', 16, 2990000,
+ '2026-05-01', NULL,
+ 'https://example.com/nb530.jpg', N'NV001'),
+
+(8, 7, 6, 'NB530-GRY-42', 14, 2990000,
+ '2026-05-01', NULL,
+ 'https://example.com/nb530.jpg', N'NV001');
+GO
+
+
+/* ============================================================
+   15. CHƯƠNG TRÌNH GIẢM GIÁ
+   ============================================================ */
+
+INSERT INTO chuong_trinh_giam_gia
+(
+    ma_chuong_trinh,
+    ten_chuong_trinh,
+    loai_giam_gia,
+    gia_tri_giam,
+    giam_toi_da,
+    don_toi_thieu,
+    so_luong,
+    thoi_gian_bat_dau,
+    thoi_gian_ket_thuc
+)
+VALUES
+(
+    'CTGG001',
+    N'Flash Sale Nike',
+    0,
+    10,
+    500000,
+    1000000,
+    100,
+    '2026-01-01',
+    '2026-12-31'
+),
+(
+    'CTGG002',
+    N'Giảm 300K Adidas',
+    1,
+    300000,
+    NULL,
+    2000000,
+    50,
+    '2026-01-01',
+    '2026-12-31'
+),
+(
+    'CTGG003',
+    N'Khuyến mãi giày chạy bộ',
+    0,
+    15,
+    600000,
+    1500000,
+    100,
+    '2026-03-01',
+    '2026-12-31'
+);
+GO
+
+
+/* ============================================================
+   16. GIẢM GIÁ THEO TỪNG SKU
+   ============================================================ */
+
+INSERT INTO chuong_trinh_giam_gia_spct
+(
+    id_chuong_trinh,
+    id_san_pham_chi_tiet,
+    gia_goc,
+    gia_sau_giam,
+    gioi_han_so_luong
+)
+VALUES
+-- Nike Air Force 1
+(1, 1, 2890000, 2601000, 20),
+(1, 2, 2890000, 2601000, 20),
+(1, 3, 2890000, 2601000, 20),
+
+-- Nike Dunk
+(1, 5, 3190000, 2871000, 15),
+(1, 6, 3190000, 2871000, 15),
+
+-- Adidas Ultraboost
+(2, 11, 3890000, 3590000, 20),
+(2, 12, 3890000, 3590000, 20),
+
+-- Pegasus
+(3, 8, 2790000, 2371500, 20),
+(3, 9, 2790000, 2371500, 20),
+(3, 10, 2790000, 2371500, 20);
+GO
+
+
+/* ============================================================
+   17. VOUCHER
+   ============================================================ */
+
+INSERT INTO phieu_giam_gia
+(
+    ma_phieu_giam,
+    ten_phieu_giam,
+    loai_giam_gia,
+    gia_tri_giam,
+    don_toi_thieu,
+    giam_toi_da,
+    so_luong,
+    thoi_gian_bat_dau,
+    thoi_gian_ket_thuc
+)
+VALUES
+(
+    'SALE100',
+    N'Giảm 100K',
+    1,
+    100000,
+    1000000,
+    NULL,
+    100,
+    '2026-01-01',
+    '2026-12-31'
+),
+(
+    'SALE10',
+    N'Giảm 10%',
+    0,
+    10,
+    2000000,
+    300000,
+    100,
+    '2026-01-01',
+    '2026-12-31'
+),
+(
+    'VIP300',
+    N'Khách VIP giảm 300K',
+    1,
+    300000,
+    3000000,
+    NULL,
+    50,
+    '2026-01-01',
+    '2026-12-31'
+);
+GO
+
+
+/* ============================================================
+   18. HÓA ĐƠN
+   ============================================================ */
+
+INSERT INTO hoa_don
+(
+    id_khach_hang,
+    id_phieu_giam_gia,
+    id_nhan_vien,
+    ma_hoa_don,
+    tong_tien_ban_dau,
+    tien_giam_gia,
+    tong_tien_phai_tra,
+    tong_tien_da_thanh_toan,
+    tien_con_thieu,
+    ten_nguoi_nhan,
+    so_dien_thoai,
+    dia_chi,
+    ghi_chu,
+    trang_thai,
+    loai_hoa_don
+)
+VALUES
+(
+    1, 1, 3,
+    'HD001',
+    2890000,
+    100000,
+    2790000,
+    2790000,
+    0,
+    N'Nguyễn Minh Anh',
+    '0911000001',
+    N'12 Trần Thái Tông, Cầu Giấy, Hà Nội',
+    N'Mua tại cửa hàng',
+    3,
+    0
+),
+(
+    2, 2, 3,
+    'HD002',
+    6380000,
+    638000,
+    5742000,
+    5742000,
+    0,
+    N'Trần Quốc Bảo',
+    '0911000002',
+    N'35 Nguyễn Lương Bằng, Đống Đa, Hà Nội',
+    N'Giao hàng tận nơi',
+    3,
+    1
+),
+(
+    3, NULL, 4,
+    'HD003',
+    2790000,
+    0,
+    2790000,
+    2000000,
+    790000,
+    N'Lê Hoàng Long',
+    '0911000003',
+    N'20 Tô Hiệu, Lê Chân, Hải Phòng',
+    N'Thanh toán một phần',
+    2,
+    1
+),
+(
+    4, 3, 3,
+    'HD004',
+    8580000,
+    300000,
+    8280000,
+    8280000,
+    0,
+    N'Phạm Ngọc Lan',
+    '0911000004',
+    N'15 Nguyễn Quyền, Bắc Ninh',
+    N'Khách VIP',
+    3,
+    0
+),
+(
+    5, NULL, 4,
+    'HD005',
+    1590000,
+    0,
+    1590000,
+    0,
+    1590000,
+    N'Đỗ Minh Đức',
+    '0911000005',
+    N'45 Giải Phóng, Hoàng Mai, Hà Nội',
+    N'Chờ thanh toán',
+    0,
+    1
+);
+GO
+
+
+/* ============================================================
+   19. HÓA ĐƠN CHI TIẾT
+   ============================================================ */
+
+INSERT INTO hoa_don_chi_tiet
+(
+    id_hoa_don,
+    id_san_pham_chi_tiet,
+    sku,
+    ten_san_pham,
+    don_gia,
+    so_luong,
+    tien_giam,
+    thanh_tien
+)
+VALUES
+
+-- HD001
+(1, 1, 'AF1-WHT-40',
+ N'Nike Air Force 1 White',
+ 2890000, 1, 100000, 2790000),
+
+-- HD002: 2 sản phẩm
+(2, 5, 'DUNK-PANDA-40',
+ N'Nike Dunk Low Panda',
+ 3190000, 1, 319000, 2871000),
+
+(2, 6, 'DUNK-PANDA-41',
+ N'Nike Dunk Low Panda',
+ 3190000, 1, 319000, 2871000),
+
+-- HD003
+(3, 8, 'PEG-BLU-41',
+ N'Nike Air Zoom Pegasus',
+ 2790000, 1, 0, 2790000),
+
+-- HD004
+(4, 11, 'UB-BLK-41',
+ N'Adidas Ultraboost',
+ 3890000, 1, 150000, 3740000),
+
+(4, 12, 'UB-BLK-42',
+ N'Adidas Ultraboost',
+ 3890000, 1, 150000, 3740000),
+
+(4, 17, 'CON-WHT-40',
+ N'Converse Chuck Taylor',
+ 1590000, 1, 0, 1590000),
+
+-- HD005
+(5, 18, 'CON-WHT-41',
+ N'Converse Chuck Taylor',
+ 1590000, 1, 0, 1590000);
+GO
+
+
+/* ============================================================
+   20. THANH TOÁN HÓA ĐƠN
+   ============================================================ */
+
+-- HD001: tiền mặt
+INSERT INTO thanh_toan_hoa_don
+(
+    id_hoa_don,
+    id_phuong_thuc_thanh_toan,
+    so_tien,
+    ma_giao_dich,
+    trang_thai,
+    ghi_chu,
+    nguoi_tao
+)
+VALUES
+(1, 1, 2790000, NULL, 1,
+ N'Thanh toán đủ bằng tiền mặt', N'NV003');
+
+
+-- HD002: CHIA 2 PHƯƠNG THỨC
+-- 3.000.000 tiền mặt
+-- 2.742.000 chuyển khoản
+
+INSERT INTO thanh_toan_hoa_don
+(
+    id_hoa_don,
+    id_phuong_thuc_thanh_toan,
+    so_tien,
+    trang_thai,
+    ghi_chu,
+    nguoi_tao
+)
+VALUES
+(2, 1, 3000000, 1,
+ N'Thanh toán tiền mặt', N'NV003');
+
+INSERT INTO thanh_toan_hoa_don
+(
+    id_hoa_don,
+    id_phuong_thuc_thanh_toan,
+    so_tien,
+    ma_giao_dich,
+    trang_thai,
+    ghi_chu,
+    nguoi_tao
+)
+VALUES
+(2, 2, 2742000,
+ 'BANK-HD002-001',
+ 1,
+ N'Thanh toán chuyển khoản',
+ N'NV003');
+
+
+-- HD003: thanh toán một phần bằng chuyển khoản
+
+INSERT INTO thanh_toan_hoa_don
+(
+    id_hoa_don,
+    id_phuong_thuc_thanh_toan,
+    so_tien,
+    ma_giao_dich,
+    trang_thai,
+    ghi_chu,
+    nguoi_tao
+)
+VALUES
+(3, 2, 2000000,
+ 'BANK-HD003-001',
+ 1,
+ N'Khách chuyển khoản trước',
+ N'NV004');
+
+
+-- HD004: 2 phương thức
+INSERT INTO thanh_toan_hoa_don
+(
+    id_hoa_don,
+    id_phuong_thuc_thanh_toan,
+    so_tien,
+    trang_thai,
+    ghi_chu,
+    nguoi_tao
+)
+VALUES
+(4, 1, 4000000, 1,
+ N'Thanh toán tiền mặt', N'NV003');
+
+INSERT INTO thanh_toan_hoa_don
+(
+    id_hoa_don,
+    id_phuong_thuc_thanh_toan,
+    so_tien,
+    ma_giao_dich,
+    trang_thai,
+    ghi_chu,
+    nguoi_tao
+)
+VALUES
+(4, 2, 4280000,
+ 'BANK-HD004-001',
+ 1,
+ N'Thanh toán chuyển khoản', N'NV003');
+GO
+
+
+/* ============================================================
+   21. LỊCH SỬ HÓA ĐƠN
+   ============================================================ */
+
+INSERT INTO lich_su_hoa_don
+(
+    id_hoa_don,
+    id_nhan_vien,
+    trang_thai_cu,
+    trang_thai_moi,
+    ghi_chu,
+    thoi_gian_thay_doi,
+    nguoi_tao
+)
+VALUES
+
+-- HD001
+(1, 3, NULL, 0,
+ N'Tạo hóa đơn',
+ '2026-06-01 09:00:00',
+ N'NV003'),
+
+(1, 3, 0, 1,
+ N'Xác nhận hóa đơn',
+ '2026-06-01 09:02:00',
+ N'NV003'),
+
+(1, 3, 1, 3,
+ N'Hoàn thành giao dịch',
+ '2026-06-01 09:10:00',
+ N'NV003'),
+
+-- HD002
+(2, 3, NULL, 0,
+ N'Tạo hóa đơn online',
+ '2026-06-02 10:00:00',
+ N'NV003'),
+
+(2, 3, 0, 1,
+ N'Xác nhận đơn hàng',
+ '2026-06-02 10:10:00',
+ N'NV003'),
+
+(2, 3, 1, 2,
+ N'Bàn giao đơn vị vận chuyển',
+ '2026-06-02 11:00:00',
+ N'NV003'),
+
+(2, 3, 2, 3,
+ N'Giao hàng thành công',
+ '2026-06-03 15:00:00',
+ N'NV003'),
+
+-- HD003
+(3, 4, NULL, 0,
+ N'Tạo đơn hàng online',
+ '2026-06-03 14:00:00',
+ N'NV004'),
+
+(3, 4, 0, 1,
+ N'Xác nhận đơn hàng',
+ '2026-06-03 14:05:00',
+ N'NV004'),
+
+(3, 4, 1, 2,
+ N'Đang chờ thanh toán phần còn lại',
+ '2026-06-03 15:00:00',
+ N'NV004'),
+
+-- HD004
+(4, 3, NULL, 0,
+ N'Tạo hóa đơn',
+ '2026-06-04 10:00:00',
+ N'NV003'),
+
+(4, 3, 0, 1,
+ N'Xác nhận',
+ '2026-06-04 10:05:00',
+ N'NV003'),
+
+(4, 3, 1, 3,
+ N'Hoàn thành',
+ '2026-06-04 10:30:00',
+ N'NV003'),
+
+-- HD005
+(5, 4, NULL, 0,
+ N'Tạo đơn hàng',
+ '2026-06-05 16:00:00',
+ N'NV004');
+GO
+
+
+/* ============================================================
+   22. PHIẾU TRẢ HÀNG
+   ============================================================ */
+
+INSERT INTO phieu_tra_hang
+(
+    ma_phieu_tra,
+    id_hoa_don,
+    id_khach_hang,
+    loai_phieu,
+    ngay_yeu_cau,
+    id_nv_kiem_tra,
+    ngay_kiem_tra,
+    dat_dieu_kien,
+    trong_han,
+    ghi_chu_kiem_tra,
+    id_nv_duyet,
+    ngay_duyet,
+    ket_qua_duyet,
+    ghi_chu_duyet,
+    hinh_thuc_xu_ly,
+    so_tien_hoan,
+    ngay_xu_ly,
+    trang_thai,
+    nguoi_tao
+)
+VALUES
+(
+    'PT001',
+    1,
+    1,
+    0,
+    '2026-06-10 10:00:00',
+    5,
+    '2026-06-10 11:00:00',
+    1,
+    1,
+    N'Sản phẩm còn nguyên vẹn, đủ điều kiện trả hàng',
+    2,
+    '2026-06-10 13:00:00',
+    1,
+    N'Đồng ý cho khách trả hàng',
+    2,
+    2790000,
+    '2026-06-10 14:00:00',
+    4,
+    N'NV003'
+),
+(
+    'BH001',
+    2,
+    2,
+    1,
+    '2026-06-15 09:00:00',
+    5,
+    '2026-06-15 10:00:00',
+    1,
+    1,
+    N'Lỗi đế giày trong thời hạn bảo hành',
+    2,
+    '2026-06-15 13:00:00',
+    1,
+    N'Chấp nhận bảo hành đổi sản phẩm',
+    1,
+    0,
+    '2026-06-15 14:00:00',
+    4,
+    N'NV003'
+);
+GO
+
+
+/* ============================================================
+   23. CHI TIẾT TRẢ HÀNG
+   ============================================================ */
+
+INSERT INTO phieu_tra_hang_chi_tiet
+(
+    id_phieu_tra_hang,
+    id_hoa_don_chi_tiet,
+    id_san_pham_chi_tiet,
+    sku,
+    ten_san_pham,
+    don_gia,
+    so_luong,
+    so_tien_hoan,
+    ly_do,
+    ghi_chu
+)
+VALUES
+(
+    1,
+    1,
+    1,
+    'AF1-WHT-40',
+    N'Nike Air Force 1 White',
+    2890000,
+    1,
+    2790000,
+    N'Khách không còn nhu cầu',
+    N'Sản phẩm còn mới'
+),
+(
+    2,
+    2,
+    5,
+    'DUNK-PANDA-40',
+    N'Nike Dunk Low Panda',
+    3190000,
+    1,
+    0,
+    N'Lỗi sản phẩm',
+    N'Đổi sản phẩm mới'
+);
+GO
+
+
+/* ============================================================
+   24. SẢN PHẨM TRẢ VỀ
+   ============================================================ */
+
+INSERT INTO san_pham_tra_ve
+(
+    id_phieu_tra_hang_chi_tiet,
+    id_san_pham_chi_tiet,
+    sku,
+    so_luong,
+    id_nv_kiem_tra,
+    ghi_chu,
+    trang_thai
+)
+VALUES
+(
+    1,
+    1,
+    'AF1-WHT-40',
+    1,
+    5,
+    N'Sản phẩm đạt chất lượng, nhập lại kho',
+    1
+),
+(
+    2,
+    5,
+    'DUNK-PANDA-40',
+    1,
+    5,
+    N'Sản phẩm lỗi, chuyển xử lý bảo hành',
+    2
+);
+GO
+
+
+/* ============================================================
+   25. ĐẶT TRƯỚC
+   ============================================================ */
+
+INSERT INTO dat_truoc
+(
+    id_san_pham_chi_tiet,
+    id_khach_hang,
+    ten_khach_hang,
+    so_dien_thoai,
+    email,
+    ngay_dang_ky,
+    ngay_du_kien,
+    so_luong,
+    trang_thai,
+    ghi_chu
+)
+VALUES
+(
+    19,
+    6,
+    N'Vũ Thanh Hằng',
+    '0911000006',
+    'thanhhang@gmail.com',
+    '2026-06-01',
+    '2026-07-01',
+    1,
+    0,
+    N'Đăng ký nhận thông báo khi New Balance 530 về hàng'
+),
+(
+    20,
+    8,
+    N'Bùi Thu Trang',
+    '0911000008',
+    'thutrang@gmail.com',
+    '2026-06-02',
+    '2026-07-01',
+    1,
+    1,
+    N'Đã thông báo khách'
+),
+(
+    16,
+    9,
+    N'Hoàng Văn Sơn',
+    '0911000009',
+    'vanson@gmail.com',
+    '2026-06-03',
+    '2026-06-20',
+    1,
+    2,
+    N'Đã chuyển thành đơn hàng'
+);
+GO
+
+
+/* ============================================================
+   26. KIỂM TRA DỮ LIỆU
+   ============================================================ */
+
+SELECT 'vai_tro' AS Bang, COUNT(*) AS SoLuong FROM vai_tro
+UNION ALL
+SELECT 'nhan_vien', COUNT(*) FROM nhan_vien
+UNION ALL
+SELECT 'khach_hang', COUNT(*) FROM khach_hang
+UNION ALL
+SELECT 'san_pham', COUNT(*) FROM san_pham
+UNION ALL
+SELECT 'san_pham_chi_tiet', COUNT(*) FROM san_pham_chi_tiet
+UNION ALL
+SELECT 'chuong_trinh_giam_gia', COUNT(*) FROM chuong_trinh_giam_gia
+UNION ALL
+SELECT 'chuong_trinh_giam_gia_spct', COUNT(*) FROM chuong_trinh_giam_gia_spct
+UNION ALL
+SELECT 'phieu_giam_gia', COUNT(*) FROM phieu_giam_gia
+UNION ALL
+SELECT 'hoa_don', COUNT(*) FROM hoa_don
+UNION ALL
+SELECT 'hoa_don_chi_tiet', COUNT(*) FROM hoa_don_chi_tiet
+UNION ALL
+SELECT 'thanh_toan_hoa_don', COUNT(*) FROM thanh_toan_hoa_don
+UNION ALL
+SELECT 'lich_su_hoa_don', COUNT(*) FROM lich_su_hoa_don
+UNION ALL
+SELECT 'phieu_tra_hang', COUNT(*) FROM phieu_tra_hang
+UNION ALL
+SELECT 'phieu_tra_hang_chi_tiet', COUNT(*) FROM phieu_tra_hang_chi_tiet
