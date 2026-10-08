@@ -3,6 +3,8 @@ package com.vn.test.bshoes.service;
 import com.vn.test.bshoes.dto.CapNhatPhieuTraRequest;
 import com.vn.test.bshoes.dto.HoaDonTraHangDto;
 import com.vn.test.bshoes.dto.PhieuTraHangDto;
+import com.vn.test.bshoes.dto.SanPhamTraVeDto;
+import com.vn.test.bshoes.dto.XuLyTraVeRequest;
 import com.vn.test.bshoes.dto.TaoPhieuTraRequest;
 
 import java.util.List;
@@ -44,4 +46,10 @@ public interface PhieuTraHangService {
      * ghi thanh toán trạng thái Hoàn tiền. Đổi mới / hoàn tiền ghi hàng trả về (Chờ kiểm tra).
      */
     PhieuTraHangDto xuLy(int id, CapNhatPhieuTraRequest req, Integer idNhanVien, String nguoiCapNhat);
+
+    /** UC-DT-06: hàng khách trả về, lọc theo trạng thái (null = tất cả). */
+    List<SanPhamTraVeDto> danhSachTraVe(Integer trangThai);
+
+    /** UC-DT-06: Chờ kiểm tra → Nhập lại kho (cộng tồn) / Trả nhà máy (không cộng tồn). */
+    SanPhamTraVeDto xuLyTraVe(int id, XuLyTraVeRequest req, Integer idNhanVien);
 }

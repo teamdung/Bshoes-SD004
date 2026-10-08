@@ -2,6 +2,8 @@ package com.vn.test.bshoes.controller;
 
 import com.vn.test.bshoes.dto.CapNhatPhieuTraRequest;
 import com.vn.test.bshoes.dto.PhieuTraHangDto;
+import com.vn.test.bshoes.dto.SanPhamTraVeDto;
+import com.vn.test.bshoes.dto.XuLyTraVeRequest;
 import com.vn.test.bshoes.security.SessionRegistry;
 import com.vn.test.bshoes.service.PhieuTraHangService;
 import org.springframework.web.bind.annotation.*;
@@ -49,6 +51,17 @@ public class TraHangController {
     public PhieuTraHangDto xuLy(@PathVariable int id, @RequestBody CapNhatPhieuTraRequest req,
                                 @RequestAttribute(name = "bshoes.session", required = false) SessionRegistry.Session s) {
         return service.xuLy(id, req, idNv(s), ma(s));
+    }
+
+    @GetMapping("/san-pham-tra-ve")
+    public List<SanPhamTraVeDto> danhSachTraVe(@RequestParam(required = false) Integer trangThai) {
+        return service.danhSachTraVe(trangThai);
+    }
+
+    @PutMapping("/san-pham-tra-ve/{id}")
+    public SanPhamTraVeDto xuLyTraVe(@PathVariable int id, @RequestBody XuLyTraVeRequest req,
+                                     @RequestAttribute(name = "bshoes.session", required = false) SessionRegistry.Session s) {
+        return service.xuLyTraVe(id, req, idNv(s));
     }
 
     static Integer idNv(SessionRegistry.Session s) {

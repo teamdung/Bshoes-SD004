@@ -7,6 +7,8 @@ export const traHangApi = {
   kiemTra: (id, body) => http.put(`/tra-hang/${id}/kiem-tra`, body).then(r => r.data),
   duyet: (id, body) => http.put(`/tra-hang/${id}/duyet`, body).then(r => r.data),
   xuLy: (id, body) => http.put(`/tra-hang/${id}/xu-ly`, body).then(r => r.data),
+  traVe: (params) => http.get('/tra-hang/san-pham-tra-ve', { params }).then(r => r.data),
+  xuLyTraVe: (id, body) => http.put(`/tra-hang/san-pham-tra-ve/${id}`, body).then(r => r.data),
 }
 
 // Đổi trả / bảo hành phía khách — công khai, xác thực bằng mã hóa đơn + SĐT.

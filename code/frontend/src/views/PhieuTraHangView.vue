@@ -1,6 +1,6 @@
 <script setup>
 // M-21 — Nhân viên xử lý phiếu trả hàng / bảo hành.
-// UC-DT-04 kiểm tra điều kiện, UC-DT-05 duyệt, UC-DT-03 xử lý; các bước sau (duyệt, xử lý, sản phẩm trả về) gắn vào
+// UC-DT-04 kiểm tra điều kiện, UC-DT-05 duyệt, UC-DT-03 xử lý; tab Sản phẩm trả về là UC-DT-06. Các bước (duyệt, xử lý, sản phẩm trả về) gắn vào
 // cùng modal theo buocTiepTheo(trangThai).
 import { ref, computed, onMounted } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
@@ -61,6 +61,42 @@ async function load() {
 
 function chonTab(k) { tab.value = k; load() }
 
+// ---- UC-DT-06: sản phẩm trả về ----
+const cheDo = ref('phieu')          // phieu | tra-ve
+const traVe = ref([])
+const traVeTab = ref(0)
+const traVeColumns = [
+  { key: 'maPhieu', label: 'Phiếu' },
+  { key: 'sku', label: 'SKU' },
+  { key: 'tenSanPham', label: 'Sản phẩm' },
+  { key: 'soLuong', label: 'SL', align: 'end' },
+  { key: 'ngayTraVe', label: 'Ngày trả về' },
+  { key: 'trangThaiText', label: 'Trạng thái' },
+]
+
+async function loadTraVe() {
+  try {
+    traVe.value = await traHangApi.traVe({ trangThai: traVeTab.value ?? undefined })
+  } catch (e) {
+    traVe.value = []
+    notify(crudErrorMessage(e), 'warning')
+  }
+}
+
+function moCheDo(c) { cheDo.value = c; c === 'tra-ve' ? loadTraVe() : load() }
+
+async function xuLyTraVe(row, trangThai) {
+  const viec = trangThai === 1 ? `nhập lại kho ${row.soLuong} × ${row.sku}` : `trả nhà máy ${row.soLuong} × ${row.sku}`
+  if (!confirm(`Xác nhận ${viec}?`)) return
+  try {
+    await traHangApi.xuLyTraVe(row.id, { trangThai })
+    notify(`${row.sku}: đã ${trangThai === 1 ? 'nhập lại kho' : 'trả nhà máy'}`, 'success')
+    await loadTraVe()
+  } catch (e) {
+    notify(crudErrorMessage(e), 'warning')
+  }
+}
+
 // ---- modal chi tiết + thao tác ----
 const modalOpen = ref(false)
 const chon = ref(null)
@@ -109,10 +145,34 @@ onMounted(load)
     <PageHeader title="Phiếu trả hàng / bảo hành">
       <template #actions>
         <div style="width:160px"><AppSelect v-model="loai" :options="loaiOptions" @update:modelValue="load" /></div>
-        <AppButton variant="outline-secondary" icon="arrow-clockwise" :disabled="dangTai" @click="load">Làm mới</AppButton>
+        <AppButton variant="outline-secondary" icon="arrow-clockwise" :disabled="dangTai" @click="moCheDo(cheDo)">Làm mới</AppButton>
       </template>
     </PageHeader>
 
+    <ul class="nav nav-tabs mb-3">
+      <li class="nav-item"><a class="nav-link" :class="{ active: cheDo === 'phieu' }" href="#" @click.prevent="moCheDo('phieu')">Phiếu</a></li>
+      <li class="nav-item"><a class="nav-link" :class="{ active: cheDo === 'tra-ve' }" href="#" @click.prevent="moCheDo('tra-ve')">Sản phẩm trả về</a></li>
+    </ul>
+
+    <template v-if="cheDo === 'tra-ve'">
+      <div class="d-flex flex-wrap gap-1 mb-3">
+        <button v-for="t in [{ k: 0, l: 'Chờ kiểm tra' }, { k: 1, l: 'Nhập lại kho' }, { k: 2, l: 'Trả nhà máy' }, { k: null, l: 'Tất cả' }]"
+                :key="String(t.k)" class="btn btn-sm" :class="traVeTab === t.k ? 'btn-success' : 'btn-outline-secondary'"
+                @click="traVeTab = t.k; loadTraVe()">{{ t.l }}</button>
+      </div>
+      <DataTable :columns="traVeColumns" :rows="traVe" empty-text="Không có sản phẩm trả về">
+        <template #cell-ngayTraVe="{ value }">{{ d(value) }}</template>
+        <template #actions="{ row }">
+          <template v-if="row.trangThai === 0">
+            <AppButton size="sm" icon="box-arrow-in-down" @click="xuLyTraVe(row, 1)">Nhập lại kho</AppButton>
+            <AppButton size="sm" variant="outline-danger" class="ms-1" @click="xuLyTraVe(row, 2)">Trả nhà máy</AppButton>
+          </template>
+          <span v-else class="small text-muted">{{ row.ghiChu }}</span>
+        </template>
+      </DataTable>
+    </template>
+
+    <template v-else>
     <div class="d-flex flex-wrap gap-1 mb-3">
       <button v-for="t in TABS" :key="String(t.key)" class="btn btn-sm"
               :class="tab === t.key ? 'btn-success' : 'btn-outline-secondary'" @click="chonTab(t.key)">{{ t.label }}</button>
@@ -128,6 +188,7 @@ onMounted(load)
         </AppButton>
       </template>
     </DataTable>
+    </template>
 
     <AppModal v-model:open="modalOpen" :title="chon ? `Phiếu ${chon.ma}` : ''">
       <template v-if="chon">

@@ -3,6 +3,8 @@ package com.vn.test.bshoes.service.impl;
 import com.vn.test.bshoes.dto.CapNhatPhieuTraRequest;
 import com.vn.test.bshoes.dto.HoaDonTraHangDto;
 import com.vn.test.bshoes.dto.PhieuTraHangDto;
+import com.vn.test.bshoes.dto.SanPhamTraVeDto;
+import com.vn.test.bshoes.dto.XuLyTraVeRequest;
 import com.vn.test.bshoes.dto.TaoPhieuTraRequest;
 import com.vn.test.bshoes.entity.PhieuTraHang;
 import com.vn.test.bshoes.entity.PhieuTraHangChiTiet;
@@ -290,6 +292,53 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         }
         dauVet(p, nguoiCapNhat, now);
         return toDto(luu(p), hoaDonReader.findHoaDonById(p.getIdHoaDon()).orElse(null));
+    }
+
+    // ---------- UC-DT-06 ----------
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SanPhamTraVeDto> danhSachTraVe(Integer trangThai) {
+        return traVeRepository.search(trangThai).stream().map(PhieuTraHangServiceImpl::toDto).toList();
+    }
+
+    @Override
+    @Transactional
+    public SanPhamTraVeDto xuLyTraVe(int id, XuLyTraVeRequest req, Integer idNhanVien) {
+        SanPhamTraVe tv = traVeRepository.findWithPhieu(id)
+                .orElseThrow(() -> new IllegalArgumentException("Sản phẩm trả về không tồn tại."));
+        if (tv.getTrangThai() != SPTV_CHO_KIEM_TRA) {
+            throw new IllegalStateException(tv.getSku() + " đã được xử lý (" + SPTV_TRANG_THAI.get(tv.getTrangThai()) + ").");
+        }
+        Integer tt = req == null ? null : req.getTrangThai();
+        if (tt == null || (tt != SPTV_NHAP_LAI_KHO && tt != SPTV_TRA_NHA_MAY)) {
+            throw new IllegalArgumentException("Chọn Nhập lại kho hoặc Trả nhà máy.");
+        }
+        if (tt == SPTV_NHAP_LAI_KHO) {
+            khoWriter.congTon(tv.getIdSanPhamChiTiet(), tv.getSoLuong());
+        }
+        tv.setTrangThai(tt);
+        tv.setIdNvKiemTra(idNhanVien);
+        tv.setGhiChu(ghiChu(req.getGhiChu()));
+        return toDto(traVeRepository.saveAndFlush(tv));
+    }
+
+    private static SanPhamTraVeDto toDto(SanPhamTraVe tv) {
+        SanPhamTraVeDto d = new SanPhamTraVeDto();
+        PhieuTraHangChiTiet ct = tv.getPhieuTraHangChiTiet();
+        d.setId(tv.getId());
+        d.setIdPhieu(ct.getPhieuTraHang().getId());
+        d.setMaPhieu(ct.getPhieuTraHang().getMaPhieuTra());
+        d.setIdSanPhamChiTiet(tv.getIdSanPhamChiTiet());
+        d.setSku(tv.getSku());
+        d.setTenSanPham(ct.getTenSanPham());
+        d.setSoLuong(tv.getSoLuong());
+        d.setNgayTraVe(ds(tv.getNgayTraVe()));
+        d.setIdNvKiemTra(tv.getIdNvKiemTra());
+        d.setGhiChu(tv.getGhiChu());
+        d.setTrangThai(tv.getTrangThai());
+        d.setTrangThaiText(SPTV_TRANG_THAI.get(tv.getTrangThai()));
+        return d;
     }
 
     /**
