@@ -3,6 +3,7 @@ package com.vn.test.bshoes.service.impl;
 import com.vn.test.bshoes.dto.BienTheDto;
 import com.vn.test.bshoes.dto.PosSanPhamDto;
 import com.vn.test.bshoes.entity.SanPhamChiTiet;
+import com.vn.test.bshoes.entity.TrangThaiBienThe;
 import com.vn.test.bshoes.repository.KichCoRepository;
 import com.vn.test.bshoes.repository.MauSacRepository;
 import com.vn.test.bshoes.repository.SanPhamChiTietRepository;
@@ -12,7 +13,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
@@ -30,42 +34,70 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         this.kichCoRepository = kichCoRepository;
     }
 
-    private BienTheDto toDto(SanPhamChiTiet v) {
+    static BienTheDto toDto(SanPhamChiTiet v) {
         BienTheDto dto = new BienTheDto();
         dto.setId(v.getId());
-        dto.setMa(v.getMaSanPhamChiTiet());
+        dto.setMa(v.getSku());
         dto.setMau(v.getIdMauSac() != null ? v.getIdMauSac().getTenMauSac() : null);
         dto.setSize(v.getIdKichCo() != null ? v.getIdKichCo().getTenKichCo() : null);
         dto.setTon(v.getSoLuongTon());
         dto.setGia(v.getDonGia());
-        dto.setGiaNhap(v.getGiaNhap());
         dto.setImageUrl(v.getImageUrl());
         dto.setTrangThai(v.getTrangThai());
+        dto.setNgayDuKienRaMat(toDate(v.getNgayDuKienRaMat()));
+        dto.setNgayDuKienCoHang(toDate(v.getNgayDuKienCoHang()));
         return dto;
+    }
+
+    private static LocalDate toDate(LocalDateTime t) {
+        return t == null ? null : t.toLocalDate();
+    }
+
+    private static LocalDateTime toDateTime(LocalDate d) {
+        return d == null ? null : d.atStartOfDay();
+    }
+
+    private static Integer trangThaiHopLe(Integer t) {
+        if (t != null && !TrangThaiBienThe.hopLe(t)) {
+            throw new IllegalArgumentException("Trạng thái biến thể không hợp lệ: " + t
+                    + " (0 Ngừng bán, 1 Đang bán, 2 Hết hàng, 3 Đặt trước)");
+        }
+        return t;
+    }
+
+    /** CSDL mới có UQ_san_pham_size_mau: một sản phẩm không có hai biến thể cùng màu + cỡ. */
+    private void kiemTraTrung(SanPhamChiTiet v) {
+        if (v.getIdSanPham() == null || v.getIdKichCo() == null || v.getIdMauSac() == null) return;
+        int boQua = v.getId() == null ? -1 : v.getId();
+        if (repo.countTrungBienThe(v.getIdSanPham().getId(), v.getIdKichCo().getId(),
+                v.getIdMauSac().getId(), boQua) > 0) {
+            throw new IllegalArgumentException("Sản phẩm đã có biến thể màu "
+                    + v.getIdMauSac().getTenMauSac() + " cỡ " + v.getIdKichCo().getTenKichCo());
+        }
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<BienTheDto> findActive() {
-        return repo.findActive().stream().map(this::toDto).toList();
+        return repo.findActive().stream().map(SanPhamChiTietServiceImpl::toDto).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<BienTheDto> findByProduct(int idSanPham) {
-        return repo.findActiveByProduct(idSanPham).stream().map(this::toDto).toList();
+        return repo.findActiveByProduct(idSanPham).stream().map(SanPhamChiTietServiceImpl::toDto).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<BienTheDto> findAvailable() {
-        return repo.findAvailable().stream().map(this::toDto).toList();
+        return repo.findAvailable().stream().map(SanPhamChiTietServiceImpl::toDto).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public BienTheDto findById(int id) {
-        return repo.findById(id).map(this::toDto).orElse(null);
+        return repo.findById(id).map(SanPhamChiTietServiceImpl::toDto).orElse(null);
     }
 
     @Override
@@ -75,15 +107,21 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         v.setIdSanPham(sanPhamRepository.getReferenceById(idSanPham));
         v.setSoLuongTon(dto.getTon());
         v.setDonGia(dto.getGia());
-        v.setGiaNhap(dto.getGiaNhap());
         if (StringUtils.hasText(dto.getMau())) v.setIdMauSac(mauSacRepository.findByTenMauSac(dto.getMau()));
         if (StringUtils.hasText(dto.getSize())) v.setIdKichCo(kichCoRepository.findByTenKichCo(dto.getSize()));
-        v.setTrangThai(true);
+        if (StringUtils.hasText(dto.getImageUrl())) v.setImageUrl(dto.getImageUrl());
+        v.setNgayDuKienRaMat(toDateTime(dto.getNgayDuKienRaMat()));
+        v.setNgayDuKienCoHang(toDateTime(dto.getNgayDuKienCoHang()));
+        // null = để @PrePersist tự chọn Đang bán / Hết hàng theo tồn.
+        v.setTrangThai(trangThaiHopLe(dto.getTrangThai()));
         v.setTrangThaiXoa(false);
-        // Lưu lần đầu để lấy id, rồi mới sinh mã — mã luôn do server đặt, không nhận
-        // từ client (xem sinhMa).
+        kiemTraTrung(v);
+        // Lưu lần đầu để lấy id, rồi mới sinh SKU — SKU luôn do server đặt, không nhận
+        // từ client (xem sinhMa). Cột sku NOT NULL + UNIQUE nên lần lưu đầu cần một SKU
+        // tạm duy nhất.
+        v.setSku("TMP-" + UUID.randomUUID());
         v = repo.save(v);
-        v.setMaSanPhamChiTiet(sinhMa(v));
+        v.setSku(sinhMa(v));
         return toDto(repo.save(v));
     }
 
@@ -92,7 +130,7 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
      *
      * Phần id đảm bảo DUY NHẤT, phần màu/kích cỡ để người dùng đọc được ngay trên nhãn.
      * Trước đây mã là {@code "SPCT" + mã sản phẩm cha}, nên MỌI biến thể của cùng một
-     * sản phẩm mang đúng một mã: quét QR theo mã (findByMaSanPhamChiTiet) trả về một
+     * sản phẩm mang đúng một mã: quét QR theo mã (findBySku) trả về một
      * biến thể bất kỳ trong số đó.
      *
      * Là hàm thuần theo (id, màu, kích cỡ): id không đổi nên mã chỉ đổi khi màu hoặc
@@ -112,14 +150,17 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         SanPhamChiTiet v = repo.findById(id).orElseThrow();
         if (dto.getTon() != null) v.setSoLuongTon(dto.getTon());
         if (dto.getGia() != null) v.setDonGia(dto.getGia());
-        if (dto.getGiaNhap() != null) v.setGiaNhap(dto.getGiaNhap());
-        if (dto.getTrangThai() != null) v.setTrangThai(dto.getTrangThai());
+        if (dto.getTrangThai() != null) v.setTrangThai(trangThaiHopLe(dto.getTrangThai()));
         if (StringUtils.hasText(dto.getMau())) v.setIdMauSac(mauSacRepository.findByTenMauSac(dto.getMau()));
         if (StringUtils.hasText(dto.getSize())) v.setIdKichCo(kichCoRepository.findByTenKichCo(dto.getSize()));
         if (StringUtils.hasText(dto.getImageUrl())) v.setImageUrl(dto.getImageUrl());
+        // Ngày dự kiến gửi null nghĩa là xóa ngày (form có thể bỏ trống).
+        v.setNgayDuKienRaMat(toDateTime(dto.getNgayDuKienRaMat()));
+        v.setNgayDuKienCoHang(toDateTime(dto.getNgayDuKienCoHang()));
+        kiemTraTrung(v);
         // Mã do server sở hữu, dto.getMa() bị bỏ qua có chủ ý: sinh lại sau khi màu /
         // kích cỡ đã cập nhật để mã không bao giờ mô tả sai biến thể.
-        v.setMaSanPhamChiTiet(sinhMa(v));
+        v.setSku(sinhMa(v));
         return toDto(repo.save(v));
     }
 
@@ -129,7 +170,12 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         SanPhamChiTiet v = repo.findById(id).orElseThrow();
         int cur = v.getSoLuongTon() == null ? 0 : v.getSoLuongTon();
         v.setSoLuongTon(cur + Math.max(0, soLuong));
-        if (v.getSoLuongTon() > 0) v.setTrangThai(true);
+        // Hàng về: Hết hàng / Đặt trước chuyển sang Đang bán. Ngừng bán là quyết định
+        // của người quản lý nên giữ nguyên.
+        Integer t = v.getTrangThai();
+        if (v.getSoLuongTon() > 0 && (t == null || t == TrangThaiBienThe.HET_HANG || t == TrangThaiBienThe.DAT_TRUOC)) {
+            v.setTrangThai(TrangThaiBienThe.DANG_BAN);
+        }
         return toDto(repo.save(v));
     }
 
@@ -162,7 +208,7 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
     private PosSanPhamDto toPos(SanPhamChiTiet v) {
         PosSanPhamDto dto = new PosSanPhamDto();
         dto.setId(v.getId());
-        dto.setMa(v.getMaSanPhamChiTiet());
+        dto.setMa(v.getSku());
         dto.setIdSanPham(v.getIdSanPham() != null ? v.getIdSanPham().getId() : null);
         dto.setTen(v.getIdSanPham() != null ? v.getIdSanPham().getTenSanPham() : null);
         dto.setMau(v.getIdMauSac() != null ? v.getIdMauSac().getTenMauSac() : null);
@@ -170,6 +216,10 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         dto.setTon(v.getSoLuongTon());
         dto.setGia(v.getDonGia());
         dto.setImageUrl(v.getImageUrl());
+        dto.setTrangThai(v.getTrangThai());
+        dto.setNgayDuKienRaMat(toDate(v.getNgayDuKienRaMat()));
+        dto.setNgayDuKienCoHang(toDate(v.getNgayDuKienCoHang()));
+        dto.setThoiHanBaoHanh(v.getIdSanPham() != null ? v.getIdSanPham().getThoiHanBaoHanh() : null);
         if (v.getIdSanPham() != null && v.getIdSanPham().getIdLoaiSanPham() != null) {
             dto.setIdLoaiSanPham(v.getIdSanPham().getIdLoaiSanPham().getId());
             dto.setLoaiSP(v.getIdSanPham().getIdLoaiSanPham().getTenLoaiSanPham());
@@ -186,7 +236,7 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
     @Override
     @Transactional(readOnly = true)
     public PosSanPhamDto findPosByMa(String ma) {
-        SanPhamChiTiet v = repo.findByMaSanPhamChiTiet(ma);
+        SanPhamChiTiet v = repo.findBySku(ma);
         return v == null ? null : toPos(v);
     }
 }

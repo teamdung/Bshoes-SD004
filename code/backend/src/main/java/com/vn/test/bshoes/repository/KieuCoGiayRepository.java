@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public interface KieuCoGiayRepository extends JpaRepository<KieuCoGiay, Integer> {
 
+    KieuCoGiay findFirstByTenCoGiay(String tenCoGiay);
+
     @Modifying
     @Transactional
     @Query(value = "UPDATE kieu_co_giay SET ma_co_giay = ?1 WHERE id_kieu_co_giay = ?2", nativeQuery = true)

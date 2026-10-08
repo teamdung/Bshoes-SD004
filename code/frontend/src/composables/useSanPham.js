@@ -1,28 +1,53 @@
-// Wired to /api/san-pham-ql (+ /api/thuong-hieu, /api/chat-lieu for the form
-// selects) with a mock fallback when the backend is offline.
+// Wired to /api/san-pham-ql (+ the attribute endpoints for the form selects) with a
+// mock fallback when the backend is offline.
+import { reactive } from 'vue'
 import { useCrud } from './useCrud'
 import { sanPhamApi } from '../api/sanPham'
-import { thuongHieuApi, chatLieuApi } from '../api/thuocTinh'
-import { sanPham, thuongHieuList as mockThuongHieu, chatLieuList as mockChatLieu } from '../mock/data'
+import { catalogApi } from '../api/catalog'
+import {
+  sanPham,
+  thuongHieuList as mockThuongHieu, chatLieuList as mockChatLieu,
+  loaiSanPhamList as mockLoaiSanPham, kieuDangList as mockKieuDang,
+  kieuCoGiayList as mockKieuCoGiay, kieuDayGiayList as mockKieuDayGiay,
+  xuatXuList as mockXuatXu, mauSacList as mockMauSac, kichThuocList as mockKichCo,
+} from '../mock/data'
 
 export function useSanPham() {
   const crud = useCrud(sanPhamApi, sanPham, { searchKeys: ['ma', 'ten'] })
 
-  // The views consume these as plain arrays (thuongHieuList.map(...)), so keep
-  // them as stable array references seeded from mock and filled in place from
-  // the attribute endpoints when the backend is reachable.
-  const thuongHieuList = [...mockThuongHieu]
-  const chatLieuList = [...mockChatLieu]
+  // The views consume these as arrays (thuongHieuList.map(...)), so keep
+  // them as stable reactive array references seeded from mock and filled in place from
+  // the attribute endpoints when the backend is reachable. Backend tra thuộc tính
+  // theo TÊN, nên form phải dùng đúng tên trong CSDL chứ không phải tên mock.
+  const thuongHieuList = reactive([...mockThuongHieu])
+  const chatLieuList = reactive([...mockChatLieu])
+  const loaiSanPhamList = reactive([...mockLoaiSanPham])
+  const kieuDangList = reactive([...mockKieuDang])
+  const kieuCoGiayList = reactive([...mockKieuCoGiay])
+  const kieuDayGiayList = reactive([...mockKieuDayGiay])
+  const xuatXuList = reactive([...mockXuatXu])
+  const mauSacList = reactive([...mockMauSac])
+  const kichThuocList = reactive([...mockKichCo])
+
+  const nguon = [
+    ['thuong-hieu', thuongHieuList],
+    ['chat-lieu', chatLieuList],
+    ['loai-san-pham', loaiSanPhamList],
+    ['kieu-dang', kieuDangList],
+    ['kieu-co-giay', kieuCoGiayList],
+    ['kieu-day-giay', kieuDayGiayList],
+    ['xuat-su', xuatXuList],
+    ['mau-sac', mauSacList],
+    ['kich-co', kichThuocList],
+  ]
 
   async function loadAttributes() {
-    try {
-      const th = await thuongHieuApi.findAll()
-      thuongHieuList.splice(0, thuongHieuList.length, ...th.map(x => x.ten))
-    } catch (e) { console.warn('API offline, using mock thuongHieu', e) }
-    try {
-      const cl = await chatLieuApi.findAll()
-      chatLieuList.splice(0, chatLieuList.length, ...cl.map(x => x.ten))
-    } catch (e) { console.warn('API offline, using mock chatLieu', e) }
+    await Promise.all(nguon.map(async ([path, list]) => {
+      try {
+        const rows = await catalogApi(path).findAll()
+        list.splice(0, list.length, ...rows.filter(x => x.trangThaiXoa !== true).map(x => x.ten))
+      } catch (e) { console.warn(`API offline, using mock ${path}`, e) }
+    }))
   }
   loadAttributes()
 
@@ -33,5 +58,9 @@ export function useSanPham() {
     await crud.load()
   }
 
-  return { ...crud, remove, thuongHieuList, chatLieuList }
+  return {
+    ...crud, remove, loadAttributes,
+    thuongHieuList, chatLieuList, loaiSanPhamList, kieuDangList,
+    kieuCoGiayList, kieuDayGiayList, xuatXuList, mauSacList, kichThuocList,
+  }
 }

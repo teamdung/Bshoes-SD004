@@ -1,0 +1,47 @@
+// Bộ mã san_pham_chi_tiet.trang_thai trong CSDL mới (khớp TrangThaiBienThe ở backend).
+export const TT_NGUNG_BAN = 0
+export const TT_DANG_BAN = 1
+export const TT_HET_HANG = 2
+export const TT_DAT_TRUOC = 3
+
+export const TRANG_THAI_BIEN_THE = [
+  { value: TT_DANG_BAN, label: 'Đang bán' },
+  { value: TT_HET_HANG, label: 'Hết hàng' },
+  { value: TT_DAT_TRUOC, label: 'Đặt trước' },
+  { value: TT_NGUNG_BAN, label: 'Ngừng bán' },
+]
+
+/**
+ * Chuẩn hóa trạng thái về số 0–3. Mock data / dữ liệu cũ còn dùng boolean
+ * (true = đang bán, false = ngừng bán) nên vẫn nhận.
+ */
+export function trangThaiSo(t) {
+  if (t === true || t == null) return TT_DANG_BAN
+  if (t === false) return TT_NGUNG_BAN
+  const n = Number(t)
+  return [TT_NGUNG_BAN, TT_DANG_BAN, TT_HET_HANG, TT_DAT_TRUOC].includes(n) ? n : TT_DANG_BAN
+}
+
+export function nhanTrangThai(t) {
+  const n = trangThaiSo(t)
+  return TRANG_THAI_BIEN_THE.find(x => x.value === n).label
+}
+
+/** Còn bày bán (kể cả hết hàng / đặt trước), tức là không phải Ngừng bán. */
+export function conBayBan(t) {
+  return trangThaiSo(t) !== TT_NGUNG_BAN
+}
+
+/** Ngày từ API ('2026-11-01' hoặc ISO datetime) → 'dd/mm/yyyy'; rỗng → ''. */
+export function ngayVN(d) {
+  if (!d) return ''
+  const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/)
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : ''
+}
+
+/** Ngày từ API → giá trị cho <input type="date"> ('yyyy-mm-dd'); rỗng → ''. */
+export function ngayInput(d) {
+  if (!d) return ''
+  const m = String(d).match(/^\d{4}-\d{2}-\d{2}/)
+  return m ? m[0] : ''
+}
