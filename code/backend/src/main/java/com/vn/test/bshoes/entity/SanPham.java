@@ -86,4 +86,21 @@ public class SanPham {
     @OneToMany(mappedBy = "idSanPham")
     private Set<com.vn.test.bshoes.entity.SanPhamChiTiet> sanPhamChiTiets = new LinkedHashSet<>();
 
+
+    /**
+     * ngay_tao / ngay_cap_nhat là NOT NULL trong CSDL mới. Hibernate ghi NULL tường
+     * minh nên DEFAULT GETDATE() của cột không được áp — phải tự đặt.
+     */
+    @PrePersist
+    void datNgayTao() {
+        Instant now = Instant.now();
+        if (ngayTao == null) ngayTao = now;
+        ngayCapNhat = now;
+        if (trangThaiXoa == null) trangThaiXoa = false;
+    }
+
+    @PreUpdate
+    void datNgayCapNhat() {
+        ngayCapNhat = Instant.now();
+    }
 }

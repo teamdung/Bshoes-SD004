@@ -106,6 +106,12 @@ public class SanPhamChiTiet {
      */
     @PrePersist
     void moBanKhiDuDieuKien() {
+        // ngay_tao / ngay_cap_nhat NOT NULL: Hibernate ghi NULL tường minh nên DEFAULT
+        // GETDATE() của cột không được áp — phải tự đặt.
+        Instant now = Instant.now();
+        if (ngayTao == null) ngayTao = now;
+        ngayCapNhat = now;
+        if (trangThaiXoa == null) trangThaiXoa = false;
         if (!coGiaBan()) {
             trangThai = TrangThaiBienThe.NGUNG_BAN;
         } else if (trangThai == null || trangThai == TrangThaiBienThe.DANG_BAN) {
@@ -123,6 +129,7 @@ public class SanPhamChiTiet {
      */
     @PreUpdate
     void dongBanKhiMatGia() {
+        ngayCapNhat = Instant.now();
         if (!coGiaBan()) trangThai = TrangThaiBienThe.NGUNG_BAN;
     }
 
