@@ -75,7 +75,9 @@ async function loadProducts() {
         trangThai: p.trangThai, ngayDuKienCoHang: p.ngayDuKienCoHang,
         mauSize: [p.mau, p.size].filter(Boolean).join(' / '),
         idLoaiSanPham: p.idLoaiSanPham,
-        sale: [50, 30, 40, 0, 35, 45, 20, 15, 30, 25][i % 10], ban: 60 + (i * 13) % 90,
+        // Không bịa % giảm giá cho dữ liệu thật: giá cũ / giá sau giảm chỉ hiện khi có
+        // chương trình giảm giá thật (chuong_trinh_giam_gia — UC-AD-25).
+        sale: 0, ban: 60 + (i * 13) % 90,
         img: p.imageUrl || IMG(10007 + (i % 10)),
       }))
       isDemo.value = false
