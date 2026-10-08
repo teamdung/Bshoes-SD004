@@ -9,6 +9,7 @@ import ToastHost from '../components/ui/ToastHost.vue'
 import { gioHangApi } from '../api/gioHang'
 import { datTruocApi } from '../api/datTruoc'
 import { vnd } from '../utils/format'
+import { TT, trangThaiTone } from '../utils/hoaDonTrangThai'
 
 const router = useRouter()
 const { items, soLuong, tongTien, setQty, remove, clear } = useCart()
@@ -80,9 +81,10 @@ async function daNhan(don) {
   }
 }
 
-const dangGiao = computed(() => tra.value.dons.filter(d => d.trangThaiCode === 3))
+// Khách chỉ xác nhận "đã nhận" khi đơn đang được giao (server cũng chặn trạng thái khác).
+const dangGiao = computed(() => tra.value.dons.filter(d => d.trangThaiCode === TT.DANG_GIAO))
 function badge(code) {
-  return { 1: 'b-done', 2: 'b-fail', 3: 'b-wait', 4: 'b-done', 5: 'b-exp' }[code] || 'b-exp'
+  return { warning: 'b-wait', info: 'b-wait', success: 'b-done', danger: 'b-fail' }[trangThaiTone(code)] || 'b-exp'
 }
 function d(s) { return s ? String(s).slice(0, 10) : '' }
 </script>

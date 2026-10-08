@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { lichSuApi } from '../api/lichSu'
 import { lichSu } from '../mock/data'
+import { laHoaDonChoQuay } from '../utils/hoaDonTrangThai'
 
 export function useLichSu() {
   const rows = ref([])
@@ -12,7 +13,8 @@ export function useLichSu() {
 
   async function load() {
     try {
-      rows.value = await lichSuApi.findAll()
+      // Hóa đơn chờ ở quầy là giỏ tạm, chưa phải lịch sử.
+      rows.value = (await lichSuApi.findAll()).filter(r => !laHoaDonChoQuay(r))
       isDemo.value = false
     } catch (e) {
       console.warn('API offline, using mock', e)
@@ -25,8 +27,9 @@ export function useLichSu() {
   const filtered = computed(() => {
     const k = keyword.value.toLowerCase()
     return rows.value.filter(r =>
-      (r.ma.toLowerCase().includes(k) || r.khach.toLowerCase().includes(k)) &&
-      (!trangThai.value || r.trangThai === trangThai.value)
+      ((r.ma || '').toLowerCase().includes(k) || (r.khach || '').toLowerCase().includes(k)) &&
+      // AppSelect trả về chuỗi ('3'), mã trạng thái là số.
+      (trangThai.value === '' || r.trangThaiCode === Number(trangThai.value))
     )
   })
 

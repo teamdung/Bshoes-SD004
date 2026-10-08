@@ -16,6 +16,9 @@ export const hoaDonApi = {
   removeItem: (idChiTiet) => http.delete(`/hoa-don/items/${idChiTiet}`).then(r => r.data),
   thanhToan: (id, body) => http.post(`/hoa-don/${id}/thanh-toan`, body).then(r => r.data),
   huyHoaDon: (id, idNhanVien) => http.post(`/hoa-don/${id}/huy`, null, { params: idNhanVien ? { idNhanVien } : {} }).then(r => r.data),
+  // Chuyển trạng thái (nhân viên thao tác lấy từ phiên đăng nhập phía server)
+  xacNhan: (id) => http.post(`/hoa-don/${id}/xac-nhan`).then(r => r.data),
+  dangGiao: (id) => http.post(`/hoa-don/${id}/dang-giao`).then(r => r.data),
   daGiao: (id) => http.post(`/hoa-don/${id}/da-giao`).then(r => r.data),
   traHang: (id, idNhanVien) => http.post(`/hoa-don/${id}/tra-hang`, null, { params: idNhanVien ? { idNhanVien } : {} }).then(r => r.data),
 }

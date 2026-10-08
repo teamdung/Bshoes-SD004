@@ -2,6 +2,8 @@ package com.vn.test.bshoes.service;
 
 import com.vn.test.bshoes.entity.HoaDon;
 import com.vn.test.bshoes.entity.HoaDonChiTiet;
+import com.vn.test.bshoes.entity.LichSuHoaDon;
+import com.vn.test.bshoes.entity.NhanVien;
 import com.vn.test.bshoes.entity.SanPhamChiTiet;
 import com.vn.test.bshoes.repository.HoaDonChiTietRepository;
 import com.vn.test.bshoes.repository.HoaDonRepository;
@@ -14,24 +16,25 @@ import com.vn.test.bshoes.service.impl.HoaDonServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
+import static com.vn.test.bshoes.service.HoaDonTrangThai.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 /**
- * Khóa lại quan hệ giữa loai_hoa_don và doanh thu.
+ * Khóa lại vòng đời hóa đơn theo CSDL mới (UC-AD-10).
  *
- * <p>Mọi truy vấn doanh thu trong ThongKeRepository đều lọc {@code loai_hoa_don = 1} và
- * KHÔNG nhìn trang_thai. Cờ này vì thế là thứ quyết định một hóa đơn có được tính tiền
- * hay không, dễ quên khi đổi trạng thái. Hai test dưới đây chốt hai đầu:
- * giao hàng COD thì tiền vào, trả hàng thì tiền ra.
+ * <p>Doanh thu ở ThongKeRepository chỉ cộng hóa đơn Hoàn thành (3), nên trạng thái là thứ
+ * quyết định một hóa đơn có được tính tiền hay không: giao xong thì vào doanh thu, trả
+ * hàng / hủy thì ra. Mỗi lần đổi trạng thái phải ghi lich_su_hoa_don (cũ → mới).
  */
 class HoaDonDoanhThuTest {
 
@@ -39,7 +42,9 @@ class HoaDonDoanhThuTest {
     private HoaDonChiTietRepository chiTietRepo;
     private SanPhamChiTietRepository spctRepo;
     private LichSuHoaDonRepository lichSuRepo;
+    private NhanVienRepository nhanVienRepo;
     private HoaDonServiceImpl service;
+    private NhanVien nv;
 
     @BeforeEach
     void setUp() {
@@ -47,83 +52,153 @@ class HoaDonDoanhThuTest {
         chiTietRepo = mock(HoaDonChiTietRepository.class);
         spctRepo = mock(SanPhamChiTietRepository.class);
         lichSuRepo = mock(LichSuHoaDonRepository.class);
+        nhanVienRepo = mock(NhanVienRepository.class);
         service = new HoaDonServiceImpl(
                 hoaDonRepo, chiTietRepo, spctRepo,
-                mock(NhanVienRepository.class), mock(KhachHangRepository.class),
+                nhanVienRepo, mock(KhachHangRepository.class),
                 mock(PhieuGiamGiaRepository.class), lichSuRepo);
         when(chiTietRepo.findByHoaDon(anyInt())).thenReturn(List.of());
         when(hoaDonRepo.save(any(HoaDon.class))).thenAnswer(i -> i.getArgument(0));
+        nv = new NhanVien();
+        nv.setId(5);
+        nv.setTenNhanVien("Ngọc");
+        when(nhanVienRepo.findById(5)).thenReturn(Optional.of(nv));
     }
 
-    private HoaDon hoaDon(int id, int trangThai, boolean daThu) {
+    private HoaDon hoaDon(int id, int trangThai, boolean online) {
         HoaDon h = new HoaDon();
         h.setId(id);
         h.setMaHoaDon("HD" + id);
         h.setTrangThai(trangThai);
-        h.setLoaiHoaDon(daThu);
+        h.setLoaiHoaDon(online);
         h.setTongTienPhaiTra(new BigDecimal("450000"));
         h.setTienGiamGia(BigDecimal.ZERO);
+        when(hoaDonRepo.findById(id)).thenReturn(Optional.of(h));
         return h;
     }
 
-    @Test
-    @DisplayName("Giao xong đơn COD thì đánh dấu đã thu tiền, nếu không doanh thu mất đơn online")
-    void daGiaoThiVaoDoanhThu() {
-        // đơn đặt online: Chờ giao, chưa thu tiền
-        HoaDon h = hoaDon(10, 3, false);
-        when(hoaDonRepo.findById(10)).thenReturn(Optional.of(h));
-
-        service.daGiao(10);
-
-        assertThat(h.getTrangThai()).isEqualTo(4);
-        assertThat(h.getLoaiHoaDon())
-                .as("ThongKe cong doanh thu theo loai_hoa_don = 1; de false thi don COD giao xong "
-                        + "van khong duoc tinh tien")
-                .isTrue();
+    private LichSuHoaDon lichSuDaGhi() {
+        ArgumentCaptor<LichSuHoaDon> c = ArgumentCaptor.forClass(LichSuHoaDon.class);
+        verify(lichSuRepo).save(c.capture());
+        return c.getValue();
     }
 
     @Test
-    @DisplayName("Đơn quầy đã trả trước: giao xong vẫn giữ đã thu, không nhân đôi gì")
-    void daGiaoDonTraTruocKhongDoi() {
-        HoaDon h = hoaDon(11, 3, true);   // thanhToan tại quầy đã set true
-        when(hoaDonRepo.findById(11)).thenReturn(Optional.of(h));
+    @DisplayName("Đơn online đi đủ vòng: Chờ xác nhận → Đã xác nhận → Đang giao → Hoàn thành")
+    void vongDoiDonOnline() {
+        HoaDon h = hoaDon(10, CHO_XAC_NHAN, ONLINE);
 
-        service.daGiao(11);
-
-        assertThat(h.getLoaiHoaDon()).isTrue();
+        service.xacNhan(10, 5);
+        assertThat(h.getTrangThai()).isEqualTo(DA_XAC_NHAN);
+        service.dangGiao(10, 5);
+        assertThat(h.getTrangThai()).isEqualTo(DANG_GIAO);
+        service.daGiao(10, 5);
+        assertThat(h.getTrangThai())
+                .as("doanh thu chỉ cộng Hoàn thành, giao xong phải vào 3")
+                .isEqualTo(HOAN_THANH);
     }
 
     @Test
-    @DisplayName("Trả hàng thì rút khỏi doanh thu, nếu không đơn đã hoàn tiền vẫn bị tính là có thu")
-    void traHangThiRutKhoiDoanhThu() {
-        HoaDon h = hoaDon(12, 4, true);   // đã giao, đã thu
-        when(hoaDonRepo.findById(12)).thenReturn(Optional.of(h));
+    @DisplayName("Đổi trạng thái thì ghi lịch sử trang_thai_cu → trang_thai_moi kèm nhân viên")
+    void ghiLichSuCuMoi() {
+        hoaDon(11, DA_XAC_NHAN, ONLINE);
 
-        service.traHang(12, null);
+        service.dangGiao(11, 5);
 
-        assertThat(h.getTrangThai()).isEqualTo(5);
-        assertThat(h.getLoaiHoaDon())
-                .as("doanh thu cong theo loai_hoa_don ma khong nhin trang_thai, nen tra hang "
-                        + "phai ha co xuong false")
-                .isFalse();
+        LichSuHoaDon ls = lichSuDaGhi();
+        assertThat(ls.getTrangThaiCu()).isEqualTo(DA_XAC_NHAN);
+        assertThat(ls.getTrangThaiMoi()).isEqualTo(DANG_GIAO);
+        assertThat(ls.getIdNhanVien()).isSameAs(nv);
     }
 
     @Test
-    @DisplayName("Trả hàng phải hoàn lại kho từng dòng hàng")
-    void traHangHoanKho() {
-        HoaDon h = hoaDon(13, 1, true);
-        when(hoaDonRepo.findById(13)).thenReturn(Optional.of(h));
+    @DisplayName("Không có nhân viên (khách tự xác nhận nhận hàng) thì không ghi lịch sử vì id_nhan_vien NOT NULL")
+    void khongNhanVienKhongGhiLichSu() {
+        hoaDon(12, DANG_GIAO, ONLINE);
+
+        service.daGiao(12, null);
+
+        verify(lichSuRepo, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Không nhảy cóc: đơn Chờ xác nhận không giao xong được")
+    void khongNhayCoc() {
+        hoaDon(13, CHO_XAC_NHAN, ONLINE);
+
+        assertThatThrownBy(() -> service.daGiao(13, 5)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.dangGiao(13, 5)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Hóa đơn chờ ở quầy không phải đơn online, không 'xác nhận' được")
+    void khongXacNhanHoaDonQuay() {
+        hoaDon(14, CHO_XAC_NHAN, POS);
+
+        assertThatThrownBy(() -> service.xacNhan(14, 5)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Trả hàng thì rút khỏi doanh thu (Hoàn thành → Đã hủy) và hoàn kho từng dòng")
+    void traHangRutKhoiDoanhThuVaHoanKho() {
+        HoaDon h = hoaDon(15, HOAN_THANH, POS);
         SanPhamChiTiet v = new SanPhamChiTiet();
         v.setId(7);
         HoaDonChiTiet line = new HoaDonChiTiet();
         line.setIdHoaDon(h);
         line.setIdSanPhamChiTiet(v);
         line.setSoLuong(3);
-        line.setTrangThaiXoa(false);
-        when(chiTietRepo.findByHoaDon(13)).thenReturn(List.of(line));
+        when(chiTietRepo.findByHoaDon(15)).thenReturn(List.of(line));
 
-        service.traHang(13, null);
+        service.traHang(15, 5);
 
-        org.mockito.Mockito.verify(spctRepo).incrementStock(7, 3);
+        assertThat(h.getTrangThai()).isEqualTo(DA_HUY);
+        verify(spctRepo).incrementStock(7, 3);
+    }
+
+    @Test
+    @DisplayName("Chỉ trả hàng được hóa đơn đã Hoàn thành")
+    void traHangChiKhiHoanThanh() {
+        hoaDon(16, DANG_GIAO, ONLINE);
+
+        assertThatThrownBy(() -> service.traHang(16, 5)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Hủy đơn online đã xác nhận: hoàn kho, giữ dòng hàng để còn biết khách đã đặt gì")
+    void huyDonOnlineGiuDong() {
+        HoaDon h = hoaDon(17, DA_XAC_NHAN, ONLINE);
+        SanPhamChiTiet v = new SanPhamChiTiet();
+        v.setId(8);
+        HoaDonChiTiet line = new HoaDonChiTiet();
+        line.setIdHoaDon(h);
+        line.setIdSanPhamChiTiet(v);
+        line.setSoLuong(2);
+        when(chiTietRepo.findByHoaDon(17)).thenReturn(List.of(line));
+
+        service.huy(17, 5);
+
+        assertThat(h.getTrangThai()).isEqualTo(DA_HUY);
+        verify(spctRepo).incrementStock(8, 2);
+        verify(chiTietRepo, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("Không hủy được đơn đang giao")
+    void khongHuyDonDangGiao() {
+        hoaDon(18, DANG_GIAO, ONLINE);
+
+        assertThatThrownBy(() -> service.huy(18, 5)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Nhãn trạng thái theo bộ mã mới 0–4")
+    void nhanTrangThai() {
+        assertThat(label(0)).isEqualTo("Chờ xác nhận");
+        assertThat(label(1)).isEqualTo("Đã xác nhận");
+        assertThat(label(2)).isEqualTo("Đang giao");
+        assertThat(label(3)).isEqualTo("Hoàn thành");
+        assertThat(label(4)).isEqualTo("Đã hủy");
+        assertThat(label(5)).isEqualTo("Khác");
     }
 }

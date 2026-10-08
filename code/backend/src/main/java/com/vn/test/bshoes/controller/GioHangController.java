@@ -21,7 +21,7 @@ public class GioHangController {
         this.hoaDonService = hoaDonService;
     }
 
-    /** Khách đặt hàng → hoá đơn "Chờ giao" (COD), nhân viên xử lý ở màn Giao Hàng. */
+    /** Khách đặt hàng → hoá đơn Online "Chờ xác nhận" (COD), nhân viên xử lý ở màn Giao Hàng. */
     @PostMapping("/checkout")
     public HoaDonDto checkout(@RequestBody CheckoutRequest req) { return hoaDonService.datHangOnline(req); }
 
@@ -31,7 +31,7 @@ public class GioHangController {
         return hoaDonService.findBySoDienThoai(soDienThoai);
     }
 
-    /** Khách xác nhận đã nhận hàng — dùng lại daGiao (Chờ giao → Đã giao, có ghi lịch sử). */
+    /** Khách xác nhận đã nhận hàng — dùng lại daGiao (Đang giao → Hoàn thành). */
     @PutMapping("/nhan-hang/{idHoaDon}")
-    public HoaDonDto nhanHang(@PathVariable int idHoaDon) { return hoaDonService.daGiao(idHoaDon); }
+    public HoaDonDto nhanHang(@PathVariable int idHoaDon) { return hoaDonService.daGiao(idHoaDon, null); }
 }

@@ -19,7 +19,7 @@ public interface HoaDonService {
     BigDecimal tinhGiamGia(int idPhieu, BigDecimal tongTien);
     HoaDonDto create(HoaDonDto dto);
 
-    /** Create a new empty pending invoice (trang_thai=0). Max 3 pending at a time. */
+    /** Tạo hóa đơn chờ ở quầy (trang_thai 0, POS). Tối đa 3 hóa đơn chờ cùng lúc. */
     HoaDonDto createEmpty(Integer idNhanVien);
 
     /** Add a variant to the cart (INSERT line + decrement stock + recompute totals). */
@@ -31,25 +31,38 @@ public interface HoaDonService {
     /** Remove a line and return its units to stock. */
     HoaDonDto removeItem(int idChiTiet);
 
-    /** Finalize payment: status=1, loai_hoa_don=true, totals+discount, write history. */
+    /**
+     * Thanh toán hóa đơn chờ ở quầy: bán tại quầy → Hoàn thành (3); đơn giao hàng tạo
+     * tại quầy → Đã xác nhận (1). Ghi lịch sử.
+     */
     HoaDonDto thanhToan(int idHoaDon, ThanhToanRequest req);
 
-    /** Cancel a pending invoice: restore stock for all lines, status=2, write history. */
+    /** Hủy hóa đơn Chờ xác nhận / Đã xác nhận: hoàn kho, trạng thái Đã hủy (4), ghi lịch sử. */
     HoaDonDto huy(int idHoaDon, Integer idNhanVien);
 
-    /** Mark a delivery order (status "Chờ giao") as delivered ("Đã giao"). */
-    HoaDonDto daGiao(int idHoaDon);
+    /** Nhân viên xác nhận đơn online: Chờ xác nhận (0) → Đã xác nhận (1). */
+    HoaDonDto xacNhan(int idHoaDon, Integer idNhanVien);
+
+    /** Bắt đầu giao: Đã xác nhận (1) → Đang giao (2). */
+    HoaDonDto dangGiao(int idHoaDon, Integer idNhanVien);
+
+    /** Giao xong: Đã xác nhận (1) / Đang giao (2) → Hoàn thành (3). */
+    HoaDonDto daGiao(int idHoaDon, Integer idNhanVien);
 
     /**
-     * Khách đặt hàng online từ giỏ hàng: tạo hoá đơn "Chờ giao" (COD, chưa thanh toán),
-     * trừ kho atomically từng dòng. Không đi qua {@link #createEmpty} vì giới hạn 3 hoá
-     * đơn chờ là quy tắc của quầy, không áp cho khách.
+     * Khách đặt hàng online từ giỏ hàng: tạo hoá đơn Online "Chờ xác nhận" (COD, chưa
+     * thanh toán), trừ kho atomically từng dòng. Không đi qua {@link #createEmpty} vì giới
+     * hạn 3 hoá đơn chờ là quy tắc của quầy, không áp cho khách.
      */
     HoaDonDto datHangOnline(CheckoutRequest req);
 
     /** Đơn của khách, tra theo SĐT (chưa có đăng nhập cho khách). */
     List<HoaDonDto> findBySoDienThoai(String soDienThoai);
 
-    /** Return goods: restore stock, status="Trả hàng", write history. */
+    /**
+     * Trả cả hóa đơn đã Hoàn thành: hoàn kho, chuyển Đã hủy (4) để rút khỏi doanh thu,
+     * ghi lịch sử. CSDL mới không còn trạng thái "Trả hàng"; đổi trả từng sản phẩm đi
+     * qua phieu_tra_hang (UC-AD-24).
+     */
     HoaDonDto traHang(int idHoaDon, Integer idNhanVien);
 }

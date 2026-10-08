@@ -1,6 +1,6 @@
 <script setup>
-// Theo dõi đơn hàng / giao hàng — lists invoices with status filter and lets you
-// advance delivery status (Đã giao) or process a return (Trả hàng → restores stock).
+// Theo dõi đơn hàng / giao hàng — lists orders by status (bộ mã CSDL mới 0–4) and
+// advances them: xác nhận → đang giao → hoàn thành, hủy, hoặc trả hàng (hoàn kho).
 import { ref, computed, onMounted } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
@@ -10,6 +10,7 @@ import { useToast } from '../composables/useToast'
 import { useAuth } from '../composables/useAuth'
 import { vnd } from '../utils/format'
 import { printReceipt } from '../utils/receipt'
+import { TT, trangThaiTone, thaoTac, laHoaDonChoQuay } from '../utils/hoaDonTrangThai'
 
 const { notify } = useToast()
 const { user } = useAuth()
@@ -20,12 +21,11 @@ const sel = ref(null)
 
 const tabs = [
   { key: 'all', label: 'Tất cả', codes: null },
-  { key: 'cho', label: 'Chờ', codes: [0] },
-  { key: 'tc', label: 'Thành công', codes: [1] },
-  { key: 'chogiao', label: 'Chờ giao', codes: [3] },
-  { key: 'dagiao', label: 'Đã giao', codes: [4] },
-  { key: 'trahang', label: 'Trả hàng', codes: [5] },
-  { key: 'huy', label: 'Huỷ', codes: [2] },
+  { key: 'cho', label: 'Chờ xác nhận', codes: [TT.CHO_XAC_NHAN] },
+  { key: 'xn', label: 'Đã xác nhận', codes: [TT.DA_XAC_NHAN] },
+  { key: 'giao', label: 'Đang giao', codes: [TT.DANG_GIAO] },
+  { key: 'ht', label: 'Hoàn thành', codes: [TT.HOAN_THANH] },
+  { key: 'huy', label: 'Đã hủy', codes: [TT.DA_HUY] },
 ]
 function countFor(t) { return t.codes ? rows.value.filter(r => t.codes.includes(r.trangThaiCode)).length : rows.value.length }
 const filtered = computed(() => {
@@ -36,24 +36,41 @@ const filtered = computed(() => {
     (!k || (r.ma || '').toLowerCase().includes(k) || (r.khach || '').toLowerCase().includes(k)))
 })
 function badge(code) {
-  return { 0: 'b-wait', 1: 'b-done', 2: 'b-fail', 3: 'b-wait', 4: 'b-done', 5: 'b-fail' }[code] || 'b-exp'
+  return { warning: 'b-wait', info: 'b-wait', success: 'b-done', danger: 'b-fail' }[trangThaiTone(code)] || 'b-exp'
 }
+const tt = (r) => thaoTac(r.trangThaiCode, r.online)
 
 async function load() {
-  try { rows.value = await hoaDonApi.findAll() }
+  // Hóa đơn chờ ở quầy là giỏ tạm của màn Bán hàng, không phải đơn để theo dõi.
+  try { rows.value = (await hoaDonApi.findAll()).filter(r => !laHoaDonChoQuay(r)) }
   catch (e) { notify('Không tải được đơn hàng (backend offline?)', 'warning'); rows.value = [] }
 }
 async function selectRow(r) {
   try { sel.value = await hoaDonApi.findById(r.id) } catch (e) { sel.value = r }
 }
+// Lỗi nghiệp vụ (sai trạng thái) do server trả về kèm message — hiện đúng lý do.
+function loi(e, fallback) { notify(e?.response?.data?.message || fallback, 'warning') }
+async function xacNhan(r) {
+  try { await hoaDonApi.xacNhan(r.id); notify('Đã xác nhận ' + r.ma, 'success'); await refresh(r.id) }
+  catch (e) { loi(e, 'Không xác nhận được đơn') }
+}
+async function dangGiao(r) {
+  try { await hoaDonApi.dangGiao(r.id); notify('Đang giao ' + r.ma, 'success'); await refresh(r.id) }
+  catch (e) { loi(e, 'Không chuyển sang Đang giao được') }
+}
 async function daGiao(r) {
-  try { await hoaDonApi.daGiao(r.id); notify('Đã giao ' + r.ma, 'success'); await refresh(r.id) }
-  catch (e) { notify('Chỉ đơn "Chờ giao" mới đánh dấu Đã giao', 'warning') }
+  try { await hoaDonApi.daGiao(r.id); notify('Hoàn thành ' + r.ma, 'success'); await refresh(r.id) }
+  catch (e) { loi(e, 'Chỉ đơn Đã xác nhận / Đang giao mới hoàn thành được') }
+}
+async function huy(r) {
+  if (!confirm(`Hủy đơn ${r.ma}? Kho sẽ được hoàn lại.`)) return
+  try { await hoaDonApi.huyHoaDon(r.id, user.value?.id); notify('Đã hủy ' + r.ma, 'success'); await refresh(r.id) }
+  catch (e) { loi(e, 'Không hủy được đơn') }
 }
 async function traHang(r) {
-  if (!confirm(`Trả hàng ${r.ma}? Kho sẽ được hoàn lại.`)) return
+  if (!confirm(`Trả hàng ${r.ma}? Kho sẽ được hoàn lại và hóa đơn chuyển Đã hủy.`)) return
   try { await hoaDonApi.traHang(r.id, user.value?.id); notify('Đã trả hàng ' + r.ma, 'success'); await refresh(r.id) }
-  catch (e) { notify('Không thể trả hàng', 'warning') }
+  catch (e) { loi(e, 'Chỉ hóa đơn Hoàn thành mới trả hàng được') }
 }
 async function refresh(id) { await load(); if (sel.value && sel.value.id === id) await selectRow({ id }) }
 
@@ -69,19 +86,18 @@ function inHoaDon() {
     donGia: c.donGia,
     thanhTien: c.thanhTien != null ? c.thanhTien : (c.donGia || 0) * (c.soLuong || 0),
   }))
-  const phiShip = Number(s.phiShip) || 0
   const giamGia = Number(s.tienGiamGia) || 0
   const tongTien = Number(s.tongTien) || 0
-  const tamTinh = s.tongTienBanDau != null ? Number(s.tongTienBanDau) : tongTien + giamGia - phiShip
+  const tamTinh = s.tongTienBanDau != null ? Number(s.tongTienBanDau) : tongTien + giamGia
   const ok = printReceipt({
     ma: s.ma,
     ngay: s.ngayTao,
     khach: s.khach || 'Khách lẻ',
     hinhThuc: s.phuongThucThanhToan || '',
     items,
-    tamTinh, giamGia, phiShip,
+    tamTinh, giamGia,
     phaiTra: tongTien,
-    paid: true,
+    paid: Number(s.tienConThieu) === 0,
   })
   if (!ok) notify('In hoá đơn thất bại — vui lòng thử lại', 'danger')
 }
@@ -117,8 +133,11 @@ onMounted(load)
                 <td class="text-end">{{ vnd(r.tongTien) }}</td>
                 <td><span class="badge-soft" :class="badge(r.trangThaiCode)">{{ r.trangThai }}</span></td>
                 <td class="text-end text-nowrap">
-                  <button v-if="r.trangThaiCode === 3" class="btn btn-sm btn-success py-0 px-2 me-1" @click.stop="daGiao(r)" title="Đã giao"><i class="bi bi-check2"></i></button>
-                  <button v-if="[1,3,4].includes(r.trangThaiCode)" class="btn btn-sm btn-outline-danger py-0 px-2" @click.stop="traHang(r)" title="Trả hàng"><i class="bi bi-arrow-return-left"></i></button>
+                  <button v-if="tt(r).xacNhan" class="btn btn-sm btn-primary py-0 px-2 me-1" @click.stop="xacNhan(r)" title="Xác nhận"><i class="bi bi-clipboard-check"></i></button>
+                  <button v-if="tt(r).dangGiao" class="btn btn-sm btn-outline-primary py-0 px-2 me-1" @click.stop="dangGiao(r)" title="Bắt đầu giao"><i class="bi bi-truck"></i></button>
+                  <button v-if="tt(r).daGiao" class="btn btn-sm btn-success py-0 px-2 me-1" @click.stop="daGiao(r)" title="Hoàn thành"><i class="bi bi-check2"></i></button>
+                  <button v-if="tt(r).huy" class="btn btn-sm btn-outline-secondary py-0 px-2 me-1" @click.stop="huy(r)" title="Hủy đơn"><i class="bi bi-x-lg"></i></button>
+                  <button v-if="tt(r).traHang" class="btn btn-sm btn-outline-danger py-0 px-2" @click.stop="traHang(r)" title="Trả hàng"><i class="bi bi-arrow-return-left"></i></button>
                 </td>
               </tr>
               <tr v-if="filtered.length === 0"><td colspan="7" class="text-center text-muted py-4">Không có đơn</td></tr>
@@ -147,13 +166,17 @@ onMounted(load)
           <ul class="list-unstyled small mb-3">
             <li v-if="sel.diaChi"><b>Địa chỉ:</b> {{ sel.diaChi }}</li>
             <li v-if="sel.phuongThucThanhToan"><b>Thanh toán:</b> {{ sel.phuongThucThanhToan }}</li>
-            <li v-if="sel.phiShip"><b>Phí ship:</b> {{ vnd(sel.phiShip) }}</li>
+            <li><b>Kênh:</b> {{ sel.online ? 'Online' : 'Tại quầy' }}</li>
+            <li v-if="Number(sel.tienConThieu) > 0" class="text-danger"><b>Còn thiếu:</b> {{ vnd(sel.tienConThieu) }}</li>
             <li class="fw-bold" style="color:#0B895A"><b>Tổng phải trả:</b> {{ vnd(sel.tongTien) }}</li>
           </ul>
           <div class="d-flex gap-2">
             <button class="btn btn-outline-secondary flex-fill" @click="inHoaDon"><i class="bi bi-printer"></i> In hóa đơn</button>
-            <button v-if="sel.trangThaiCode === 3" class="btn btn-success flex-fill" @click="daGiao(sel)"><i class="bi bi-check2"></i> Đã giao</button>
-            <button v-if="[1,3,4].includes(sel.trangThaiCode)" class="btn btn-outline-danger flex-fill" @click="traHang(sel)"><i class="bi bi-arrow-return-left"></i> Trả hàng</button>
+            <button v-if="tt(sel).xacNhan" class="btn btn-primary flex-fill" @click="xacNhan(sel)"><i class="bi bi-clipboard-check"></i> Xác nhận</button>
+            <button v-if="tt(sel).dangGiao" class="btn btn-outline-primary flex-fill" @click="dangGiao(sel)"><i class="bi bi-truck"></i> Giao</button>
+            <button v-if="tt(sel).daGiao" class="btn btn-success flex-fill" @click="daGiao(sel)"><i class="bi bi-check2"></i> Hoàn thành</button>
+            <button v-if="tt(sel).huy" class="btn btn-outline-secondary flex-fill" @click="huy(sel)"><i class="bi bi-x-lg"></i> Hủy</button>
+            <button v-if="tt(sel).traHang" class="btn btn-outline-danger flex-fill" @click="traHang(sel)"><i class="bi bi-arrow-return-left"></i> Trả hàng</button>
           </div>
         </div>
       </div></div>

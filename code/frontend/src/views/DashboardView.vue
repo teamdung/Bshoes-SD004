@@ -49,7 +49,7 @@ function buildKpis(tq) {
     { lbl: 'Doanh thu', val: vndShort(tq.doanhThu || 0), icon: 'bi-cash-stack' },
     { lbl: 'Lợi nhuận', val: vndShort(tq.loiNhuan || 0), icon: 'bi-graph-up' },
     { lbl: 'Đơn hàng', val: (tq.soDon || 0).toLocaleString('vi-VN'), icon: 'bi-receipt' },
-    { lbl: 'Thành công', val: (tq.donThanhCong || 0).toLocaleString('vi-VN'), icon: 'bi-check-circle' },
+    { lbl: 'Hoàn thành', val: (tq.donThanhCong || 0).toLocaleString('vi-VN'), icon: 'bi-check-circle' },
     { lbl: 'Đơn huỷ', val: (tq.donHuy || 0).toLocaleString('vi-VN'), icon: 'bi-x-circle' },
     { lbl: 'Đơn TB', val: vndShort(aov), icon: 'bi-bag-check' },
   ]

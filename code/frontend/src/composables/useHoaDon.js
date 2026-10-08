@@ -103,7 +103,7 @@ export function useHoaDon() {
       idKhachHang: null,
       sdt: '', diaChi: '', trangThai: 'Đang tạo', trangThaiHang: '-',
       ngayTao: new Date().toLocaleDateString('vi-VN'),
-      voucher: 0, hinhThuc: 'Tiền mặt', khachDua: 0, memberCode: '', phiShip: 0, ghiChu: '',
+      voucher: 0, hinhThuc: 'Tiền mặt', khachDua: 0, memberCode: '', ghiChu: '',
       gio: [],
     }
   }
@@ -187,7 +187,7 @@ export function useHoaDon() {
       trangThai: dto.trangThai || 'Chờ', trangThaiHang: '-',
       ngayTao: dto.ngayTao || '',
       hinhThuc: dto.phuongThucThanhToan || 'Tiền mặt',
-      phiShip: Number(dto.phiShip) || 0, ghiChu: dto.ghiChu || '',
+      ghiChu: dto.ghiChu || '',
       gio: gioMapped,
     }
   }
@@ -478,8 +478,8 @@ export function useHoaDon() {
     if (id === 0) return 0
     return tinhGiamGia(tamTinh.value, voucherOptions.value.find(o => o.value === id))
   })
-  const phiShip = computed(() => orderTab.value === 'dathang' ? (Number(active.value.phiShip) || 0) : 0)
-  const phaiTra = computed(() => Math.max(0, tamTinh.value - giamGia.value + phiShip.value))
+  // CSDL mới không còn phi_ship: phải trả = tạm tính − giảm giá.
+  const phaiTra = computed(() => Math.max(0, tamTinh.value - giamGia.value))
   const tienThua = computed(() => Math.max(0, (Number(active.value.khachDua) || 0) - phaiTra.value))
 
   // ---- queue footer: totals for today ----
@@ -496,7 +496,7 @@ export function useHoaDon() {
 
   // Finalize payment. Items were already added (and stock decremented) at add-to-cart,
   // so with a serverId we just call thanh-toan. Offline-created invoices are created +
-  // filled here. Delivery orders ("Đặt hàng" tab) carry phí ship + go to "Chờ giao".
+  // filled here. Delivery orders ("Đặt hàng" tab) go to "Đã xác nhận" for the delivery screen.
   async function checkout(payment = {}) {
     const lines = active.value.gio
     if (!lines.length) return { ok: false, reason: 'empty' }
@@ -543,7 +543,6 @@ export function useHoaDon() {
         idKhachHang: active.value.idKhachHang || null,
         idNhanVien: nvId(),
         idPhieuGiamGia: voucher > 0 ? voucher : null,
-        phiShip: giaoHang ? (Number(active.value.phiShip) || 0) : 0,
         giaoHang,
         ...payment,
       })
@@ -574,7 +573,7 @@ export function useHoaDon() {
     addLine, removeLine, inc, dec, clampLine, hoanTra, scanAdd,
     bienTheOptions, doiBienThe, locTheoTen, xoaLoc,
     // money
-    soLuong, tamTinh, giamGia, phiShip, phaiTra, tienThua,
+    soLuong, tamTinh, giamGia, phaiTra, tienThua,
     // actions
     thanhToan, checkout,
   }

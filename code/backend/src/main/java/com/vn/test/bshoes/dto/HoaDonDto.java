@@ -21,12 +21,14 @@ public class HoaDonDto {
     private List<HoaDonChiTietDto> chiTiet;
 
     // --- POS / receipt fields ---
-    private Integer trangThaiCode;      // raw 0=Chờ, 1=Thành công, 2=Huỷ
+    private Integer trangThaiCode;      // 0 Chờ xác nhận, 1 Đã xác nhận, 2 Đang giao, 3 Hoàn thành, 4 Đã hủy
+    private Boolean online;             // loai_hoa_don: false = POS, true = Online
     private String soDienThoai;
     private String diaChi;
     private String phuongThucThanhToan;
     private String ghiChu;
     private BigDecimal tongTienBanDau;   // sum of line thanhTien before voucher
     private BigDecimal tienGiamGia;      // voucher discount amount
-    private BigDecimal phiShip;          // shipping fee (delivery orders)
+    private BigDecimal tongTienDaThanhToan;
+    private BigDecimal tienConThieu;
 }
