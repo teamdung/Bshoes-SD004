@@ -216,7 +216,7 @@
         "title": "Phân quyền khi CSDL mới không có nhan_vien_quyen",
         "member": "Hiếu",
         "group": "tai-khoan",
-        "status": "Một phần",
+        "status": "Hoàn thành",
         "screens": "M-10",
         "scope": "Code phân quyền dựa trên nhan_vien_quyen và vai_tro.quyen; CSDL mới không có hai thứ này. Chọn 1 phương án và ghi vào issue: (a) bổ sung bảng/cột vào sqlBshoes.sql, hoặc (b) phân quyền cố định theo ma_vai_tro trong ScreenPermissions. Sửa tab Phân quyền / Vai trò tương ứng.",
         "done": [
