@@ -425,6 +425,10 @@ CREATE TABLE khach_hang
     so_dien_thoai VARCHAR(20),
     email VARCHAR(100),
 
+    /*
+        Tài khoản khách (UC-TK-01): đăng nhập bằng email hoặc so_dien_thoai.
+        BCrypt hash; NULL = khách chưa đăng ký (mua tại quầy / đặt trước).
+    */
     mat_khau VARCHAR(255),
 
     dia_chi NVARCHAR(255),
@@ -1186,6 +1190,20 @@ GO
 
 CREATE INDEX IX_dia_chi_khach_hang
 ON dia_chi(id_khach_hang);
+GO
+
+/*
+    UC-TK-01: email / SĐT là tên đăng nhập của khách nên không được trùng.
+    Lọc NULL (khách mua tại quầy không có email) và bản ghi đã xóa mềm.
+*/
+CREATE UNIQUE INDEX UX_khach_hang_email
+ON khach_hang(email)
+WHERE email IS NOT NULL AND trang_thai_xoa = 0;
+GO
+
+CREATE UNIQUE INDEX UX_khach_hang_so_dien_thoai
+ON khach_hang(so_dien_thoai)
+WHERE so_dien_thoai IS NOT NULL AND trang_thai_xoa = 0;
 GO
 
 CREATE INDEX IX_ctgg_spct
