@@ -63,6 +63,18 @@ async function daGiao(r) {
   try { await hoaDonApi.daGiao(r.id); notify('Hoàn thành ' + r.ma, 'success'); await refresh(r.id) }
   catch (e) { loi(e, 'Chỉ đơn Đã xác nhận / Đang giao mới hoàn thành được') }
 }
+// Chuyển khoản online chờ xác nhận (UC-MH-03)
+async function xacNhanCK(t) {
+  const ma = prompt(`Đã nhận ${vnd(t.soTien)}? Nhập mã giao dịch ngân hàng (có thể bỏ trống):`, '')
+  if (ma === null) return
+  try { await hoaDonApi.xacNhanThanhToan(t.id, ma.trim()); notify('Đã xác nhận thanh toán', 'success'); await refresh(sel.value.id) }
+  catch (e) { loi(e, 'Không xác nhận được thanh toán') }
+}
+async function ckThatBai(t) {
+  if (!confirm('Không nhận được chuyển khoản? Đơn sẽ thu tiền khi giao (COD).')) return
+  try { await hoaDonApi.thanhToanThatBai(t.id); notify('Đã chuyển sang thu khi giao', 'success'); await refresh(sel.value.id) }
+  catch (e) { loi(e, 'Không cập nhật được thanh toán') }
+}
 async function huy(r) {
   if (!confirm(`Hủy đơn ${r.ma}? Kho sẽ được hoàn lại.`)) return
   try { await hoaDonApi.huyHoaDon(r.id, user.value?.id); notify('Đã hủy ' + r.ma, 'success'); await refresh(r.id) }
@@ -172,6 +184,10 @@ onMounted(load)
             <li v-for="t in (sel.thanhToans || [])" :key="t.id" class="ps-2">
               · {{ t.phuongThuc }} {{ vnd(t.soTien) }}
               <span class="text-muted">({{ trangThaiThanhToan(t.trangThai) }}<template v-if="t.ghiChu"> — {{ t.ghiChu }}</template>)</span>
+              <span v-if="t.trangThai === 0" class="d-inline-flex gap-1 ms-1">
+                <button class="btn btn-sm btn-success py-0 px-2" @click="xacNhanCK(t)">Đã nhận tiền</button>
+                <button class="btn btn-sm btn-outline-secondary py-0 px-2" @click="ckThatBai(t)">Không nhận được</button>
+              </span>
             </li>
             <li class="fw-bold" style="color:#0B895A"><b>Tổng phải trả:</b> {{ vnd(sel.tongTien) }}</li>
           </ul>

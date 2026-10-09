@@ -62,6 +62,15 @@ public interface HoaDonService {
      */
     PhieuGiamGiaDto kiemTraPhieu(String ma, BigDecimal tongTien);
 
+    /**
+     * Nhân viên xác nhận đã nhận tiền chuyển khoản: dòng thanh toán Chờ (0) → Thành công (1),
+     * cộng vào tong_tien_da_thanh_toan, giảm tien_con_thieu (UC-MH-03).
+     */
+    HoaDonDto xacNhanThanhToan(int idThanhToan, String maGiaoDich, Integer idNhanVien);
+
+    /** Không nhận được chuyển khoản: dòng Chờ (0) → Thất bại (2); đơn thu COD như thường. */
+    HoaDonDto thanhToanThatBai(int idThanhToan, Integer idNhanVien);
+
     /** Khách tra cứu đơn: chỉ trả đơn khớp cả SĐT lẫn một trong các mã đơn đưa vào. */
     List<HoaDonDto> traCuu(String soDienThoai, List<String> maHoaDon);
 

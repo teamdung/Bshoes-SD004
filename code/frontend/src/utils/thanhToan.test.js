@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tachThanhToan, trangThaiThanhToan } from './thanhToan'
+import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan } from './thanhToan'
 
 describe('tachThanhToan — dòng thanh_toan_hoa_don gửi lên server', () => {
   it('tiền mặt ghi đúng số phải trả, không ghi tiền khách đưa (tiền thừa trả lại)', () => {
@@ -36,5 +36,18 @@ describe('tachThanhToan — dòng thanh_toan_hoa_don gửi lên server', () => {
 
   it('nhãn trạng thái dòng thanh toán', () => {
     expect([0, 1, 2, 3].map(trangThaiThanhToan)).toEqual(['Chờ thanh toán', 'Thành công', 'Thất bại', 'Hoàn tiền'])
+  })
+})
+
+describe('chuyển khoản online (UC-MH-03)', () => {
+  it('QR mang đúng số tiền và nội dung là mã đơn', () => {
+    const url = vietQrUrl(2800000.4, 'HD42')
+    expect(url).toContain('amount=2800000')
+    expect(url).toContain('addInfo=HD42')
+  })
+  it('tìm dòng chuyển khoản đang chờ xác nhận', () => {
+    expect(dongChoXacNhan({ thanhToans: [{ id: 1, trangThai: 1 }, { id: 2, trangThai: 0 }] })).toEqual({ id: 2, trangThai: 0 })
+    expect(dongChoXacNhan({ thanhToans: [{ id: 1, trangThai: 2 }] })).toBeNull()
+    expect(dongChoXacNhan(null)).toBeNull()
   })
 })

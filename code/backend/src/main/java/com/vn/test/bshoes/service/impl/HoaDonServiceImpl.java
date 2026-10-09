@@ -425,6 +425,14 @@ public class HoaDonServiceImpl implements HoaDonService {
         // tien_con_thieu phải về 0 thì mới Hoàn thành: phần còn thiếu là tiền COD thu lúc giao.
         BigDecimal thieu = h.getTienConThieu() == null ? BigDecimal.ZERO : h.getTienConThieu();
         if (thieu.signum() > 0) {
+            // Chuyển khoản chưa được xác nhận mà đã giao xong = thu tiền mặt thay: dòng chờ thành thất bại.
+            for (ThanhToanHoaDon t : thanhToanHoaDonRepository.findByHoaDon(h.getId())) {
+                if (Integer.valueOf(ThanhToanHoaDon.CHO_THANH_TOAN).equals(t.getTrangThai())) {
+                    t.setTrangThai(ThanhToanHoaDon.THAT_BAI);
+                    t.setGhiChu("Không xác nhận được chuyển khoản — đã thu tiền khi giao");
+                    thanhToanHoaDonRepository.save(t);
+                }
+            }
             NhanVien nv = idNhanVien != null ? nhanVienRepository.findById(idNhanVien).orElse(null) : null;
             ghiThanhToan(h, new ThanhToanDong("CASH", thieu, null), ThanhToanHoaDon.THANH_CONG,
                     staffName(nv != null ? nv : h.getIdNhanVien()), "Thu tiền khi giao hàng (COD)");
@@ -514,7 +522,63 @@ public class HoaDonServiceImpl implements HoaDonService {
         }
         h.setTienConThieu(h.getTongTienPhaiTra());
         hoaDonRepository.save(h);
+
+        // Chuyển khoản: ghi dòng CHỜ thanh toán, nội dung CK = mã đơn. Chưa cộng vào
+        // tong_tien_da_thanh_toan cho tới khi nhân viên xác nhận đã nhận tiền.
+        String ht = req.getHinhThucThanhToan() == null ? "COD" : req.getHinhThucThanhToan().trim().toUpperCase();
+        if (!ht.equals("COD") && !ht.equals("BANK")) {
+            throw new IllegalArgumentException("Hình thức thanh toán không hợp lệ: " + req.getHinhThucThanhToan());
+        }
+        if (ht.equals("BANK") && h.getTongTienPhaiTra().signum() > 0) {
+            ghiThanhToan(h, new ThanhToanDong("BANK", h.getTongTienPhaiTra(), null), ThanhToanHoaDon.CHO_THANH_TOAN,
+                    h.getTenNguoiNhan(), "Chờ xác nhận chuyển khoản, nội dung: " + h.getMaHoaDon());
+        }
         return toDto(h);
+    }
+
+    @Override
+    @Transactional
+    public HoaDonDto xacNhanThanhToan(int idThanhToan, String maGiaoDich, Integer idNhanVien) {
+        ThanhToanHoaDon t = requireThanhToanCho(idThanhToan);
+        HoaDon h = t.getIdHoaDon();
+        if (Integer.valueOf(DA_HUY).equals(h.getTrangThai())) {
+            throw new IllegalStateException("Đơn đã hủy, không xác nhận thanh toán.");
+        }
+        BigDecimal thieu = nz(h.getTienConThieu());
+        if (t.getSoTien().compareTo(thieu) > 0) {
+            throw new IllegalStateException("Số tiền chuyển khoản lớn hơn số còn thiếu " + thieu + ".");
+        }
+        t.setTrangThai(ThanhToanHoaDon.THANH_CONG);
+        if (maGiaoDich != null && !maGiaoDich.isBlank()) t.setMaGiaoDich(maGiaoDich.trim());
+        t.setThoiGianThanhToan(Instant.now());
+        t.setGhiChu("Đã xác nhận chuyển khoản");
+        thanhToanHoaDonRepository.save(t);
+        h.setTongTienDaThanhToan(nz(h.getTongTienDaThanhToan()).add(t.getSoTien()));
+        h.setTienConThieu(thieu.subtract(t.getSoTien()));
+        NhanVien nv = idNhanVien != null ? nhanVienRepository.findById(idNhanVien).orElse(null) : null;
+        h.setNguoiCapNhat(staffName(nv != null ? nv : h.getIdNhanVien()));
+        h.setNgayCapNhat(Instant.now());
+        hoaDonRepository.save(h);
+        return toDto(h);
+    }
+
+    @Override
+    @Transactional
+    public HoaDonDto thanhToanThatBai(int idThanhToan, Integer idNhanVien) {
+        ThanhToanHoaDon t = requireThanhToanCho(idThanhToan);
+        t.setTrangThai(ThanhToanHoaDon.THAT_BAI);
+        t.setGhiChu("Không nhận được chuyển khoản — thu tiền khi giao");
+        thanhToanHoaDonRepository.save(t);
+        return toDto(t.getIdHoaDon());
+    }
+
+    private ThanhToanHoaDon requireThanhToanCho(int idThanhToan) {
+        ThanhToanHoaDon t = thanhToanHoaDonRepository.findById(idThanhToan)
+                .orElseThrow(() -> new IllegalArgumentException("Dòng thanh toán không tồn tại."));
+        if (!Integer.valueOf(ThanhToanHoaDon.CHO_THANH_TOAN).equals(t.getTrangThai())) {
+            throw new IllegalStateException("Dòng thanh toán này đã được xử lý.");
+        }
+        return t;
     }
 
     @Override

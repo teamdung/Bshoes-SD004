@@ -34,3 +34,16 @@ const TEN_TRANG_THAI = { 0: 'Chờ thanh toán', 1: 'Thành công', 2: 'Thất b
 export function trangThaiThanhToan(code) {
   return TEN_TRANG_THAI[code] ?? 'Khác'
 }
+
+// Ảnh VietQR cho chuyển khoản. Cùng tài khoản nhận như màn POS (HoaDonView); nội dung CK là
+// mã đơn để nhân viên đối chiếu khi xác nhận (UC-MH-03).
+export function vietQrUrl(soTien, noiDung) {
+  const amount = Math.max(0, Math.round(Number(soTien) || 0))
+  return `https://img.vietqr.io/image/970436-1234567890-compact2.png?amount=${amount}`
+    + `&addInfo=${encodeURIComponent(noiDung || 'BShoes')}&accountName=BShoes`
+}
+
+/** Dòng thanh toán chuyển khoản đang chờ nhân viên xác nhận (nếu có). */
+export function dongChoXacNhan(don) {
+  return (don?.thanhToans || []).find(t => t.trangThai === 0) || null
+}

@@ -12,6 +12,7 @@ import { vnd } from '../utils/format'
 import { TT, trangThaiTone } from '../utils/hoaDonTrangThai'
 import { danhSachMaDon, nhoMaDon, tachMaDon } from '../utils/donCuaToi'
 import { tinhGiamGia } from '../utils/voucher'
+import { vietQrUrl, dongChoXacNhan } from '../utils/thanhToan'
 
 const router = useRouter()
 const { items, soLuong, tongTien, setQty, remove, clear } = useCart()
@@ -23,6 +24,7 @@ const PHONE_KEY = 'bshoes_sdt'   // nhớ SĐT để khách khỏi gõ lại m�
 // ---- đặt hàng ----
 const form = ref({
   tenNguoiNhan: '', soDienThoai: localStorage.getItem(PHONE_KEY) || '', diaChi: '', ghiChu: '',
+  hinhThucThanhToan: 'COD',   // 'COD' | 'BANK' (chuyển khoản VietQR, nhân viên xác nhận)
 })
 const dangGui = ref(false)
 const loi = ref('')
@@ -142,7 +144,12 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
           <i class="bi bi-check-circle-fill" style="font-size:44px;color:#0B895A"></i>
           <h5 class="fw-bold mt-2 mb-1">Đặt hàng thành công!</h5>
           <p class="text-muted mb-1">Mã đơn: <b style="color:#0B895A">{{ donVuaTao.ma }}</b> — {{ vnd(donVuaTao.tongTien) }}</p>
-          <p class="text-muted small mb-3">Thanh toán khi nhận hàng (COD). Cửa hàng sẽ liên hệ số {{ donVuaTao.soDienThoai }} để giao.</p>
+          <template v-if="dongChoXacNhan(donVuaTao)">
+            <p class="small mb-2">Quét mã để chuyển khoản <b>{{ vnd(dongChoXacNhan(donVuaTao).soTien) }}</b>, nội dung <b>{{ donVuaTao.ma }}</b>.
+              Cửa hàng xác nhận khi nhận được tiền.</p>
+            <img :src="vietQrUrl(dongChoXacNhan(donVuaTao).soTien, donVuaTao.ma)" alt="Mã VietQR chuyển khoản" style="width:220px;max-width:100%" class="mb-3">
+          </template>
+          <p v-else class="text-muted small mb-3">Thanh toán khi nhận hàng (COD). Cửa hàng sẽ liên hệ số {{ donVuaTao.soDienThoai }} để giao.</p>
           <button class="btn btn-cart px-4 me-2" @click="tab = 'don'; traCuu()">Xem đơn của tôi</button>
           <button class="btn btn-outline-secondary px-4" @click="donVuaTao = null; router.push('/home')">Mua tiếp</button>
         </div>
@@ -219,11 +226,17 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <div class="d-flex justify-content-between fw-bold mb-3" style="font-size:16px">
               <span>Tổng cộng</span><span style="color:#0B895A">{{ vnd(tongCong) }}</span>
             </div>
+            <label class="lbl">Thanh toán</label>
+            <div class="d-flex gap-3 mb-3 small">
+              <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="COD" v-model="form.hinhThucThanhToan"> Khi nhận hàng (COD)</label>
+              <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="BANK" v-model="form.hinhThucThanhToan"> Chuyển khoản (VietQR)</label>
+            </div>
             <div class="alert alert-danger py-1 px-2 small" v-if="loi">{{ loi }}</div>
             <button class="btn btn-cart w-100" :disabled="dangGui" @click="datHang">
-              <i class="bi bi-bag-check"></i> {{ dangGui ? 'Đang gửi...' : 'Đặt hàng (COD)' }}
+              <i class="bi bi-bag-check"></i> {{ dangGui ? 'Đang gửi...' : (form.hinhThucThanhToan === 'BANK' ? 'Đặt hàng & chuyển khoản' : 'Đặt hàng (COD)') }}
             </button>
-            <div class="text-muted small mt-2 text-center">Thanh toán khi nhận hàng — chưa cần trả trước.</div>
+            <div class="text-muted small mt-2 text-center">{{ form.hinhThucThanhToan === 'BANK'
+              ? 'Mã QR hiện sau khi đặt; cửa hàng xác nhận khi nhận được tiền.' : 'Thanh toán khi nhận hàng — chưa cần trả trước.' }}</div>
           </div>
         </div>
       </div>
@@ -268,7 +281,8 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                   <td class="small">{{ d(o.ngayTao) }}</td>
                   <td class="small">{{ (o.chiTiet || []).map(c => c.ten).join(', ') || '—' }}</td>
                   <td class="text-end">{{ vnd(o.tongTien) }}</td>
-                  <td><span class="badge-soft" :class="badge(o.trangThaiCode)">{{ o.trangThai }}</span></td>
+                  <td><span class="badge-soft" :class="badge(o.trangThaiCode)">{{ o.trangThai }}</span>
+                    <div v-if="dongChoXacNhan(o)" class="small text-warning">Chờ xác nhận chuyển khoản</div></td>
                 </tr>
               </tbody>
             </table>

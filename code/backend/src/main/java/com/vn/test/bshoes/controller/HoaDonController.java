@@ -110,6 +110,20 @@ public class HoaDonController {
         return service.traHang(id, staff(idNhanVien, s));
     }
 
+    /** Xác nhận đã nhận chuyển khoản cho một dòng thanh toán đang chờ (UC-MH-03). */
+    @PostMapping("/thanh-toan/{idThanhToan}/xac-nhan")
+    public HoaDonDto xacNhanThanhToan(@PathVariable int idThanhToan, @RequestParam(required = false) String maGiaoDich,
+                                      @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.xacNhanThanhToan(idThanhToan, maGiaoDich, staff(null, s));
+    }
+
+    /** Không nhận được chuyển khoản: dòng chờ → thất bại, đơn thu COD. */
+    @PostMapping("/thanh-toan/{idThanhToan}/that-bai")
+    public HoaDonDto thanhToanThatBai(@PathVariable int idThanhToan,
+                                      @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.thanhToanThatBai(idThanhToan, staff(null, s));
+    }
+
     /** Request attribute ApiAuthFilter đặt sau khi xác thực token. */
     private static final String SESSION = "bshoes.session";
 
