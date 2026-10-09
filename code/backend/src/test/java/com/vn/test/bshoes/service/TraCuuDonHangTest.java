@@ -42,7 +42,7 @@ class TraCuuDonHangTest {
         service = new HoaDonServiceImpl(hoaDonRepo, chiTietRepo, mock(SanPhamChiTietRepository.class),
                 mock(NhanVienRepository.class), mock(KhachHangRepository.class), mock(PhieuGiamGiaRepository.class),
                 mock(LichSuHoaDonRepository.class), mock(ThanhToanHoaDonRepository.class),
-                mock(PhuongThucThanhToanRepository.class));
+                mock(PhuongThucThanhToanRepository.class), mock(GiaBanService.class));
         when(hoaDonRepo.save(any(HoaDon.class))).thenAnswer(i -> i.getArgument(0));
     }
 

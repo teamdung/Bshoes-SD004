@@ -16,9 +16,11 @@ import java.util.List;
 public class GioHangController {
 
     private final HoaDonService hoaDonService;
+    private final com.vn.test.bshoes.service.GiaBanService giaBanService;
 
-    public GioHangController(HoaDonService hoaDonService) {
+    public GioHangController(HoaDonService hoaDonService, com.vn.test.bshoes.service.GiaBanService giaBanService) {
         this.hoaDonService = hoaDonService;
+        this.giaBanService = giaBanService;
     }
 
     /** Khách đặt hàng → hoá đơn Online "Chờ xác nhận" (COD), nhân viên xử lý ở màn Giao Hàng. */
@@ -42,5 +44,16 @@ public class GioHangController {
     public com.vn.test.bshoes.dto.PhieuGiamGiaDto kiemTraPhieu(@RequestParam String ma,
                                                               @RequestParam java.math.BigDecimal tongTien) {
         return hoaDonService.kiemTraPhieu(ma, tongTien);
+    }
+
+    /**
+     * Giá khuyến mãi đang áp dụng cho các biến thể trong giỏ (UC-AD-25): ?ids=1&ids=2 →
+     * { "1": {giaGoc, giaSauGiam, tenChuongTrinh, ...} }. Biến thể không có chương trình thì
+     * vắng mặt. Đặt hàng tính lại giá ở server.
+     */
+    @GetMapping("/gia-khuyen-mai")
+    public java.util.Map<Integer, com.vn.test.bshoes.service.GiaBanService.GiaApDung> giaKhuyenMai(
+            @RequestParam(name = "ids") List<Integer> ids) {
+        return giaBanService.giaKhuyenMai(ids.stream().limit(100).toList());
     }
 }

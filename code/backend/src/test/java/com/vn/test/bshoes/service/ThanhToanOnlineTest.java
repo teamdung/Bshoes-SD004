@@ -56,7 +56,7 @@ class ThanhToanOnlineTest {
         PhuongThucThanhToanRepository ptRepo = mock(PhuongThucThanhToanRepository.class);
         service = new HoaDonServiceImpl(hoaDonRepo, chiTietRepo, spctRepo, mock(NhanVienRepository.class),
                 mock(KhachHangRepository.class), mock(PhieuGiamGiaRepository.class), mock(LichSuHoaDonRepository.class),
-                ttRepo, ptRepo);
+                ttRepo, ptRepo, mock(GiaBanService.class));
 
         when(hoaDonRepo.save(any(HoaDon.class))).thenAnswer(i -> {
             HoaDon h = i.getArgument(0);

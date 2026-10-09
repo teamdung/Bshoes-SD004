@@ -84,6 +84,7 @@ class ScreenPermissionsTest {
         assertEquals("lich-su", ScreenPermissions.screenFor("/api/lich-su-hoa-don"));
         assertEquals("bao-hanh", ScreenPermissions.screenFor("/api/bao-hanh/2/trang-thai"));
         assertEquals("phieu-giam-gia", ScreenPermissions.screenFor("/api/phieu-giam-gia"));
+        assertEquals("phieu-giam-gia", ScreenPermissions.screenFor("/api/chuong-trinh-giam-gia/3/bien-the"));
         assertEquals("dat-truoc", ScreenPermissions.screenFor("/api/dat-truoc/1/chuyen-don"));
     }
 

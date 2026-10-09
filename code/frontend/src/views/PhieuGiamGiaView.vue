@@ -11,6 +11,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog.vue'
 import FormField from '../components/ui/FormField.vue'
 import AppSelect from '../components/ui/AppSelect.vue'
 import StatusBadge from '../components/ui/StatusBadge.vue'
+import ChuongTrinhPanel from '../components/panels/ChuongTrinhPanel.vue'
 import { usePhieuGiamGia } from '../composables/usePhieuGiamGia'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
@@ -18,6 +19,8 @@ import { vnd } from '../utils/format'
 
 const { keyword, filtered, add, update, remove, load, isDemo } = usePhieuGiamGia()
 const { notify } = useToast()
+// Tab: phiếu giảm giá (theo hóa đơn) | chương trình giảm giá (theo sản phẩm, UC-AD-25)
+const tab = ref('phieu')
 
 const columns = [
   { key: 'ma', label: 'Mã' },
@@ -88,12 +91,20 @@ async function doDelete() {
 <template>
   <AppShell>
     <DemoDataBanner v-if="isDemo" what="danh sách phiếu giảm giá" @retry="load" />
-    <PageHeader title="Phiếu giảm giá">
+    <PageHeader title="Khuyến mãi">
       <template #actions>
-        <AppButton icon="plus-lg" @click="openCreate">Thêm phiếu</AppButton>
+        <AppButton v-if="tab === 'phieu'" icon="plus-lg" @click="openCreate">Thêm phiếu</AppButton>
       </template>
     </PageHeader>
 
+    <ul class="nav nav-tabs mb-3">
+      <li class="nav-item"><a href="#" class="nav-link" :class="{ active: tab === 'phieu' }" @click.prevent="tab = 'phieu'">Phiếu giảm giá</a></li>
+      <li class="nav-item"><a href="#" class="nav-link" :class="{ active: tab === 'chuongtrinh' }" @click.prevent="tab = 'chuongtrinh'">Chương trình giảm giá</a></li>
+    </ul>
+
+    <ChuongTrinhPanel v-if="tab === 'chuongtrinh'" />
+
+    <template v-else>
     <SearchBar v-model="keyword" class="mb-3" placeholder="Tìm theo mã / tên..." />
 
     <DataTable :columns="columns" :rows="filtered">
@@ -106,6 +117,7 @@ async function doDelete() {
         <AppButton size="sm" variant="outline-danger" icon="trash" class="ms-1" @click="askDelete(row)">Xoá</AppButton>
       </template>
     </DataTable>
+    </template>
 
     <AppModal v-model:open="modalOpen" :title="form.id ? 'Sửa phiếu giảm giá' : 'Thêm phiếu giảm giá'">
       <FormField label="Tên"><input class="form-control" v-model="form.ten"></FormField>

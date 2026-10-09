@@ -59,7 +59,7 @@ class HoaDonDoanhThuTest {
                 hoaDonRepo, chiTietRepo, spctRepo,
                 nhanVienRepo, mock(KhachHangRepository.class),
                 mock(PhieuGiamGiaRepository.class), lichSuRepo,
-                mock(ThanhToanHoaDonRepository.class), mock(PhuongThucThanhToanRepository.class));
+                mock(ThanhToanHoaDonRepository.class), mock(PhuongThucThanhToanRepository.class), mock(GiaBanService.class));
         when(chiTietRepo.findByHoaDon(anyInt())).thenReturn(List.of());
         when(hoaDonRepo.save(any(HoaDon.class))).thenAnswer(i -> i.getArgument(0));
         nv = new NhanVien();

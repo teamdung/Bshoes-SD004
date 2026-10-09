@@ -51,7 +51,7 @@ class DatHangOnlineTest {
         pggRepo = mock(PhieuGiamGiaRepository.class);
         service = new HoaDonServiceImpl(hoaDonRepo, chiTietRepo, spctRepo, mock(NhanVienRepository.class),
                 mock(KhachHangRepository.class), pggRepo, mock(LichSuHoaDonRepository.class),
-                mock(ThanhToanHoaDonRepository.class), mock(PhuongThucThanhToanRepository.class));
+                mock(ThanhToanHoaDonRepository.class), mock(PhuongThucThanhToanRepository.class), mock(GiaBanService.class));
 
         when(hoaDonRepo.save(any(HoaDon.class))).thenAnswer(i -> {
             HoaDon h = i.getArgument(0);

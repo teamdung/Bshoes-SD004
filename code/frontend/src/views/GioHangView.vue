@@ -1,7 +1,7 @@
 <script setup>
 // Giỏ hàng + đơn của khách. Trang công khai (khách chưa có đăng nhập) nên
 // không dùng AppShell — tự gắn ToastHost như HomeView.
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCart } from '../composables/useCart'
 import { useToast } from '../composables/useToast'
@@ -13,9 +13,23 @@ import { TT, trangThaiTone } from '../utils/hoaDonTrangThai'
 import { danhSachMaDon, nhoMaDon, tachMaDon } from '../utils/donCuaToi'
 import { tinhGiamGia } from '../utils/voucher'
 import { vietQrUrl, dongChoXacNhan } from '../utils/thanhToan'
+import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 
 const router = useRouter()
-const { items, soLuong, tongTien, setQty, remove, clear } = useCart()
+const { items, soLuong, setQty, remove, clear } = useCart()
+
+// Chương trình giảm giá theo sản phẩm (UC-AD-25): giỏ hiện giá sau giảm; server tính lại khi đặt.
+const kmTheoId = ref({})
+const gioKm = computed(() => apGiaKhuyenMai(items.value, kmTheoId.value))
+const tongTien = computed(() => gioKm.value.tong)
+const giaBan = (i) => gioKm.value.dong.find(d => d.id === i.id)?.giaBan ?? i.gia
+const kmCua = (i) => gioKm.value.dong.find(d => d.id === i.id)?.km
+watch(() => items.value.map(i => i.id).join(','), async (ids) => {
+  if (!ids) { kmTheoId.value = {}; return }
+  try {
+    kmTheoId.value = (await gioHangApi.giaKhuyenMai(ids.split(',').map(Number))) || {}
+  } catch { kmTheoId.value = {} }
+}, { immediate: true })
 const { notify } = useToast()
 
 const tab = ref('gio')
@@ -178,7 +192,10 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                       </div>
                     </div>
                   </td>
-                  <td class="text-end">{{ vnd(i.gia) }}</td>
+                  <td class="text-end">
+                    <template v-if="kmCua(i)"><div class="text-muted small text-decoration-line-through">{{ vnd(i.gia) }}</div>{{ vnd(giaBan(i)) }}</template>
+                    <template v-else>{{ vnd(i.gia) }}</template>
+                  </td>
                   <td>
                     <div class="input-group input-group-sm">
                       <button class="btn btn-outline-secondary" @click="setQty(i.id, i.soLuong - 1)">−</button>
@@ -187,7 +204,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                               @click="() => { const r = setQty(i.id, i.soLuong + 1); if (!r.ok) notify(r.message, 'warning') }">+</button>
                     </div>
                   </td>
-                  <td class="text-end fw-bold" style="color:#0B895A">{{ vnd(i.gia * i.soLuong) }}</td>
+                  <td class="text-end fw-bold" style="color:#0B895A">{{ vnd(giaBan(i) * i.soLuong) }}</td>
                   <td class="text-end">
                     <button class="btn btn-sm btn-outline-danger py-0 px-2" @click="remove(i.id)"><i class="bi bi-trash"></i></button>
                   </td>

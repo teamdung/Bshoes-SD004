@@ -20,7 +20,9 @@ public class PosSanPhamDto {
     private String mau;
     private String size;
     private Integer ton;
-    private BigDecimal gia;
+    private BigDecimal gia;          // giá đang bán (giá sau giảm nếu có chương trình, UC-AD-25)
+    private BigDecimal giaGoc;       // don_gia của biến thể
+    private String chuongTrinh;      // tên chương trình giảm giá đang áp dụng, nếu có
     private String imageUrl;
     private Integer idLoaiSanPham;   // danh mục sản phẩm — storefront cần để lọc theo danh mục
     private String loaiSP;           // tên danh mục hiển thị

@@ -353,6 +353,7 @@ function taoHoaDon() {
                     <div class="d-flex align-items-center gap-2">
                       <img v-if="p.imageUrl" :src="p.imageUrl" alt="" style="width:40px;height:40px;object-fit:contain;background:#f5f7fa;border-radius:6px" @error="e => e.target.style.display='none'" />
                       <span>{{ p.ten }}</span>
+                      <span v-if="p.chuongTrinh" class="badge text-bg-danger" :title="`${p.chuongTrinh} — giá gốc ${vnd(p.giaGoc)}`">KM {{ vnd(p.gia) }}</span>
                     </div>
                   </td>
                   <td>{{ p.mau }}</td>

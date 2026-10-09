@@ -52,7 +52,7 @@ class ThanhToanHoaDonTest {
         PhuongThucThanhToanRepository ptRepo = mock(PhuongThucThanhToanRepository.class);
         service = new HoaDonServiceImpl(hoaDonRepo, chiTietRepo, mock(SanPhamChiTietRepository.class),
                 mock(NhanVienRepository.class), mock(KhachHangRepository.class),
-                mock(PhieuGiamGiaRepository.class), mock(LichSuHoaDonRepository.class), ttRepo, ptRepo);
+                mock(PhieuGiamGiaRepository.class), mock(LichSuHoaDonRepository.class), ttRepo, ptRepo, mock(GiaBanService.class));
 
         when(hoaDonRepo.save(any(HoaDon.class))).thenAnswer(i -> i.getArgument(0));
         when(ttRepo.save(any(ThanhToanHoaDon.class))).thenAnswer(i -> { daGhi.add(i.getArgument(0)); return i.getArgument(0); });
