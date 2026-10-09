@@ -49,6 +49,19 @@ class ScreenPermissionsTest {
     }
 
     @Test
+    void customerReturnRequestsArePublic() {
+        assertTrue(ScreenPermissions.isPublic("GET", "/api/tra-hang/khach/hoa-don"));
+        assertTrue(ScreenPermissions.isPublic("POST", "/api/tra-hang/khach/phieu"));
+    }
+
+    @Test
+    void handlingReturnRequestsNeedsTheTraHangScreen() {
+        assertFalse(ScreenPermissions.isPublic("GET", "/api/tra-hang"));
+        assertFalse(ScreenPermissions.isPublic("PUT", "/api/tra-hang/5/kiem-tra"));
+        assertEquals("tra-hang", ScreenPermissions.screenFor("/api/tra-hang/5/kiem-tra"));
+    }
+
+    @Test
     void adminEndpointsAreNotPublic() {
         assertFalse(ScreenPermissions.isPublic("GET", "/api/nhan-vien"));
         assertFalse(ScreenPermissions.isPublic("GET", "/api/thong-ke/hom-nay"));

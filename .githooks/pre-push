@@ -1,0 +1,10 @@
+#!/bin/sh
+# Chặn push lên main/develop — chỉ merge vào main qua Pull Request. Xem README.md mục Luật làm việc.
+while read local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/develop)
+      echo "Push bị từ chối: không được push trực tiếp lên ${remote_ref#refs/heads/}. Hãy mở Pull Request." >&2
+      exit 1 ;;
+  esac
+done
+exit 0

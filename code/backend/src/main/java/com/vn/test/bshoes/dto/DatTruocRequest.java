@@ -6,7 +6,7 @@ import lombok.Data;
 @Data
 public class DatTruocRequest {
     private Integer idSanPhamChiTiet;
-    private Integer idKhachHang;      // tùy chọn — khách vãng lai để trống
+    private Integer idKhachHang;      // tùy chọn — trống thì tìm/tạo khách theo số điện thoại
     private String tenKhachHang;
     private String soDienThoai;
     private String email;

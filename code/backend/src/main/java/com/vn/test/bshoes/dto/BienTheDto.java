@@ -5,20 +5,23 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class BienTheDto {
     private Integer id;
-    private String ma;
+    private String ma;            // SKU (san_pham_chi_tiet.sku), do server sinh
     private String mau;
     private String size;
     private Integer ton;
     private BigDecimal gia;       // giá bán (don_gia)
-    private BigDecimal giaNhap;   // giá vốn (cost)
     private String imageUrl;
-    private Boolean trangThai;
+    /** 0 Ngừng bán, 1 Đang bán, 2 Hết hàng, 3 Đặt trước (TrangThaiBienThe). */
+    private Integer trangThai;
+    private LocalDate ngayDuKienRaMat;
+    private LocalDate ngayDuKienCoHang;
 
     /**
      * Tên sản phẩm cha. Chỉ điền ở danh sách thùng rác (findRecycle) — ở đó biến thể

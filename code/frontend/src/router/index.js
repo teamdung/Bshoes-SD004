@@ -8,6 +8,9 @@ const routes = [
   // chi tiết SP ở storefront (công khai). Không đụng /san-pham của màn quản trị:
   // '/san-pham' và '/san-pham/:id' là 2 path khác nhau nên không che nhau.
   { path: '/san-pham/:id', name: 'san-pham-detail', component: () => import('../views/SanPhamDetailView.vue') },
+  // M-20 đổi trả / bảo hành phía khách (công khai, xác thực bằng mã HĐ + SĐT)
+  { path: '/doi-tra', name: 'doi-tra', component: () => import('../views/DoiTraView.vue') },
+  { path: '/doi-tra/:ma', name: 'doi-tra-chi-tiet', component: () => import('../views/DoiTraChiTietView.vue') },
   { path: '/', name: 'dashboard', component: () => import('../views/DashboardView.vue') },
   { path: '/san-pham', name: 'san-pham', component: () => import('../views/SanPhamView.vue') },
   { path: '/nhan-vien', name: 'nhan-vien', component: () => import('../views/NhanVienView.vue') },
@@ -17,6 +20,7 @@ const routes = [
   { path: '/dat-truoc', name: 'dat-truoc', component: () => import('../views/DatTruocView.vue') },
   { path: '/lich-su', name: 'lich-su', component: () => import('../views/LichSuView.vue') },
   { path: '/bao-hanh', name: 'bao-hanh', component: () => import('../views/BaoHanhView.vue') },
+  { path: '/tra-hang', name: 'tra-hang', component: () => import('../views/PhieuTraHangView.vue') },
   { path: '/phieu-giam-gia', name: 'phieu-giam-gia', component: () => import('../views/PhieuGiamGiaView.vue') },
   { path: '/he-thong', name: 'he-thong', component: () => import('../views/HeThongView.vue') },
   { path: '/style-guide', name: 'style-guide', component: () => import('../views/StyleGuideView.vue') },
@@ -26,7 +30,7 @@ const routes = [
 const router = createRouter({ history: createWebHistory(), routes })
 
 // Public routes bypass auth; storefront + chi tiết SP + giỏ hàng + login are open to everyone.
-const PUBLIC = ['login', 'home', 'gio-hang', 'san-pham-detail', 'style-guide']
+const PUBLIC = ['login', 'home', 'gio-hang', 'san-pham-detail', 'doi-tra', 'doi-tra-chi-tiet', 'style-guide']
 
 router.beforeEach((to) => {
   const { isAuthed, allowed, landingRoute } = useAuth()

@@ -10,11 +10,14 @@ import java.util.List;
 @Repository
 public interface DatTruocRepository extends JpaRepository<DatTruoc, Integer> {
 
-    @Query("select d from DatTruoc d where d.trangThaiXoa = false or d.trangThaiXoa is null")
-    List<DatTruoc> findActive();
+    /** CSDL mới không còn trang_thai_xoa: phiếu hủy vẫn giữ lại (trạng thái 3) để tra cứu. */
+    @Query("select d from DatTruoc d order by d.ngayDangKy desc, d.id desc")
+    List<DatTruoc> findAllMoiNhat();
 
-    /** Số phiếu đang chờ hàng của một biến thể — dùng để hiện "đang có N người đặt trước". */
-    @Query("select count(d) from DatTruoc d where d.idSanPhamChiTiet.id = ?1 and d.trangThai = 'Chờ hàng' "
-            + "and (d.trangThaiXoa = false or d.trangThaiXoa is null)")
+    /**
+     * Số phiếu còn chờ hàng (Đang chờ / Đã thông báo) của một biến thể — dùng để hiện
+     * "đang có N người đặt trước".
+     */
+    @Query("select count(d) from DatTruoc d where d.idSanPhamChiTiet.id = ?1 and d.trangThai in (0, 1)")
     long countChoHang(int idSanPhamChiTiet);
 }

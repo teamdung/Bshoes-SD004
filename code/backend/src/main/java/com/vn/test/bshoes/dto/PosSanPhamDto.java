@@ -5,13 +5,14 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class PosSanPhamDto {
     private Integer id;              // id_san_pham_chi_tiet (biến thể)
-    // Mã thật của biến thể (ma_san_pham_chi_tiet) — dùng cho quét QR / nhập mã.
+    // Mã thật của biến thể (san_pham_chi_tiet.sku) — dùng cho quét QR / nhập mã.
     // Trước đây DTO không có trường này nên POS tự bịa 'SP1', 'SP2'... rồi tra
     // /san-pham-chi-tiet/by-ma/sp1 và luôn nhận 404.
     private String ma;
@@ -26,4 +27,9 @@ public class PosSanPhamDto {
     private String imageUrl;
     private Integer idLoaiSanPham;   // danh mục sản phẩm — storefront cần để lọc theo danh mục
     private String loaiSP;           // tên danh mục hiển thị
+    private String thuongHieu;       // thương hiệu thật — storefront lọc theo hãng
+    private Integer trangThai;       // 0 Ngừng bán, 1 Đang bán, 2 Hết hàng, 3 Đặt trước
+    private LocalDate ngayDuKienRaMat;
+    private LocalDate ngayDuKienCoHang; // storefront hiện cho khách đặt trước
+    private Integer thoiHanBaoHanh;  // số tháng bảo hành của sản phẩm cha
 }

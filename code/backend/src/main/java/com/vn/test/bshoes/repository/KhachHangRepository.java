@@ -22,4 +22,6 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, Integer> {
     boolean existsByEmail(String email);
 
     boolean existsBySoDienThoai(String sdt);
+
+    KhachHang findFirstBySoDienThoaiOrderByIdAsc(String sdt);
 }

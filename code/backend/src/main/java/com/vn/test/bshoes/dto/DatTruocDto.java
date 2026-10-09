@@ -25,8 +25,10 @@ public class DatTruocDto {
     private Integer soLuong;
     private String ngayDangKy;
     private String ngayDuKien;
-    private String trangThai;
+    private Integer trangThai;       // 0 Đang chờ, 1 Đã thông báo, 2 Đã chuyển đơn, 3 Hủy
+    private String tenTrangThai;
     private String ghiChu;
+    // Chỉ điền trong kết quả chuyển đơn (CSDL mới không lưu id_hoa_don trên phiếu).
     private Integer idHoaDon;
     private String maHoaDon;
 }

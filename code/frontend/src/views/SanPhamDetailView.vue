@@ -1,7 +1,7 @@
 <script setup>
 // Trang chi tiết sản phẩm ở storefront (công khai). Chọn biến thể (màu/size):
-//   tồn > 0  -> thêm giỏ / mua ngay
-//   tồn = 0  -> đặt trước (server chỉ cho đăng ký khi tồn = 0)
+//   đang bán, tồn > 0          -> thêm giỏ / mua ngay
+//   trạng thái Đặt trước / tồn 0 -> đặt trước (cùng điều kiện với server, xem utils/bienThe)
 // Nút bám theo BIẾN THỂ đang chọn, không phải theo sản phẩm — cùng một mẫu có thể
 // hết size 42 nhưng còn size 40.
 import { ref, computed, onMounted, watch } from 'vue'
@@ -12,6 +12,7 @@ import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
 import { vnd } from '../utils/format'
+import { choPhepDatTruoc, choPhepMua, muaDuocTheo, ngayVN } from '../utils/bienThe'
 
 const route = useRoute()
 const router = useRouter()
@@ -26,7 +27,9 @@ const chon = ref(null)        // biến thể đang chọn
 const qty = ref(1)
 const preOrder = ref(null)
 
-const bienThe = computed(() => (sp.value?.bienThe || []).filter(b => b.trangThai !== false))
+// Giữ cả biến thể ngừng bán / hết hàng để ô chọn hiện ra nhưng bị đánh dấu (UC-SP-04),
+// thay vì biến mất khiến khách tưởng mẫu không có màu / size đó.
+const bienThe = computed(() => sp.value?.bienThe || [])
 const mauList = computed(() => [...new Set(bienThe.value.map(b => b.mau).filter(Boolean))])
 const sizeList = computed(() => [...new Set(bienThe.value.map(b => b.size).filter(Boolean))])
 const mauChon = ref(null)
@@ -45,18 +48,30 @@ const anh = computed(() => chon.value?.imageUrl || sp.value?.imageUrl || PLACEHO
 // backend tổng hợp — sản phẩm cha không còn trường `gia` của riêng nó.
 const gia = computed(() => chon.value?.gia ?? sp.value?.giaTu ?? 0)
 const ton = computed(() => chon.value?.ton ?? 0)
-const conHang = computed(() => ton.value > 0)
+const conHang = computed(() => choPhepMua(chon.value))
+const duocDatTruoc = computed(() => choPhepDatTruoc(chon.value))
+const ngayCoHang = computed(() => ngayVN(chon.value?.ngayDuKienCoHang))
+// san_pham.thoi_han_bao_hanh (tháng). 0 = không bảo hành; null = dữ liệu cũ chưa có.
+const baoHanh = computed(() => {
+  const t = sp.value?.thoiHanBaoHanh
+  if (t == null) return ''
+  return Number(t) > 0 ? `Bảo hành ${t} tháng` : 'Không bảo hành'
+})
 
-function tonCuaMau(m) {
-  return bienThe.value.filter(b => b.mau === m).reduce((s, b) => s + (b.ton || 0), 0)
-}
-function tonCuaSize(s) {
-  return bienThe.value.filter(b => b.size === s).reduce((x, b) => x + (b.ton || 0), 0)
-}
+// Ô bị gạch khi không có biến thể mua được, xét cùng chiều còn lại đang chọn.
+function hetMau(m) { return !muaDuocTheo(bienThe.value, { mau: m, size: sizeChon.value }) }
+function hetSize(s) { return !muaDuocTheo(bienThe.value, { mau: mauChon.value, size: s }) }
 
 async function load() {
   dangTai.value = true
   loi.value = ''
+  sp.value = null
+  // id không phải số dương thì khỏi gọi API — báo không tìm thấy luôn.
+  if (!/^\d+$/.test(String(route.params.id))) {
+    loi.value = 'Không tìm thấy sản phẩm này.'
+    dangTai.value = false
+    return
+  }
   try {
     sp.value = await sanPhamPublicApi.findById(route.params.id)
     if (!sp.value) { loi.value = 'Không tìm thấy sản phẩm này.'; return }
@@ -64,7 +79,11 @@ async function load() {
     mauChon.value = first?.mau ?? null
     sizeChon.value = first?.size ?? null
   } catch (e) {
-    loi.value = 'Không tải được sản phẩm (backend offline?).'
+    // Server trả 404/400 nghĩa là id sai, khác hẳn với lỗi mạng / backend tắt.
+    const st = e?.response?.status
+    loi.value = st === 404 || st === 400
+      ? 'Không tìm thấy sản phẩm này.'
+      : 'Không tải được sản phẩm (backend offline?).'
   } finally {
     dangTai.value = false
   }
@@ -78,15 +97,16 @@ function cartItem() {
     img: anh.value,
     mauSize: [chon.value.mau, chon.value.size].filter(Boolean).join(' / '),
     ton: ton.value,
+    trangThai: chon.value.trangThai,
   }
 }
 function themGio() {
-  if (!chon.value) return
+  if (!chon.value || !conHang.value) return
   const r = addToCart(cartItem(), qty.value)
   notify(r.ok ? `Đã thêm ${qty.value} × "${sp.value.ten}" vào giỏ` : r.message, r.ok ? 'success' : 'warning')
 }
 function muaNgay() {
-  if (!chon.value) return
+  if (!chon.value || !conHang.value) return
   const r = addToCart(cartItem(), qty.value)
   if (r.ok) router.push('/gio-hang')
   else notify(r.message, 'warning')
@@ -99,6 +119,7 @@ function moDatTruoc() {
     gia: gia.value,
     img: anh.value,
     mauSize: [chon.value.mau, chon.value.size].filter(Boolean).join(' / '),
+    ngayDuKienCoHang: chon.value.ngayDuKienCoHang,
   }
 }
 
@@ -137,7 +158,7 @@ watch(() => route.params.id, load)
           <!-- ảnh -->
           <div class="detail-img">
             <img :src="anh" :alt="sp.ten" @error="e => e.target.src = PLACEHOLDER">
-            <span class="tag-out" v-if="!conHang">HẾT HÀNG</span>
+            <span class="tag-out" v-if="chon && !conHang">{{ duocDatTruoc && ton > 0 ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
           </div>
 
           <!-- thông tin -->
@@ -154,6 +175,9 @@ watch(() => route.params.id, load)
               <div class="col-6" v-if="sp.chatLieu"><span class="text-muted">Chất liệu:</span> <b>{{ sp.chatLieu }}</b></div>
               <div class="col-6" v-if="sp.kieuDang"><span class="text-muted">Kiểu dáng:</span> <b>{{ sp.kieuDang }}</b></div>
               <div class="col-6" v-if="sp.loaiSP"><span class="text-muted">Danh mục:</span> <b>{{ sp.loaiSP }}</b></div>
+              <div class="col-6" v-if="sp.thoiHanBaoHanh != null"><span class="text-muted">Bảo hành:</span>
+                <b>{{ baoHanh }}</b>
+              </div>
               <div class="col-6"><span class="text-muted">Tồn kho:</span>
                 <b :class="conHang ? 'text-success' : 'text-danger'">{{ ton }}</b>
               </div>
@@ -163,7 +187,7 @@ watch(() => route.params.id, load)
             <div class="mb-2" v-if="mauList.length">
               <div class="lbl mb-1">Màu sắc</div>
               <div class="d-flex flex-wrap gap-1">
-                <button v-for="m in mauList" :key="m" class="opt" :class="{ on: mauChon === m, out: tonCuaMau(m) === 0 }"
+                <button v-for="m in mauList" :key="m" class="opt" :class="{ on: mauChon === m, out: hetMau(m) }" :title="hetMau(m) ? 'Hết hàng / ngừng bán' : ''"
                         @click="mauChon = m">{{ m }}</button>
               </div>
             </div>
@@ -171,7 +195,7 @@ watch(() => route.params.id, load)
             <div class="mb-3" v-if="sizeList.length">
               <div class="lbl mb-1">Kích cỡ</div>
               <div class="d-flex flex-wrap gap-1">
-                <button v-for="s in sizeList" :key="s" class="opt" :class="{ on: sizeChon === s, out: tonCuaSize(s) === 0 }"
+                <button v-for="s in sizeList" :key="s" class="opt" :class="{ on: sizeChon === s, out: hetSize(s) }" :title="hetSize(s) ? 'Hết hàng / ngừng bán' : ''"
                         @click="sizeChon = s">{{ s }}</button>
               </div>
             </div>
@@ -199,21 +223,25 @@ watch(() => route.params.id, load)
               </div>
             </template>
 
-            <!-- hết hàng -> đặt trước -->
-            <template v-else>
+            <!-- hết hàng / hàng đặt trước -> đặt trước -->
+            <template v-else-if="duocDatTruoc">
               <div class="pre-note mb-2">
                 <i class="bi bi-info-circle"></i>
-                Biến thể <b>{{ [chon.mau, chon.size].filter(Boolean).join(' / ') }}</b> đang hết hàng.
+                Biến thể <b>{{ [chon.mau, chon.size].filter(Boolean).join(' / ') }}</b>
+                {{ ton > 0 ? 'chỉ nhận đặt trước' : 'đang hết hàng' }}.
                 Đặt trước để cửa hàng báo bạn ngay khi có — không cần trả trước.
+                <div v-if="ngayCoHang" class="mt-1">Dự kiến có hàng: <b>{{ ngayCoHang }}</b></div>
               </div>
               <button class="btn btn-pre w-100" @click="moDatTruoc">
                 <i class="bi bi-bookmark-star"></i> Đặt trước
               </button>
             </template>
 
+            <div v-else class="alert alert-secondary py-2 small">Biến thể này đã ngừng bán.</div>
+
             <div class="mt-3 pt-3 border-top small text-muted">
               <div><i class="bi bi-truck" style="color:#0B895A"></i> Freeship đơn từ 500.000₫ · thanh toán khi nhận hàng</div>
-              <div><i class="bi bi-shield-check" style="color:#0B895A"></i> Bảo hành 6 tháng · đổi trả 30 ngày</div>
+              <div><i class="bi bi-shield-check" style="color:#0B895A"></i> {{ baoHanh || 'Bảo hành theo chính sách cửa hàng' }} · đổi trả 30 ngày</div>
             </div>
           </div>
         </div>

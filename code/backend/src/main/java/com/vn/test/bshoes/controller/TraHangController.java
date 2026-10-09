@@ -1,0 +1,74 @@
+package com.vn.test.bshoes.controller;
+
+import com.vn.test.bshoes.dto.CapNhatPhieuTraRequest;
+import com.vn.test.bshoes.dto.PhieuTraHangDto;
+import com.vn.test.bshoes.dto.SanPhamTraVeDto;
+import com.vn.test.bshoes.dto.XuLyTraVeRequest;
+import com.vn.test.bshoes.security.SessionRegistry;
+import com.vn.test.bshoes.service.PhieuTraHangService;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * Màn quản trị M-21 — phiếu trả hàng / bảo hành. Được bảo vệ bởi screen key
+ * "tra-hang" (ScreenPermissions); người thao tác lấy từ phiên ApiAuthFilter gắn vào request.
+ */
+@RestController
+@RequestMapping("/api/tra-hang")
+public class TraHangController {
+
+    private final PhieuTraHangService service;
+
+    public TraHangController(PhieuTraHangService service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    public List<PhieuTraHangDto> danhSach(@RequestParam(required = false) Integer trangThai,
+                                          @RequestParam(required = false) Integer loaiPhieu) {
+        return service.danhSach(trangThai, loaiPhieu);
+    }
+
+    @GetMapping("/{id}")
+    public PhieuTraHangDto chiTiet(@PathVariable int id) {
+        return service.chiTiet(id);
+    }
+
+    @PutMapping("/{id}/kiem-tra")
+    public PhieuTraHangDto kiemTra(@PathVariable int id, @RequestBody CapNhatPhieuTraRequest req,
+                                   @RequestAttribute(name = "bshoes.session", required = false) SessionRegistry.Session s) {
+        return service.kiemTra(id, req, idNv(s), ma(s));
+    }
+
+    @PutMapping("/{id}/duyet")
+    public PhieuTraHangDto duyet(@PathVariable int id, @RequestBody CapNhatPhieuTraRequest req,
+                                 @RequestAttribute(name = "bshoes.session", required = false) SessionRegistry.Session s) {
+        return service.duyet(id, req, idNv(s), ma(s));
+    }
+
+    @PutMapping("/{id}/xu-ly")
+    public PhieuTraHangDto xuLy(@PathVariable int id, @RequestBody CapNhatPhieuTraRequest req,
+                                @RequestAttribute(name = "bshoes.session", required = false) SessionRegistry.Session s) {
+        return service.xuLy(id, req, idNv(s), ma(s));
+    }
+
+    @GetMapping("/san-pham-tra-ve")
+    public List<SanPhamTraVeDto> danhSachTraVe(@RequestParam(required = false) Integer trangThai) {
+        return service.danhSachTraVe(trangThai);
+    }
+
+    @PutMapping("/san-pham-tra-ve/{id}")
+    public SanPhamTraVeDto xuLyTraVe(@PathVariable int id, @RequestBody XuLyTraVeRequest req,
+                                     @RequestAttribute(name = "bshoes.session", required = false) SessionRegistry.Session s) {
+        return service.xuLyTraVe(id, req, idNv(s));
+    }
+
+    static Integer idNv(SessionRegistry.Session s) {
+        return s == null ? null : s.idNhanVien();
+    }
+
+    static String ma(SessionRegistry.Session s) {
+        return s == null ? null : s.ma();
+    }
+}

@@ -66,7 +66,7 @@ class DatHangOnlineTest {
         SanPhamChiTiet v = new SanPhamChiTiet();
         v.setId(7);
         v.setIdSanPham(sp);
-        v.setMaSanPhamChiTiet("DUNK-PANDA-42");
+        v.setSku("DUNK-PANDA-42");
         v.setDonGia(new BigDecimal("1500000"));
         when(spctRepo.findById(7)).thenReturn(Optional.of(v));
         when(spctRepo.decrementStock(anyInt(), anyInt())).thenReturn(1);

@@ -190,7 +190,7 @@ public class HoaDonServiceImpl implements HoaDonService {
                 .map(s -> {
                     PosSanPhamDto dto = new PosSanPhamDto();
                     dto.setId(s.getId());
-                    dto.setMa(s.getMaSanPhamChiTiet());
+                    dto.setMa(s.getSku());
                     dto.setIdSanPham(s.getIdSanPham() != null ? s.getIdSanPham().getId() : null);
                     dto.setTen(s.getIdSanPham() != null ? s.getIdSanPham().getTenSanPham() : null);
                     dto.setMau(s.getIdMauSac() != null ? s.getIdMauSac().getTenMauSac() : null);
@@ -259,7 +259,7 @@ public class HoaDonServiceImpl implements HoaDonService {
 
         // Decrement stock atomically first — abort if not enough on hand.
         if (sanPhamChiTietRepository.decrementStock(spctId, qty) == 0) {
-            throw new IllegalStateException("Không đủ tồn kho cho " + spct.getMaSanPhamChiTiet());
+            throw new IllegalStateException("Không đủ tồn kho cho " + spct.getSku());
         }
 
         HoaDonChiTiet line = hoaDonChiTietRepository.findByHoaDonAndVariant(idHoaDon, spctId);
@@ -293,7 +293,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         int delta = soLuong - oldQty;
         if (delta > 0) {
             if (sanPhamChiTietRepository.decrementStock(spct.getId(), delta) == 0) {
-                throw new IllegalStateException("Không đủ tồn kho cho " + spct.getMaSanPhamChiTiet());
+                throw new IllegalStateException("Không đủ tồn kho cho " + spct.getSku());
             }
         } else if (delta < 0) {
             sanPhamChiTietRepository.incrementStock(spct.getId(), -delta);
@@ -512,7 +512,7 @@ public class HoaDonServiceImpl implements HoaDonService {
                     .orElseThrow(() -> new IllegalArgumentException("Sản phẩm chi tiết không tồn tại."));
             // Cùng cách trừ kho atomic như POS: hết hàng thì rollback cả đơn.
             if (sanPhamChiTietRepository.decrementStock(spctId, qty) == 0) {
-                throw new IllegalStateException("Không đủ tồn kho cho " + spct.getMaSanPhamChiTiet()
+                throw new IllegalStateException("Không đủ tồn kho cho " + spct.getSku()
                         + " — vui lòng giảm số lượng hoặc đặt trước.");
             }
             HoaDonChiTiet line = hoaDonChiTietRepository.save(newLine(h, spct, qty));
@@ -694,8 +694,8 @@ public class HoaDonServiceImpl implements HoaDonService {
         HoaDonChiTiet line = new HoaDonChiTiet();
         line.setIdHoaDon(h);
         line.setIdSanPhamChiTiet(spct);
-        line.setSku(spct.getMaSanPhamChiTiet());
-        line.setTenSanPham(spct.getIdSanPham() != null ? spct.getIdSanPham().getTenSanPham() : spct.getMaSanPhamChiTiet());
+        line.setSku(spct.getSku());
+        line.setTenSanPham(spct.getIdSanPham() != null ? spct.getIdSanPham().getTenSanPham() : spct.getSku());
         BigDecimal giaThuong = spct.getDonGia() != null ? spct.getDonGia() : BigDecimal.ZERO;
         // Chương trình giảm giá đang chạy và còn suất thì bán giá sau giảm (UC-AD-25).
         GiaBanService.GiaApDung g = giaBanService.giaChoBan(spct.getId(), qty);
