@@ -24,13 +24,16 @@ const routes = [
   { path: '/phieu-giam-gia', name: 'phieu-giam-gia', component: () => import('../views/PhieuGiamGiaView.vue') },
   { path: '/he-thong', name: 'he-thong', component: () => import('../views/HeThongView.vue') },
   { path: '/style-guide', name: 'style-guide', component: () => import('../views/StyleGuideView.vue') },
+  { path: '/dang-ky', name: 'dang-ky', component: () => import('../views/DangKyView.vue') },
+  { path: '/dang-nhap', name: 'dang-nhap', component: () => import('../views/KhachLoginView.vue') },
+  { path: '/tai-khoan', name: 'tai-khoan', component: () => import('../views/TaiKhoanView.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
 
 const router = createRouter({ history: createWebHistory(), routes })
 
 // Public routes bypass auth; storefront + chi tiết SP + giỏ hàng + login are open to everyone.
-const PUBLIC = ['login', 'home', 'gio-hang', 'san-pham-detail', 'doi-tra', 'doi-tra-chi-tiet', 'style-guide']
+const PUBLIC = ['login', 'home', 'gio-hang', 'san-pham-detail', 'doi-tra', 'doi-tra-chi-tiet', 'style-guide', 'dang-ky', 'dang-nhap', 'tai-khoan']
 
 router.beforeEach((to) => {
   const { isAuthed, allowed, landingRoute } = useAuth()
