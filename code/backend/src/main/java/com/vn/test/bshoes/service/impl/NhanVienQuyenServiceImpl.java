@@ -21,8 +21,9 @@ public class NhanVienQuyenServiceImpl implements NhanVienQuyenService {
     }
 
     private NhanVien require(int id) {
-        return nhanVienRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Nhân viên không tồn tại."));
+        NhanVien n = nhanVienRepository.findWithVaiTro(id);
+        if (n == null) throw new IllegalArgumentException("Nhân viên không tồn tại.");
+        return n;
     }
 
     private NhanVienQuyenDto toDto(NhanVien n) {
@@ -33,8 +34,8 @@ public class NhanVienQuyenServiceImpl implements NhanVienQuyenService {
         VaiTro vt = n.getIdVaiTro();
         d.setVaiTro(vt != null ? vt.getTenVaiTro() : null);
         d.setIdVaiTro(vt != null ? vt.getId() : null);
-        String maVaiTro = vt != null ? vt.getMaVaiTro() : "";
-        boolean full = "ADMIN".equals(maVaiTro);
+        String maVaiTro = vt != null ? vt.getMaVaiTro() : null;
+        boolean full = HardcodedPermissions.isFullAccess(maVaiTro);
         d.setToanQuyen(full);
         d.setQuyen(full ? List.of() : HardcodedPermissions.getPermissionsList(maVaiTro));
         return d;
@@ -43,31 +44,13 @@ public class NhanVienQuyenServiceImpl implements NhanVienQuyenService {
     @Override
     @Transactional(readOnly = true)
     public String quyenCsv(int idNhanVien) {
-        NhanVien n = require(idNhanVien);
-        VaiTro vt = n.getIdVaiTro();
+        VaiTro vt = require(idNhanVien).getIdVaiTro();
         return vt == null ? "" : HardcodedPermissions.getPermissionsCsv(vt.getMaVaiTro());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<NhanVienQuyenDto> bangQuyen() {
-        return nhanVienRepository.findAll().stream()
-                .filter(n -> n.getTrangThaiXoa() == null || !n.getTrangThaiXoa())
-                .map(this::toDto)
-                .toList();
-    }
-
-    @Override
-    @Transactional
-    public NhanVienQuyenDto luuQuyen(int idNhanVien, List<String> manHinhs) {
-        // Option B: hardcoded, cannot edit! Just return the hardcoded.
-        return toDto(require(idNhanVien));
-    }
-
-    @Override
-    @Transactional
-    public NhanVienQuyenDto apTemplate(int idNhanVien) {
-        // Option B: hardcoded, cannot edit! Just return the hardcoded.
-        return toDto(require(idNhanVien));
+        return nhanVienRepository.findActive().stream().map(this::toDto).toList();
     }
 }
