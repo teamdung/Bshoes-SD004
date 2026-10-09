@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { bienTheApi } from '../api/bienThe'
 import { loaiSanPhamApi } from '../api/catalog'
 import { useCart } from '../composables/useCart'
+import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'   // storefront không nằm trong AppShell nên phải tự gắn
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
@@ -24,6 +25,7 @@ const kw = ref('')
 // True while `products` holds mockProducts because the API call failed.
 const isDemo = ref(false)
 const { soLuong: cartCount, add: addToCart } = useCart()
+const { customer, isAuthed, logout } = useCustomerAuth()
 const { notify } = useToast()
 
 // SALE hiển thị trên tile chỉ mang tính trang trí (backend loai_san_pham
@@ -149,7 +151,13 @@ function xemChiTiet(p) {
       <div class="d-flex gap-3"><a href="#">bshoes.vn</a><a href="#">Tải ứng dụng</a><a href="#">Kết nối</a></div>
       <div class="d-flex gap-3">
         <a href="#"><i class="bi bi-bell"></i> Thông báo</a><a href="#"><i class="bi bi-question-circle"></i> Hỗ trợ</a>
-        <router-link to="/login"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập</router-link>
+                  <template v-if="isAuthed">
+            <router-link to="/tai-khoan" class="text-success"><i class="bi bi-person-circle"></i> {{ customer?.ten }}</router-link>
+            <a href="#" @click.prevent="logout"><i class="bi bi-box-arrow-right"></i> Đăng xuất</a>
+          </template>
+          <template v-else>
+            <router-link to="/dang-nhap"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập</router-link>
+          </template>
       </div>
     </div></div>
 
