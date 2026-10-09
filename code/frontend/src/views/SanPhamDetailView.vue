@@ -175,11 +175,9 @@ watch(() => route.params.id, load)
               <div class="col-6" v-if="sp.chatLieu"><span class="text-muted">Chất liệu:</span> <b>{{ sp.chatLieu }}</b></div>
               <div class="col-6" v-if="sp.kieuDang"><span class="text-muted">Kiểu dáng:</span> <b>{{ sp.kieuDang }}</b></div>
               <div class="col-6" v-if="sp.loaiSP"><span class="text-muted">Danh mục:</span> <b>{{ sp.loaiSP }}</b></div>
-              <div class="col-6" v-if="sp.thoiHanBaoHanh != null"><span class="text-muted">Bảo hành:</span>
-                <b>{{ baoHanh }}</b>
+              <div class="col-6" v-if="sp.thoiHanBaoHanh != null"><span class="text-muted">Bảo hành:</span> <b>{{ Number(sp.thoiHanBaoHanh) > 0 ? `${sp.thoiHanBaoHanh} tháng` : 'Không' }}</b>
               </div>
-              <div class="col-6"><span class="text-muted">Tồn kho:</span>
-                <b :class="conHang ? 'text-success' : 'text-danger'">{{ ton }}</b>
+              <div class="col-6"><span class="text-muted">Tồn kho:</span> <b :class="conHang ? 'text-success' : 'text-danger'">{{ ton }}</b>
               </div>
             </div>
 
