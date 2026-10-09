@@ -6,6 +6,7 @@ import com.vn.test.bshoes.repository.NhanVienRepository;
 import com.vn.test.bshoes.service.AuthService;
 import com.vn.test.bshoes.service.NhanVienQuyenService;
 import org.springframework.stereotype.Service;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -13,6 +14,7 @@ public class AuthServiceImpl implements AuthService {
 
     private final NhanVienRepository nhanVienRepository;
     private final NhanVienQuyenService quyenService;
+    private final PasswordEncoder passwordEncoder = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
 
     public AuthServiceImpl(NhanVienRepository nhanVienRepository, NhanVienQuyenService quyenService) {
         this.nhanVienRepository = nhanVienRepository;
@@ -21,10 +23,9 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional(readOnly = true)
-    // NOTE: plaintext password comparison retained; replace with Spring Security + BCrypt later.
-    public LoginResponse login(String taiKhoan, String matKhau) {
-        NhanVien n = nhanVienRepository.findByTaiKhoanAndMatKhau(taiKhoan, matKhau);
-        if (n == null) return null;
+        public LoginResponse login(String taiKhoan, String matKhau) {
+        NhanVien n = nhanVienRepository.findByTaiKhoan(taiKhoan);
+        if (n == null || !passwordEncoder.matches(matKhau, n.getMatKhau())) return null;
         var vt = n.getIdVaiTro();
         return new LoginResponse(
                 n.getId(),
@@ -32,9 +33,11 @@ public class AuthServiceImpl implements AuthService {
                 n.getTenNhanVien(),
                 vt != null ? vt.getTenVaiTro() : null,
                 vt != null ? vt.getId() : null,
-                // Quyền hiệu lực của CHÍNH nhân viên này (rows nhan_vien_quyen), không phải
-                // template của vai trò. ADMIN -> "*", useAuth tự giãn theo SCREENS.
+                // QuyÃ¡Â»Ân hiÃ¡Â»â€¡u lÃ¡Â»Â±c cÃ¡Â»Â§a CHÃƒÂNH nhÃƒÂ¢n viÃƒÂªn nÃƒÂ y (rows nhan_vien_quyen), khÃƒÂ´ng phÃ¡ÂºÂ£i
+                // template cÃ¡Â»Â§a vai trÃƒÂ². ADMIN -> "*", useAuth tÃ¡Â»Â± giÃƒÂ£n theo SCREENS.
                 quyenService.quyenCsv(n.getId())
         );
     }
 }
+
+

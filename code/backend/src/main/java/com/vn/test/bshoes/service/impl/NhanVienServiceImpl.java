@@ -7,6 +7,7 @@ import com.vn.test.bshoes.repository.VaiTroRepository;
 import com.vn.test.bshoes.service.NhanVienQuyenService;
 import com.vn.test.bshoes.service.NhanVienService;
 import org.springframework.stereotype.Service;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -18,6 +19,7 @@ public class NhanVienServiceImpl implements NhanVienService {
 
     private final NhanVienRepository repo;
     private final VaiTroRepository vaiTroRepository;
+    private final PasswordEncoder passwordEncoder = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
     private final NhanVienQuyenService quyenService;
 
     public NhanVienServiceImpl(NhanVienRepository repo, VaiTroRepository vaiTroRepository,
@@ -46,10 +48,10 @@ public class NhanVienServiceImpl implements NhanVienService {
     }
 
     /**
-     * Vai trò là nguồn sự thật duy nhất cho chức vụ. Form nhân viên trước đây có thêm
-     * một ô text "Chức vụ" tự do bên cạnh dropdown vai trò, nên hai trường cùng nghĩa
-     * dễ lệch nhau. Nay chỉ còn dropdown, và chuc_vu được suy ra từ tên vai trò để cột
-     * cũ trong DB vẫn nhất quán.
+     * Vai trÃƒÂ² lÃƒÂ  nguÃ¡Â»â€œn sÃ¡Â»Â± thÃ¡ÂºÂ­t duy nhÃ¡ÂºÂ¥t cho chÃ¡Â»Â©c vÃ¡Â»Â¥. Form nhÃƒÂ¢n viÃƒÂªn trÃ†Â°Ã¡Â»â€ºc Ã„â€˜ÃƒÂ¢y cÃƒÂ³ thÃƒÂªm
+     * mÃ¡Â»â„¢t ÃƒÂ´ text "ChÃ¡Â»Â©c vÃ¡Â»Â¥" tÃ¡Â»Â± do bÃƒÂªn cÃ¡ÂºÂ¡nh dropdown vai trÃƒÂ², nÃƒÂªn hai trÃ†Â°Ã¡Â»Âng cÃƒÂ¹ng nghÃ„Â©a
+     * dÃ¡Â»â€¦ lÃ¡Â»â€¡ch nhau. Nay chÃ¡Â»â€° cÃƒÂ²n dropdown, vÃƒÂ  chuc_vu Ã„â€˜Ã†Â°Ã¡Â»Â£c suy ra tÃ¡Â»Â« tÃƒÂªn vai trÃƒÂ² Ã„â€˜Ã¡Â»Æ’ cÃ¡Â»â„¢t
+     * cÃ…Â© trong DB vÃ¡ÂºÂ«n nhÃ¡ÂºÂ¥t quÃƒÂ¡n.
      */
     private void applyVaiTro(NhanVienDto dto, NhanVien e) {
         if (dto.getIdVaiTro() != null) {
@@ -85,19 +87,19 @@ public class NhanVienServiceImpl implements NhanVienService {
     }
 
     /**
-     * Tài khoản phải là duy nhất — cột tai_khoan KHÔNG có ràng buộc unique trong DDL,
-     * và findByTaiKhoanAndMatKhau() sẽ trả về một bản ghi bất kỳ nếu có trùng, tức là
-     * đăng nhập vào nhầm người. Chỉ chặn được ở đây.
+     * TÃƒÂ i khoÃ¡ÂºÂ£n phÃ¡ÂºÂ£i lÃƒÂ  duy nhÃ¡ÂºÂ¥t Ã¢â‚¬â€ cÃ¡Â»â„¢t tai_khoan KHÃƒâ€NG cÃƒÂ³ rÃƒÂ ng buÃ¡Â»â„¢c unique trong DDL,
+     * vÃƒÂ  findByTaiKhoanAndMatKhau() sÃ¡ÂºÂ½ trÃ¡ÂºÂ£ vÃ¡Â»Â mÃ¡Â»â„¢t bÃ¡ÂºÂ£n ghi bÃ¡ÂºÂ¥t kÃ¡Â»Â³ nÃ¡ÂºÂ¿u cÃƒÂ³ trÃƒÂ¹ng, tÃ¡Â»Â©c lÃƒÂ 
+     * Ã„â€˜Ã„Æ’ng nhÃ¡ÂºÂ­p vÃƒÂ o nhÃ¡ÂºÂ§m ngÃ†Â°Ã¡Â»Âi. ChÃ¡Â»â€° chÃ¡ÂºÂ·n Ã„â€˜Ã†Â°Ã¡Â»Â£c Ã¡Â»Å¸ Ã„â€˜ÃƒÂ¢y.
      *
-     * Trước đây existsByTaiKhoan() có trong repository nhưng không nơi nào gọi. Việc
-     * inspector cho phép "Tạo mới" từ một nhân viên đang chọn khiến trùng tài khoản
-     * trở thành thao tác một-cú-nhấp, nên bỏ trống chỗ này không còn chấp nhận được.
+     * TrÃ†Â°Ã¡Â»â€ºc Ã„â€˜ÃƒÂ¢y existsByTaiKhoan() cÃƒÂ³ trong repository nhÃ†Â°ng khÃƒÂ´ng nÃ†Â¡i nÃƒÂ o gÃ¡Â»Âi. ViÃ¡Â»â€¡c
+     * inspector cho phÃƒÂ©p "TÃ¡ÂºÂ¡o mÃ¡Â»â€ºi" tÃ¡Â»Â« mÃ¡Â»â„¢t nhÃƒÂ¢n viÃƒÂªn Ã„â€˜ang chÃ¡Â»Ân khiÃ¡ÂºÂ¿n trÃƒÂ¹ng tÃƒÂ i khoÃ¡ÂºÂ£n
+     * trÃ¡Â»Å¸ thÃƒÂ nh thao tÃƒÂ¡c mÃ¡Â»â„¢t-cÃƒÂº-nhÃ¡ÂºÂ¥p, nÃƒÂªn bÃ¡Â»Â trÃ¡Â»â€˜ng chÃ¡Â»â€” nÃƒÂ y khÃƒÂ´ng cÃƒÂ²n chÃ¡ÂºÂ¥p nhÃ¡ÂºÂ­n Ã„â€˜Ã†Â°Ã¡Â»Â£c.
      */
     private void kiemTraTaiKhoanTrung(String taiKhoan, Integer idHienTai) {
         if (!StringUtils.hasText(taiKhoan)) return;
         NhanVien trung = repo.findByTaiKhoan(taiKhoan);
         if (trung != null && !Objects.equals(trung.getId(), idHienTai)) {
-            throw new IllegalArgumentException("Tài khoản \"" + taiKhoan + "\" đã tồn tại, chọn tên khác");
+            throw new IllegalArgumentException("TÃƒÂ i khoÃ¡ÂºÂ£n \"" + taiKhoan + "\" Ã„â€˜ÃƒÂ£ tÃ¡Â»â€œn tÃ¡ÂºÂ¡i, chÃ¡Â»Ân tÃƒÂªn khÃƒÂ¡c");
         }
     }
 
@@ -112,15 +114,15 @@ public class NhanVienServiceImpl implements NhanVienService {
         e.setSoDienThoai(dto.getSdt());
         e.setCccd(dto.getCccd());
         e.setGioiTinh(dto.getGioiTinh());
-        e.setMatKhau(dto.getMatKhau());
+        e.setMatKhau(passwordEncoder.encode(dto.getMatKhau()));
         e.setTrangThai(dto.getTrangThai() == null ? Boolean.TRUE : dto.getTrangThai());
         e.setTrangThaiXoa(false);
         applyVaiTro(dto, e);
         e = repo.save(e);
         e.setMaNhanVien("NV" + e.getId());
         e = repo.save(e);
-        // Không có bước này thì NV mới có 0 dòng trong nhan_vien_quyen -> đăng nhập vào
-        // không thấy màn nào. Vật chất hóa bộ quyền mặc định của vai trò ngay khi tạo.
+        // KhÃƒÂ´ng cÃƒÂ³ bÃ†Â°Ã¡Â»â€ºc nÃƒÂ y thÃƒÂ¬ NV mÃ¡Â»â€ºi cÃƒÂ³ 0 dÃƒÂ²ng trong nhan_vien_quyen -> Ã„â€˜Ã„Æ’ng nhÃ¡ÂºÂ­p vÃƒÂ o
+        // khÃƒÂ´ng thÃ¡ÂºÂ¥y mÃƒÂ n nÃƒÂ o. VÃ¡ÂºÂ­t chÃ¡ÂºÂ¥t hÃƒÂ³a bÃ¡Â»â„¢ quyÃ¡Â»Ân mÃ¡ÂºÂ·c Ã„â€˜Ã¡Â»â€¹nh cÃ¡Â»Â§a vai trÃƒÂ² ngay khi tÃ¡ÂºÂ¡o.
         quyenService.apTemplate(e.getId());
         return toDto(e);
     }
@@ -137,12 +139,12 @@ public class NhanVienServiceImpl implements NhanVienService {
         e.setSoDienThoai(dto.getSdt());
         e.setCccd(dto.getCccd());
         e.setGioiTinh(dto.getGioiTinh());
-        if (org.springframework.util.StringUtils.hasText(dto.getMatKhau())) e.setMatKhau(dto.getMatKhau());
+        if (org.springframework.util.StringUtils.hasText(dto.getMatKhau())) e.setMatKhau(passwordEncoder.encode(dto.getMatKhau()));
         if (dto.getTrangThai() != null) e.setTrangThai(dto.getTrangThai());
         applyVaiTro(dto, e);
         e = repo.save(e);
-        // Đổi vai trò = đổi hẳn bộ quyền: xóa rows cũ, chép template vai trò mới.
-        // Phần mở rộng riêng của vai trò cũ mất, có chủ ý (xem spec 2026-07-17).
+        // Ã„ÂÃ¡Â»â€¢i vai trÃƒÂ² = Ã„â€˜Ã¡Â»â€¢i hÃ¡ÂºÂ³n bÃ¡Â»â„¢ quyÃ¡Â»Ân: xÃƒÂ³a rows cÃ…Â©, chÃƒÂ©p template vai trÃƒÂ² mÃ¡Â»â€ºi.
+        // PhÃ¡ÂºÂ§n mÃ¡Â»Å¸ rÃ¡Â»â„¢ng riÃƒÂªng cÃ¡Â»Â§a vai trÃƒÂ² cÃ…Â© mÃ¡ÂºÂ¥t, cÃƒÂ³ chÃ¡Â»Â§ ÃƒÂ½ (xem spec 2026-07-17).
         Integer vaiTroMoi = e.getIdVaiTro() != null ? e.getIdVaiTro().getId() : null;
         if (!Objects.equals(vaiTroCu, vaiTroMoi)) {
             quyenService.apTemplate(e.getId());
@@ -158,3 +160,5 @@ public class NhanVienServiceImpl implements NhanVienService {
         repo.save(e);
     }
 }
+
+
