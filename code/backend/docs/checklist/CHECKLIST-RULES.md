@@ -250,6 +250,32 @@ Xem thêm [../regression-checklist.md](../regression-checklist.md) cho danh sác
 
 ## Lịch sử vòng review
 
+### R4-Ngoc — 2026-10-09 (cập nhật riêng phần Mua hàng & bán hàng theo CSDL mới)
+
+**Không phải vòng R12 đầy đủ**: chỉ các test case thuộc màn Ngọc đã đổi code (POS, Giao
+hàng, Lịch sử, Doanh thu, Khuyến mãi, Giỏ hàng) được đặt lại `Not run` theo R10 rồi chạy
+lại; test case của màn khác giữ nguyên. Bằng chứng mang tiền tố `R4-Ngoc 2026-10-09`.
+
+- Đã chạy: backend **101/101** (surefire 09:07) · frontend **170/170** (vitest 09:08) ·
+  gọi HTTP thật 34/34 bước lên server trỏ CSDL tạo từ `sqlBshoes.sql` (`logs/bshoes.log`
+  09:04) · test tích hợp `BanHangDbIT` trên SQL Server · Edge headless cho 6 màn.
+- Kết quả phần Ngọc: **77** test case — `Pass` 56 · `Not run` 21 (in ấn, xuất / nhập
+  file, KPI theo ngày / năm, CRUD phiếu giảm giá cũ: chưa chạy lại trong lượt này).
+- **Chức năng**: 170 → **182**.
+  - Mới: F-DH-07 xác nhận đơn, F-DH-08 bắt đầu giao, F-DH-09 hủy đơn, F-DH-10 xác nhận
+    chuyển khoản, F-LS-06 lịch sử cũ → mới, F-DASH-12 báo cáo tồn kho, F-CART-10 mã giảm
+    giá khi đặt, F-CART-11 COD / chuyển khoản VietQR, F-CART-12 giá khuyến mãi trong giỏ,
+    F-PGG-06 CRUD chương trình giảm giá, F-PGG-07 gán biến thể, F-POS-25 bán giá sau
+    giảm + trừ / trả suất.
+  - Đổi mô tả (bộ mã trạng thái 0–4, thanh toán nhiều dòng, tra cứu kèm mã đơn, ROI theo
+    `gia_nhap` NULL): F-POS-13/14/15/18/19/20/23, F-DH-01/03/04, F-LS-04, F-DASH-02/07,
+    F-CART-05/06/07.
+  - Chuyển `Legacy`: F-PGG-05 (CSDL mới bỏ hàm `dbo.tinh_tien_giam_gia`, thay bằng
+    `VoucherRules.tinhGiam` — F-POS-23).
+- **Còn chặn ngoài phần Ngọc**: entity `SanPhamChiTiet` đọc cột `sku` (UC-SP-07 #9) — 5/11
+  test `BanHangDbIT` cần cái này; đăng nhập nhân viên trên CSDL mới thiếu `vai_tro.quyen`
+  (UC-AD-17 #16).
+
 ### R3 — 2026-08-04 12:05 (vòng đầu tiên áp dụng R12)
 
 - **Xoá trắng** toàn bộ 218 test case rồi chạy lại từ đầu. Mọi bằng chứng trong
