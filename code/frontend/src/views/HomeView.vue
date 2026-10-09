@@ -132,6 +132,14 @@ const preOrder = ref(null)      // biến thể đang đặt, null = đóng moda
 function openPreOrder(p) { preOrder.value = p }
 function closePreOrder() { preOrder.value = null }
 
+// image_url trong dữ liệu có thể trỏ tới file không tồn tại → thay bằng ảnh mẫu (chỉ 1 lần
+// để không lặp vô hạn nếu chính ảnh mẫu cũng lỗi).
+function anhDuPhong(e) {
+  if (e.target.dataset.duPhong) return
+  e.target.dataset.duPhong = '1'
+  e.target.src = IMG('10001')
+}
+
 // ---- xem chi tiết ----
 function xemChiTiet(p) {
   if (p.idSanPham) router.push(`/san-pham/${p.idSanPham}`)
@@ -239,7 +247,7 @@ function xemChiTiet(p) {
                 <span class="sale" v-if="p.sale && p.ton > 0">-{{ p.sale }}%</span>
                 <span class="tag-pre" v-if="!choPhepMua(p)">{{ choPhepDatTruoc(p) && p.ton > 0 ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
                 <i class="bi bi-heart wish"></i>
-                <img :src="p.img" :alt="p.ten">
+                <img :src="p.img" :alt="p.ten" @error="anhDuPhong">
               </div>
               <div class="p-body">
                 <div class="p-brand">{{ p.brand }}</div>
