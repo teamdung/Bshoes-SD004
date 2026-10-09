@@ -601,6 +601,7 @@ public class HoaDonServiceImpl implements HoaDonService {
     /** Phiếu theo mã, còn hiệu lực và đơn đạt tối thiểu; không thì ném lỗi có lý do cho khách. */
     private PhieuGiamGia phieuApDungDuoc(String ma, BigDecimal tongTien) {
         String m = ma == null ? "" : ma.trim().toUpperCase();
+        if (m.isEmpty()) throw new IllegalArgumentException("Nhập mã giảm giá.");
         PhieuGiamGia pgg = phieuGiamGiaRepository.findByMaPhieuGiam(m)
                 .orElseThrow(() -> new IllegalArgumentException("Mã giảm giá không tồn tại."));
         String loi = VoucherRules.validate(pgg.getTrangThai(), pgg.getTrangThaiXoa(),

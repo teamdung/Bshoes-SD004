@@ -29,20 +29,22 @@ public class GioHangController {
 
     /** Tra cứu đơn của khách: SĐT + mã đơn (có thể nhiều mã: ?ma=HD7&ma=HD9). */
     @GetMapping("/don-hang")
-    public List<HoaDonDto> donHang(@RequestParam String soDienThoai, @RequestParam(name = "ma") List<String> ma) {
+    public List<HoaDonDto> donHang(@RequestParam(required = false) String soDienThoai,
+                                   @RequestParam(name = "ma", required = false) List<String> ma) {
+        // Thiếu mã đơn thì trả rỗng (service tự chặn), không để Spring ném lỗi 500.
         return hoaDonService.traCuu(soDienThoai, ma);
     }
 
     /** Khách xác nhận đã nhận hàng (Đang giao → Hoàn thành); phải đúng SĐT chủ đơn. */
     @PutMapping("/nhan-hang/{idHoaDon}")
-    public HoaDonDto nhanHang(@PathVariable int idHoaDon, @RequestParam String soDienThoai) {
+    public HoaDonDto nhanHang(@PathVariable int idHoaDon, @RequestParam(required = false) String soDienThoai) {
         return hoaDonService.khachNhanHang(idHoaDon, soDienThoai);
     }
 
     /** Kiểm tra mã giảm giá trước khi đặt (công khai như cả /api/gio-hang). */
     @GetMapping("/phieu-giam-gia")
-    public com.vn.test.bshoes.dto.PhieuGiamGiaDto kiemTraPhieu(@RequestParam String ma,
-                                                              @RequestParam java.math.BigDecimal tongTien) {
+    public com.vn.test.bshoes.dto.PhieuGiamGiaDto kiemTraPhieu(@RequestParam(required = false) String ma,
+                                                              @RequestParam(required = false) java.math.BigDecimal tongTien) {
         return hoaDonService.kiemTraPhieu(ma, tongTien);
     }
 
@@ -53,7 +55,8 @@ public class GioHangController {
      */
     @GetMapping("/gia-khuyen-mai")
     public java.util.Map<Integer, com.vn.test.bshoes.service.GiaBanService.GiaApDung> giaKhuyenMai(
-            @RequestParam(name = "ids") List<Integer> ids) {
+            @RequestParam(name = "ids", required = false) List<Integer> ids) {
+        if (ids == null) return java.util.Map.of();
         return giaBanService.giaKhuyenMai(ids.stream().limit(100).toList());
     }
 }
