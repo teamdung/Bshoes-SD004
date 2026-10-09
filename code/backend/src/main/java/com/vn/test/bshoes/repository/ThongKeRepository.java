@@ -168,4 +168,22 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, Integer> {
             + "WHERE t.latest > 0 ORDER BY growth DESC",
             nativeQuery = true)
     List<Object[]> trending(int nam);
+
+    /**
+     * Tồn kho theo biến thể (UC-AD-23), ít tồn nhất lên đầu. daBan30Ngay chỉ cộng hóa đơn
+     * Hoàn thành trong 30 ngày gần nhất. Bỏ biến thể đã xóa mềm.
+     */
+    @Query(value = "SELECT spct.id_san_pham_chi_tiet, spct.sku, sp.ten_san_pham, ms.ten_mau_sac, kc.ten_kich_co, "
+            + "spct.so_luong_ton, ISNULL(b.daBan, 0) AS daBan30Ngay, spct.don_gia "
+            + "FROM san_pham_chi_tiet spct "
+            + "JOIN san_pham sp ON sp.id_san_pham = spct.id_san_pham "
+            + "JOIN mau_sac ms ON ms.id_mau_sac = spct.id_mau_sac "
+            + "JOIN kich_co kc ON kc.id_kich_co = spct.id_kich_co "
+            + "LEFT JOIN (SELECT hdct.id_san_pham_chi_tiet AS id, SUM(hdct.so_luong) AS daBan "
+            + "           FROM hoa_don_chi_tiet hdct JOIN hoa_don hd ON hd.id_hoa_don = hdct.id_hoa_don "
+            + "           WHERE hd.trang_thai = 3 AND hd.ngay_tao >= DATEADD(DAY, -30, GETDATE()) "
+            + "           GROUP BY hdct.id_san_pham_chi_tiet) b ON b.id = spct.id_san_pham_chi_tiet "
+            + "WHERE spct.trang_thai_xoa = 0 "
+            + "ORDER BY spct.so_luong_ton ASC, sp.ten_san_pham, kc.ten_kich_co", nativeQuery = true)
+    List<Object[]> tonKho();
 }

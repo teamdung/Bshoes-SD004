@@ -1,10 +1,11 @@
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import Chart from 'chart.js/auto'
 import AppShell from '../components/layout/AppShell.vue'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import { thongKeApi } from '../api/thongKe'
 import { vnd } from '../utils/format'
+import { locTonKho, tonKhoXlsHtml } from '../utils/tonKho'
 
 // dataviz palette (validated colorblind-safe): blue / green / magenta + brand green
 const S = { blue: '#2a78d6', green: '#008300', magenta: '#e87ba4', brand: '#0B895A' }
@@ -15,6 +16,24 @@ const money = v => (v / 1e6).toLocaleString('vi-VN') + 'tr'
 const vndShort = v => v >= 1e9 ? (v / 1e9).toFixed(2).replace('.', ',') + ' tỷ' : Math.round(v / 1e6).toLocaleString('vi-VN') + ' tr'
 
 const kpis = ref([])
+
+// ---- Báo cáo tồn kho (UC-AD-23) ----
+const tonKho = ref([])
+const nguong = ref(5)
+const chiSapHet = ref(false)
+const kwTon = ref('')
+const tonLoi = ref(false)
+const tonHienThi = computed(() => locTonKho(tonKho.value, { keyword: kwTon.value, chiSapHet: chiSapHet.value }))
+const soSapHet = computed(() => tonKho.value.filter(r => r.sapHet).length)
+async function loadTonKho() {
+  try { tonKho.value = await thongKeApi.tonKho(nguong.value); tonLoi.value = false }
+  catch (e) { tonKho.value = []; tonLoi.value = true }
+}
+function xuatTonKho() {
+  const blob = new Blob([tonKhoXlsHtml(tonHienThi.value, nguong.value)], { type: 'application/vnd.ms-excel' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob); a.download = 'BShoes-TonKho.xls'; a.click(); URL.revokeObjectURL(a.href)
+}
 const best = ref([]); const worst = ref([]); const trending = ref([]); const featured = ref([])
 const cashEl = ref(null); const retEl = ref(null); const roiEl = ref(null); const catEl = ref(null)
 const years = ref([]); const year = ref(new Date().getFullYear())
@@ -59,6 +78,7 @@ function buildKpis(tq) {
 }
 
 async function loadData() {
+  loadTonKho()
   try {
     const [tq, sp, dt, roi, ret, tr] = await Promise.all([
       thongKeApi.tongQuan(),
@@ -308,6 +328,37 @@ function onYearChange() { reload() }
             </tr>
           </tbody></table></div>
         </div></div>
+      </div>
+
+      <!-- tồn kho (UC-AD-23) -->
+      <div class="card-x mb-3">
+        <div class="hd">
+          <span><i class="bi bi-box-seam text-success"></i> Tồn kho
+            <span v-if="soSapHet" class="badge text-bg-warning ms-1">{{ soSapHet }} biến thể sắp hết</span></span>
+          <button class="btn btn-sm btn-green" :disabled="!tonHienThi.length" @click="xuatTonKho"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</button>
+        </div>
+        <div class="bd">
+          <div class="d-flex flex-wrap gap-2 align-items-center mb-2 small">
+            <input class="form-control form-control-sm" style="max-width:220px" v-model="kwTon" placeholder="Tìm SKU / sản phẩm / size...">
+            <label class="d-flex align-items-center gap-1">Sắp hết khi tồn ≤
+              <input type="number" min="0" class="form-control form-control-sm" style="width:70px" v-model.number="nguong" @change="loadTonKho"></label>
+            <label class="form-check-label d-flex align-items-center gap-1"><input type="checkbox" class="form-check-input" v-model="chiSapHet"> Chỉ hàng sắp hết</label>
+          </div>
+          <div v-if="tonLoi" class="text-muted small py-3 text-center">Không tải được báo cáo tồn kho.</div>
+          <div v-else style="max-height:320px;overflow:auto">
+            <table class="table table-sm align-middle mb-0">
+              <thead><tr><th>SKU</th><th>Sản phẩm</th><th>Màu</th><th>Size</th><th class="text-end">Tồn</th><th class="text-end">Bán 30 ngày</th><th class="text-end">Giá trị tồn</th></tr></thead>
+              <tbody>
+                <tr v-for="r in tonHienThi" :key="r.idSanPhamChiTiet" :class="{ 'table-warning': r.sapHet }">
+                  <td class="small">{{ r.sku }}</td><td>{{ r.tenSanPham }}</td><td>{{ r.mauSac }}</td><td>{{ r.kichCo }}</td>
+                  <td class="text-end fw-semibold">{{ r.soLuongTon }}<i v-if="r.sapHet" class="bi bi-exclamation-triangle-fill text-warning ms-1" title="Sắp hết"></i></td>
+                  <td class="text-end">{{ r.daBan30Ngay }}</td><td class="text-end">{{ vnd(r.giaTriTon) }}</td>
+                </tr>
+                <tr v-if="!tonHienThi.length"><td colspan="7" class="text-center text-muted py-3">Không có biến thể phù hợp</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <!-- featured / upcoming -->
