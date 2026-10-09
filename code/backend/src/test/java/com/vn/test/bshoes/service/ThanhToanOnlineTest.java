@@ -83,7 +83,7 @@ class ThanhToanOnlineTest {
         SanPhamChiTiet v = new SanPhamChiTiet();
         v.setId(7);
         v.setIdSanPham(sp);
-        v.setMaSanPhamChiTiet("DUNK-42");
+        v.setSku("DUNK-42");
         v.setDonGia(new BigDecimal("1000000"));
         when(spctRepo.findById(7)).thenReturn(Optional.of(v));
         when(spctRepo.decrementStock(anyInt(), anyInt())).thenReturn(1);

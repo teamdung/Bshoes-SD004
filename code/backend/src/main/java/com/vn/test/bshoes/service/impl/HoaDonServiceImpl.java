@@ -694,8 +694,8 @@ public class HoaDonServiceImpl implements HoaDonService {
         HoaDonChiTiet line = new HoaDonChiTiet();
         line.setIdHoaDon(h);
         line.setIdSanPhamChiTiet(spct);
-        line.setSku(spct.getMaSanPhamChiTiet());
-        line.setTenSanPham(spct.getIdSanPham() != null ? spct.getIdSanPham().getTenSanPham() : spct.getMaSanPhamChiTiet());
+        line.setSku(spct.getSku());
+        line.setTenSanPham(spct.getIdSanPham() != null ? spct.getIdSanPham().getTenSanPham() : spct.getSku());
         BigDecimal giaThuong = spct.getDonGia() != null ? spct.getDonGia() : BigDecimal.ZERO;
         // Chương trình giảm giá đang chạy và còn suất thì bán giá sau giảm (UC-AD-25).
         GiaBanService.GiaApDung g = giaBanService.giaChoBan(spct.getId(), qty);

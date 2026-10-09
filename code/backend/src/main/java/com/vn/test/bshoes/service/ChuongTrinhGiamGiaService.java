@@ -189,7 +189,7 @@ public class ChuongTrinhGiamGiaService {
             d.setBienThes(links.stream().map(l -> {
                 SanPhamChiTiet s = l.getIdSanPhamChiTiet();
                 String ten = s.getIdSanPham() != null ? s.getIdSanPham().getTenSanPham() : null;
-                return new ChuongTrinhGiamGiaDto.BienThe(l.getId(), s.getId(), s.getMaSanPhamChiTiet(), ten,
+                return new ChuongTrinhGiamGiaDto.BienThe(l.getId(), s.getId(), s.getSku(), ten,
                         l.getGiaGoc(), l.getGiaSauGiam(), l.getGioiHanSoLuong(), l.getSoLuongDaBan(), l.getTrangThai());
             }).toList());
         }

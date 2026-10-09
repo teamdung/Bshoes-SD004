@@ -60,10 +60,10 @@ public final class ScreenPermissions {
             Map.entry("/api/dia-chi", "khach-hang"),
             Map.entry("/api/lich-su-hoa-don", "lich-su"),
             Map.entry("/api/bao-hanh", "bao-hanh"),
-Map.entry("/api/phieu-giam-gia", "phieu-giam-gia"),
+            Map.entry("/api/phieu-giam-gia", "phieu-giam-gia"),
             Map.entry("/api/chuong-trinh-giam-gia", "phieu-giam-gia"),
-            Map.entry("/api/tra-hang", "tra-hang"),
-            Map.entry("/api/phieu-giam-gia", "phieu-giam-gia")    );
+            Map.entry("/api/tra-hang", "tra-hang")
+    );
 
     /** True when {@code path} may be called without a session token. */
     public static boolean isPublic(String method, String path) {

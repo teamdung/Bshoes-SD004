@@ -126,7 +126,7 @@ class ChuongTrinhGiamGiaTest {
             SanPhamChiTiet v = new SanPhamChiTiet();
             v.setId(5);
             v.setIdSanPham(sp);
-            v.setMaSanPhamChiTiet("DUNK-41");
+            v.setSku("DUNK-41");
             v.setDonGia(bd(3_190_000));
             when(spctRepo.findById(5)).thenReturn(Optional.of(v));
             when(spctRepo.decrementStock(anyInt(), anyInt())).thenReturn(1);
