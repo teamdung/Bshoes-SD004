@@ -1,9 +1,8 @@
 import { http } from './http'
 
+// Màn Bảo hành M-13: phiếu bảo hành là phieu_tra_hang loại 1 (CSDL mới bỏ bảng bao_hanh).
 export const baoHanhApi = {
-  findAll: () => http.get('/bao-hanh').then(r => r.data),
-  findById: (id) => http.get(`/bao-hanh/${id}`).then(r => r.data),
-  create: (e) => http.post('/bao-hanh', e).then(r => r.data),
-  updateTrangThai: (id, trangThai) => http.put(`/bao-hanh/${id}/trang-thai`, null, { params: { trangThai } }).then(r => r.data),
-  remove: (id) => http.delete(`/bao-hanh/${id}`).then(r => r.data),
+  danhSach: (trangThai) => http.get('/bao-hanh', { params: { trangThai } }).then(r => r.data),
+  traCuuHoaDon: (ma, sdt) => http.get('/bao-hanh/hoa-don', { params: { ma, sdt } }).then(r => r.data),
+  tiepNhan: (req) => http.post('/bao-hanh', req).then(r => r.data),
 }
