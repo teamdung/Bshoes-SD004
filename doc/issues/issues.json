@@ -146,7 +146,7 @@
         "title": "Đăng ký tài khoản khách hàng",
         "member": "Hiếu",
         "group": "tai-khoan",
-        "status": "Kế hoạch",
+        "status": "Hoàn thành",
         "screens": "M-17",
         "scope": "CSDL mới chưa có cột tài khoản cho khach_hang: bổ sung (vd. mat_khau VARCHAR(255) hash BCrypt, dùng email hoặc so_dien_thoai làm tên đăng nhập, unique) vào sqlBshoes.sql. Viết API đăng ký và màn /dang-ky có kiểm tra dữ liệu.",
         "done": [
@@ -161,7 +161,7 @@
         "title": "Đăng nhập / đăng xuất khách hàng",
         "member": "Hiếu",
         "group": "tai-khoan",
-        "status": "Kế hoạch",
+        "status": "Hoàn thành",
         "screens": "M-18",
         "scope": "Viết API đăng nhập khách, token tách khỏi token nhân viên. Màn /dang-nhap, header storefront hiển thị trạng thái đăng nhập, có nút đăng xuất.",
         "done": [
@@ -175,7 +175,7 @@
         "title": "Xem / sửa thông tin cá nhân",
         "member": "Hiếu",
         "group": "tai-khoan",
-        "status": "Kế hoạch",
+        "status": "Hoàn thành",
         "screens": "M-19",
         "scope": "API GET/PUT thông tin của chính khách đang đăng nhập (ten, gioi_tinh, so_dien_thoai, email), cho đổi mật khẩu. Tab Thông tin trong /tai-khoan.",
         "done": [
@@ -189,7 +189,7 @@
         "title": "Quản lý địa chỉ giao hàng (phía khách)",
         "member": "Hiếu",
         "group": "tai-khoan",
-        "status": "Kế hoạch",
+        "status": "Hoàn thành",
         "screens": "M-19",
         "scope": "Viết API địa chỉ theo khách đang đăng nhập (không nhận idKhachHang từ client), dùng các cột thanh_pho, phuong, dia_chi_them, dia_chi_mac_dinh. Tab Địa chỉ trong /tai-khoan.",
         "done": [
