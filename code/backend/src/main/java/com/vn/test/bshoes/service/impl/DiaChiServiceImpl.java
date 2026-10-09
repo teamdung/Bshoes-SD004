@@ -8,8 +8,11 @@ import com.vn.test.bshoes.repository.KhachHangRepository;
 import com.vn.test.bshoes.service.DiaChiService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class DiaChiServiceImpl implements DiaChiService {
@@ -38,53 +41,176 @@ public class DiaChiServiceImpl implements DiaChiService {
         );
     }
 
+    private static String clean(String s) {
+        return StringUtils.hasText(s) ? s.trim() : null;
+    }
+
+    private static boolean daXoa(DiaChi e) {
+        return Boolean.TRUE.equals(e.getTrangThaiXoa());
+    }
+
+    private DiaChi require(int id) {
+        DiaChi e = repo.findById(id).orElse(null);
+        if (e == null || daXoa(e)) throw new IllegalArgumentException("Địa chỉ không tồn tại.");
+        return e;
+    }
+
+    /** Địa chỉ của chính khách này. Của khách khác -> báo "không tồn tại", không lộ là có. */
+    private DiaChi requireOwned(int idKhachHang, int id) {
+        DiaChi e = require(id);
+        Integer chuSoHuu = e.getIdKhachHang() != null ? e.getIdKhachHang().getId() : null;
+        if (!Objects.equals(chuSoHuu, idKhachHang)) throw new IllegalArgumentException("Địa chỉ không tồn tại.");
+        return e;
+    }
+
+    /** Copy các trường người dùng nhập; null = giữ nguyên khi sửa. */
+    private static void apply(DiaChiDto dto, DiaChi e) {
+        if (dto.getThanhPho() != null) e.setThanhPho(clean(dto.getThanhPho()));
+        if (dto.getPhuong() != null) e.setPhuong(clean(dto.getPhuong()));
+        if (dto.getDiaChiThem() != null) e.setDiaChiThem(clean(dto.getDiaChiThem()));
+        if (dto.getTrangThai() != null) e.setTrangThai(dto.getTrangThai());
+    }
+
+    private static void kiemTraDayDu(DiaChi e) {
+        if (e.getDiaChiThem() == null) throw new IllegalArgumentException("Nhập số nhà, tên đường");
+        if (e.getPhuong() == null) throw new IllegalArgumentException("Nhập phường / xã");
+        if (e.getThanhPho() == null) throw new IllegalArgumentException("Nhập tỉnh / thành phố");
+    }
+
+    /** Bỏ cờ mặc định ở các địa chỉ khác của cùng khách, để mỗi khách chỉ có 1 mặc định. */
+    private void boMacDinhKhac(DiaChi giuLai) {
+        Integer idKhach = giuLai.getIdKhachHang().getId();
+        for (DiaChi d : repo.findByKhachHang(idKhach)) {
+            if (!Objects.equals(d.getId(), giuLai.getId()) && Boolean.TRUE.equals(d.getDiaChiMacDinh())) {
+                d.setDiaChiMacDinh(false);
+                d.setNgayCapNhat(Instant.now());
+                repo.save(d);
+            }
+        }
+    }
+
+    private DiaChi taoMoi(int idKhachHang, DiaChiDto dto, String nguoiTao) {
+        KhachHang kh = khachHangRepository.findById(idKhachHang)
+                .filter(k -> !Boolean.TRUE.equals(k.getTrangThaiXoa()))
+                .orElseThrow(() -> new IllegalArgumentException("Khách hàng không tồn tại."));
+        DiaChi e = new DiaChi();
+        e.setIdKhachHang(kh);
+        apply(dto, e);
+        kiemTraDayDu(e);
+        if (e.getTrangThai() == null) e.setTrangThai(Boolean.TRUE);
+        // Địa chỉ đầu tiên luôn là mặc định; các lần sau theo lựa chọn của người dùng.
+        boolean dauTien = repo.findByKhachHang(idKhachHang).isEmpty();
+        e.setDiaChiMacDinh(dauTien || Boolean.TRUE.equals(dto.getDiaChiMacDinh()));
+        Instant now = Instant.now();
+        e.setNgayTao(now);
+        e.setNgayCapNhat(now);
+        e.setNguoiTao(nguoiTao);
+        e.setTrangThaiXoa(false);
+        e = repo.save(e);
+        if (e.getDiaChiMacDinh()) boMacDinhKhac(e);
+        return e;
+    }
+
+    private DiaChi sua(DiaChi e, DiaChiDto dto, String nguoiCapNhat) {
+        apply(dto, e);
+        kiemTraDayDu(e);
+        // Chỉ cho BẬT mặc định từ form; tắt bằng cách chọn địa chỉ khác làm mặc định,
+        // để khách không bao giờ rơi vào trạng thái có địa chỉ mà không có mặc định.
+        if (Boolean.TRUE.equals(dto.getDiaChiMacDinh())) e.setDiaChiMacDinh(true);
+        e.setNguoiCapNhat(nguoiCapNhat);
+        e.setNgayCapNhat(Instant.now());
+        e = repo.save(e);
+        if (e.getDiaChiMacDinh()) boMacDinhKhac(e);
+        return e;
+    }
+
+    private void xoa(DiaChi e) {
+        boolean laMacDinh = Boolean.TRUE.equals(e.getDiaChiMacDinh());
+        e.setTrangThaiXoa(true);
+        e.setDiaChiMacDinh(false);
+        e.setNgayCapNhat(Instant.now());
+        repo.save(e);
+        if (laMacDinh) {
+            // Xóa địa chỉ mặc định: địa chỉ còn lại đầu tiên lên làm mặc định.
+            repo.findByKhachHang(e.getIdKhachHang().getId()).stream().findFirst().ifPresent(d -> {
+                d.setDiaChiMacDinh(true);
+                d.setNgayCapNhat(Instant.now());
+                repo.save(d);
+            });
+        }
+    }
+
+    // ---------------------------------------------------------------- nhân viên (M-11)
+
     @Override
+    @Transactional(readOnly = true)
     public List<DiaChiDto> findAll() {
-        return repo.findAll().stream().map(this::toDto).toList();
+        return repo.findActive().stream().map(this::toDto).toList();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public DiaChiDto findById(int id) {
-        return repo.findById(id).map(this::toDto).orElse(null);
+        return repo.findById(id).filter(e -> !daXoa(e)).map(this::toDto).orElse(null);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<DiaChiDto> findByKhachHang(int idKhachHang) {
         return repo.findByKhachHang(idKhachHang).stream().map(this::toDto).toList();
     }
 
     @Override
     @Transactional
-    public DiaChiDto create(DiaChiDto dto) {
-        DiaChi e = new DiaChi();
-        e.setDiaChiMacDinh(dto.getDiaChiMacDinh());
-        e.setThanhPho(dto.getThanhPho());
-        e.setPhuong(dto.getPhuong());
-        e.setDiaChiThem(dto.getDiaChiThem());
-        e.setTrangThai(dto.getTrangThai() == null ? Boolean.TRUE : dto.getTrangThai());
-        e.setTrangThaiXoa(false);
-        if (dto.getIdKhachHang() != null) {
-            KhachHang kh = khachHangRepository.getReferenceById(dto.getIdKhachHang());
-            e.setIdKhachHang(kh);
-        }
-        return toDto(repo.save(e));
+    public DiaChiDto create(DiaChiDto dto, String nguoiThucHien) {
+        if (dto.getIdKhachHang() == null) throw new IllegalArgumentException("Chọn khách hàng");
+        return toDto(taoMoi(dto.getIdKhachHang(), dto, nguoiThucHien));
     }
 
     @Override
     @Transactional
-    public DiaChiDto update(int id, DiaChiDto dto) {
-        DiaChi e = repo.findById(id).orElseThrow(() -> new IllegalArgumentException("Địa chỉ không tồn tại."));
-        if (dto.getDiaChiMacDinh() != null) e.setDiaChiMacDinh(dto.getDiaChiMacDinh());
-        if (dto.getThanhPho() != null) e.setThanhPho(dto.getThanhPho());
-        if (dto.getPhuong() != null) e.setPhuong(dto.getPhuong());
-        if (dto.getDiaChiThem() != null) e.setDiaChiThem(dto.getDiaChiThem());
-        if (dto.getTrangThai() != null) e.setTrangThai(dto.getTrangThai());
-        return toDto(repo.save(e));
+    public DiaChiDto update(int id, DiaChiDto dto, String nguoiThucHien) {
+        return toDto(sua(require(id), dto, nguoiThucHien));
     }
 
     @Override
     @Transactional
     public void delete(int id) {
-        repo.deleteById(id);
+        xoa(require(id));
+    }
+
+    // ---------------------------------------------------------------- khách (UC-TK-04)
+
+    private String maKhach(int idKhachHang) {
+        return khachHangRepository.findById(idKhachHang).map(KhachHang::getMaKhachHang).orElse(null);
+    }
+
+    @Override
+    @Transactional
+    public DiaChiDto createOfKhach(int idKhachHang, DiaChiDto dto) {
+        return toDto(taoMoi(idKhachHang, dto, maKhach(idKhachHang)));
+    }
+
+    @Override
+    @Transactional
+    public DiaChiDto updateOfKhach(int idKhachHang, int id, DiaChiDto dto) {
+        return toDto(sua(requireOwned(idKhachHang, id), dto, maKhach(idKhachHang)));
+    }
+
+    @Override
+    @Transactional
+    public void deleteOfKhach(int idKhachHang, int id) {
+        xoa(requireOwned(idKhachHang, id));
+    }
+
+    @Override
+    @Transactional
+    public DiaChiDto datMacDinh(int idKhachHang, int id) {
+        DiaChi e = requireOwned(idKhachHang, id);
+        e.setDiaChiMacDinh(true);
+        e.setNgayCapNhat(Instant.now());
+        e = repo.save(e);
+        boMacDinhKhac(e);
+        return toDto(e);
     }
 }

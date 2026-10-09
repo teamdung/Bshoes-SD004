@@ -4,18 +4,26 @@ import com.vn.test.bshoes.dto.KhachHangDto;
 import com.vn.test.bshoes.entity.KhachHang;
 import com.vn.test.bshoes.repository.KhachHangRepository;
 import com.vn.test.bshoes.service.KhachHangService;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import com.vn.test.bshoes.service.PasswordHasher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Service
 public class KhachHangServiceImpl implements KhachHangService {
 
+    static final int MAT_KHAU_TOI_THIEU = 6;
+    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    // Cùng quy tắc với form M-11: bắt đầu bằng 0, tổng 9–11 chữ số.
+    private static final Pattern SDT = Pattern.compile("^0\\d{8,10}$");
+
     private final KhachHangRepository repo;
-    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public KhachHangServiceImpl(KhachHangRepository repo) {
         this.repo = repo;
@@ -38,6 +46,73 @@ public class KhachHangServiceImpl implements KhachHangService {
         );
     }
 
+    /** "" và khoảng trắng -> null, để unique index có lọc NULL không vấp chuỗi rỗng. */
+    private static String clean(String s) {
+        return StringUtils.hasText(s) ? s.trim() : null;
+    }
+
+    private static boolean daXoa(KhachHang e) {
+        return Boolean.TRUE.equals(e.getTrangThaiXoa());
+    }
+
+    /**
+     * Kiểm tra định dạng và chặn trùng email / SĐT với khách khác (chưa xóa).
+     * {@code idHienTai} = khách đang sửa, null khi tạo mới.
+     */
+    private void kiemTraLienHe(String email, String sdt, Integer idHienTai) {
+        if (email != null) {
+            if (!EMAIL.matcher(email).matches()) throw new IllegalArgumentException("Email không hợp lệ");
+            KhachHang trung = repo.findActiveByEmail(email);
+            if (trung != null && !Objects.equals(trung.getId(), idHienTai)) {
+                throw new IllegalArgumentException("Email đã được sử dụng");
+            }
+        }
+        if (sdt != null) {
+            if (!SDT.matcher(sdt).matches()) {
+                throw new IllegalArgumentException("Số điện thoại không hợp lệ (bắt đầu bằng 0, 9–11 chữ số)");
+            }
+            KhachHang trung = repo.findActiveBySoDienThoai(sdt);
+            if (trung != null && !Objects.equals(trung.getId(), idHienTai)) {
+                throw new IllegalArgumentException("Số điện thoại đã được sử dụng");
+            }
+        }
+    }
+
+    private static void kiemTraMatKhau(String matKhau) {
+        if (matKhau == null || matKhau.length() < MAT_KHAU_TOI_THIEU) {
+            throw new IllegalArgumentException("Mật khẩu phải có ít nhất " + MAT_KHAU_TOI_THIEU + " ký tự");
+        }
+    }
+
+    private static String batBuocTen(String ten) {
+        String t = clean(ten);
+        if (t == null) throw new IllegalArgumentException("Nhập tên khách hàng");
+        return t;
+    }
+
+    /**
+     * ma_khach_hang NOT NULL + UNIQUE và ngay_tao_ma NOT NULL: Hibernate gửi NULL tường minh
+     * nên DEFAULT GETDATE() của CSDL không có tác dụng. Đặt mã tạm duy nhất, lưu lấy id,
+     * rồi đổi thành KH&lt;id&gt; (cùng cách với DatTruocServiceImpl).
+     */
+    private KhachHang luuMoi(KhachHang e, String nguoiTao) {
+        Instant now = Instant.now();
+        e.setNgayTaoMa(now);
+        e.setNgayCapNhat(now);
+        e.setNguoiTaoMa(nguoiTao);
+        e.setTrangThaiXoa(false);
+        e.setMaKhachHang(("T" + UUID.randomUUID().toString().replace("-", "")).substring(0, 20));
+        e = repo.save(e);
+        e.setMaKhachHang("KH" + e.getId());
+        return repo.save(e);
+    }
+
+    private KhachHang require(int id) {
+        KhachHang e = repo.findById(id).orElse(null);
+        if (e == null || daXoa(e)) throw new IllegalArgumentException("Khách hàng không tồn tại.");
+        return e;
+    }
+
     @Override
     public List<KhachHangDto> findAll() {
         return repo.findActive().stream().map(this::toDto).toList();
@@ -45,7 +120,7 @@ public class KhachHangServiceImpl implements KhachHangService {
 
     @Override
     public KhachHangDto findById(int id) {
-        return repo.findById(id).map(this::toDto).orElse(null);
+        return repo.findById(id).filter(e -> !daXoa(e)).map(this::toDto).orElse(null);
     }
 
     @Override
@@ -55,79 +130,115 @@ public class KhachHangServiceImpl implements KhachHangService {
 
     @Override
     @Transactional
-    public KhachHangDto create(KhachHangDto dto) {
+    public KhachHangDto create(KhachHangDto dto, String nguoiThucHien) {
+        String email = clean(dto.getEmail());
+        String sdt = clean(dto.getSdt());
+        kiemTraLienHe(email, sdt, null);
         KhachHang e = new KhachHang();
-        e.setTenKhachHang(dto.getTen());
-        e.setGioiTinh(dto.getGioiTinh());
-        e.setSoDienThoai(dto.getSdt());
-        e.setEmail(dto.getEmail());
-        e.setDiaChi(dto.getDiaChi());
+        e.setTenKhachHang(batBuocTen(dto.getTen()));
+        e.setGioiTinh(clean(dto.getGioiTinh()));
+        e.setSoDienThoai(sdt);
+        e.setEmail(email);
+        e.setDiaChi(clean(dto.getDiaChi()));
         e.setTrangThai(dto.getTrangThai() == null ? Boolean.TRUE : dto.getTrangThai());
-        e.setTrangThaiXoa(false);
-        e = repo.save(e);
-        e.setMaKhachHang("KH" + e.getId());
-        return toDto(repo.save(e));
+        return toDto(luuMoi(e, nguoiThucHien));
     }
 
     @Override
     @Transactional
-    public KhachHangDto update(KhachHangDto dto) {
-        KhachHang e = repo.findById(dto.getId()).orElseThrow();
-        e.setTenKhachHang(dto.getTen());
-        e.setGioiTinh(dto.getGioiTinh());
-        e.setSoDienThoai(dto.getSdt());
-        e.setEmail(dto.getEmail());
-        e.setDiaChi(dto.getDiaChi());
+    public KhachHangDto update(KhachHangDto dto, String nguoiThucHien) {
+        KhachHang e = require(dto.getId());
+        String email = clean(dto.getEmail());
+        String sdt = clean(dto.getSdt());
+        kiemTraLienHe(email, sdt, e.getId());
+        e.setTenKhachHang(batBuocTen(dto.getTen()));
+        e.setGioiTinh(clean(dto.getGioiTinh()));
+        e.setSoDienThoai(sdt);
+        e.setEmail(email);
+        e.setDiaChi(clean(dto.getDiaChi()));
         if (dto.getTrangThai() != null) e.setTrangThai(dto.getTrangThai());
+        e.setNguoiCapNhat(nguoiThucHien);
+        e.setNgayCapNhat(Instant.now());
         return toDto(repo.save(e));
     }
 
     @Override
     @Transactional
     public void delete(int id) {
-        KhachHang e = repo.findById(id).orElseThrow();
+        KhachHang e = repo.findById(id).orElseThrow(() -> new IllegalArgumentException("Khách hàng không tồn tại."));
         e.setTrangThaiXoa(true);
+        e.setNgayCapNhat(Instant.now());
         repo.save(e);
     }
+
+    // ---------------------------------------------------------------- tài khoản khách
 
     @Override
     @Transactional
     public KhachHangDto register(KhachHangDto dto, String password) {
-        if (dto.getEmail() != null && !dto.getEmail().isBlank() && repo.existsByEmail(dto.getEmail())) {
-            throw new IllegalArgumentException("Email đã được sử dụng");
+        String ten = batBuocTen(dto.getTen());
+        String email = clean(dto.getEmail());
+        String sdt = clean(dto.getSdt());
+        if (email == null && sdt == null) {
+            throw new IllegalArgumentException("Nhập email hoặc số điện thoại để làm tên đăng nhập");
         }
-        if (dto.getSdt() != null && !dto.getSdt().isBlank() && repo.existsBySoDienThoai(dto.getSdt())) {
-            throw new IllegalArgumentException("Số điện thoại đã được sử dụng");
-        }
-        
+        kiemTraMatKhau(password);
+        // Khách mua tại quầy / đặt trước đã có hồ sơ (chưa có mật khẩu) với SĐT này. Không tự
+        // gán mật khẩu vào hồ sơ đó: không xác minh được người đăng ký là chủ SĐT.
+        kiemTraLienHe(email, sdt, null);
+
         KhachHang e = new KhachHang();
-        e.setTenKhachHang(dto.getTen());
-        e.setGioiTinh(dto.getGioiTinh());
-        e.setSoDienThoai(dto.getSdt());
-        e.setEmail(dto.getEmail());
-        e.setDiaChi(dto.getDiaChi());
-        e.setMatKhau(passwordEncoder.encode(password));
+        e.setTenKhachHang(ten);
+        e.setGioiTinh(clean(dto.getGioiTinh()));
+        e.setSoDienThoai(sdt);
+        e.setEmail(email);
+        e.setMatKhau(PasswordHasher.hash(password));
         e.setTrangThai(Boolean.TRUE);
-        e.setTrangThaiXoa(false);
-        
-        e = repo.save(e);
-        e.setMaKhachHang("KH" + e.getId());
-        return toDto(repo.save(e));
+        return toDto(luuMoi(e, "Khách tự đăng ký"));
     }
 
     @Override
     @Transactional(readOnly = true)
     public KhachHangDto login(String username, String password) {
-        KhachHang e = null;
-        if (username.contains("@")) {
-            e = repo.findByEmail(username);
-        } else {
-            e = repo.findBySoDienThoai(username);
-        }
-        
-        if (e == null || e.getTrangThaiXoa()) return null;
-        if (e.getMatKhau() == null || !passwordEncoder.matches(password, e.getMatKhau())) return null;
-        
+        String u = clean(username);
+        if (u == null || password == null) return null;
+        KhachHang e = u.contains("@") ? repo.findActiveByEmail(u) : repo.findActiveBySoDienThoai(u);
+        if (e == null || Boolean.FALSE.equals(e.getTrangThai())) return null;
+        if (!PasswordHasher.matches(password, e.getMatKhau())) return null;
         return toDto(e);
+    }
+
+    @Override
+    @Transactional
+    public KhachHangDto updateProfile(int idKhachHang, KhachHangDto dto) {
+        KhachHang e = require(idKhachHang);
+        String email = clean(dto.getEmail());
+        String sdt = clean(dto.getSdt());
+        // Còn ít nhất một tên đăng nhập, không thì khách tự khóa mình ngoài.
+        if (email == null && sdt == null) {
+            throw new IllegalArgumentException("Cần giữ lại email hoặc số điện thoại để đăng nhập");
+        }
+        kiemTraLienHe(email, sdt, e.getId());
+        e.setTenKhachHang(batBuocTen(dto.getTen()));
+        e.setGioiTinh(clean(dto.getGioiTinh()));
+        e.setEmail(email);
+        e.setSoDienThoai(sdt);
+        e.setNguoiCapNhat(e.getMaKhachHang());
+        e.setNgayCapNhat(Instant.now());
+        return toDto(repo.save(e));
+    }
+
+    @Override
+    @Transactional
+    public void doiMatKhau(int idKhachHang, String matKhauCu, String matKhauMoi) {
+        KhachHang e = require(idKhachHang);
+        if (!PasswordHasher.matches(matKhauCu, e.getMatKhau())) {
+            throw new IllegalArgumentException("Mật khẩu hiện tại không đúng");
+        }
+        kiemTraMatKhau(matKhauMoi);
+        e.setMatKhau(PasswordHasher.hash(matKhauMoi));
+        e.setNguoiCapNhat(e.getMaKhachHang());
+        e.setNgayCapNhat(Instant.now());
+        repo.save(e);
     }
 }
