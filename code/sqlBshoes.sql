@@ -42,6 +42,10 @@ CREATE TABLE nhan_vien
 
     tai_khoan VARCHAR(50) NOT NULL,
     email VARCHAR(100),
+
+    /*
+        BCrypt hash (UC-AD-18), không lưu plaintext.
+    */
     mat_khau VARCHAR(255),
 
     cccd VARCHAR(20),
@@ -332,6 +336,12 @@ CREATE TABLE san_pham_chi_tiet
     don_gia DECIMAL(19,2) NOT NULL DEFAULT 0,
 
     /*
+        Giá nhập (giá vốn) - dùng cho báo cáo ROI / dòng tiền (UC-AD-22).
+        NULL = chưa khai báo giá nhập: SKU đó không được tính vào ROI.
+    */
+    gia_nhap DECIMAL(19,2) NULL,
+
+    /*
         Ngày dự kiến SKU bắt đầu bán
     */
     ngay_du_kien_ra_mat DATETIME NULL,
@@ -391,6 +401,9 @@ CREATE TABLE san_pham_chi_tiet
     CONSTRAINT CK_spct_gia
         CHECK (don_gia >= 0),
 
+    CONSTRAINT CK_spct_gia_nhap
+        CHECK (gia_nhap IS NULL OR gia_nhap >= 0),
+
     CONSTRAINT CK_spct_trang_thai
         CHECK (trang_thai IN (0,1,2,3))
 );
@@ -411,6 +424,12 @@ CREATE TABLE khach_hang
     gioi_tinh NVARCHAR(10),
     so_dien_thoai VARCHAR(20),
     email VARCHAR(100),
+
+    /*
+        Tài khoản khách (UC-TK-01): đăng nhập bằng email hoặc so_dien_thoai.
+        BCrypt hash; NULL = khách chưa đăng ký (mua tại quầy / đặt trước).
+    */
+    mat_khau VARCHAR(255),
 
     dia_chi NVARCHAR(255),
 
@@ -1173,6 +1192,20 @@ CREATE INDEX IX_dia_chi_khach_hang
 ON dia_chi(id_khach_hang);
 GO
 
+/*
+    UC-TK-01: email / SĐT là tên đăng nhập của khách nên không được trùng.
+    Lọc NULL (khách mua tại quầy không có email) và bản ghi đã xóa mềm.
+*/
+CREATE UNIQUE INDEX UX_khach_hang_email
+ON khach_hang(email)
+WHERE email IS NOT NULL AND trang_thai_xoa = 0;
+GO
+
+CREATE UNIQUE INDEX UX_khach_hang_so_dien_thoai
+ON khach_hang(so_dien_thoai)
+WHERE so_dien_thoai IS NOT NULL AND trang_thai_xoa = 0;
+GO
+
 CREATE INDEX IX_ctgg_spct
 ON chuong_trinh_giam_gia_spct(id_san_pham_chi_tiet);
 GO
@@ -1494,7 +1527,7 @@ VALUES
     N'Nguyễn Văn Admin',
     'admin',
     'admin@bshoes.vn',
-    '123456',
+    '$2a$12$mSSwUZHCW.V0Cc4z2XsfduV1elyN6giMW7RexUJi2W13ozwh4l3NO',
     '001234567890',
     '0901000001',
     N'Hà Nội',
@@ -1508,7 +1541,7 @@ VALUES
     N'Trần Minh Quân',
     'quan.manager',
     'quan@bshoes.vn',
-    '123456',
+    '$2a$12$mSSwUZHCW.V0Cc4z2XsfduV1elyN6giMW7RexUJi2W13ozwh4l3NO',
     '001234567891',
     '0901000002',
     N'Hà Nội',
@@ -1522,7 +1555,7 @@ VALUES
     N'Lê Thị Mai',
     'mai.staff',
     'mai@bshoes.vn',
-    '123456',
+    '$2a$12$mSSwUZHCW.V0Cc4z2XsfduV1elyN6giMW7RexUJi2W13ozwh4l3NO',
     '001234567892',
     '0901000003',
     N'Hà Nội',
@@ -1536,7 +1569,7 @@ VALUES
     N'Phạm Văn Nam',
     'nam.staff',
     'nam@bshoes.vn',
-    '123456',
+    '$2a$12$mSSwUZHCW.V0Cc4z2XsfduV1elyN6giMW7RexUJi2W13ozwh4l3NO',
     '001234567893',
     '0901000004',
     N'Hà Nội',
@@ -1550,7 +1583,7 @@ VALUES
     N'Hoàng Thu Hà',
     'ha.staff',
     'ha@bshoes.vn',
-    '123456',
+    '$2a$12$mSSwUZHCW.V0Cc4z2XsfduV1elyN6giMW7RexUJi2W13ozwh4l3NO',
     '001234567894',
     '0901000005',
     N'Hà Nội',

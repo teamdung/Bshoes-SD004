@@ -41,7 +41,8 @@ public class NhanVien {
     @Column(name = "email", length = 100)
     private String email;
 
-    @Column(name = "mat_khau", length = 50)
+    // BCrypt hash (UC-AD-18), không bao giờ là plaintext.
+    @Column(name = "mat_khau", length = 255)
     private String matKhau;
 
     @Column(name = "cccd", length = 20)

@@ -11,4 +11,5 @@ export const thongKeApi = {
   roi: () => http.get('/thong-ke/roi').then(r => r.data),
   retention: () => http.get('/thong-ke/retention').then(r => r.data),
   trending: (nam) => http.get('/thong-ke/trending', { params: { nam } }).then(r => r.data),
+  tonKho: (nguong) => http.get('/thong-ke/ton-kho', { params: { nguong } }).then(r => r.data),
 }

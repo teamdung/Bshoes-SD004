@@ -1,10 +1,11 @@
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import Chart from 'chart.js/auto'
 import AppShell from '../components/layout/AppShell.vue'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import { thongKeApi } from '../api/thongKe'
 import { vnd } from '../utils/format'
+import { locTonKho, tonKhoXlsHtml } from '../utils/tonKho'
 
 // dataviz palette (validated colorblind-safe): blue / green / magenta + brand green
 const S = { blue: '#2a78d6', green: '#008300', magenta: '#e87ba4', brand: '#0B895A' }
@@ -15,12 +16,32 @@ const money = v => (v / 1e6).toLocaleString('vi-VN') + 'tr'
 const vndShort = v => v >= 1e9 ? (v / 1e9).toFixed(2).replace('.', ',') + ' tỷ' : Math.round(v / 1e6).toLocaleString('vi-VN') + ' tr'
 
 const kpis = ref([])
+
+// ---- Báo cáo tồn kho (UC-AD-23) ----
+const tonKho = ref([])
+const nguong = ref(5)
+const chiSapHet = ref(false)
+const kwTon = ref('')
+const tonLoi = ref(false)
+const tonHienThi = computed(() => locTonKho(tonKho.value, { keyword: kwTon.value, chiSapHet: chiSapHet.value }))
+const soSapHet = computed(() => tonKho.value.filter(r => r.sapHet).length)
+async function loadTonKho() {
+  try { tonKho.value = await thongKeApi.tonKho(nguong.value); tonLoi.value = false }
+  catch (e) { tonKho.value = []; tonLoi.value = true }
+}
+function xuatTonKho() {
+  const blob = new Blob([tonKhoXlsHtml(tonHienThi.value, nguong.value)], { type: 'application/vnd.ms-excel' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob); a.download = 'BShoes-TonKho.xls'; a.click(); URL.revokeObjectURL(a.href)
+}
 const best = ref([]); const worst = ref([]); const trending = ref([]); const featured = ref([])
 const cashEl = ref(null); const retEl = ref(null); const roiEl = ref(null); const catEl = ref(null)
 const years = ref([]); const year = ref(new Date().getFullYear())
 // True while the whole dashboard is showing illustrative fallback numbers
 // because the thống kê endpoints failed.
 const isDemo = ref(false)
+// API chạy nhưng chưa sản phẩm nào đủ giá nhập để tính ROI (UC-AD-22)
+const roiTrong = ref(false)
 const retData = ref({ quayLai: 62, moi: 38, tyLe: 62 })
 let cashData = null, catData = null, roiData = null
 let chartInstances = []
@@ -47,15 +68,17 @@ function buildKpis(tq) {
   const aov = tq.donThanhCong ? tq.doanhThu / tq.donThanhCong : 0
   kpis.value = [
     { lbl: 'Doanh thu', val: vndShort(tq.doanhThu || 0), icon: 'bi-cash-stack' },
-    { lbl: 'Lợi nhuận', val: vndShort(tq.loiNhuan || 0), icon: 'bi-graph-up' },
+    // giaVonDayDu = false: còn hàng đã bán chưa có giá nhập (CSDL mới cho phép NULL)
+    { lbl: tq.giaVonDayDu === false ? 'Lợi nhuận (ước tính)' : 'Lợi nhuận', val: vndShort(tq.loiNhuan || 0), icon: 'bi-graph-up' },
     { lbl: 'Đơn hàng', val: (tq.soDon || 0).toLocaleString('vi-VN'), icon: 'bi-receipt' },
-    { lbl: 'Thành công', val: (tq.donThanhCong || 0).toLocaleString('vi-VN'), icon: 'bi-check-circle' },
+    { lbl: 'Hoàn thành', val: (tq.donThanhCong || 0).toLocaleString('vi-VN'), icon: 'bi-check-circle' },
     { lbl: 'Đơn huỷ', val: (tq.donHuy || 0).toLocaleString('vi-VN'), icon: 'bi-x-circle' },
     { lbl: 'Đơn TB', val: vndShort(aov), icon: 'bi-bag-check' },
   ]
 }
 
 async function loadData() {
+  loadTonKho()
   try {
     const [tq, sp, dt, roi, ret, tr] = await Promise.all([
       thongKeApi.tongQuan(),
@@ -99,8 +122,10 @@ async function loadData() {
     cashData = { rev, cost, prof }
 
     // ROI — real (revenue vs cost)
+    // Không còn rơi về số liệu giả khi API trả rỗng: rỗng nghĩa là chưa sản phẩm nào có
+    // đủ giá nhập để tính ROI (UC-AD-22), khung ROI hiện lời nhắc thay vì số bịa.
     roiData = (roi || []).map(r => ({ t: r.ten, v: Math.round(Number(r.roi) || 0) })).sort((a, b) => b.v - a.v)
-    if (!roiData.length) roiData = roiMock
+    roiTrong.value = roiData.length === 0
     isDemo.value = false
   } catch (e) {
     console.warn('API offline, using mock dashboard', e)
@@ -123,6 +148,7 @@ async function loadData() {
     const rev = [98, 112, 120, 135, 148, 160, 171, 182, 190, 205, 220, 236].map(x => x * 1e6)
     cashData = { rev, cost: rev.map(v => Math.round(v * 0.63)), prof: rev.map(v => Math.round(v * 0.37)) }
     roiData = roiMock
+    roiTrong.value = false
     trending.value = trendingMock
     retData.value = { quayLai: 62, moi: 38, tyLe: 62 }
   }
@@ -157,8 +183,8 @@ function drawCharts() {
     data: { labels: ['Khách quay lại', 'Khách mới'], datasets: [{ data: [retData.value.quayLai, retData.value.moi], backgroundColor: [S.green, S.blue], borderWidth: 2, borderColor: '#fff' }] },
     options: { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.label + ': ' + c.raw } } } }
   }))
-  const roi = (roiData && roiData.length) ? roiData : roiMock
-  chartInstances.push(new Chart(roiEl.value, {
+  const roi = roiData || []
+  if (roi.length && roiEl.value) chartInstances.push(new Chart(roiEl.value, {
     type: 'bar',
     data: { labels: roi.map(r => r.t), datasets: [{ data: roi.map(r => r.v), backgroundColor: S.brand, borderRadius: 4, barPercentage: .7 }] },
     options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => 'ROI ' + c.raw + '%' } } }, scales: { x: { grid: { color: GRID }, border: { display: false }, ticks: { color: MUTED, callback: v => v + '%' } }, y: { grid: { display: false }, border: { display: false }, ticks: { color: '#52514e', font: { size: 12 } } } } }
@@ -254,7 +280,13 @@ function onYearChange() { reload() }
       <div class="row g-3 mb-3">
         <div class="col-lg-6"><div class="card-x h-100">
           <div class="hd"><span><i class="bi bi-percent text-success"></i> ROI theo sản phẩm</span><span class="small text-muted">Lợi nhuận / giá vốn</span></div>
-          <div class="bd"><div style="height:230px"><canvas ref="roiEl"></canvas></div></div>
+          <div class="bd"><div style="height:230px">
+            <div v-if="roiTrong" class="h-100 d-flex flex-column align-items-center justify-content-center text-muted small text-center px-3">
+              <i class="bi bi-info-circle fs-4 mb-2"></i>
+              Chưa có sản phẩm nào đủ giá nhập để tính ROI.<br>Nhập "Giá nhập (vốn)" cho biến thể ở màn Sản phẩm.
+            </div>
+            <canvas v-else ref="roiEl"></canvas>
+          </div></div>
         </div></div>
         <div class="col-lg-6"><div class="card-x h-100">
           <div class="hd"><span><i class="bi bi-bar-chart text-success"></i> Doanh thu theo danh mục</span></div>
@@ -296,6 +328,37 @@ function onYearChange() { reload() }
             </tr>
           </tbody></table></div>
         </div></div>
+      </div>
+
+      <!-- tồn kho (UC-AD-23) -->
+      <div class="card-x mb-3">
+        <div class="hd">
+          <span><i class="bi bi-box-seam text-success"></i> Tồn kho
+            <span v-if="soSapHet" class="badge text-bg-warning ms-1">{{ soSapHet }} biến thể sắp hết</span></span>
+          <button class="btn btn-sm btn-green" :disabled="!tonHienThi.length" @click="xuatTonKho"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</button>
+        </div>
+        <div class="bd">
+          <div class="d-flex flex-wrap gap-2 align-items-center mb-2 small">
+            <input class="form-control form-control-sm" style="max-width:220px" v-model="kwTon" placeholder="Tìm SKU / sản phẩm / size...">
+            <label class="d-flex align-items-center gap-1">Sắp hết khi tồn ≤
+              <input type="number" min="0" class="form-control form-control-sm" style="width:70px" v-model.number="nguong" @change="loadTonKho"></label>
+            <label class="form-check-label d-flex align-items-center gap-1"><input type="checkbox" class="form-check-input" v-model="chiSapHet"> Chỉ hàng sắp hết</label>
+          </div>
+          <div v-if="tonLoi" class="text-muted small py-3 text-center">Không tải được báo cáo tồn kho.</div>
+          <div v-else style="max-height:320px;overflow:auto">
+            <table class="table table-sm align-middle mb-0">
+              <thead><tr><th>SKU</th><th>Sản phẩm</th><th>Màu</th><th>Size</th><th class="text-end">Tồn</th><th class="text-end">Bán 30 ngày</th><th class="text-end">Giá trị tồn</th></tr></thead>
+              <tbody>
+                <tr v-for="r in tonHienThi" :key="r.idSanPhamChiTiet" :class="{ 'table-warning': r.sapHet }">
+                  <td class="small">{{ r.sku }}</td><td>{{ r.tenSanPham }}</td><td>{{ r.mauSac }}</td><td>{{ r.kichCo }}</td>
+                  <td class="text-end fw-semibold">{{ r.soLuongTon }}<i v-if="r.sapHet" class="bi bi-exclamation-triangle-fill text-warning ms-1" title="Sắp hết"></i></td>
+                  <td class="text-end">{{ r.daBan30Ngay }}</td><td class="text-end">{{ vnd(r.giaTriTon) }}</td>
+                </tr>
+                <tr v-if="!tonHienThi.length"><td colspan="7" class="text-center text-muted py-3">Không có biến thể phù hợp</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <!-- featured / upcoming -->

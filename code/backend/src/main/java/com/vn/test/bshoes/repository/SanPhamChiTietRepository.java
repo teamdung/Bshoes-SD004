@@ -18,7 +18,8 @@ public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet, 
     @Query("select s from SanPhamChiTiet s where s.trangThaiXoa = false or s.trangThaiXoa is null")
     List<SanPhamChiTiet> findActive();
 
-    @Query("select s from SanPhamChiTiet s where s.trangThai = true and s.soLuongTon > 0")
+    @Query("select s from SanPhamChiTiet s where s.trangThai = 1 and s.soLuongTon > 0 " +
+           "and (s.trangThaiXoa = false or s.trangThaiXoa is null)")
     List<SanPhamChiTiet> findAvailable();
 
     /** Thùng rác biến thể — đối xứng với SanPhamRepository.findRecycle() cho sản phẩm. */
@@ -35,20 +36,31 @@ public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet, 
 
     /**
      * Storefront listing: every variant on sale, including the ones with no stock —
-     * those are what customers đặt trước (pre-order).
+     * those are what customers đặt trước (pre-order). Trạng thái 1 Đang bán, 2 Hết hàng,
+     * 3 Đặt trước đều được bày; chỉ 0 Ngừng bán bị loại.
      */
-    @Query("select s from SanPhamChiTiet s where s.trangThai = true and (s.trangThaiXoa = false or s.trangThaiXoa is null)")
+    @Query("select s from SanPhamChiTiet s where s.trangThai <> 0 and (s.trangThaiXoa = false or s.trangThaiXoa is null)")
     List<SanPhamChiTiet> findForStore();
 
     /**
-     * Scan/lookup by variant code (POS). Ignores inactive (trangThai=false) and
+     * Scan/lookup by SKU (POS). Ignores Ngừng bán (trangThai=0) and
      * soft-deleted variants — but deliberately does NOT filter on soLuongTon, so a
      * sold-out variant is still FOUND (the caller reports "hết hàng" rather than the
      * misleading "không tìm thấy").
      */
-    @Query("select s from SanPhamChiTiet s where s.maSanPhamChiTiet = :ma and s.trangThai = true " +
+    @Query("select s from SanPhamChiTiet s where s.sku = :sku and s.trangThai <> 0 " +
            "and (s.trangThaiXoa = false or s.trangThaiXoa is null)")
-    SanPhamChiTiet findByMaSanPhamChiTiet(@Param("ma") String ma);
+    SanPhamChiTiet findBySku(@Param("sku") String sku);
+
+    /**
+     * Đếm biến thể khác (id khác {@code boQuaId}) trùng bộ (sản phẩm, kích cỡ, màu) —
+     * CSDL mới có UQ_san_pham_size_mau, kiểm trước để báo lỗi dễ hiểu thay vì lỗi SQL.
+     * Tính cả biến thể đã ẩn vì ràng buộc UNIQUE của CSDL cũng tính chúng.
+     */
+    @Query("select count(s) from SanPhamChiTiet s where s.idSanPham.id = :idSanPham " +
+           "and s.idKichCo.id = :idKichCo and s.idMauSac.id = :idMauSac and s.id <> :boQuaId")
+    long countTrungBienThe(@Param("idSanPham") int idSanPham, @Param("idKichCo") int idKichCo,
+                           @Param("idMauSac") int idMauSac, @Param("boQuaId") int boQuaId);
 
     /**
      * Atomically decrement stock. Returns rows affected: 1 = ok, 0 = not enough stock

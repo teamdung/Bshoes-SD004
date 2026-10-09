@@ -40,18 +40,10 @@ public class NhanVienController {
         return service.search(ten, gioiTinh);
     }
 
-    // --- phân quyền theo từng nhân viên (tab trong màn Nhân Viên) ---
+    // --- phân quyền (tab trong màn Nhân Viên) ---
 
-    /** Lưới phân quyền: mọi nhân viên + quyền hiệu lực. Khai báo trước /{id} không sao —
-     *  Spring ưu tiên segment tĩnh hơn biến đường dẫn. */
+    /** Bảng phân quyền chỉ xem: quyền cố định theo vai trò (UC-AD-17). Khai báo trước
+     *  /{id} không sao — Spring ưu tiên segment tĩnh hơn biến đường dẫn. */
     @GetMapping("/quyen")
     public List<NhanVienQuyenDto> bangQuyen() { return quyenService.bangQuyen(); }
-
-    @PutMapping("/{id}/quyen")
-    public NhanVienQuyenDto luuQuyen(@PathVariable int id, @RequestBody List<String> manHinhs) {
-        return quyenService.luuQuyen(id, manHinhs);
-    }
-
-    @PostMapping("/{id}/quyen/ap-template")
-    public NhanVienQuyenDto apTemplate(@PathVariable int id) { return quyenService.apTemplate(id); }
 }

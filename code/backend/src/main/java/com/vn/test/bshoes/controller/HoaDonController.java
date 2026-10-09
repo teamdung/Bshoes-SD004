@@ -5,6 +5,7 @@ import com.vn.test.bshoes.dto.HoaDonDto;
 import com.vn.test.bshoes.dto.PhieuGiamGiaDto;
 import com.vn.test.bshoes.dto.PosSanPhamDto;
 import com.vn.test.bshoes.dto.ThanhToanRequest;
+import com.vn.test.bshoes.security.SessionRegistry;
 import com.vn.test.bshoes.service.HoaDonService;
 import org.springframework.web.bind.annotation.*;
 
@@ -74,19 +75,60 @@ public class HoaDonController {
         return service.thanhToan(id, req);
     }
 
-    /** Cancel a pending invoice (restores stock). */
+    /** Hủy hóa đơn Chờ xác nhận / Đã xác nhận (hoàn kho). */
     @PostMapping("/{id}/huy")
-    public HoaDonDto huy(@PathVariable int id, @RequestParam(required = false) Integer idNhanVien) {
-        return service.huy(id, idNhanVien);
+    public HoaDonDto huy(@PathVariable int id, @RequestParam(required = false) Integer idNhanVien,
+                         @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.huy(id, staff(idNhanVien, s));
     }
 
-    /** Mark a delivery order as delivered. */
-    @PostMapping("/{id}/da-giao")
-    public HoaDonDto daGiao(@PathVariable int id) { return service.daGiao(id); }
+    /** Xác nhận đơn online: Chờ xác nhận → Đã xác nhận. */
+    @PostMapping("/{id}/xac-nhan")
+    public HoaDonDto xacNhan(@PathVariable int id,
+                             @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.xacNhan(id, staff(null, s));
+    }
 
-    /** Return goods (restores stock). */
+    /** Bắt đầu giao: Đã xác nhận → Đang giao. */
+    @PostMapping("/{id}/dang-giao")
+    public HoaDonDto dangGiao(@PathVariable int id,
+                              @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.dangGiao(id, staff(null, s));
+    }
+
+    /** Giao xong: Đã xác nhận / Đang giao → Hoàn thành. */
+    @PostMapping("/{id}/da-giao")
+    public HoaDonDto daGiao(@PathVariable int id,
+                            @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.daGiao(id, staff(null, s));
+    }
+
+    /** Trả cả hóa đơn Hoàn thành (hoàn kho, chuyển Đã hủy). */
     @PostMapping("/{id}/tra-hang")
-    public HoaDonDto traHang(@PathVariable int id, @RequestParam(required = false) Integer idNhanVien) {
-        return service.traHang(id, idNhanVien);
+    public HoaDonDto traHang(@PathVariable int id, @RequestParam(required = false) Integer idNhanVien,
+                             @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.traHang(id, staff(idNhanVien, s));
+    }
+
+    /** Xác nhận đã nhận chuyển khoản cho một dòng thanh toán đang chờ (UC-MH-03). */
+    @PostMapping("/thanh-toan/{idThanhToan}/xac-nhan")
+    public HoaDonDto xacNhanThanhToan(@PathVariable int idThanhToan, @RequestParam(required = false) String maGiaoDich,
+                                      @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.xacNhanThanhToan(idThanhToan, maGiaoDich, staff(null, s));
+    }
+
+    /** Không nhận được chuyển khoản: dòng chờ → thất bại, đơn thu COD. */
+    @PostMapping("/thanh-toan/{idThanhToan}/that-bai")
+    public HoaDonDto thanhToanThatBai(@PathVariable int idThanhToan,
+                                      @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.thanhToanThatBai(idThanhToan, staff(null, s));
+    }
+
+    /** Request attribute ApiAuthFilter đặt sau khi xác thực token. */
+    private static final String SESSION = "bshoes.session";
+
+    /** Nhân viên thao tác: ưu tiên người đang đăng nhập, không có thì dùng tham số cũ. */
+    private static Integer staff(Integer idNhanVien, SessionRegistry.Session s) {
+        return s != null && s.idNhanVien() != null ? s.idNhanVien() : idNhanVien;
     }
 }

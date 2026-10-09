@@ -266,7 +266,7 @@ sequenceDiagram
 
 ## 7. Mô hình dữ liệu
 
-Nguồn: ERD trong `doc/2607_BShoesWeb.pdf` (**mô hình đích**). Lưu ý: file `doc/erd_thuc_the_chuc_nang.drawio` thực chất là **sơ đồ phân rã chức năng**, không chứa thực thể; ERD dạng bảng nằm trong PDF. Script `code/sqlBshoes.sql` đang được cập nhật để khớp ERD này (đã có `phieu_tra_hang`, `san_pham_tra_ve`).
+Nguồn: ERD trong `doc/2607_BShoesWeb.pdf` (**mô hình đích**). Lưu ý: file `doc/erd_thuc_the_chuc_nang.drawio` thực chất là **sơ đồ phân rã chức năng**, không chứa thực thể; ERD dạng bảng nằm trong PDF. Script `code/sqlBshoes.sql` **đã là CSDL mới** (đồng bộ với `bshoes.sql` trên `main` ngày 2026-10-08, QT-02 #2); tiến độ đồng bộ code theo từng module ở [§11.1](#111-mô-hình-dữ-liệu-erd-pdf-so-với-entity-jpa).
 
 Sơ đồ dưới đây lược bỏ các cột audit lặp lại (`nguoi_tao(_ma)`, `nguoi_cap_nhat`, `ngay_tao(_ma)`, `ngay_cap_nhat`, `trang_thai_xoa`) cho gọn; quan hệ suy ra từ cột khóa ngoại.
 
@@ -336,7 +336,7 @@ erDiagram
         varchar ma_san_pham
         nvarchar ten_san_pham
         nvarchar mo_ta
-        int thoi_han_bao_hanh "MỚI"
+        int thoi_han_bao_hanh "tháng, mặc định 12"
         bit trang_thai
     }
     san_pham_chi_tiet {
@@ -344,11 +344,12 @@ erDiagram
         int id_san_pham FK
         int id_kich_co FK
         int id_mau_sac FK
-        varchar ma_san_pham_chi_tiet
+        varchar sku "UNIQUE"
         int so_luong_ton
-        money don_gia
-        datetime ngay_du_kien "MỚI"
-        int trang_thai "int thay vì bit"
+        decimal don_gia
+        datetime ngay_du_kien_ra_mat
+        datetime ngay_du_kien_co_hang
+        int trang_thai "0..3"
         varchar image_url
     }
     khach_hang {
@@ -462,7 +463,8 @@ erDiagram
         varchar email
         datetime ngay_dang_ky
         datetime ngay_du_kien
-        int trang_thai
+        int so_luong
+        int trang_thai "0..3"
         nvarchar ghi_chu
     }
 ```
@@ -472,8 +474,20 @@ Các bảng thuộc tính `loai_san_pham`, `chat_lieu`, `kieu_dang`, `kieu_co_gi
 **Quy ước dữ liệu chung**
 
 - Xóa mềm bằng `trang_thai_xoa = 1`; `trang_thai` là bật/tắt nghiệp vụ.
-- Mã nghiệp vụ sinh sau khi insert: `HD{id}` (hóa đơn), `DT{id:0000}` (đặt trước), `BH{id:0000}` (bảo hành).
-- Tiền tệ `money` ↔ `BigDecimal`; thời gian `datetime` ↔ `Instant`.
+- Mã nghiệp vụ sinh sau khi insert: `SP{id}` (sản phẩm), `SPCT{id:000}-{mã màu}-{mã cỡ}` (SKU biến thể), `KH{id}` (khách), `HD{id}` (hóa đơn), `BH{id:0000}` (bảo hành). Các cột mã là `NOT NULL UNIQUE` nên lần insert đầu ghi một mã tạm duy nhất rồi cập nhật. `DT{id:0000}` (đặt trước) chỉ để hiển thị — CSDL mới không còn cột `ma_dat_truoc`.
+- Cột `ngay_tao` / `ngay_cap_nhat` là `NOT NULL DEFAULT GETDATE()`, nhưng Hibernate ghi `NULL` tường minh nên DEFAULT không được áp: entity phải tự đặt (vd. `@PrePersist` trong `SanPham`, `SanPhamChiTiet`).
+- Tiền tệ `decimal(19,2)` ↔ `BigDecimal`; thời gian `datetime` ↔ `Instant` / `LocalDateTime`.
+
+**Mã trạng thái biến thể (`san_pham_chi_tiet.trang_thai`) — `TrangThaiBienThe`**
+
+| Mã | Nhãn | Ý nghĩa |
+|---|---|---|
+| 0 | Ngừng bán | Ẩn khỏi cửa hàng và POS; không nhận đặt trước |
+| 1 | Đang bán | Bán bình thường; tồn 0 thì cửa hàng hiện "Hết hàng" và cho đặt trước |
+| 2 | Hết hàng | Tạo mới có giá mà tồn 0; nhập kho chuyển về 1 |
+| 3 | Đặt trước | Chỉ nhận đặt trước (kể cả khi còn tồn); nhập kho chuyển về 1 |
+
+**Mã trạng thái đặt trước (`dat_truoc.trang_thai`) — `TrangThaiDatTruoc`**: 0 Đang chờ, 1 Đã thông báo, 2 Đã chuyển đơn, 3 Hủy (xem §8.5).
 
 **Mã trạng thái hóa đơn (`hoa_don.trang_thai`) — [Đã có] trong `HoaDonServiceImpl.trangThaiLabel`**
 
@@ -575,25 +589,27 @@ Mã giá trị cho `loai_phieu`, `hinh_thuc_xu_ly`, `trang_thai` (int) **chưa �
 
 `BaoHanhView` + `/api/bao-hanh` dùng bảng `bao_hanh` (serial, mô tả lỗi, loại yêu cầu, đơn vị bảo hành, chi phí, thay linh kiện, ngày bắt đầu/kết thúc). Trạng thái là chuỗi: `Chưa xử lý → Đã chẩn đoán → Đang xử lý → Đã xử lý / Đã thu phí → Đã trả`. Hạn bảo hành **cố định +180 ngày** khi tạo phiếu. Theo ERD mới, `bao_hanh` sẽ được thay bằng `phieu_tra_hang` (loai_phieu = bảo hành) và hạn lấy từ `san_pham.thoi_han_bao_hanh`.
 
-### 8.5. Đặt trước sản phẩm — [Đã có]
+### 8.5. Đặt trước sản phẩm — [Đã có, theo CSDL mới]
 
 ```mermaid
 stateDiagram-v2
-    [*] --> ChoHang: Khách đăng ký khi so_luong_ton = 0
-    ChoHang: Chờ hàng
-    DaCoHang: Đã có hàng
-    DaChuyenDon: Đã chuyển đơn
-    DaHuy: Đã hủy
-    ChoHang --> DaCoHang: NV cập nhật khi nhập kho
-    ChoHang --> DaChuyenDon: chuyen-don (đủ tồn)
-    DaCoHang --> DaChuyenDon: chuyen-don → tạo HĐ chờ + addItem (trừ kho)
-    ChoHang --> DaHuy
-    DaCoHang --> DaHuy
+    [*] --> DangCho: Khách đăng ký (biến thể trạng thái 3, hoặc tồn = 0)
+    DangCho: 0 Đang chờ
+    DaThongBao: 1 Đã thông báo
+    DaChuyenDon: 2 Đã chuyển đơn
+    Huy: 3 Hủy
+    DangCho --> DaThongBao: NV báo khách khi có hàng
+    DangCho --> DaChuyenDon: chuyen-don (đủ tồn)
+    DaThongBao --> DaChuyenDon: chuyen-don → tạo HĐ chờ + addItem (trừ kho)
+    DangCho --> Huy: đổi trạng thái / "xóa" phiếu
+    DaThongBao --> Huy
     DaChuyenDon --> [*]
-    DaHuy --> [*]
+    Huy --> [*]
 ```
 
-`ngay_du_kien` mặc định = ngày đăng ký + 30 ngày. Trong code trạng thái là chuỗi tiếng Việt; ERD mới đổi sang `int`.
+- `id_khach_hang` bắt buộc: dùng khách đang đăng nhập, không có thì tìm theo SĐT, chưa có thì tạo khách mới; tên/SĐT/email trên phiếu là snapshot lúc đăng ký.
+- `ngay_du_kien` mặc định = `san_pham_chi_tiet.ngay_du_kien_co_hang`, chưa có thì ngày đăng ký + 30 ngày.
+- Không còn `id_hoa_don`: mã hóa đơn chỉ có trong kết quả `chuyen-don` và trong ghi chú hóa đơn ("Từ phiếu đặt trước DTxxxx"). Không còn xóa mềm: "xóa" phiếu = chuyển sang Hủy.
 
 ### 8.6. Phiếu giảm giá — [Đã có]
 
@@ -644,12 +660,24 @@ Hiện **chưa có** cấu hình triển khai production (Dockerfile, reverse pr
 | `bao_hanh` | **Không có** | Có (`BaoHanh`, `/api/bao-hanh`, `BaoHanhView`) | Quyết định: chuyển sang `phieu_tra_hang` (loai_phieu = bảo hành) hay giữ song song |
 | `nhan_vien_quyen` | **Không có** | Có (nền tảng phân quyền server-side) | Bổ sung vào ERD, hoặc thiết kế lại phân quyền |
 | `vai_tro.quyen` | Không có | Có (template quyền) | Bổ sung vào ERD |
-| `san_pham.thoi_han_bao_hanh` | Có | Không có | Thêm cột vào entity; dùng thay cho hằng 180 ngày |
-| `san_pham_chi_tiet.ngay_du_kien` | Có | Không có | Thêm; dùng cho "đặt trước"/hàng sắp về |
-| `san_pham_chi_tiet.trang_thai` | `int` | `Boolean` | Đổi kiểu + định nghĩa bảng mã |
-| `san_pham_chi_tiet.gia_nhap` | Không có | Có (dùng cho báo cáo ROI) | Bổ sung vào ERD hoặc bỏ ROI |
+| `san_pham.thoi_han_bao_hanh` | Có | **Đã có** (UC-SP-07 #9) | Màn bảo hành vẫn dùng hằng 180 ngày — chuyển sang cột này ở UC-AD-24 (#32) |
+| `san_pham_chi_tiet` (`sku`, `ngay_du_kien_ra_mat`, `ngay_du_kien_co_hang`, `trang_thai int`) | Có | **Đã khớp** (UC-SP-07 #9) | — |
+| `san_pham_chi_tiet.gia_nhap` | Không có | **Đã bỏ khỏi entity** (#9) | `ThongKeRepository` (ROI) vẫn truy vấn `spct.gia_nhap` → lỗi trên CSDL mới; chọn phương án ở UC-AD-22 (#23) |
 | `hoa_don.phi_ship` | Không có | Có | Bổ sung vào ERD |
-| `dat_truoc` | `trang_thai int`; không có `ma_dat_truoc`, `so_luong`, `id_hoa_don`, audit | Có các cột đó; `trang_thai` là chuỗi | Thống nhất lại (các cột code đang dùng thực tế) |
+| `dat_truoc` | `trang_thai int`, `so_luong`; không có `ma_dat_truoc`, `id_hoa_don`, audit | **Đã khớp** (UC-AD-12 #10) | — |
+| `khach_hang` | `ma_khach_hang`, `ngay_tao_ma`, `ngay_cap_nhat` NOT NULL | Entity khớp cột, nhưng `KhachHangServiceImpl.create` lưu khi chưa có mã / ngày → lỗi | UC-AD-14 (#15) |
+
+**Tiến độ đồng bộ code với CSDL mới (QT-02 #2)** — cập nhật 2026-10-08. Backend chỉ chạy được trọn vẹn trên CSDL mới khi các issue dưới đây xong:
+
+| Issue | Module | Người làm | Trạng thái |
+|---|---|---|---|
+| #9 UC-SP-07 | Sản phẩm & biến thể | Dũng | Xong trên `feature/02-san-pham-kho` (đã đối chiếu cột entity với DB) |
+| #10 UC-AD-12 | Đặt trước | Dũng | Xong trên `feature/02-san-pham-kho` (đã đối chiếu cột entity với DB) |
+| #15 UC-AD-14 | Khách hàng & địa chỉ | Hiếu | Chưa |
+| #16 UC-AD-17 | Phân quyền (không còn `nhan_vien_quyen`) | Hiếu | Chưa |
+| #22 UC-AD-10, #21 UC-AD-09 | Hóa đơn, thanh toán | Ngọc | Chưa |
+| #23 UC-AD-22 | Báo cáo ROI (bỏ `gia_nhap`) | Ngọc | Chưa |
+| #26 UC-DT-01, #32 UC-AD-24 | Trả hàng / bảo hành | Trường | Chưa |
 
 ### 11.2. Chức năng (sơ đồ phân rã chức năng so với code)
 
@@ -670,6 +698,8 @@ Hiện **chưa có** cấu hình triển khai production (Dockerfile, reverse pr
 | Admin: Báo cáo/Thống kê — Tồn kho | **Chưa có** báo cáo riêng (chỉ xem tồn trong màn Sản phẩm) |
 
 ### 11.3. Lệch tài liệu nội bộ
+
+- **Lịch sử git tách rời:** `main` (code cũ ở thư mục gốc: `src/`, `frontend/`, `bshoes.sql`) và các nhánh `develop` / `feature/*` (cấu trúc `code/`, `doc/`, bắt đầu từ commit `8016b60`) **không có commit gốc chung**. Vì vậy `git merge origin/main` trên nhánh feature bị từ chối (`refusing to merge unrelated histories`) và PR từ nhánh feature vào `main` không tạo được. Đã xử lý ngày 2026-10-08: `main` được merge vào `develop` (nhánh tích hợp, giữ cấu trúc `code/` + `doc/`). Từ nay mỗi nhánh feature cập nhật từ `origin/develop` và mở PR vào `develop`; chỉ trưởng nhóm mở PR `develop` → `main` (xem README trên `develop`).
 
 - `backend/README.md` mô tả `frontend/` và `sqlBshoes.sql` nằm **trong** `backend/`; thực tế chúng nằm ở `code/frontend` và `code/sqlBshoes.sql`.
 - `frontend/README.md` nói "9 màn"; hiện có 16 view (thêm Giao hàng, Đặt trước, Bảo hành, storefront, chi tiết SP, giỏ hàng, style guide).

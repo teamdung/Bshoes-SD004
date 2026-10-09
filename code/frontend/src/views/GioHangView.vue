@@ -1,7 +1,7 @@
 <script setup>
 // Giỏ hàng + đơn của khách. Trang công khai (khách chưa có đăng nhập) nên
 // không dùng AppShell — tự gắn ToastHost như HomeView.
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCart } from '../composables/useCart'
 import { useToast } from '../composables/useToast'
@@ -9,9 +9,27 @@ import ToastHost from '../components/ui/ToastHost.vue'
 import { gioHangApi } from '../api/gioHang'
 import { datTruocApi } from '../api/datTruoc'
 import { vnd } from '../utils/format'
+import { TT, trangThaiTone } from '../utils/hoaDonTrangThai'
+import { danhSachMaDon, nhoMaDon, tachMaDon } from '../utils/donCuaToi'
+import { tinhGiamGia } from '../utils/voucher'
+import { vietQrUrl, dongChoXacNhan } from '../utils/thanhToan'
+import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 
 const router = useRouter()
-const { items, soLuong, tongTien, setQty, remove, clear } = useCart()
+const { items, soLuong, setQty, remove, clear } = useCart()
+
+// Chương trình giảm giá theo sản phẩm (UC-AD-25): giỏ hiện giá sau giảm; server tính lại khi đặt.
+const kmTheoId = ref({})
+const gioKm = computed(() => apGiaKhuyenMai(items.value, kmTheoId.value))
+const tongTien = computed(() => gioKm.value.tong)
+const giaBan = (i) => gioKm.value.dong.find(d => d.id === i.id)?.giaBan ?? i.gia
+const kmCua = (i) => gioKm.value.dong.find(d => d.id === i.id)?.km
+watch(() => items.value.map(i => i.id).join(','), async (ids) => {
+  if (!ids) { kmTheoId.value = {}; return }
+  try {
+    kmTheoId.value = (await gioHangApi.giaKhuyenMai(ids.split(',').map(Number))) || {}
+  } catch { kmTheoId.value = {} }
+}, { immediate: true })
 const { notify } = useToast()
 
 const tab = ref('gio')
@@ -20,10 +38,27 @@ const PHONE_KEY = 'bshoes_sdt'   // nhớ SĐT để khách khỏi gõ lại m�
 // ---- đặt hàng ----
 const form = ref({
   tenNguoiNhan: '', soDienThoai: localStorage.getItem(PHONE_KEY) || '', diaChi: '', ghiChu: '',
+  hinhThucThanhToan: 'COD',   // 'COD' | 'BANK' (chuyển khoản VietQR, nhân viên xác nhận)
 })
 const dangGui = ref(false)
 const loi = ref('')
 const donVuaTao = ref(null)
+
+// ---- mã giảm giá (UC-MH-01): server kiểm tra hiệu lực, màn hình tính tiền giảm cùng công thức ----
+const maGiamGia = ref('')
+const phieu = ref(null)
+const loiPhieu = ref('')
+const tienGiam = computed(() => tinhGiamGia(tongTien.value, phieu.value))
+const tongCong = computed(() => Math.max(0, tongTien.value - tienGiam.value))
+async function apDungMa() {
+  loiPhieu.value = ''
+  phieu.value = null
+  const ma = maGiamGia.value.trim()
+  if (!ma) return
+  try { phieu.value = await gioHangApi.kiemTraPhieu(ma, tongTien.value) }
+  catch (e) { loiPhieu.value = e?.response?.data?.message || 'Không kiểm tra được mã giảm giá.' }
+}
+function boMa() { maGiamGia.value = ''; phieu.value = null; loiPhieu.value = '' }
 
 async function datHang() {
   loi.value = ''
@@ -35,12 +70,15 @@ async function datHang() {
   try {
     const don = await gioHangApi.checkout({
       ...form.value,
+      maPhieuGiamGia: phieu.value ? phieu.value.ma : null,
       items: items.value.map(i => ({ idSanPhamChiTiet: i.id, soLuong: i.soLuong })),
     })
     donVuaTao.value = don
+    nhoMaDon(don.ma)
     localStorage.setItem(PHONE_KEY, form.value.soDienThoai.trim())
     tra.value.sdt = form.value.soDienThoai.trim()
     clear()
+    boMa()
     notify(`Đặt hàng thành công — ${don.ma}`, 'success')
   } catch (e) {
     loi.value = e?.response?.data?.message || 'Đặt hàng thất bại, vui lòng thử lại.'
@@ -50,15 +88,22 @@ async function datHang() {
 }
 
 // ---- đơn của tôi ----
-const tra = ref({ sdt: localStorage.getItem(PHONE_KEY) || '', dons: [], preorders: [], daTra: false, dangTra: false })
+// Tra cứu cần SĐT + mã đơn: mã đơn đặt trên máy này được nhớ sẵn, khách nhập thêm mã khác nếu cần.
+const tra = ref({ sdt: localStorage.getItem(PHONE_KEY) || '', ma: '', dons: [], preorders: [], daTra: false, dangTra: false })
+const maDaNho = ref(danhSachMaDon())
 
 async function traCuu() {
   if (!/^0\d{8,10}$/.test(tra.value.sdt.trim())) { notify('Số điện thoại không hợp lệ.', 'warning'); return }
+  const mas = [...new Set([...tachMaDon(tra.value.ma), ...danhSachMaDon()])]
+  if (!mas.length) { notify('Nhập mã đơn (in trên xác nhận đặt hàng, vd. HD12).', 'warning'); return }
   tra.value.dangTra = true
   try {
     const sdt = tra.value.sdt.trim()
     localStorage.setItem(PHONE_KEY, sdt)
-    tra.value.dons = await gioHangApi.donHang(sdt)
+    tra.value.dons = await gioHangApi.donHang(sdt, mas)
+    // Mã khách tự nhập mà tra ra đơn thật thì nhớ lại cho lần sau.
+    tra.value.dons.forEach(d => nhoMaDon(d.ma))
+    maDaNho.value = danhSachMaDon()
     const all = await datTruocApi.findAll().catch(() => [])
     tra.value.preorders = all.filter(p => p.soDienThoai === sdt)
     tra.value.daTra = true
@@ -72,7 +117,7 @@ async function traCuu() {
 async function daNhan(don) {
   if (!confirm(`Xác nhận đã nhận ${don.ma}?`)) return
   try {
-    await gioHangApi.nhanHang(don.id)
+    await gioHangApi.nhanHang(don.id, tra.value.sdt.trim())
     notify(`${don.ma}: đã nhận hàng`, 'success')
     await traCuu()
   } catch (e) {
@@ -80,9 +125,10 @@ async function daNhan(don) {
   }
 }
 
-const dangGiao = computed(() => tra.value.dons.filter(d => d.trangThaiCode === 3))
+// Khách chỉ xác nhận "đã nhận" khi đơn đang được giao (server cũng chặn trạng thái khác).
+const dangGiao = computed(() => tra.value.dons.filter(d => d.trangThaiCode === TT.DANG_GIAO))
 function badge(code) {
-  return { 1: 'b-done', 2: 'b-fail', 3: 'b-wait', 4: 'b-done', 5: 'b-exp' }[code] || 'b-exp'
+  return { warning: 'b-wait', info: 'b-wait', success: 'b-done', danger: 'b-fail' }[trangThaiTone(code)] || 'b-exp'
 }
 function d(s) { return s ? String(s).slice(0, 10) : '' }
 </script>
@@ -112,7 +158,12 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
           <i class="bi bi-check-circle-fill" style="font-size:44px;color:#0B895A"></i>
           <h5 class="fw-bold mt-2 mb-1">Đặt hàng thành công!</h5>
           <p class="text-muted mb-1">Mã đơn: <b style="color:#0B895A">{{ donVuaTao.ma }}</b> — {{ vnd(donVuaTao.tongTien) }}</p>
-          <p class="text-muted small mb-3">Thanh toán khi nhận hàng (COD). Cửa hàng sẽ liên hệ số {{ donVuaTao.soDienThoai }} để giao.</p>
+          <template v-if="dongChoXacNhan(donVuaTao)">
+            <p class="small mb-2">Quét mã để chuyển khoản <b>{{ vnd(dongChoXacNhan(donVuaTao).soTien) }}</b>, nội dung <b>{{ donVuaTao.ma }}</b>.
+              Cửa hàng xác nhận khi nhận được tiền.</p>
+            <img :src="vietQrUrl(dongChoXacNhan(donVuaTao).soTien, donVuaTao.ma)" alt="Mã VietQR chuyển khoản" style="width:220px;max-width:100%" class="mb-3">
+          </template>
+          <p v-else class="text-muted small mb-3">Thanh toán khi nhận hàng (COD). Cửa hàng sẽ liên hệ số {{ donVuaTao.soDienThoai }} để giao.</p>
           <button class="btn btn-cart px-4 me-2" @click="tab = 'don'; traCuu()">Xem đơn của tôi</button>
           <button class="btn btn-outline-secondary px-4" @click="donVuaTao = null; router.push('/home')">Mua tiếp</button>
         </div>
@@ -141,7 +192,10 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                       </div>
                     </div>
                   </td>
-                  <td class="text-end">{{ vnd(i.gia) }}</td>
+                  <td class="text-end">
+                    <template v-if="kmCua(i)"><div class="text-muted small text-decoration-line-through">{{ vnd(i.gia) }}</div>{{ vnd(giaBan(i)) }}</template>
+                    <template v-else>{{ vnd(i.gia) }}</template>
+                  </td>
                   <td>
                     <div class="input-group input-group-sm">
                       <button class="btn btn-outline-secondary" @click="setQty(i.id, i.soLuong - 1)">−</button>
@@ -150,7 +204,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                               @click="() => { const r = setQty(i.id, i.soLuong + 1); if (!r.ok) notify(r.message, 'warning') }">+</button>
                     </div>
                   </td>
-                  <td class="text-end fw-bold" style="color:#0B895A">{{ vnd(i.gia * i.soLuong) }}</td>
+                  <td class="text-end fw-bold" style="color:#0B895A">{{ vnd(giaBan(i) * i.soLuong) }}</td>
                   <td class="text-end">
                     <button class="btn btn-sm btn-outline-danger py-0 px-2" @click="remove(i.id)"><i class="bi bi-trash"></i></button>
                   </td>
@@ -174,16 +228,32 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <label class="lbl">Ghi chú</label>
             <textarea rows="2" class="form-control form-control-sm mb-3" v-model="form.ghiChu" placeholder="Giao giờ hành chính..."></textarea>
 
+            <label class="lbl">Mã giảm giá</label>
+            <div class="input-group input-group-sm mb-1">
+              <input class="form-control" v-model="maGiamGia" placeholder="VD: SALE10" :disabled="!!phieu" @keyup.enter="apDungMa">
+              <button v-if="!phieu" class="btn btn-outline-success" :disabled="!maGiamGia.trim()" @click="apDungMa">Áp dụng</button>
+              <button v-else class="btn btn-outline-secondary" @click="boMa">Bỏ mã</button>
+            </div>
+            <div v-if="loiPhieu" class="text-danger small mb-2">{{ loiPhieu }}</div>
+            <div v-else-if="phieu" class="text-success small mb-2"><i class="bi bi-ticket-perforated"></i> {{ phieu.ten }}</div>
+            <div v-else class="mb-2"></div>
+
             <div class="d-flex justify-content-between mb-1 small"><span class="text-muted">Tạm tính ({{ soLuong }} sp)</span><span>{{ vnd(tongTien) }}</span></div>
-            <div class="d-flex justify-content-between mb-2 small"><span class="text-muted">Phí ship</span><span class="text-muted">Nhân viên báo sau</span></div>
+            <div v-if="phieu" class="d-flex justify-content-between mb-1 small"><span class="text-muted">Giảm giá ({{ phieu.ma }})</span><span class="text-danger">−{{ vnd(tienGiam) }}</span></div>
             <div class="d-flex justify-content-between fw-bold mb-3" style="font-size:16px">
-              <span>Tổng cộng</span><span style="color:#0B895A">{{ vnd(tongTien) }}</span>
+              <span>Tổng cộng</span><span style="color:#0B895A">{{ vnd(tongCong) }}</span>
+            </div>
+            <label class="lbl">Thanh toán</label>
+            <div class="d-flex gap-3 mb-3 small">
+              <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="COD" v-model="form.hinhThucThanhToan"> Khi nhận hàng (COD)</label>
+              <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="BANK" v-model="form.hinhThucThanhToan"> Chuyển khoản (VietQR)</label>
             </div>
             <div class="alert alert-danger py-1 px-2 small" v-if="loi">{{ loi }}</div>
             <button class="btn btn-cart w-100" :disabled="dangGui" @click="datHang">
-              <i class="bi bi-bag-check"></i> {{ dangGui ? 'Đang gửi...' : 'Đặt hàng (COD)' }}
+              <i class="bi bi-bag-check"></i> {{ dangGui ? 'Đang gửi...' : (form.hinhThucThanhToan === 'BANK' ? 'Đặt hàng & chuyển khoản' : 'Đặt hàng (COD)') }}
             </button>
-            <div class="text-muted small mt-2 text-center">Thanh toán khi nhận hàng — chưa cần trả trước.</div>
+            <div class="text-muted small mt-2 text-center">{{ form.hinhThucThanhToan === 'BANK'
+              ? 'Mã QR hiện sau khi đặt; cửa hàng xác nhận khi nhận được tiền.' : 'Thanh toán khi nhận hàng — chưa cần trả trước.' }}</div>
           </div>
         </div>
       </div>
@@ -191,13 +261,15 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
       <!-- ============ ĐƠN CỦA TÔI ============ -->
       <div v-else>
         <div class="sec p-3 mb-3">
-          <label class="lbl">Tra cứu đơn bằng số điện thoại đã đặt</label>
-          <div class="input-group input-group-sm" style="max-width:360px">
-            <input class="form-control" v-model="tra.sdt" placeholder="09xxxxxxxx" @keyup.enter="traCuu">
+          <label class="lbl">Tra cứu đơn bằng số điện thoại và mã đơn đã đặt</label>
+          <div class="input-group input-group-sm" style="max-width:520px">
+            <input class="form-control" v-model="tra.sdt" placeholder="SĐT: 09xxxxxxxx" @keyup.enter="traCuu">
+            <input class="form-control" v-model="tra.ma" placeholder="Mã đơn: HD12 (nhiều mã cách nhau dấu phẩy)" @keyup.enter="traCuu">
             <button class="btn btn-success" :disabled="tra.dangTra" @click="traCuu">
               <i class="bi bi-search"></i> {{ tra.dangTra ? 'Đang tra...' : 'Tra cứu' }}
             </button>
           </div>
+          <div v-if="maDaNho.length" class="small text-muted mt-1">Đơn đã đặt trên máy này: {{ maDaNho.join(', ') }} (tự tra cùng)</div>
         </div>
 
         <div v-if="tra.daTra">
@@ -217,7 +289,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 
           <div class="sec p-3 mb-3">
             <h6 class="fw-bold mb-2">Tất cả đơn ({{ tra.dons.length }})</h6>
-            <div v-if="!tra.dons.length" class="text-muted small py-2">Chưa có đơn nào với số này.</div>
+            <div v-if="!tra.dons.length" class="text-muted small py-2">Không có đơn nào khớp số điện thoại và mã đơn này.</div>
             <table v-else class="table table-sm align-middle mb-0">
               <thead><tr class="small text-muted"><th>Mã</th><th>Ngày</th><th>Sản phẩm</th><th class="text-end">Tổng</th><th>Trạng thái</th></tr></thead>
               <tbody>
@@ -226,7 +298,8 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                   <td class="small">{{ d(o.ngayTao) }}</td>
                   <td class="small">{{ (o.chiTiet || []).map(c => c.ten).join(', ') || '—' }}</td>
                   <td class="text-end">{{ vnd(o.tongTien) }}</td>
-                  <td><span class="badge-soft" :class="badge(o.trangThaiCode)">{{ o.trangThai }}</span></td>
+                  <td><span class="badge-soft" :class="badge(o.trangThaiCode)">{{ o.trangThai }}</span>
+                    <div v-if="dongChoXacNhan(o)" class="small text-warning">Chờ xác nhận chuyển khoản</div></td>
                 </tr>
               </tbody>
             </table>
@@ -242,7 +315,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                   <td class="small">{{ p.tenSanPham }} <span class="text-muted">{{ p.mauSize }}</span></td>
                   <td class="text-center">{{ p.soLuong }}</td>
                   <td class="small">{{ d(p.ngayDuKien) }}</td>
-                  <td><span class="badge-soft b-wait">{{ p.trangThai }}</span></td>
+                  <td><span class="badge-soft b-wait">{{ p.tenTrangThai }}</span></td>
                 </tr>
               </tbody>
             </table>

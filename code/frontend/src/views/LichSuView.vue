@@ -15,26 +15,27 @@ import { useAuth } from '../composables/useAuth'
 import { hoaDonApi } from '../api/hoaDon'
 import { vnd } from '../utils/format'
 import { printReceipt } from '../utils/receipt'
+import { TT_LABEL, trangThaiTone, thaoTac } from '../utils/hoaDonTrangThai'
 
 const { keyword, trangThai, filtered, load, isDemo } = useLichSu()
 const { notify } = useToast()
 const { user } = useAuth()
 
+function loi(e, fallback) { notify(e?.response?.data?.message || fallback, 'warning') }
 async function daGiao() {
-  try { await hoaDonApi.daGiao(chon.value.id); notify('Đã giao ' + chon.value.ma, 'success'); modalOpen.value = false; await load() }
-  catch (e) { notify('Chỉ đơn "Chờ giao" mới đánh dấu Đã giao', 'warning') }
+  try { await hoaDonApi.daGiao(chon.value.id); notify('Hoàn thành ' + chon.value.ma, 'success'); modalOpen.value = false; await load() }
+  catch (e) { loi(e, 'Chỉ đơn Đã xác nhận / Đang giao mới hoàn thành được') }
 }
 async function traHang() {
-  if (!confirm(`Trả hàng ${chon.value.ma}? Kho sẽ được hoàn lại.`)) return
+  if (!confirm(`Trả hàng ${chon.value.ma}? Kho sẽ được hoàn lại và hóa đơn chuyển Đã hủy.`)) return
   try { await hoaDonApi.traHang(chon.value.id, user.value?.id); notify('Đã trả hàng ' + chon.value.ma, 'success'); modalOpen.value = false; await load() }
-  catch (e) { notify('Không thể trả hàng', 'warning') }
+  catch (e) { loi(e, 'Chỉ hóa đơn Hoàn thành mới trả hàng được') }
 }
+const tt = (r) => thaoTac(r.trangThaiCode, r.online)
 
 const statusOptions = [
   { value: '', label: '-- Trạng thái --' },
-  { value: 'Chờ', label: 'Chờ' },
-  { value: 'Thành công', label: 'Thành công' },
-  { value: 'Huỷ', label: 'Huỷ' }
+  ...Object.entries(TT_LABEL).map(([code, label]) => ({ value: Number(code), label })),
 ]
 
 const columns = [
@@ -46,8 +47,8 @@ const columns = [
   { key: 'trangThai', label: 'Trạng thái' }
 ]
 
-function statusOf(t) {
-  return t === 'Thành công' ? 'success' : (t === 'Chờ' ? 'warning' : 'danger')
+function statusOf(row) {
+  return trangThaiTone(row.trangThaiCode)
 }
 
 const modalOpen = ref(false)
@@ -71,19 +72,18 @@ function inHoaDon() {
     donGia: d.donGia,
     thanhTien: d.thanhTien != null ? d.thanhTien : (d.donGia || 0) * (d.soLuong || 0),
   }))
-  const phiShip = Number(c.phiShip) || 0
   const giamGia = Number(c.tienGiamGia) || 0
   const tongTien = Number(c.tongTien) || 0
-  const tamTinh = c.tongTienBanDau != null ? Number(c.tongTienBanDau) : tongTien + giamGia - phiShip
+  const tamTinh = c.tongTienBanDau != null ? Number(c.tongTienBanDau) : tongTien + giamGia
   const ok = printReceipt({
     ma: c.ma,
     ngay: c.ngayTao,
     khach: c.khach || 'Khách lẻ',
     hinhThuc: c.phuongThucThanhToan || '',
     items,
-    tamTinh, giamGia, phiShip,
+    tamTinh, giamGia,
     phaiTra: tongTien,
-    paid: true,
+    paid: Number(c.tienConThieu) === 0,
   })
   if (!ok) notify('In hoá đơn thất bại — vui lòng thử lại', 'danger')
 }
@@ -101,7 +101,7 @@ function inHoaDon() {
 
     <DataTable :columns="columns" :rows="filtered">
       <template #cell-tongTien="{ value }">{{ vnd(value) }}</template>
-      <template #cell-trangThai="{ value }"><StatusBadge :status="statusOf(value)" :label="value" /></template>
+      <template #cell-trangThai="{ row, value }"><StatusBadge :status="statusOf(row)" :label="value" /></template>
       <template #actions="{ row }">
         <AppButton size="sm" variant="outline-secondary" @click="xem(row)">Chi tiết</AppButton>
       </template>
@@ -129,8 +129,8 @@ function inHoaDon() {
       </template>
       <template #footer>
         <AppButton v-if="chon" variant="outline-secondary" @click="inHoaDon">In hóa đơn</AppButton>
-        <AppButton v-if="chon && chon.trangThai === 'Chờ giao'" variant="primary" @click="daGiao">Đánh dấu Đã giao</AppButton>
-        <AppButton v-if="chon && ['Thành công','Chờ giao','Đã giao'].includes(chon.trangThai)" variant="outline-danger" @click="traHang">Trả hàng</AppButton>
+        <AppButton v-if="chon && tt(chon).daGiao" variant="primary" @click="daGiao">Đánh dấu Hoàn thành</AppButton>
+        <AppButton v-if="chon && tt(chon).traHang" variant="outline-danger" @click="traHang">Trả hàng</AppButton>
         <AppButton variant="secondary" @click="modalOpen = false">Đóng</AppButton>
       </template>
     </AppModal>

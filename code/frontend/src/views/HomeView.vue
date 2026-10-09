@@ -4,12 +4,14 @@ import { useRouter } from 'vue-router'
 import { bienTheApi } from '../api/bienThe'
 import { loaiSanPhamApi } from '../api/catalog'
 import { useCart } from '../composables/useCart'
+import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'   // storefront không nằm trong AppShell nên phải tự gắn
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
+import { choPhepDatTruoc, choPhepMua, ngayVN } from '../utils/bienThe'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import { vnd } from '../utils/format'
-import { filterByCategory, filterByKeyword } from '../utils/catalog'
+import { filterByCategory, filterByKeyword, filterByAttrs, uniqueValues } from '../utils/catalog'
 
 const router = useRouter()
 
@@ -23,6 +25,7 @@ const kw = ref('')
 // True while `products` holds mockProducts because the API call failed.
 const isDemo = ref(false)
 const { soLuong: cartCount, add: addToCart } = useCart()
+const { customer, isAuthed, logout } = useCustomerAuth()
 const { notify } = useToast()
 
 // SALE hiển thị trên tile chỉ mang tính trang trí (backend loai_san_pham
@@ -33,7 +36,8 @@ const categories = ref([])
 async function loadCategories() {
   try {
     const rows = await loaiSanPhamApi.findAll()
-    categories.value = (rows || []).map((c, i) => ({
+    // Danh mục đang tắt (trang_thai = 0) không hiện ở cửa hàng.
+    categories.value = (rows || []).filter(c => c.trangThai !== false).map((c, i) => ({
       id: c.id,
       name: c.ten,
       img: IMG(10001 + (i % 6)),
@@ -70,10 +74,14 @@ async function loadProducts() {
     const rows = await bienTheApi.store()
     if (rows && rows.length) {
       products.value = rows.map((p, i) => ({
-        id: p.id, idSanPham: p.idSanPham, ten: p.ten, brand: brandOf(p.ten), gia: p.gia, ton: p.ton ?? 0,
+        id: p.id, idSanPham: p.idSanPham, ten: p.ten, brand: p.thuongHieu || brandOf(p.ten), gia: p.gia, ton: p.ton ?? 0,
+        mau: p.mau, size: p.size,
+        trangThai: p.trangThai, ngayDuKienCoHang: p.ngayDuKienCoHang,
         mauSize: [p.mau, p.size].filter(Boolean).join(' / '),
         idLoaiSanPham: p.idLoaiSanPham,
-        sale: [50, 30, 40, 0, 35, 45, 20, 15, 30, 25][i % 10], ban: 60 + (i * 13) % 90,
+        // Không bịa % giảm giá cho dữ liệu thật: giá cũ / giá sau giảm chỉ hiện khi có
+        // chương trình giảm giá thật (chuong_trinh_giam_gia — UC-AD-25).
+        sale: 0, ban: 60 + (i * 13) % 90,
         img: p.imageUrl || IMG(10007 + (i % 10)),
       }))
       isDemo.value = false
@@ -95,8 +103,22 @@ function timKiem() {
   if (kw.value && sorted.value.length === 0) notify(`Không tìm thấy sản phẩm nào cho "${kw.value}"`, 'warning')
 }
 
+// ---- lọc theo thương hiệu / màu / size / khoảng giá (UC-SP-02) ----
+const loc = ref({ thuongHieu: '', mau: '', size: '', giaMin: '', giaMax: '' })
+const dangLoc = computed(() => Object.values(loc.value).some(v => v !== '' && v != null))
+function xoaLoc() { loc.value = { thuongHieu: '', mau: '', size: '', giaMin: '', giaMax: '' } }
+const brandOptions = computed(() => uniqueValues(products.value, 'brand'))
+const mauOptions = computed(() => uniqueValues(products.value, 'mau'))
+const sizeOptions = computed(() => uniqueValues(products.value, 'size'))
+const giaSai = computed(() => {
+  const { giaMin, giaMax } = loc.value
+  return giaMin !== '' && giaMax !== '' && Number(giaMin) > Number(giaMax)
+})
+
 const sorted = computed(() => {
-  const a = filterByKeyword(filterByCategory(products.value, activeCat.value), kw.value)
+  const a = filterByAttrs(
+    filterByKeyword(filterByCategory(products.value, activeCat.value), kw.value),
+    loc.value)
   if (sort.value === 'asc') return [...a].sort((x, y) => x.gia - y.gia)
   if (sort.value === 'desc') return [...a].sort((x, y) => y.gia - x.gia)
   return [...a].sort((x, y) => y.ban - x.ban)
@@ -129,7 +151,14 @@ function xemChiTiet(p) {
       <div class="d-flex gap-3"><a href="#">bshoes.vn</a><a href="#">Tải ứng dụng</a><a href="#">Kết nối</a></div>
       <div class="d-flex gap-3">
         <a href="#"><i class="bi bi-bell"></i> Thông báo</a><a href="#"><i class="bi bi-question-circle"></i> Hỗ trợ</a>
-        <router-link to="/login"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập</router-link>
+        <template v-if="isAuthed">
+          <router-link to="/tai-khoan" class="text-success"><i class="bi bi-person-circle"></i> {{ customer?.ten }}</router-link>
+          <a href="#" @click.prevent="logout"><i class="bi bi-box-arrow-right"></i> Đăng xuất</a>
+        </template>
+        <template v-else>
+          <router-link to="/dang-nhap"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập</router-link>
+          <router-link to="/dang-ky"><i class="bi bi-person-plus"></i> Đăng ký</router-link>
+        </template>
       </div>
     </div></div>
 
@@ -190,12 +219,34 @@ function xemChiTiet(p) {
           <a href="#" :class="{active:sort==='desc'}" @click.prevent="sort='desc'">Giá cao → thấp</a>
           <span class="ms-auto text-muted small">{{ sorted.length }} sản phẩm</span>
         </div>
+        <div class="filterbar d-flex align-items-center gap-2 mb-3 flex-wrap">
+          <span class="text-muted small"><i class="bi bi-funnel"></i> Lọc:</span>
+          <select class="form-select form-select-sm" style="width:150px" v-model="loc.thuongHieu" aria-label="Thương hiệu">
+            <option value="">Thương hiệu</option>
+            <option v-for="b in brandOptions" :key="b" :value="b">{{ b }}</option>
+          </select>
+          <select class="form-select form-select-sm" style="width:130px" v-model="loc.mau" aria-label="Màu sắc">
+            <option value="">Màu sắc</option>
+            <option v-for="m in mauOptions" :key="m" :value="m">{{ m }}</option>
+          </select>
+          <select class="form-select form-select-sm" style="width:110px" v-model="loc.size" aria-label="Kích cỡ">
+            <option value="">Size</option>
+            <option v-for="s in sizeOptions" :key="s" :value="s">{{ s }}</option>
+          </select>
+          <input type="number" min="0" step="10000" class="form-control form-control-sm" style="width:120px"
+                 :class="{ 'is-invalid': giaSai }" v-model="loc.giaMin" placeholder="Giá từ">
+          <span class="text-muted">–</span>
+          <input type="number" min="0" step="10000" class="form-control form-control-sm" style="width:120px"
+                 :class="{ 'is-invalid': giaSai }" v-model="loc.giaMax" placeholder="Giá đến">
+          <button v-if="dangLoc" class="btn btn-sm btn-outline-secondary" @click="xoaLoc">Xóa lọc</button>
+          <span v-if="giaSai" class="small text-danger">Giá từ lớn hơn giá đến</span>
+        </div>
         <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
           <div class="col" v-for="p in sorted" :key="p.id">
-            <div class="p-card" :class="{ soldout: p.ton === 0 }">
+            <div class="p-card" :class="{ soldout: !choPhepMua(p) }">
               <div class="p-thumb" @click="xemChiTiet(p)" style="cursor:pointer">
                 <span class="sale" v-if="p.sale && p.ton > 0">-{{ p.sale }}%</span>
-                <span class="tag-pre" v-if="p.ton === 0">HẾT HÀNG</span>
+                <span class="tag-pre" v-if="!choPhepMua(p)">{{ choPhepDatTruoc(p) && p.ton > 0 ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
                 <i class="bi bi-heart wish"></i>
                 <img :src="p.img" :alt="p.ten">
               </div>
@@ -207,12 +258,15 @@ function xemChiTiet(p) {
                   <span class="p-price">{{ vnd(p.gia) }}</span>
                   <span class="p-old" v-if="p.sale && p.ton > 0">{{ vnd(oldPrice(p)) }}</span>
                 </div>
-                <button v-if="p.ton > 0" class="btn btn-cart w-100 mt-2" @click="add(p)">
+                <button v-if="choPhepMua(p)" class="btn btn-cart w-100 mt-2" @click="add(p)">
                   <i class="bi bi-cart-plus"></i> Thêm vào giỏ
                 </button>
-                <button v-else class="btn btn-pre w-100 mt-2" @click="openPreOrder(p)">
+                <button v-else-if="choPhepDatTruoc(p)" class="btn btn-pre w-100 mt-2" @click="openPreOrder(p)">
                   <i class="bi bi-bookmark-star"></i> Đặt trước
                 </button>
+                <div v-if="choPhepDatTruoc(p) && p.ngayDuKienCoHang" class="small text-muted mt-1 text-center">
+                  Dự kiến có hàng {{ ngayVN(p.ngayDuKienCoHang) }}
+                </div>
               </div>
             </div>
           </div>

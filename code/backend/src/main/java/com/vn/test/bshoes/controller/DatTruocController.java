@@ -35,7 +35,7 @@ public class DatTruocController {
     }
 
     @PutMapping("/{id}/trang-thai")
-    public DatTruocDto capNhatTrangThai(@PathVariable int id, @RequestParam String trangThai) {
+    public DatTruocDto capNhatTrangThai(@PathVariable int id, @RequestParam Integer trangThai) {
         return service.capNhatTrangThai(id, trangThai);
     }
 

@@ -1,0 +1,38 @@
+package com.vn.test.bshoes.service;
+
+/**
+ * Bộ mã hoa_don.trang_thai / loai_hoa_don theo CSDL mới (code/sqlBshoes.sql).
+ *
+ * <p>Khác code cũ ở hai điểm dễ nhầm:
+ * <ul>
+ *   <li>Doanh thu chỉ cộng hóa đơn {@link #HOAN_THANH}. {@code loai_hoa_don} giờ là KÊNH
+ *       bán (0 = POS, 1 = Online), không còn là cờ "đã thu tiền".</li>
+ *   <li>Không còn trạng thái "Trả hàng" (5): đổi trả đi qua phieu_tra_hang.</li>
+ * </ul>
+ * Hóa đơn chờ ở quầy là {@link #CHO_XAC_NHAN} + {@link #POS}.
+ */
+public final class HoaDonTrangThai {
+
+    public static final int CHO_XAC_NHAN = 0;
+    public static final int DA_XAC_NHAN = 1;
+    public static final int DANG_GIAO = 2;
+    public static final int HOAN_THANH = 3;
+    public static final int DA_HUY = 4;
+
+    public static final boolean POS = false;
+    public static final boolean ONLINE = true;
+
+    private HoaDonTrangThai() {}
+
+    public static String label(Integer trangThai) {
+        if (trangThai == null) return "Khác";
+        return switch (trangThai) {
+            case CHO_XAC_NHAN -> "Chờ xác nhận";
+            case DA_XAC_NHAN -> "Đã xác nhận";
+            case DANG_GIAO -> "Đang giao";
+            case HOAN_THANH -> "Hoàn thành";
+            case DA_HUY -> "Đã hủy";
+            default -> "Khác";
+        };
+    }
+}

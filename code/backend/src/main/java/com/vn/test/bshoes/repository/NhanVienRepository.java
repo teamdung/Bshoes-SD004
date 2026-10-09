@@ -26,15 +26,17 @@ public interface NhanVienRepository extends JpaRepository<NhanVien, Integer> {
     @Query("select n from NhanVien n left join fetch n.idVaiTro where n.id = ?1")
     NhanVien findWithVaiTro(Integer id);
 
-    NhanVien findByTaiKhoanAndMatKhau(String taiKhoan, String matKhau);
-
-    boolean existsByMaNhanVien(String ma);
-
-    boolean existsByTaiKhoan(String tk);
-
     /**
      * Dùng để chặn trùng tài khoản khi tạo / sửa nhân viên. Trả về entity chứ không
      * phải boolean: khi SỬA cần biết bản ghi trùng có phải chính nó hay không.
      */
     NhanVien findByTaiKhoan(String taiKhoan);
+
+    /** Đăng nhập: cần cả vai trò (LAZY) để dựng LoginResponse. */
+    @Query("select n from NhanVien n left join fetch n.idVaiTro where n.taiKhoan = ?1")
+    NhanVien findWithVaiTroByTaiKhoan(String taiKhoan);
+
+    boolean existsByMaNhanVien(String ma);
+
+    boolean existsByTaiKhoan(String tk);
 }

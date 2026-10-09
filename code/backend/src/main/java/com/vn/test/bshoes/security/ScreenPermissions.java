@@ -5,8 +5,8 @@ import java.util.Map;
 
 /**
  * Maps an incoming API path to the screen key it belongs to — the same keys the
- * frontend uses in {@code config/screens.js} and the backend stores in
- * {@code nhan_vien_quyen}. That way one permission grid drives both the sidebar
+ * frontend uses in {@code config/screens.js} and {@link HardcodedPermissions} grants
+ * per role. That way one permission list drives both the sidebar
  * and the server-side check, instead of the UI being the only gate.
  *
  * Pure and static so it can be unit-tested without a servlet container.
@@ -25,6 +25,7 @@ public final class ScreenPermissions {
      */
     private static final List<String> PUBLIC = List.of(
             "* /api/auth/",
+            "* /api/khach/",
             "* /api/ping",
             "POST /api/logs/client",
             "* /api/uploads/",
@@ -60,9 +61,15 @@ public final class ScreenPermissions {
             Map.entry("/api/dia-chi", "khach-hang"),
             Map.entry("/api/lich-su-hoa-don", "lich-su"),
             Map.entry("/api/bao-hanh", "bao-hanh"),
-            Map.entry("/api/tra-hang", "tra-hang"),
-            Map.entry("/api/phieu-giam-gia", "phieu-giam-gia")
+            Map.entry("/api/phieu-giam-gia", "phieu-giam-gia"),
+            Map.entry("/api/chuong-trinh-giam-gia", "phieu-giam-gia"),
+            Map.entry("/api/tra-hang", "tra-hang")
     );
+
+    /** Mọi mã màn hình đang canh API — để test đối chiếu với HardcodedPermissions.SCREENS. */
+    static java.util.Collection<String> guardedScreens() {
+        return SCREEN_BY_PREFIX.values();
+    }
 
     /** True when {@code path} may be called without a session token. */
     public static boolean isPublic(String method, String path) {

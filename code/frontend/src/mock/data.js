@@ -113,7 +113,7 @@ export const posHoaDonQueue = [
   {
     ma: 'HD001', nhanVien: 'admin', khachHang: 'Khách lẻ', sdt: '', diaChi: '',
     trangThai: 'Đang tạo', trangThaiHang: '-', ngayTao: '03-07-2026',
-    voucher: 0, hinhThuc: 'Tiền mặt', khachDua: 0, memberCode: '', phiShip: 0, ghiChu: '',
+    voucher: 0, hinhThuc: 'Tiền mặt', khachDua: 0, memberCode: '', ghiChu: '',
     gio: [
       { spId: 1, ma: 'SP1', ten: 'Nike Air Zoom', mau: 'Đen', size: '42', gia: 2000000, ton: 12, soLuong: 1, trangThai: '-' },
     ],
@@ -121,7 +121,7 @@ export const posHoaDonQueue = [
   {
     ma: 'HD002', nhanVien: 'hoangbh', khachHang: 'Nguyễn Văn A', sdt: '0901234567', diaChi: '',
     trangThai: 'Chờ', trangThaiHang: 'Chưa thanh toán', ngayTao: '03-07-2026',
-    voucher: 0, hinhThuc: 'Tiền mặt', khachDua: 0, memberCode: '', phiShip: 0, ghiChu: '',
+    voucher: 0, hinhThuc: 'Tiền mặt', khachDua: 0, memberCode: '', ghiChu: '',
     gio: [
       { spId: 2, ma: 'SP2', ten: 'Adidas Ultraboost', mau: 'Trắng', size: '40', gia: 2500000, ton: 5, soLuong: 2, trangThai: '-' },
     ],
@@ -129,7 +129,7 @@ export const posHoaDonQueue = [
   {
     ma: 'HD003', nhanVien: 'admin', khachHang: 'Trần Thị B', sdt: '0912345678', diaChi: '',
     trangThai: 'Chờ', trangThaiHang: 'Đã thanh toán', ngayTao: '02-07-2026',
-    voucher: 0, hinhThuc: 'Chuyển khoản', khachDua: 1200000, memberCode: '', phiShip: 0, ghiChu: '',
+    voucher: 0, hinhThuc: 'Chuyển khoản', khachDua: 1200000, memberCode: '', ghiChu: '',
     gio: [
       { spId: 3, ma: 'SP3', ten: 'Converse Classic', mau: 'Đỏ', size: '39', gia: 1200000, ton: 20, soLuong: 1, trangThai: '-' },
     ],
@@ -139,15 +139,15 @@ export const posHoaDonQueue = [
 // ---- preview/lich-su.html ----
 export const lichSu = [
   {
-    id: 1, ma: 'HD1', khach: 'Nguyễn Văn A', nhanVien: 'admin', ngayTao: '2026-07-01', tongTien: 2000000, trangThai: 'Thành công',
+    id: 1, ma: 'HD1', khach: 'Nguyễn Văn A', nhanVien: 'admin', ngayTao: '2026-07-01', tongTien: 2000000, trangThai: 'Hoàn thành', trangThaiCode: 3, online: false,
     chiTiet: [{ ten: 'Nike Air Zoom (Đen/42)', soLuong: 1, donGia: 2000000 }],
   },
   {
-    id: 2, ma: 'HD2', khach: 'Khách lẻ', nhanVien: 'hoangbh', ngayTao: '2026-07-01', tongTien: 3700000, trangThai: 'Chờ',
+    id: 2, ma: 'HD2', khach: 'Khách lẻ', nhanVien: 'hoangbh', ngayTao: '2026-07-01', tongTien: 3700000, trangThai: 'Đang giao', trangThaiCode: 2, online: true,
     chiTiet: [{ ten: 'Adidas Ultraboost (Trắng/40)', soLuong: 1, donGia: 2500000 }, { ten: 'Converse Classic (Đỏ/39)', soLuong: 1, donGia: 1200000 }],
   },
   {
-    id: 3, ma: 'HD3', khach: 'Trần Thị B', nhanVien: 'vungan', ngayTao: '2026-06-30', tongTien: 1200000, trangThai: 'Huỷ',
+    id: 3, ma: 'HD3', khach: 'Trần Thị B', nhanVien: 'vungan', ngayTao: '2026-06-30', tongTien: 1200000, trangThai: 'Đã hủy', trangThaiCode: 4, online: false,
     chiTiet: [{ ten: 'Converse Classic (Đỏ/39)', soLuong: 1, donGia: 1200000 }],
   },
 ]
