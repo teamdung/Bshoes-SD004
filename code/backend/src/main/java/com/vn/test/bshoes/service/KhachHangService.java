@@ -11,4 +11,7 @@ public interface KhachHangService {
     KhachHangDto create(KhachHangDto dto);
     KhachHangDto update(KhachHangDto dto);
     void delete(int id);
+    
+    KhachHangDto register(KhachHangDto dto, String password);
+    KhachHangDto login(String username, String password);
 }

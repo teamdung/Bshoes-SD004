@@ -18,10 +18,10 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, Integer> {
     List<KhachHang> search(String kw);
 
     boolean existsByMaKhachHang(String ma);
-
     boolean existsByEmail(String email);
-
     boolean existsBySoDienThoai(String sdt);
-
+    
     KhachHang findFirstBySoDienThoaiOrderByIdAsc(String sdt);
+    KhachHang findByEmail(String email);
+    KhachHang findBySoDienThoai(String sdt);
 }

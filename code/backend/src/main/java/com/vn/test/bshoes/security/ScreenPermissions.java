@@ -25,6 +25,7 @@ public final class ScreenPermissions {
      */
     private static final List<String> PUBLIC = List.of(
             "* /api/auth/",
+            "* /api/khach/",
             "* /api/ping",
             "POST /api/logs/client",
             "* /api/uploads/",
