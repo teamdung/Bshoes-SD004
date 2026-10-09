@@ -272,7 +272,26 @@ Sơ đồ dưới đây lược bỏ các cột audit lặp lại (`nguoi_tao(_m
 
 ```mermaid
 erDiagram
+    chuong_trinh_giam_gia ||--o{ chuong_trinh_giam_gia_spct : "id_chuong_trinh"
+    san_pham_chi_tiet ||--o{ chuong_trinh_giam_gia_spct : "id_san_pham_chi_tiet"
+    san_pham_chi_tiet ||--o{ dat_truoc : "id_san_pham_chi_tiet"
+    khach_hang ||--o{ dat_truoc : "id_khach_hang"
+    khach_hang ||--o{ dia_chi : "id_khach_hang"
+    khach_hang |o--o{ hoa_don : "id_khach_hang"
+    phieu_giam_gia |o--o{ hoa_don : "id_phieu_giam_gia"
+    nhan_vien |o--o{ hoa_don : "id_nhan_vien"
+    hoa_don ||--o{ hoa_don_chi_tiet : "id_hoa_don"
+    san_pham_chi_tiet ||--o{ hoa_don_chi_tiet : "id_san_pham_chi_tiet"
+    hoa_don ||--o{ lich_su_hoa_don : "id_hoa_don"
+    nhan_vien ||--o{ lich_su_hoa_don : "id_nhan_vien"
     vai_tro ||--o{ nhan_vien : "id_vai_tro"
+    hoa_don ||--o{ phieu_tra_hang : "id_hoa_don"
+    khach_hang |o--o{ phieu_tra_hang : "id_khach_hang"
+    nhan_vien |o--o{ phieu_tra_hang : "id_nv_kiem_tra"
+    nhan_vien |o--o{ phieu_tra_hang : "id_nv_duyet"
+    phieu_tra_hang ||--o{ phieu_tra_hang_chi_tiet : "id_phieu_tra_hang"
+    hoa_don_chi_tiet ||--o{ phieu_tra_hang_chi_tiet : "id_hoa_don_chi_tiet"
+    san_pham_chi_tiet ||--o{ phieu_tra_hang_chi_tiet : "id_san_pham_chi_tiet"
     loai_san_pham ||--o{ san_pham : "id_loai_san_pham"
     chat_lieu ||--o{ san_pham : "id_chat_lieu"
     kieu_dang ||--o{ san_pham : "id_kieu_dang"
@@ -283,25 +302,11 @@ erDiagram
     san_pham ||--o{ san_pham_chi_tiet : "id_san_pham"
     kich_co ||--o{ san_pham_chi_tiet : "id_kich_co"
     mau_sac ||--o{ san_pham_chi_tiet : "id_mau_sac"
-    khach_hang ||--o{ dia_chi : "id_khach_hang"
-    khach_hang |o--o{ hoa_don : "id_khach_hang"
-    phieu_giam_gia |o--o{ hoa_don : "id_phieu_giam_gia"
-    nhan_vien |o--o{ hoa_don : "id_nhan_vien"
-    hoa_don ||--|{ hoa_don_chi_tiet : "id_hoa_don"
-    san_pham_chi_tiet ||--o{ hoa_don_chi_tiet : "id_san_pham_chi_tiet"
-    hoa_don ||--o{ lich_su_hoa_don : "id_hoa_don"
-    nhan_vien |o--o{ lich_su_hoa_don : "id_nhan_vien"
-    hoa_don ||--o{ phieu_tra_hang : "id_hoa_don"
-    hoa_don_chi_tiet ||--o{ phieu_tra_hang : "id_hoa_don_chi_tiet"
-    san_pham_chi_tiet ||--o{ phieu_tra_hang : "id_san_pham_chi_tiet / id_spct_doi_moi"
-    khach_hang |o--o{ phieu_tra_hang : "id_khach_hang"
-    nhan_vien |o--o{ phieu_tra_hang : "id_nv_kiem_tra / id_nv_duyet"
-    phieu_tra_hang ||--o{ san_pham_tra_ve : "id_phieu_tra_hang"
+    phieu_tra_hang_chi_tiet ||--o{ san_pham_tra_ve : "id_phieu_tra_hang_chi_tiet"
     san_pham_chi_tiet ||--o{ san_pham_tra_ve : "id_san_pham_chi_tiet"
     nhan_vien |o--o{ san_pham_tra_ve : "id_nv_kiem_tra"
-    san_pham_chi_tiet ||--o{ dat_truoc : "id_san_pham_chi_tiet"
-    khach_hang |o--o{ dat_truoc : "id_khach_hang"
-
+    hoa_don ||--o{ thanh_toan_hoa_don : "id_hoa_don"
+    phuong_thuc_thanh_toan ||--o{ thanh_toan_hoa_don : "id_phuong_thuc_thanh_toan"
     vai_tro {
         int id_vai_tro PK
         varchar ma_vai_tro
@@ -320,7 +325,7 @@ erDiagram
         varchar so_dien_thoai
         nvarchar dia_chi
         nvarchar chuc_vu
-        datetime ngay_sinh
+        date ngay_sinh
         nvarchar gioi_tinh
         bit trang_thai
     }
@@ -349,8 +354,8 @@ erDiagram
         decimal don_gia
         datetime ngay_du_kien_ra_mat
         datetime ngay_du_kien_co_hang
-        int trang_thai "0..3"
         varchar image_url
+        int trang_thai "0..3"
     }
     khach_hang {
         int id_khach_hang PK
@@ -358,14 +363,14 @@ erDiagram
         nvarchar ten_khach_hang
         nvarchar gioi_tinh
         varchar so_dien_thoai
-        nvarchar dia_chi
         varchar email
+        nvarchar dia_chi
         bit trang_thai
     }
     dia_chi {
         int id_dia_chi PK
         int id_khach_hang FK
-        nvarchar dia_chi_mac_dinh
+        bit dia_chi_mac_dinh
         nvarchar thanh_pho
         nvarchar phuong
         nvarchar dia_chi_them
@@ -376,12 +381,35 @@ erDiagram
         varchar ma_phieu_giam
         nvarchar ten_phieu_giam
         int loai_giam_gia
-        money gia_tri_giam
-        money don_toi_thieu
-        money giam_toi_da
+        decimal gia_tri_giam
+        decimal don_toi_thieu
+        decimal giam_toi_da
         int so_luong
         datetime thoi_gian_bat_dau
         datetime thoi_gian_ket_thuc
+        bit trang_thai
+    }
+    chuong_trinh_giam_gia {
+        int id_chuong_trinh PK
+        varchar ma_chuong_trinh
+        nvarchar ten_chuong_trinh
+        int loai_giam_gia "0 %, 1 tiền"
+        decimal gia_tri_giam
+        decimal giam_toi_da
+        decimal don_toi_thieu
+        int so_luong
+        datetime thoi_gian_bat_dau
+        datetime thoi_gian_ket_thuc
+        bit trang_thai
+    }
+    chuong_trinh_giam_gia_spct {
+        int id_chuong_trinh_spct PK
+        int id_chuong_trinh FK
+        int id_san_pham_chi_tiet FK
+        decimal gia_goc
+        decimal gia_sau_giam
+        int gioi_han_so_luong
+        int so_luong_da_ban
         bit trang_thai
     }
     hoa_don {
@@ -390,43 +418,60 @@ erDiagram
         int id_phieu_giam_gia FK
         int id_nhan_vien FK
         varchar ma_hoa_don
-        money tong_tien_ban_dau
-        money tien_giam_gia
-        money tong_tien_phai_tra
+        decimal tong_tien_ban_dau
+        decimal tien_giam_gia
+        decimal tong_tien_phai_tra
+        decimal tong_tien_da_thanh_toan
+        decimal tien_con_thieu
         nvarchar ten_nguoi_nhan
         varchar so_dien_thoai
         nvarchar dia_chi
-        nvarchar phuong_thuc_thanh_toan
         nvarchar ghi_chu
-        int trang_thai
+        int trang_thai "0..5"
         bit loai_hoa_don
     }
     hoa_don_chi_tiet {
         int id_hoa_don_chi_tiet PK
         int id_hoa_don FK
         int id_san_pham_chi_tiet FK
-        money gia_giam
+        varchar sku "snapshot"
+        nvarchar ten_san_pham "snapshot"
+        decimal don_gia
         int so_luong
-        money thanh_tien
+        decimal tien_giam
+        decimal thanh_tien
+    }
+    phuong_thuc_thanh_toan {
+        int id_phuong_thuc_thanh_toan PK
+        varchar ma_phuong_thuc
+        nvarchar ten_phuong_thuc
         bit trang_thai
     }
+    thanh_toan_hoa_don {
+        int id_thanh_toan PK
+        int id_hoa_don FK
+        int id_phuong_thuc_thanh_toan FK
+        decimal so_tien
+        varchar ma_giao_dich
+        varchar ma_tra_soat
+        datetime thoi_gian_thanh_toan
+        int trang_thai
+        nvarchar ghi_chu
+    }
     lich_su_hoa_don {
-        int id PK
+        int id_lich_su PK
         int id_hoa_don FK
         int id_nhan_vien FK
+        int trang_thai_cu
+        int trang_thai_moi
         nvarchar ghi_chu
         datetime thoi_gian_thay_doi
-        bit trang_thai
     }
     phieu_tra_hang {
         int id_phieu_tra_hang PK
         varchar ma_phieu_tra
         int id_hoa_don FK
-        int id_hoa_don_chi_tiet FK
-        int id_san_pham_chi_tiet FK
         int id_khach_hang FK
-        int so_luong
-        nvarchar ly_do
         int loai_phieu
         datetime ngay_yeu_cau
         int id_nv_kiem_tra FK
@@ -439,15 +484,28 @@ erDiagram
         bit ket_qua_duyet
         nvarchar ghi_chu_duyet
         int hinh_thuc_xu_ly
-        int id_spct_doi_moi FK
-        money so_tien_hoan
+        decimal so_tien_hoan
         datetime ngay_xu_ly
         int trang_thai
     }
+    phieu_tra_hang_chi_tiet {
+        int id_phieu_tra_hang_chi_tiet PK
+        int id_phieu_tra_hang FK
+        int id_hoa_don_chi_tiet FK
+        int id_san_pham_chi_tiet FK
+        varchar sku
+        nvarchar ten_san_pham
+        decimal don_gia
+        int so_luong
+        decimal so_tien_hoan
+        nvarchar ly_do
+        nvarchar ghi_chu
+    }
     san_pham_tra_ve {
         int id_san_pham_tra_ve PK
-        int id_phieu_tra_hang FK
+        int id_phieu_tra_hang_chi_tiet FK
         int id_san_pham_chi_tiet FK
+        varchar sku
         int so_luong
         datetime ngay_tra_ve
         int id_nv_kiem_tra FK
@@ -651,33 +709,35 @@ Hiện **chưa có** cấu hình triển khai production (Dockerfile, reverse pr
 
 ## 11. Khoảng cách giữa tài liệu mới và code hiện tại
 
-### 11.1. Mô hình dữ liệu (ERD PDF so với entity JPA)
+### 11.1. Mô hình dữ liệu (CSDL mới so với entity JPA)
 
-| Bảng | ERD mới | Entity hiện tại | Việc cần làm |
-|---|---|---|---|
-| `phieu_tra_hang` | Có (quy trình kiểm tra → duyệt → xử lý) | **Không có** | Tạo entity/repository/service/controller/màn hình |
-| `san_pham_tra_ve` | Có | **Không có** | Như trên |
-| `bao_hanh` | **Không có** | Có (`BaoHanh`, `/api/bao-hanh`, `BaoHanhView`) | Quyết định: chuyển sang `phieu_tra_hang` (loai_phieu = bảo hành) hay giữ song song |
-| `nhan_vien_quyen` | **Không có** | Có (nền tảng phân quyền server-side) | Bổ sung vào ERD, hoặc thiết kế lại phân quyền |
-| `vai_tro.quyen` | Không có | Có (template quyền) | Bổ sung vào ERD |
-| `san_pham.thoi_han_bao_hanh` | Có | **Đã có** (UC-SP-07 #9) | Màn bảo hành vẫn dùng hằng 180 ngày — chuyển sang cột này ở UC-AD-24 (#32) |
-| `san_pham_chi_tiet` (`sku`, `ngay_du_kien_ra_mat`, `ngay_du_kien_co_hang`, `trang_thai int`) | Có | **Đã khớp** (UC-SP-07 #9) | — |
-| `san_pham_chi_tiet.gia_nhap` | Không có | **Đã bỏ khỏi entity** (#9) | `ThongKeRepository` (ROI) vẫn truy vấn `spct.gia_nhap` → lỗi trên CSDL mới; chọn phương án ở UC-AD-22 (#23) |
-| `hoa_don.phi_ship` | Không có | Có | Bổ sung vào ERD |
-| `dat_truoc` | `trang_thai int`, `so_luong`; không có `ma_dat_truoc`, `id_hoa_don`, audit | **Đã khớp** (UC-AD-12 #10) | — |
-| `khach_hang` | `ma_khach_hang`, `ngay_tao_ma`, `ngay_cap_nhat` NOT NULL | Entity khớp cột, nhưng `KhachHangServiceImpl.create` lưu khi chưa có mã / ngày → lỗi | UC-AD-14 (#15) |
+Đối chiếu tự động ngày 2026-10-09: tên cột trong `@Column` / `@JoinColumn` của từng entity so với `information_schema` của DB tạo từ `code/sqlBshoes.sql`. "Khớp" = không thừa, không thiếu cột.
 
-**Tiến độ đồng bộ code với CSDL mới (QT-02 #2)** — cập nhật 2026-10-08. Backend chỉ chạy được trọn vẹn trên CSDL mới khi các issue dưới đây xong:
+| Bảng | Trên `develop` (+ `feature/02`) | Trên nhánh đang làm | Việc còn lại | Issue |
+|---|---|---|---|---|
+| `san_pham`, `san_pham_chi_tiet`, `dat_truoc` | **Khớp** (qua PR #34) | — | — | #9, #10 (Dũng) |
+| thuộc tính (`loai_san_pham`, `chat_lieu`, …, `mau_sac`), `khach_hang`, `dia_chi`, `nhan_vien` | **Khớp** | — | `KhachHangServiceImpl.create` vẫn lưu khi chưa có `ma_khach_hang` / ngày tạo (NOT NULL) | #15 (Hiếu) |
+| `hoa_don` | Lệch: thừa `phi_ship`, `phuong_thuc_thanh_toan`, `*_ma`; thiếu `tong_tien_da_thanh_toan`, `tien_con_thieu` | **Khớp** trên `feature/03` | Merge vào `develop` | #21, #22 (Ngọc) |
+| `hoa_don_chi_tiet` | Lệch: thừa `gia_giam`, `trang_thai`, audit; thiếu `sku`, `ten_san_pham`, `don_gia`, `tien_giam` | **Khớp** trên `feature/03` | Merge vào `develop` | #22 (Ngọc) |
+| `lich_su_hoa_don` | Lệch: `id` → `id_lich_su`, `trang_thai` → `trang_thai_cu` / `trang_thai_moi` | **Khớp** trên `feature/03` | Merge vào `develop` | #22 (Ngọc) |
+| `phieu_giam_gia` | Lệch: `ngay_tao_ma`, `nguoi_tao_ma` → `ngay_tao`, `nguoi_tao` | **Khớp** trên `feature/03` | Merge vào `develop` | Ngọc |
+| `thanh_toan_hoa_don`, `phuong_thuc_thanh_toan` | Chưa có entity | Có trên `feature/03` | Merge vào `develop` | #21 (Ngọc) |
+| `phieu_tra_hang`, `phieu_tra_hang_chi_tiet`, `san_pham_tra_ve` | Chưa có entity | **Khớp** trên `feature/04` | Merge vào `develop` | #26–#32 (Trường) |
+| `bao_hanh` (không có trong CSDL mới) | Còn `BaoHanh` | Đã bỏ trên `feature/04` (màn Bảo hành chuyển sang `phieu_tra_hang`) | Merge vào `develop` | #32 (Trường) |
+| `nhan_vien_quyen`, `vai_tro.quyen` (không có trong CSDL mới) | Còn `NhanVienQuyen`, `VaiTro.quyen` | Còn trên mọi nhánh | Chọn phương án phân quyền | #16 (Hiếu) |
+| `chuong_trinh_giam_gia`, `chuong_trinh_giam_gia_spct` | Chưa có entity | Chưa có | CRUD + áp giá sau giảm | #25 (Ngọc) |
+| `san_pham_chi_tiet.gia_nhap` (không có trong CSDL mới) | Entity đã bỏ (#9) | — | `ThongKeRepository` (ROI) vẫn truy vấn `spct.gia_nhap` | #23 (Ngọc) |
 
-| Issue | Module | Người làm | Trạng thái |
-|---|---|---|---|
-| #9 UC-SP-07 | Sản phẩm & biến thể | Dũng | Xong trên `feature/02-san-pham-kho` (đã đối chiếu cột entity với DB) |
-| #10 UC-AD-12 | Đặt trước | Dũng | Xong trên `feature/02-san-pham-kho` (đã đối chiếu cột entity với DB) |
-| #15 UC-AD-14 | Khách hàng & địa chỉ | Hiếu | Chưa |
-| #16 UC-AD-17 | Phân quyền (không còn `nhan_vien_quyen`) | Hiếu | Chưa |
-| #22 UC-AD-10, #21 UC-AD-09 | Hóa đơn, thanh toán | Ngọc | Chưa |
-| #23 UC-AD-22 | Báo cáo ROI (bỏ `gia_nhap`) | Ngọc | Chưa |
-| #26 UC-DT-01, #32 UC-AD-24 | Trả hàng / bảo hành | Trường | Chưa |
+**Tiến độ đồng bộ code với CSDL mới (QT-02 #2)** — cập nhật 2026-10-09. Backend chỉ chạy trọn vẹn trên CSDL mới khi `develop` có đủ các phần dưới đây:
+
+| Issue | Module | Người làm | Issue | Code vào `develop` |
+|---|---|---|---|---|
+| #9 UC-SP-07, #10 UC-AD-12 | Sản phẩm & biến thể, đặt trước | Dũng | Đã đóng | Chờ duyệt PR #34 |
+| #15 UC-AD-14 | Khách hàng & địa chỉ | Hiếu | Mở | Chưa (entity đã khớp, còn `create`) |
+| #16 UC-AD-17 | Phân quyền (không còn `nhan_vien_quyen`) | Hiếu | Mở | Chưa |
+| #21 UC-AD-09, #22 UC-AD-10 | Thanh toán, hóa đơn & lịch sử | Ngọc | Mở | Chưa (đã khớp trên `feature/03`) |
+| #23 UC-AD-22 | Báo cáo ROI (bỏ `gia_nhap`) | Ngọc | Mở | Chưa |
+| #26 UC-DT-01, #32 UC-AD-24 | Trả hàng / bảo hành | Trường | Đã đóng | Chưa (đã khớp trên `feature/04`, chưa có PR) |
 
 ### 11.2. Chức năng (sơ đồ phân rã chức năng so với code)
 
