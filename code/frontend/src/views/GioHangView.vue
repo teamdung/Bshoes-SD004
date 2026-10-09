@@ -10,6 +10,7 @@ import { gioHangApi } from '../api/gioHang'
 import { datTruocApi } from '../api/datTruoc'
 import { vnd } from '../utils/format'
 import { TT, trangThaiTone } from '../utils/hoaDonTrangThai'
+import { danhSachMaDon, nhoMaDon, tachMaDon } from '../utils/donCuaToi'
 
 const router = useRouter()
 const { items, soLuong, tongTien, setQty, remove, clear } = useCart()
@@ -39,6 +40,7 @@ async function datHang() {
       items: items.value.map(i => ({ idSanPhamChiTiet: i.id, soLuong: i.soLuong })),
     })
     donVuaTao.value = don
+    nhoMaDon(don.ma)
     localStorage.setItem(PHONE_KEY, form.value.soDienThoai.trim())
     tra.value.sdt = form.value.soDienThoai.trim()
     clear()
@@ -51,15 +53,22 @@ async function datHang() {
 }
 
 // ---- đơn của tôi ----
-const tra = ref({ sdt: localStorage.getItem(PHONE_KEY) || '', dons: [], preorders: [], daTra: false, dangTra: false })
+// Tra cứu cần SĐT + mã đơn: mã đơn đặt trên máy này được nhớ sẵn, khách nhập thêm mã khác nếu cần.
+const tra = ref({ sdt: localStorage.getItem(PHONE_KEY) || '', ma: '', dons: [], preorders: [], daTra: false, dangTra: false })
+const maDaNho = ref(danhSachMaDon())
 
 async function traCuu() {
   if (!/^0\d{8,10}$/.test(tra.value.sdt.trim())) { notify('Số điện thoại không hợp lệ.', 'warning'); return }
+  const mas = [...new Set([...tachMaDon(tra.value.ma), ...danhSachMaDon()])]
+  if (!mas.length) { notify('Nhập mã đơn (in trên xác nhận đặt hàng, vd. HD12).', 'warning'); return }
   tra.value.dangTra = true
   try {
     const sdt = tra.value.sdt.trim()
     localStorage.setItem(PHONE_KEY, sdt)
-    tra.value.dons = await gioHangApi.donHang(sdt)
+    tra.value.dons = await gioHangApi.donHang(sdt, mas)
+    // Mã khách tự nhập mà tra ra đơn thật thì nhớ lại cho lần sau.
+    tra.value.dons.forEach(d => nhoMaDon(d.ma))
+    maDaNho.value = danhSachMaDon()
     const all = await datTruocApi.findAll().catch(() => [])
     tra.value.preorders = all.filter(p => p.soDienThoai === sdt)
     tra.value.daTra = true
@@ -73,7 +82,7 @@ async function traCuu() {
 async function daNhan(don) {
   if (!confirm(`Xác nhận đã nhận ${don.ma}?`)) return
   try {
-    await gioHangApi.nhanHang(don.id)
+    await gioHangApi.nhanHang(don.id, tra.value.sdt.trim())
     notify(`${don.ma}: đã nhận hàng`, 'success')
     await traCuu()
   } catch (e) {
@@ -193,13 +202,15 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
       <!-- ============ ĐƠN CỦA TÔI ============ -->
       <div v-else>
         <div class="sec p-3 mb-3">
-          <label class="lbl">Tra cứu đơn bằng số điện thoại đã đặt</label>
-          <div class="input-group input-group-sm" style="max-width:360px">
-            <input class="form-control" v-model="tra.sdt" placeholder="09xxxxxxxx" @keyup.enter="traCuu">
+          <label class="lbl">Tra cứu đơn bằng số điện thoại và mã đơn đã đặt</label>
+          <div class="input-group input-group-sm" style="max-width:520px">
+            <input class="form-control" v-model="tra.sdt" placeholder="SĐT: 09xxxxxxxx" @keyup.enter="traCuu">
+            <input class="form-control" v-model="tra.ma" placeholder="Mã đơn: HD12 (nhiều mã cách nhau dấu phẩy)" @keyup.enter="traCuu">
             <button class="btn btn-success" :disabled="tra.dangTra" @click="traCuu">
               <i class="bi bi-search"></i> {{ tra.dangTra ? 'Đang tra...' : 'Tra cứu' }}
             </button>
           </div>
+          <div v-if="maDaNho.length" class="small text-muted mt-1">Đơn đã đặt trên máy này: {{ maDaNho.join(', ') }} (tự tra cùng)</div>
         </div>
 
         <div v-if="tra.daTra">
@@ -219,7 +230,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 
           <div class="sec p-3 mb-3">
             <h6 class="fw-bold mb-2">Tất cả đơn ({{ tra.dons.length }})</h6>
-            <div v-if="!tra.dons.length" class="text-muted small py-2">Chưa có đơn nào với số này.</div>
+            <div v-if="!tra.dons.length" class="text-muted small py-2">Không có đơn nào khớp số điện thoại và mã đơn này.</div>
             <table v-else class="table table-sm align-middle mb-0">
               <thead><tr class="small text-muted"><th>Mã</th><th>Ngày</th><th>Sản phẩm</th><th class="text-end">Tổng</th><th>Trạng thái</th></tr></thead>
               <tbody>

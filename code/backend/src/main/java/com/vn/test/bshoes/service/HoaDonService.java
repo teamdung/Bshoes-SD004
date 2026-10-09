@@ -56,8 +56,11 @@ public interface HoaDonService {
      */
     HoaDonDto datHangOnline(CheckoutRequest req);
 
-    /** Đơn của khách, tra theo SĐT (chưa có đăng nhập cho khách). */
-    List<HoaDonDto> findBySoDienThoai(String soDienThoai);
+    /** Khách tra cứu đơn: chỉ trả đơn khớp cả SĐT lẫn một trong các mã đơn đưa vào. */
+    List<HoaDonDto> traCuu(String soDienThoai, List<String> maHoaDon);
+
+    /** Khách xác nhận đã nhận: phải đúng SĐT chủ đơn và đơn đang giao. */
+    HoaDonDto khachNhanHang(int idHoaDon, String soDienThoai);
 
     /**
      * Trả cả hóa đơn đã Hoàn thành: hoàn kho, chuyển Đã hủy (4) để rút khỏi doanh thu,

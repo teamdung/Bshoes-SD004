@@ -18,11 +18,13 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
     long countByTrangThaiAndLoaiHoaDon(Integer trangThai, Boolean loaiHoaDon);
 
     /**
-     * Khách tra cứu đơn của mình bằng SĐT (chưa có đăng nhập cho khách).
+     * Khách tra cứu đơn (chưa có đăng nhập cho khách): phải khớp CẢ SĐT lẫn mã đơn, chỉ
+     * SĐT thì ai biết số điện thoại cũng xem được đơn người khác (UC-MH-02).
      * Bỏ hoá đơn nháp tại quầy (chờ + POS) — đó không phải đơn của khách.
      */
-    @Query("select h from HoaDon h where h.soDienThoai = ?1 and not (h.trangThai = 0 and h.loaiHoaDon = false) order by h.id desc")
-    List<HoaDon> findBySoDienThoai(String soDienThoai);
+    @Query("select h from HoaDon h where h.soDienThoai = ?1 and h.maHoaDon in ?2 "
+            + "and not (h.trangThai = 0 and h.loaiHoaDon = false) order by h.id desc")
+    List<HoaDon> traCuu(String soDienThoai, java.util.Collection<String> maHoaDon);
 
     HoaDon findByMaHoaDon(String ma);
 }

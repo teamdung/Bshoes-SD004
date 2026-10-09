@@ -436,9 +436,26 @@ public class HoaDonServiceImpl implements HoaDonService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<HoaDonDto> findBySoDienThoai(String soDienThoai) {
-        if (soDienThoai == null || soDienThoai.isBlank()) return List.of();
-        return hoaDonRepository.findBySoDienThoai(soDienThoai.trim()).stream().map(this::toDto).toList();
+    public List<HoaDonDto> traCuu(String soDienThoai, List<String> maHoaDon) {
+        if (soDienThoai == null || soDienThoai.isBlank() || maHoaDon == null) return List.of();
+        List<String> mas = maHoaDon.stream().filter(m -> m != null && !m.isBlank())
+                .map(m -> m.trim().toUpperCase()).distinct().limit(50).toList();
+        if (mas.isEmpty()) return List.of();
+        return hoaDonRepository.traCuu(soDienThoai.trim(), mas).stream().map(this::toDto).toList();
+    }
+
+    @Override
+    @Transactional
+    public HoaDonDto khachNhanHang(int idHoaDon, String soDienThoai) {
+        HoaDon h = requireHoaDon(idHoaDon);
+        // Cùng thông báo cho "không có đơn" và "sai chủ đơn": không để lộ đơn nào tồn tại.
+        if (soDienThoai == null || h.getSoDienThoai() == null || !h.getSoDienThoai().equals(soDienThoai.trim())) {
+            throw new IllegalArgumentException("Không tìm thấy đơn hàng của bạn.");
+        }
+        if (!Integer.valueOf(DANG_GIAO).equals(h.getTrangThai())) {
+            throw new IllegalStateException("Chỉ xác nhận đã nhận khi đơn đang được giao.");
+        }
+        return daGiao(idHoaDon, null);
     }
 
     @Override

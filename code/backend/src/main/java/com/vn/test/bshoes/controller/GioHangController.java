@@ -25,13 +25,15 @@ public class GioHangController {
     @PostMapping("/checkout")
     public HoaDonDto checkout(@RequestBody CheckoutRequest req) { return hoaDonService.datHangOnline(req); }
 
-    /** Tra cứu đơn của khách theo SĐT (chưa có đăng nhập cho khách). */
+    /** Tra cứu đơn của khách: SĐT + mã đơn (có thể nhiều mã: ?ma=HD7&ma=HD9). */
     @GetMapping("/don-hang")
-    public List<HoaDonDto> donHang(@RequestParam String soDienThoai) {
-        return hoaDonService.findBySoDienThoai(soDienThoai);
+    public List<HoaDonDto> donHang(@RequestParam String soDienThoai, @RequestParam(name = "ma") List<String> ma) {
+        return hoaDonService.traCuu(soDienThoai, ma);
     }
 
-    /** Khách xác nhận đã nhận hàng — dùng lại daGiao (Đang giao → Hoàn thành). */
+    /** Khách xác nhận đã nhận hàng (Đang giao → Hoàn thành); phải đúng SĐT chủ đơn. */
     @PutMapping("/nhan-hang/{idHoaDon}")
-    public HoaDonDto nhanHang(@PathVariable int idHoaDon) { return hoaDonService.daGiao(idHoaDon, null); }
+    public HoaDonDto nhanHang(@PathVariable int idHoaDon, @RequestParam String soDienThoai) {
+        return hoaDonService.khachNhanHang(idHoaDon, soDienThoai);
+    }
 }
