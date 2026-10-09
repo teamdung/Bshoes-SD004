@@ -56,6 +56,12 @@ public interface HoaDonService {
      */
     HoaDonDto datHangOnline(CheckoutRequest req);
 
+    /**
+     * Khách kiểm tra mã giảm giá trước khi đặt: hợp lệ thì trả thông tin phiếu để màn hình
+     * tính tiền giảm (utils/voucher.js); không hợp lệ thì báo lý do (400).
+     */
+    PhieuGiamGiaDto kiemTraPhieu(String ma, BigDecimal tongTien);
+
     /** Khách tra cứu đơn: chỉ trả đơn khớp cả SĐT lẫn một trong các mã đơn đưa vào. */
     List<HoaDonDto> traCuu(String soDienThoai, List<String> maHoaDon);
 

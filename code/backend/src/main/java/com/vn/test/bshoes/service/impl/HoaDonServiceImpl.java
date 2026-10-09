@@ -500,9 +500,41 @@ public class HoaDonServiceImpl implements HoaDonService {
             hoaDonChiTietRepository.save(newLine(h, spct, qty));
         }
         recomputeTotals(h);
+
+        // Mã giảm giá khách nhập: kiểm tra hiệu lực + đơn tối thiểu, trừ một lượt dùng.
+        if (req.getMaPhieuGiamGia() != null && !req.getMaPhieuGiamGia().isBlank()) {
+            PhieuGiamGia pgg = phieuApDungDuoc(req.getMaPhieuGiamGia(), h.getTongTienBanDau());
+            if (pgg.getSoLuong() != null && phieuGiamGiaRepository.consumeOne(pgg.getId()) == 0) {
+                throw new IllegalStateException("Phiếu giảm giá đã hết lượt sử dụng.");
+            }
+            BigDecimal giam = tinhGiam(pgg, h.getTongTienBanDau());
+            h.setIdPhieuGiamGia(pgg);
+            h.setTienGiamGia(giam);
+            h.setTongTienPhaiTra(h.getTongTienBanDau().subtract(giam).max(BigDecimal.ZERO));
+        }
         h.setTienConThieu(h.getTongTienPhaiTra());
         hoaDonRepository.save(h);
         return toDto(h);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PhieuGiamGiaDto kiemTraPhieu(String ma, BigDecimal tongTien) {
+        return voucherToDto(phieuApDungDuoc(ma, tongTien == null ? BigDecimal.ZERO : tongTien));
+    }
+
+    /** Phiếu theo mã, còn hiệu lực và đơn đạt tối thiểu; không thì ném lỗi có lý do cho khách. */
+    private PhieuGiamGia phieuApDungDuoc(String ma, BigDecimal tongTien) {
+        String m = ma == null ? "" : ma.trim().toUpperCase();
+        PhieuGiamGia pgg = phieuGiamGiaRepository.findByMaPhieuGiam(m)
+                .orElseThrow(() -> new IllegalArgumentException("Mã giảm giá không tồn tại."));
+        String loi = VoucherRules.validate(pgg.getTrangThai(), pgg.getTrangThaiXoa(),
+                pgg.getThoiGianBatDau(), pgg.getThoiGianKetThuc(), pgg.getSoLuong(), Instant.now());
+        if (loi != null) throw new IllegalStateException(loi);
+        if (pgg.getDonToiThieu() != null && tongTien.compareTo(pgg.getDonToiThieu()) < 0) {
+            throw new IllegalStateException("Đơn tối thiểu " + pgg.getDonToiThieu().toBigInteger() + "đ mới dùng được mã này.");
+        }
+        return pgg;
     }
 
     @Override

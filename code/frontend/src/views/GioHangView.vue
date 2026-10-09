@@ -11,6 +11,7 @@ import { datTruocApi } from '../api/datTruoc'
 import { vnd } from '../utils/format'
 import { TT, trangThaiTone } from '../utils/hoaDonTrangThai'
 import { danhSachMaDon, nhoMaDon, tachMaDon } from '../utils/donCuaToi'
+import { tinhGiamGia } from '../utils/voucher'
 
 const router = useRouter()
 const { items, soLuong, tongTien, setQty, remove, clear } = useCart()
@@ -27,6 +28,22 @@ const dangGui = ref(false)
 const loi = ref('')
 const donVuaTao = ref(null)
 
+// ---- mã giảm giá (UC-MH-01): server kiểm tra hiệu lực, màn hình tính tiền giảm cùng công thức ----
+const maGiamGia = ref('')
+const phieu = ref(null)
+const loiPhieu = ref('')
+const tienGiam = computed(() => tinhGiamGia(tongTien.value, phieu.value))
+const tongCong = computed(() => Math.max(0, tongTien.value - tienGiam.value))
+async function apDungMa() {
+  loiPhieu.value = ''
+  phieu.value = null
+  const ma = maGiamGia.value.trim()
+  if (!ma) return
+  try { phieu.value = await gioHangApi.kiemTraPhieu(ma, tongTien.value) }
+  catch (e) { loiPhieu.value = e?.response?.data?.message || 'Không kiểm tra được mã giảm giá.' }
+}
+function boMa() { maGiamGia.value = ''; phieu.value = null; loiPhieu.value = '' }
+
 async function datHang() {
   loi.value = ''
   if (!items.value.length) { loi.value = 'Giỏ hàng đang trống.'; return }
@@ -37,6 +54,7 @@ async function datHang() {
   try {
     const don = await gioHangApi.checkout({
       ...form.value,
+      maPhieuGiamGia: phieu.value ? phieu.value.ma : null,
       items: items.value.map(i => ({ idSanPhamChiTiet: i.id, soLuong: i.soLuong })),
     })
     donVuaTao.value = don
@@ -44,6 +62,7 @@ async function datHang() {
     localStorage.setItem(PHONE_KEY, form.value.soDienThoai.trim())
     tra.value.sdt = form.value.soDienThoai.trim()
     clear()
+    boMa()
     notify(`Đặt hàng thành công — ${don.ma}`, 'success')
   } catch (e) {
     loi.value = e?.response?.data?.message || 'Đặt hàng thất bại, vui lòng thử lại.'
@@ -185,10 +204,20 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <label class="lbl">Ghi chú</label>
             <textarea rows="2" class="form-control form-control-sm mb-3" v-model="form.ghiChu" placeholder="Giao giờ hành chính..."></textarea>
 
+            <label class="lbl">Mã giảm giá</label>
+            <div class="input-group input-group-sm mb-1">
+              <input class="form-control" v-model="maGiamGia" placeholder="VD: SALE10" :disabled="!!phieu" @keyup.enter="apDungMa">
+              <button v-if="!phieu" class="btn btn-outline-success" :disabled="!maGiamGia.trim()" @click="apDungMa">Áp dụng</button>
+              <button v-else class="btn btn-outline-secondary" @click="boMa">Bỏ mã</button>
+            </div>
+            <div v-if="loiPhieu" class="text-danger small mb-2">{{ loiPhieu }}</div>
+            <div v-else-if="phieu" class="text-success small mb-2"><i class="bi bi-ticket-perforated"></i> {{ phieu.ten }}</div>
+            <div v-else class="mb-2"></div>
+
             <div class="d-flex justify-content-between mb-1 small"><span class="text-muted">Tạm tính ({{ soLuong }} sp)</span><span>{{ vnd(tongTien) }}</span></div>
-            <div class="d-flex justify-content-between mb-2 small"><span class="text-muted">Phí ship</span><span class="text-muted">Nhân viên báo sau</span></div>
+            <div v-if="phieu" class="d-flex justify-content-between mb-1 small"><span class="text-muted">Giảm giá ({{ phieu.ma }})</span><span class="text-danger">−{{ vnd(tienGiam) }}</span></div>
             <div class="d-flex justify-content-between fw-bold mb-3" style="font-size:16px">
-              <span>Tổng cộng</span><span style="color:#0B895A">{{ vnd(tongTien) }}</span>
+              <span>Tổng cộng</span><span style="color:#0B895A">{{ vnd(tongCong) }}</span>
             </div>
             <div class="alert alert-danger py-1 px-2 small" v-if="loi">{{ loi }}</div>
             <button class="btn btn-cart w-100" :disabled="dangGui" @click="datHang">

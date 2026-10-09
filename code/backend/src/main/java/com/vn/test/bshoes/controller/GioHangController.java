@@ -36,4 +36,11 @@ public class GioHangController {
     public HoaDonDto nhanHang(@PathVariable int idHoaDon, @RequestParam String soDienThoai) {
         return hoaDonService.khachNhanHang(idHoaDon, soDienThoai);
     }
+
+    /** Kiểm tra mã giảm giá trước khi đặt (công khai như cả /api/gio-hang). */
+    @GetMapping("/phieu-giam-gia")
+    public com.vn.test.bshoes.dto.PhieuGiamGiaDto kiemTraPhieu(@RequestParam String ma,
+                                                              @RequestParam java.math.BigDecimal tongTien) {
+        return hoaDonService.kiemTraPhieu(ma, tongTien);
+    }
 }

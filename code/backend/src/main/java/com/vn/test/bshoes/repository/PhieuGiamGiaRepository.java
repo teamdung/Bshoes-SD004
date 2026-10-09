@@ -20,6 +20,8 @@ public interface PhieuGiamGiaRepository extends JpaRepository<PhieuGiamGia, Inte
 
     boolean existsByMaPhieuGiam(String ma);
 
+    java.util.Optional<PhieuGiamGia> findByMaPhieuGiam(String ma);
+
     /** Phiếu dùng được ngay lúc này ở quầy (thay view_phieu_giam_gia_hoat_dong cũ). */
     @Query("select p from PhieuGiamGia p where p.trangThai = true " +
             "and (p.trangThaiXoa = false or p.trangThaiXoa is null) " +

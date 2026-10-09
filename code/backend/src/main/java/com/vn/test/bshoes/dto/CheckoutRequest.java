@@ -15,6 +15,8 @@ public class CheckoutRequest {
     private String soDienThoai;
     private String diaChi;
     private String ghiChu;
+    /** Mã phiếu giảm giá khách nhập (tuỳ chọn), kiểm tra bằng VoucherRules lúc đặt. */
+    private String maPhieuGiamGia;
     /** Dùng lại AddItemRequest của POS — cùng shape (idSanPhamChiTiet + soLuong). */
     private List<AddItemRequest> items;
 }
