@@ -14,31 +14,32 @@ import org.mockito.ArgumentCaptor;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Test Ä‘Æ¡n vá»‹ cho NhanVienServiceImpl â€” cháº¡y Ä‘Æ°á»£c khi chÆ°a cÃ³ SQL Server (mock repository).
- * Bao phá»§ 2 root cause vá»«a fix: vai trÃ² pháº£i resolve theo id (khÃ´ng pháº£i theo tÃªn), vÃ 
- * máº­t kháº©u pháº£i Ä‘Æ°á»£c set khi táº¡o má»›i / chá»‰ ghi Ä‘Ã¨ khi cÃ³ giÃ¡ trá»‹ má»›i lÃºc sá»­a.
+ * Test đơn vị cho NhanVienServiceImpl — chạy được khi chưa có SQL Server (mock repository).
+ * Bao phủ: vai trò resolve theo id (không phải theo tên), mật khẩu được hash BCrypt khi
+ * tạo mới / chỉ ghi đè khi có giá trị mới lúc sửa (UC-AD-18).
  */
 class NhanVienServiceImplTest {
 
     private NhanVienRepository nhanVienRepo;
     private VaiTroRepository vaiTroRepo;
-    private NhanVienQuyenService quyenService;
     private NhanVienServiceImpl service;
 
     @BeforeEach
     void setUp() {
         nhanVienRepo = mock(NhanVienRepository.class);
         vaiTroRepo = mock(VaiTroRepository.class);
-        quyenService = mock(NhanVienQuyenService.class);
-        service = new NhanVienServiceImpl(nhanVienRepo, vaiTroRepo, quyenService);
+        service = new NhanVienServiceImpl(nhanVienRepo, vaiTroRepo);
 
-        // repo.save tráº£ láº¡i Ä‘Ãºng entity truyá»n vÃ o, gÃ¡n id giáº£ láº­p náº¿u chÆ°a cÃ³ (giá»‘ng IDENTITY)
+        // repo.save trả lại đúng entity truyền vào, gán id giả lập nếu chưa có (giống IDENTITY)
         when(nhanVienRepo.save(any(NhanVien.class))).thenAnswer(inv -> {
             NhanVien n = inv.getArgument(0);
             if (n.getId() == null) n.setId(1);
@@ -51,18 +52,17 @@ class NhanVienServiceImplTest {
         vt.setId(id);
         vt.setTenVaiTro(ten);
         vt.setMaVaiTro(ten);
-        vt.setQuyen("dashboard");
         return vt;
     }
 
     private NhanVienDto dto() {
         NhanVienDto d = new NhanVienDto();
-        d.setTen("Nguyá»…n VÄƒn A");
+        d.setTen("Nguyễn Văn A");
         d.setTaiKhoan("nva");
         d.setEmail("a@bshoes.vn");
         d.setSdt("0900000000");
         d.setCccd("012345678900");
-        d.setChucVu("BÃ¡n hÃ ng");
+        d.setChucVu("Bán hàng");
         d.setGioiTinh("Nam");
         d.setTrangThai(true);
         return d;
@@ -71,9 +71,9 @@ class NhanVienServiceImplTest {
     // ---------- create ----------
 
     @Test
-    @DisplayName("create: resolve vai trÃ² theo id (khÃ´ng pháº£i theo tÃªn) vÃ  set máº­t kháº©u")
-    void createResolveVaiTroByIdVaSetMatKhau() {
-        VaiTro vt2 = vaiTro(2, "NHÃ‚N VIÃŠN");
+    @DisplayName("create: resolve vai trò theo id (không phải theo tên) và lưu mật khẩu dạng BCrypt")
+    void createResolveVaiTroByIdVaHashMatKhau() {
+        VaiTro vt2 = vaiTro(2, "NHÂN VIÊN");
         when(vaiTroRepo.findById(2)).thenReturn(Optional.of(vt2));
 
         NhanVienDto d = dto();
@@ -83,16 +83,46 @@ class NhanVienServiceImplTest {
         service.create(d);
 
         ArgumentCaptor<NhanVien> cap = ArgumentCaptor.forClass(NhanVien.class);
-        verify(nhanVienRepo, org.mockito.Mockito.atLeastOnce()).save(cap.capture());
+        verify(nhanVienRepo, atLeastOnce()).save(cap.capture());
         NhanVien saved = cap.getAllValues().get(0);
 
         verify(vaiTroRepo).findById(2);
         assertThat(saved.getIdVaiTro()).isEqualTo(vt2);
-        org.junit.jupiter.api.Assertions.assertTrue(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().matches("matkhau123", saved.getMatKhau()));
+        assertThat(saved.getMatKhau()).startsWith("$2").isNotEqualTo("matkhau123");
+        assertThat(PasswordHasher.matches("matkhau123", saved.getMatKhau())).isTrue();
     }
 
     @Test
-    @DisplayName("create: idVaiTro khÃ´ng tá»“n táº¡i -> vaiTro null, khÃ´ng ná»•")
+    @DisplayName("create: ma_nhan_vien NOT NULL -> không bao giờ INSERT với mã rỗng, sau đó đổi thành NV<id>")
+    void createLuonCoMaNhanVien() {
+        NhanVienDto d = dto();
+        d.setMatKhau("x");
+        java.util.List<String> maLucSave = new java.util.ArrayList<>();
+        when(nhanVienRepo.save(any(NhanVien.class))).thenAnswer(inv -> {
+            NhanVien n = inv.getArgument(0);
+            maLucSave.add(n.getMaNhanVien());
+            if (n.getId() == null) n.setId(7);
+            return n;
+        });
+
+        NhanVienDto result = service.create(d);
+
+        assertThat(maLucSave).allSatisfy(ma -> assertThat(ma).isNotBlank().hasSizeLessThanOrEqualTo(20));
+        assertThat(result.getMa()).isEqualTo("NV7");
+    }
+
+    @Test
+    @DisplayName("create: thiếu mật khẩu -> báo lỗi, không lưu")
+    void createThieuMatKhau() {
+        NhanVienDto d = dto();
+        d.setMatKhau(" ");
+
+        assertThatThrownBy(() -> service.create(d)).isInstanceOf(IllegalArgumentException.class);
+        verify(nhanVienRepo, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("create: idVaiTro không tồn tại -> vaiTro null, không nổ")
     void createVaiTroKhongTonTai() {
         when(vaiTroRepo.findById(99)).thenReturn(Optional.empty());
 
@@ -103,18 +133,33 @@ class NhanVienServiceImplTest {
         service.create(d);
 
         ArgumentCaptor<NhanVien> cap = ArgumentCaptor.forClass(NhanVien.class);
-        verify(nhanVienRepo, org.mockito.Mockito.atLeastOnce()).save(cap.capture());
+        verify(nhanVienRepo, atLeastOnce()).save(cap.capture());
         assertThat(cap.getAllValues().get(0).getIdVaiTro()).isNull();
+    }
+
+    @Test
+    @DisplayName("create: trùng tài khoản -> báo lỗi tiếng Việt đọc được")
+    void createTrungTaiKhoan() {
+        NhanVien khac = new NhanVien();
+        khac.setId(3);
+        when(nhanVienRepo.findByTaiKhoan("nva")).thenReturn(khac);
+
+        NhanVienDto d = dto();
+        d.setMatKhau("x");
+
+        assertThatThrownBy(() -> service.create(d))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Tài khoản \"nva\" đã tồn tại, chọn tên khác");
     }
 
     // ---------- update ----------
 
     @Test
-    @DisplayName("update: máº­t kháº©u Ä‘á»ƒ trá»‘ng -> giá»¯ nguyÃªn máº­t kháº©u cÅ©")
+    @DisplayName("update: mật khẩu để trống -> giữ nguyên mật khẩu cũ")
     void updateMatKhauRongGiuNguyen() {
         NhanVien existing = new NhanVien();
         existing.setId(5);
-        existing.setMatKhau("mat-khau-cu");
+        existing.setMatKhau("$2a$10$hashcu");
         existing.setIdVaiTro(vaiTro(1, "ADMIN"));
         when(nhanVienRepo.findById(5)).thenReturn(Optional.of(existing));
 
@@ -125,15 +170,15 @@ class NhanVienServiceImplTest {
 
         service.update(d);
 
-        assertThat(existing.getMatKhau()).isEqualTo("mat-khau-cu");
+        assertThat(existing.getMatKhau()).isEqualTo("$2a$10$hashcu");
     }
 
     @Test
-    @DisplayName("update: máº­t kháº©u khÃ´ng Ä‘á»ƒ trá»‘ng -> ghi Ä‘Ã¨ máº­t kháº©u má»›i")
+    @DisplayName("update: mật khẩu không để trống -> ghi đè bằng hash của mật khẩu mới")
     void updateMatKhauMoiGhiDe() {
         NhanVien existing = new NhanVien();
         existing.setId(5);
-        existing.setMatKhau("mat-khau-cu");
+        existing.setMatKhau("$2a$10$hashcu");
         existing.setIdVaiTro(vaiTro(1, "ADMIN"));
         when(nhanVienRepo.findById(5)).thenReturn(Optional.of(existing));
         when(vaiTroRepo.findById(1)).thenReturn(Optional.of(vaiTro(1, "ADMIN")));
@@ -145,13 +190,13 @@ class NhanVienServiceImplTest {
 
         service.update(d);
 
-        org.junit.jupiter.api.Assertions.assertTrue(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().matches("mat-khau-moi", existing.getMatKhau()));
+        assertThat(PasswordHasher.matches("mat-khau-moi", existing.getMatKhau())).isTrue();
     }
 
     @Test
-    @DisplayName("toDto: khÃ´ng bao giá» tráº£ máº­t kháº©u vá» client")
+    @DisplayName("toDto: không bao giờ trả mật khẩu về client")
     void toDtoKhongTraMatKhau() {
-        VaiTro vt2 = vaiTro(2, "NHÃ‚N VIÃŠN");
+        VaiTro vt2 = vaiTro(2, "NHÂN VIÊN");
         when(vaiTroRepo.findById(2)).thenReturn(Optional.of(vt2));
 
         NhanVienDto d = dto();
@@ -162,7 +207,6 @@ class NhanVienServiceImplTest {
 
         assertThat(result.getMatKhau()).isNull();
         assertThat(result.getIdVaiTro()).isEqualTo(2);
-        assertThat(result.getVaiTro()).isEqualTo("NHÃ‚N VIÃŠN");
+        assertThat(result.getVaiTro()).isEqualTo("NHÂN VIÊN");
     }
 }
-

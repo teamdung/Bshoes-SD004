@@ -9,9 +9,17 @@ import com.vn.test.bshoes.service.KhachHangService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.Map;
+import java.util.function.IntFunction;
 
+/**
+ * Tài khoản của khách đang đăng nhập (M-19 /tai-khoan): hồ sơ (UC-TK-03) và sổ địa chỉ
+ * (UC-TK-04).
+ *
+ * /api/khach/** nằm trong danh sách công khai của ApiAuthFilter (không cần token nhân viên),
+ * nên MỌI endpoint ở đây phải tự đòi token khách. id khách luôn lấy từ phiên, không bao giờ
+ * từ body hay path — nhờ vậy khách không đọc / sửa được dữ liệu của khách khác.
+ */
 @RestController
 @RequestMapping("/api/khach")
 public class KhachProfileController {
@@ -26,51 +34,74 @@ public class KhachProfileController {
         this.sessions = sessions;
     }
 
-    private SessionRegistry.KhachSession getSession(String token) {
-        return sessions.getKhach(token);
+    public static class DoiMatKhauRequest {
+        public String matKhauCu;
+        public String matKhauMoi;
+    }
+
+    /** Chạy {@code action} với id khách của phiên; 401 khi thiếu / hết hạn token khách. */
+    private ResponseEntity<?> asKhach(String token, IntFunction<Object> action) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        if (s == null) {
+            return ResponseEntity.status(401).body(Map.of("error", true, "message", "Bạn cần đăng nhập để dùng chức năng này"));
+        }
+        Object body = action.apply(s.idKhachHang());
+        return body == null ? ResponseEntity.ok().build() : ResponseEntity.ok(body);
+    }
+
+    // ---- hồ sơ (UC-TK-03) ----
+
+    @GetMapping("/profile")
+    public ResponseEntity<?> getProfile(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        return asKhach(token, khachService::findById);
     }
 
     @PutMapping("/profile")
     public ResponseEntity<?> updateProfile(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token,
                                            @RequestBody KhachHangDto dto) {
-        SessionRegistry.KhachSession s = getSession(token);
-        if (s == null) return ResponseEntity.status(401).build();
-        dto.setId(s.idKhachHang());
-        return ResponseEntity.ok(khachService.update(dto));
+        return asKhach(token, id -> khachService.updateProfile(id, dto));
     }
+
+    @PutMapping("/mat-khau")
+    public ResponseEntity<?> doiMatKhau(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token,
+                                        @RequestBody DoiMatKhauRequest req) {
+        return asKhach(token, id -> {
+            khachService.doiMatKhau(id, req.matKhauCu, req.matKhauMoi);
+            return Map.of("ok", true);
+        });
+    }
+
+    // ---- sổ địa chỉ (UC-TK-04) ----
 
     @GetMapping("/dia-chi")
     public ResponseEntity<?> getDiaChi(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
-        SessionRegistry.KhachSession s = getSession(token);
-        if (s == null) return ResponseEntity.status(401).build();
-        return ResponseEntity.ok(diaChiService.findByKhachHang(s.idKhachHang()));
+        return asKhach(token, diaChiService::findByKhachHang);
     }
 
     @PostMapping("/dia-chi")
     public ResponseEntity<?> addDiaChi(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token,
                                        @RequestBody DiaChiDto dto) {
-        SessionRegistry.KhachSession s = getSession(token);
-        if (s == null) return ResponseEntity.status(401).build();
-        dto.setIdKhachHang(s.idKhachHang());
-        return ResponseEntity.ok(diaChiService.create(dto));
+        return asKhach(token, id -> diaChiService.createOfKhach(id, dto));
     }
 
-    @PutMapping("/dia-chi/{id}")
+    @PutMapping("/dia-chi/{idDiaChi}")
     public ResponseEntity<?> updateDiaChi(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token,
-                                          @PathVariable int id, @RequestBody DiaChiDto dto) {
-        SessionRegistry.KhachSession s = getSession(token);
-        if (s == null) return ResponseEntity.status(401).build();
-        dto.setId(id);
-        dto.setIdKhachHang(s.idKhachHang());
-        return ResponseEntity.ok(diaChiService.update(id, dto));
+                                          @PathVariable int idDiaChi, @RequestBody DiaChiDto dto) {
+        return asKhach(token, id -> diaChiService.updateOfKhach(id, idDiaChi, dto));
     }
-    
-    @DeleteMapping("/dia-chi/{id}")
+
+    @PutMapping("/dia-chi/{idDiaChi}/mac-dinh")
+    public ResponseEntity<?> datMacDinh(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token,
+                                        @PathVariable int idDiaChi) {
+        return asKhach(token, id -> diaChiService.datMacDinh(id, idDiaChi));
+    }
+
+    @DeleteMapping("/dia-chi/{idDiaChi}")
     public ResponseEntity<?> deleteDiaChi(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token,
-                                          @PathVariable int id) {
-        SessionRegistry.KhachSession s = getSession(token);
-        if (s == null) return ResponseEntity.status(401).build();
-        diaChiService.delete(id);
-        return ResponseEntity.ok().build();
+                                          @PathVariable int idDiaChi) {
+        return asKhach(token, id -> {
+            diaChiService.deleteOfKhach(id, idDiaChi);
+            return null;
+        });
     }
 }

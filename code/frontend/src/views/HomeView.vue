@@ -151,13 +151,14 @@ function xemChiTiet(p) {
       <div class="d-flex gap-3"><a href="#">bshoes.vn</a><a href="#">Tải ứng dụng</a><a href="#">Kết nối</a></div>
       <div class="d-flex gap-3">
         <a href="#"><i class="bi bi-bell"></i> Thông báo</a><a href="#"><i class="bi bi-question-circle"></i> Hỗ trợ</a>
-                  <template v-if="isAuthed">
-            <router-link to="/tai-khoan" class="text-success"><i class="bi bi-person-circle"></i> {{ customer?.ten }}</router-link>
-            <a href="#" @click.prevent="logout"><i class="bi bi-box-arrow-right"></i> Đăng xuất</a>
-          </template>
-          <template v-else>
-            <router-link to="/dang-nhap"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập</router-link>
-          </template>
+        <template v-if="isAuthed">
+          <router-link to="/tai-khoan" class="text-success"><i class="bi bi-person-circle"></i> {{ customer?.ten }}</router-link>
+          <a href="#" @click.prevent="logout"><i class="bi bi-box-arrow-right"></i> Đăng xuất</a>
+        </template>
+        <template v-else>
+          <router-link to="/dang-nhap"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập</router-link>
+          <router-link to="/dang-ky"><i class="bi bi-person-plus"></i> Đăng ký</router-link>
+        </template>
       </div>
     </div></div>
 

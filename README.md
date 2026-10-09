@@ -37,6 +37,35 @@ feature/04-storefront-tra-hang─┘
    - Lưu ý: PR này sẽ **xoá cấu trúc cũ ở thư mục gốc của `main`** (`src/`, `frontend/`, `pom.xml`, `bshoes.sql`, ...) và thay bằng `code/` + `doc/`. Đây là thay đổi có chủ đích.
 4. Nhánh `feature/04` cũng thêm file `README.md` ở thư mục gốc. Khi merge nhánh đó vào `develop`, README sẽ bị conflict: giữ cả hai phần nội dung.
 
+### PR #37 — tài khoản, phân quyền, BCrypt (Hiếu đọc)
+
+PR [#37](https://github.com/teamdung/Bshoes-SD004/pull/37) từ `feature/01-auth-nhan-vien` vào `main`, đóng #11–#17 và #36. Chưa merge.
+
+**Việc phải làm trước khi merge**
+
+1. **Chạy lại [`code/sqlBshoes.sql`](code/sqlBshoes.sql).** Bản trên `main` hiện không dựng được CSDL (chỉ 21/27 bảng). PR cũng thêm unique index cho email / SĐT của khách.
+2. Thử trên CSDL thật (máy làm PR không có SQL Server nên chưa thử):
+   - Nhân viên seed `admin`, `quan.manager`, `mai.staff`, ... mật khẩu **`123456`**.
+   - Khách: `/dang-ky` → `/tai-khoan` → sửa hồ sơ, đổi mật khẩu, thêm / đặt mặc định / xóa địa chỉ.
+   - Đăng nhập `mai.staff`: vào được Bảo hành, không vào được Nhân viên.
+3. Nhóm xác nhận **phương án phân quyền (b)** trên PR (#16).
+
+**Đã sửa**
+
+| Issue | Nội dung |
+|---|---|
+| #36 | Dấu xung đột merge trong `sqlBshoes.sql`; `nhan_vien.mat_khau` khai báo 2 lần; `dat_truoc.mat_khau` thêm nhầm. |
+| #16 UC-AD-17 | Quyền cố định theo vai trò (`HardcodedPermissions`). ADMIN: tất cả. MANAGER: mọi màn trừ Hệ thống. STAFF: Bán hàng, Giao hàng, Đặt trước, Khách hàng, Bảo hành, Trả hàng. Tab Phân quyền / Vai trò chỉ xem. Bỏ `VaiTro.quyen` vì cột không tồn tại, trước đây làm đăng nhập lỗi SQL. |
+| #17 UC-AD-18 | Mật khẩu nhân viên và khách hash BCrypt qua `PasswordHasher`. Sửa chữ bị hỏng mã hóa ở commit `8513950`. |
+| #15 UC-AD-14 | Tạo khách / địa chỉ chạy được trên CSDL mới. Tab Địa chỉ ở M-11 trước đây dùng cột BIT `dia_chi_mac_dinh` làm ô "số nhà, đường". |
+| #11–#14 UC-TK | Đăng ký, đăng nhập (token khách không gọi được API quản trị), hồ sơ, đổi mật khẩu, sổ địa chỉ ở `/tai-khoan`. |
+
+**Còn chờ quyết định**
+
+- Khách đã có hồ sơ do mua tại quầy / đặt trước (cùng SĐT) không tự đăng ký được bằng SĐT đó, vì không xác minh được chủ SĐT. Muốn cho nhận lại hồ sơ cũ thì cần OTP, tách issue riêng.
+
+**Kiểm tra:** backend `./mvnw test` 180/180, frontend `npm test` 218/218, `npm run build` đạt.
+
 ### Chạy thử
 
 1. CSDL: chạy [`code/sqlBshoes.sql`](code/sqlBshoes.sql) trong SQL Server (tạo database `BShoes`).

@@ -60,37 +60,40 @@ public class AuthController {
         return ResponseEntity.ok(body);
     }
 
-    // --- Khach hang ---
+    // --- Khách hàng (UC-TK-01, UC-TK-02) ---
+    // Token khách nằm trong map riêng của SessionRegistry: nó không bao giờ qua được
+    // ApiAuthFilter, nên không gọi được API quản trị.
 
     public static class KhachRegisterRequest {
         public String ten;
+        public String gioiTinh;
         public String email;
         public String sdt;
         public String matKhau;
     }
 
+    /** Lỗi dữ liệu (trùng email/SĐT, mật khẩu ngắn...) -> IllegalArgumentException -> 400 qua GlobalExceptionHandler. */
     @PostMapping("/khach/register")
-    public ResponseEntity<?> registerKhach(@RequestBody KhachRegisterRequest req) {
-        try {
-            KhachHangDto dto = new KhachHangDto();
-            dto.setTen(req.ten);
-            dto.setEmail(req.email);
-            dto.setSdt(req.sdt);
-            KhachHangDto created = khachService.register(dto, req.matKhau);
-            return ResponseEntity.ok(created);
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
-        }
+    public KhachHangDto registerKhach(@RequestBody KhachRegisterRequest req) {
+        KhachHangDto dto = new KhachHangDto();
+        dto.setTen(req.ten);
+        dto.setGioiTinh(req.gioiTinh);
+        dto.setEmail(req.email);
+        dto.setSdt(req.sdt);
+        return khachService.register(dto, req.matKhau);
     }
 
     @PostMapping("/khach/login")
     public ResponseEntity<?> loginKhach(@RequestBody LoginRequest req) {
         KhachHangDto k = khachService.login(req.getTaiKhoan(), req.getMatKhau());
-        if (k == null) return ResponseEntity.status(401).body(Map.of("message", "Sai tài khoản hoặc mật khẩu"));
+        if (k == null) {
+            return ResponseEntity.status(401).body(Map.of("error", true, "message", "Sai tài khoản hoặc mật khẩu"));
+        }
         String t = sessions.createKhach(k.getId(), k.getMa(), k.getTen());
         return ResponseEntity.ok(Map.of("token", t, "id", k.getId(), "ten", k.getTen(), "ma", k.getMa()));
     }
-    
+
+    /** Hủy token phía server: token đã sao chép cũng hết dùng được ngay. */
     @PostMapping("/khach/logout")
     public ResponseEntity<?> logoutKhach(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
         sessions.removeKhach(token);
@@ -102,6 +105,10 @@ public class AuthController {
         SessionRegistry.KhachSession s = sessions.getKhach(token);
         if (s == null) return ResponseEntity.status(401).build();
         KhachHangDto k = khachService.findById(s.idKhachHang());
+        if (k == null) {   // khách bị xóa sau khi đăng nhập
+            sessions.removeKhach(token);
+            return ResponseEntity.status(401).build();
+        }
         return ResponseEntity.ok(k);
     }
 }

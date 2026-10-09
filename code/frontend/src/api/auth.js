@@ -1,20 +1,26 @@
 import { http } from './http'
 
+// Token khách gửi tường minh trong header; http.js không ghi đè nó bằng token nhân viên.
+const asKhach = (token) => ({ headers: { 'X-Auth-Token': token } })
+
 export const authApi = {
   login: (taiKhoan, matKhau) => http.post('/auth/login', { taiKhoan, matKhau }).then(r => r.data),
   // Invalidates the token server-side so a copied token stops working the
   // moment the user logs out, not 8 hours later when it expires.
   logout: () => http.post('/auth/logout').then(r => r.data).catch(() => null),
   me: () => http.get('/auth/me').then(r => r.data),
-  
-  // Khach Hang
+
+  // --- Khách hàng (UC-TK-01..04) ---
   khachLogin: (taiKhoan, matKhau) => http.post('/auth/khach/login', { taiKhoan, matKhau }).then(r => r.data),
-  khachLogout: (token) => http.post('/auth/khach/logout', null, { headers: { 'X-Auth-Token': token } }).then(r => r.data).catch(() => null),
+  khachLogout: (token) => http.post('/auth/khach/logout', null, asKhach(token)).then(r => r.data).catch(() => null),
   khachRegister: (data) => http.post('/auth/khach/register', data).then(r => r.data),
-  khachMe: (token) => http.get('/auth/khach/me', { headers: { 'X-Auth-Token': token } }).then(r => r.data),
-  khachUpdateProfile: (token, data) => http.put('/khach/profile', data, { headers: { 'X-Auth-Token': token } }).then(r => r.data),
-  khachGetDiaChi: (token) => http.get('/khach/dia-chi', { headers: { 'X-Auth-Token': token } }).then(r => r.data),
-  khachAddDiaChi: (token, data) => http.post('/khach/dia-chi', data, { headers: { 'X-Auth-Token': token } }).then(r => r.data),
-  khachUpdateDiaChi: (token, id, data) => http.put('/khach/dia-chi/' + id, data, { headers: { 'X-Auth-Token': token } }).then(r => r.data),
-  khachDeleteDiaChi: (token, id) => http.delete('/khach/dia-chi/' + id, { headers: { 'X-Auth-Token': token } }).then(r => r.data),
+  khachMe: (token) => http.get('/auth/khach/me', asKhach(token)).then(r => r.data),
+  khachUpdateProfile: (token, data) => http.put('/khach/profile', data, asKhach(token)).then(r => r.data),
+  khachDoiMatKhau: (token, matKhauCu, matKhauMoi) =>
+    http.put('/khach/mat-khau', { matKhauCu, matKhauMoi }, asKhach(token)).then(r => r.data),
+  khachGetDiaChi: (token) => http.get('/khach/dia-chi', asKhach(token)).then(r => r.data),
+  khachAddDiaChi: (token, data) => http.post('/khach/dia-chi', data, asKhach(token)).then(r => r.data),
+  khachUpdateDiaChi: (token, id, data) => http.put('/khach/dia-chi/' + id, data, asKhach(token)).then(r => r.data),
+  khachDatMacDinh: (token, id) => http.put('/khach/dia-chi/' + id + '/mac-dinh', null, asKhach(token)).then(r => r.data),
+  khachDeleteDiaChi: (token, id) => http.delete('/khach/dia-chi/' + id, asKhach(token)).then(r => r.data),
 }

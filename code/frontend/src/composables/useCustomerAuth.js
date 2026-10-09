@@ -1,4 +1,6 @@
-﻿import { ref, computed } from 'vue'
+// Phiên đăng nhập của KHÁCH (UC-TK-02) — tách hẳn khỏi phiên nhân viên (useAuth):
+// khóa localStorage riêng, token riêng, backend giữ ở map riêng.
+import { ref, computed } from 'vue'
 import { authApi } from '../api/auth'
 
 const KEY = 'bshoes_customer'
@@ -19,7 +21,9 @@ function persist(c) {
   try {
     if (c) localStorage.setItem(KEY, JSON.stringify(c))
     else localStorage.removeItem(KEY)
-  } catch {}
+  } catch {
+    // quota / private mode — phiên trong bộ nhớ vẫn dùng được cho tab này
+  }
 }
 
 export function useCustomerAuth() {
@@ -28,22 +32,29 @@ export function useCustomerAuth() {
   async function login(taiKhoan, matKhau) {
     const data = await authApi.khachLogin(taiKhoan, matKhau)
     persist(data)
+    return data
   }
 
+  // Hủy token phía server trước (best-effort), rồi xóa phiên trên máy dù server lỗi.
   async function logout() {
-    if (customer.value?.token) {
-      try {
-        await authApi.khachLogout(customer.value.token)
-      } catch (e) {
-        // ignore
-      }
-    }
+    const token = customer.value?.token
+    if (token) await authApi.khachLogout(token)
     persist(null)
   }
-  
+
   function getToken() {
     return customer.value?.token
   }
 
-  return { customer, isAuthed, login, logout, persist, getToken }
+  /** Sau khi sửa hồ sơ: cập nhật tên hiển thị trên header storefront. */
+  function capNhatTen(ten) {
+    if (customer.value) persist({ ...customer.value, ten })
+  }
+
+  /** Token hết hạn / server khởi động lại: gọi khi API khách trả 401. */
+  function hetPhien() {
+    persist(null)
+  }
+
+  return { customer, isAuthed, login, logout, persist, getToken, capNhatTen, hetPhien }
 }
