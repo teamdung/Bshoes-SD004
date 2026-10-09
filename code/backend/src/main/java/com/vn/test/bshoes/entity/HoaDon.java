@@ -13,6 +13,11 @@ import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+/**
+ * Bảng hoa_don theo CSDL mới. trang_thai / loai_hoa_don: xem
+ * {@link com.vn.test.bshoes.service.HoaDonTrangThai}. CSDL mới bỏ phi_ship và
+ * phuong_thuc_thanh_toan (thanh toán nằm ở thanh_toan_hoa_don).
+ */
 @Getter
 @Setter
 @Entity
@@ -33,20 +38,27 @@ public class HoaDon {
     @JoinColumn(name = "id_phieu_giam_gia")
     private com.vn.test.bshoes.entity.PhieuGiamGia idPhieuGiamGia;
 
-    @Column(name = "ma_hoa_don", length = 20)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_nhan_vien")
+    private com.vn.test.bshoes.entity.NhanVien idNhanVien;
+
+    @Column(name = "ma_hoa_don", length = 20, nullable = false)
     private String maHoaDon;
 
-    @Column(name = "tong_tien_ban_dau")
+    @Column(name = "tong_tien_ban_dau", nullable = false)
     private BigDecimal tongTienBanDau;
 
-    @Column(name = "tien_giam_gia")
+    @Column(name = "tien_giam_gia", nullable = false)
     private BigDecimal tienGiamGia;
 
-    @Column(name = "tong_tien_phai_tra")
+    @Column(name = "tong_tien_phai_tra", nullable = false)
     private BigDecimal tongTienPhaiTra;
 
-    @Column(name = "phi_ship")
-    private BigDecimal phiShip;
+    @Column(name = "tong_tien_da_thanh_toan", nullable = false)
+    private BigDecimal tongTienDaThanhToan = BigDecimal.ZERO;
+
+    @Column(name = "tien_con_thieu", nullable = false)
+    private BigDecimal tienConThieu = BigDecimal.ZERO;
 
     @Nationalized
     @Column(name = "ten_nguoi_nhan", length = 100)
@@ -63,43 +75,35 @@ public class HoaDon {
     private String diaChi;
 
     @Nationalized
-    @Column(name = "phuong_thuc_thanh_toan", length = 50)
-    private String phuongThucThanhToan;
-
-    @Nationalized
     @Column(name = "ghi_chu")
     private String ghiChu;
 
     @Nationalized
-    @Column(name = "nguoi_tao_ma", length = 50)
-    private String nguoiTaoMa;
+    @Column(name = "nguoi_tao", length = 50)
+    private String nguoiTao;
 
     @Nationalized
     @Column(name = "nguoi_cap_nhat", length = 50)
     private String nguoiCapNhat;
 
     @ColumnDefault("getdate()")
-    @Column(name = "ngay_tao_ma")
-    private Instant ngayTaoMa;
+    @Column(name = "ngay_tao", nullable = false)
+    private Instant ngayTao;
 
     @ColumnDefault("getdate()")
-    @Column(name = "ngay_cap_nhat")
+    @Column(name = "ngay_cap_nhat", nullable = false)
     private Instant ngayCapNhat;
 
-    @Column(name = "trang_thai")
+    @Column(name = "trang_thai", nullable = false)
     private Integer trangThai;
 
-    @Column(name = "loai_hoa_don")
+    /** false = POS (tại quầy), true = Online. */
+    @Column(name = "loai_hoa_don", nullable = false)
     private Boolean loaiHoaDon;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_nhan_vien")
-    private com.vn.test.bshoes.entity.NhanVien idNhanVien;
 
     @OneToMany(mappedBy = "idHoaDon")
     private Set<com.vn.test.bshoes.entity.HoaDonChiTiet> hoaDonChiTiets = new LinkedHashSet<>();
 
     @OneToMany(mappedBy = "idHoaDon")
     private Set<com.vn.test.bshoes.entity.LichSuHoaDon> lichSuHoaDons = new LinkedHashSet<>();
-
 }

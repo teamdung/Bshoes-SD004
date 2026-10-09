@@ -11,6 +11,11 @@ import org.hibernate.annotations.Nationalized;
 import java.math.BigDecimal;
 import java.time.Instant;
 
+/**
+ * Bảng hoa_don_chi_tiet theo CSDL mới. sku / ten_san_pham / don_gia là SNAPSHOT lúc
+ * bán: đổi giá hay đổi tên sản phẩm sau này không làm sai hóa đơn cũ. CSDL mới không
+ * còn xóa mềm dòng hàng (bỏ trang_thai, trang_thai_xoa).
+ */
 @Getter
 @Setter
 @Entity
@@ -24,43 +29,33 @@ public class HoaDonChiTiet {
     private Integer id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_san_pham_chi_tiet")
-    private com.vn.test.bshoes.entity.SanPhamChiTiet idSanPhamChiTiet;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_hoa_don")
+    @JoinColumn(name = "id_hoa_don", nullable = false)
     private HoaDon idHoaDon;
 
-    @Column(name = "gia_giam")
-    private BigDecimal giaGiam;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_san_pham_chi_tiet", nullable = false)
+    private com.vn.test.bshoes.entity.SanPhamChiTiet idSanPhamChiTiet;
 
-    @Column(name = "so_luong")
+    @Column(name = "sku", length = 50, nullable = false)
+    private String sku;
+
+    @Nationalized
+    @Column(name = "ten_san_pham", length = 100, nullable = false)
+    private String tenSanPham;
+
+    @Column(name = "don_gia", nullable = false)
+    private BigDecimal donGia;
+
+    @Column(name = "so_luong", nullable = false)
     private Integer soLuong;
 
-    @ColumnDefault("getdate()")
-    @Column(name = "ngay_tao_ma")
-    private Instant ngayTaoMa;
+    @Column(name = "tien_giam", nullable = false)
+    private BigDecimal tienGiam = BigDecimal.ZERO;
 
-    @ColumnDefault("getdate()")
-    @Column(name = "ngay_cap_nhat")
-    private Instant ngayCapNhat;
-
-    @Nationalized
-    @Column(name = "nguoi_tao", length = 50)
-    private String nguoiTao;
-
-    @Nationalized
-    @Column(name = "nguoi_cap_nhat", length = 50)
-    private String nguoiCapNhat;
-
-    @Column(name = "trang_thai")
-    private Boolean trangThai;
-
-    @ColumnDefault("0")
-    @Column(name = "trang_thai_xoa")
-    private Boolean trangThaiXoa;
-
-    @Column(name = "thanh_tien")
+    @Column(name = "thanh_tien", nullable = false)
     private BigDecimal thanhTien;
 
+    @ColumnDefault("getdate()")
+    @Column(name = "ngay_tao", nullable = false)
+    private Instant ngayTao;
 }

@@ -56,16 +56,16 @@ public class PhieuGiamGia {
     private Instant thoiGianKetThuc;
 
     @Nationalized
-    @Column(name = "nguoi_tao_ma", length = 50)
-    private String nguoiTaoMa;
+    @Column(name = "nguoi_tao", length = 50)
+    private String nguoiTao;
 
     @Nationalized
     @Column(name = "nguoi_cap_nhat", length = 50)
     private String nguoiCapNhat;
 
     @ColumnDefault("getdate()")
-    @Column(name = "ngay_tao_ma")
-    private Instant ngayTaoMa;
+    @Column(name = "ngay_tao")
+    private Instant ngayTao;
 
     @ColumnDefault("getdate()")
     @Column(name = "ngay_cap_nhat")

@@ -27,7 +27,7 @@ const {
   gio, selectedLineId, selectedLine, selectLine,
   addLine, removeLine, inc, dec, clampLine, hoanTra, scanAdd,
   bienTheOptions, doiBienThe, locTheoTen, xoaLoc,
-  soLuong, tamTinh, giamGia, phiShip, phaiTra, tienThua,
+  soLuong, tamTinh, giamGia, phaiTra, tienThua,
   thanhToan, checkout,
 } = useHoaDon()
 const { notify } = useToast()
@@ -234,22 +234,22 @@ function huy() {
 }
 
 // ---- delivery (Đặt hàng tab) ----
-async function giaoHang() {   // create a delivery order: pay + status "Chờ giao"
+async function giaoHang() {   // create a delivery order: pay + status "Đã xác nhận"
   if (gio.value.length === 0) { notify('Giỏ hàng trống', 'warning'); return }
   await doCheckout()
 }
 async function daGiaoAction() {
   const sid = active.value.serverId
   if (!sid) { notify('Đơn chưa lưu trên hệ thống', 'warning'); return }
-  try { await hoaDonApi.daGiao(sid); active.value.trangThaiHang = 'Đã giao'; notify('Đã giao hàng ' + active.value.ma, 'success') }
-  catch (e) { notify('Đơn phải ở trạng thái "Chờ giao" mới đánh dấu Đã giao', 'warning') }
+  try { await hoaDonApi.daGiao(sid); active.value.trangThaiHang = 'Hoàn thành'; notify('Đã giao hàng ' + active.value.ma, 'success') }
+  catch (e) { notify(e?.response?.data?.message || 'Đơn phải Đã xác nhận / Đang giao mới đánh dấu Đã giao', 'warning') }
 }
 async function traHangAction() {
   const sid = active.value.serverId
   if (!sid) { notify('Đơn chưa lưu trên hệ thống', 'warning'); return }
   if (!confirm(`Xác nhận trả hàng ${active.value.ma}? Kho sẽ được hoàn lại.`)) return
-  try { await hoaDonApi.traHang(sid); active.value.trangThaiHang = 'Trả hàng'; notify('Đã trả hàng ' + active.value.ma, 'success') }
-  catch (e) { notify('Không thể trả hàng (chỉ đơn đã bán/đã giao)', 'warning') }
+  try { await hoaDonApi.traHang(sid); active.value.trangThaiHang = 'Đã hủy'; notify('Đã trả hàng ' + active.value.ma, 'success') }
+  catch (e) { notify(e?.response?.data?.message || 'Không thể trả hàng (chỉ hóa đơn Hoàn thành)', 'warning') }
 }
 
 // ---- quick add customer at the counter ----
@@ -290,7 +290,7 @@ function buildReceipt(paid) {
       donGia: l.gia,
       thanhTien: l.gia * l.soLuong,
     })),
-    tamTinh: tamTinh.value, giamGia: giamGia.value, phiShip: phiShip.value,
+    tamTinh: tamTinh.value, giamGia: giamGia.value,
     phaiTra: phaiTra.value, khachDua: Number(active.value.khachDua) || 0, tienThua: tienThua.value,
   }
 }
@@ -353,6 +353,7 @@ function taoHoaDon() {
                     <div class="d-flex align-items-center gap-2">
                       <img v-if="p.imageUrl" :src="p.imageUrl" alt="" style="width:40px;height:40px;object-fit:contain;background:#f5f7fa;border-radius:6px" @error="e => e.target.style.display='none'" />
                       <span>{{ p.ten }}</span>
+                      <span v-if="p.chuongTrinh" class="badge text-bg-danger" :title="`${p.chuongTrinh} — giá gốc ${vnd(p.giaGoc)}`">KM {{ vnd(p.gia) }}</span>
                     </div>
                   </td>
                   <td>{{ p.mau }}</td>
@@ -540,7 +541,6 @@ function taoHoaDon() {
               <div class="gf"><dt>Địa chỉ</dt><dd><input class="form-control form-control-sm" v-model="active.diaChi"></dd></div>
               <div class="gf"><dt>Tổng tiền hàng</dt><dd class="val">{{ vnd(tamTinh) }}</dd></div>
               <div class="gf"><dt>Mã giảm giá</dt><dd><AppSelect v-model="voucherModel" :options="voucherSelectOptions" /></dd></div>
-              <div class="gf"><dt>Phí ship</dt><dd><input type="number" min="0" step="1000" class="form-control form-control-sm text-end" v-model.number="active.phiShip"></dd></div>
               <div class="gf"><dt>Thành tiền</dt><dd class="val strong">{{ vnd(phaiTra) }}</dd></div>
               <div class="gf"><dt>Hình thức thanh toán</dt><dd><AppSelect v-model="active.hinhThuc" :options="hinhThucOptions" /></dd></div>
               <div class="gf"><dt>Tiền khách đưa</dt><dd><input type="number" min="0" step="1000" class="form-control form-control-sm text-end" v-model.number="active.khachDua"></dd></div>

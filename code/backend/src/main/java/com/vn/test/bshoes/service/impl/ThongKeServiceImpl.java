@@ -80,8 +80,9 @@ public class ThongKeServiceImpl implements ThongKeService {
         Long ban = repo.soSanPhamBan();
         BigDecimal giaVon = bd(repo.giaVonTong());
         BigDecimal loiNhuan = doanhThu.subtract(giaVon == null ? BigDecimal.ZERO : giaVon);
+        Long thieu = repo.soDongThieuGiaNhap();
         return new ThongKeTongQuanDto(doanhThu, loiNhuan, doanhThuThang, soDon, thanhCong, cho, huy,
-                ban == null ? 0 : ban.intValue());
+                ban == null ? 0 : ban.intValue(), thieu == null || thieu == 0);
     }
 
     @Override
@@ -120,5 +121,16 @@ public class ThongKeServiceImpl implements ThongKeService {
         return repo.trending(nam).stream()
                 .map(r -> new ThongKeTrendingDto((String) r[0], i(r[1]), i(r[2])))
                 .toList();
+    }
+
+    @Override
+    public List<com.vn.test.bshoes.dto.ThongKeTonKhoDto> tonKho(int nguong) {
+        return repo.tonKho().stream().map(r -> {
+            Integer ton = i(r[5]) == null ? 0 : i(r[5]);
+            BigDecimal gia = bd(r[7]) == null ? BigDecimal.ZERO : bd(r[7]);
+            return new com.vn.test.bshoes.dto.ThongKeTonKhoDto(i(r[0]), (String) r[1], (String) r[2], (String) r[3],
+                    (String) r[4], ton, i(r[6]) == null ? 0 : i(r[6]), gia,
+                    gia.multiply(BigDecimal.valueOf(ton)), ton <= nguong);
+        }).toList();
     }
 }

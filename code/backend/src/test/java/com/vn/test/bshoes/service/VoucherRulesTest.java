@@ -81,4 +81,37 @@ class VoucherRulesTest {
         assertEquals("Phiếu giảm giá đã bị xoá.",
                 VoucherRules.validate(false, true, TOMORROW, TOMORROW, 0, NOW));
     }
+
+    // ---- tinhGiam: phải khớp frontend utils/voucher.js (cùng bộ ca với voucher.test.js) ----
+
+    private static java.math.BigDecimal bd(long v) { return java.math.BigDecimal.valueOf(v); }
+
+    @Test
+    void tinhGiam_phanTram_coTran() {
+        // 10% của 2.000.000 = 200.000, trần 150.000
+        assertEquals(bd(150_000), VoucherRules.tinhGiam(0, bd(10), null, bd(150_000), bd(2_000_000)));
+    }
+
+    @Test
+    void tinhGiam_tranNullHoac0_laKhongGioiHan() {
+        assertEquals(bd(200_000), VoucherRules.tinhGiam(0, bd(10), null, null, bd(2_000_000)));
+        assertEquals(bd(200_000), VoucherRules.tinhGiam(0, bd(10), null, bd(0), bd(2_000_000)));
+    }
+
+    @Test
+    void tinhGiam_duoiDonToiThieu_khongGiam() {
+        assertEquals(bd(0), VoucherRules.tinhGiam(1, bd(50_000), bd(500_000), null, bd(499_999)));
+        assertEquals(bd(50_000), VoucherRules.tinhGiam(1, bd(50_000), bd(500_000), null, bd(500_000)));
+    }
+
+    @Test
+    void tinhGiam_khongVuotTongHoaDon() {
+        assertEquals(bd(30_000), VoucherRules.tinhGiam(1, bd(50_000), null, null, bd(30_000)));
+    }
+
+    @Test
+    void tinhGiam_lamTronDong() {
+        // 7% của 123.456 = 8.641,92 -> 8.642
+        assertEquals(bd(8_642), VoucherRules.tinhGiam(0, bd(7), null, null, bd(123_456)));
+    }
 }

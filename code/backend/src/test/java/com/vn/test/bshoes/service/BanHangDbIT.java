@@ -1,0 +1,235 @@
+package com.vn.test.bshoes.service;
+
+import com.vn.test.bshoes.dto.AddItemRequest;
+import com.vn.test.bshoes.dto.ChuongTrinhGiamGiaDto;
+import com.vn.test.bshoes.dto.CheckoutRequest;
+import com.vn.test.bshoes.dto.HoaDonDto;
+import com.vn.test.bshoes.dto.ThanhToanDong;
+import com.vn.test.bshoes.dto.ThanhToanRequest;
+import com.vn.test.bshoes.dto.ThongKeTonKhoDto;
+import com.vn.test.bshoes.dto.ThongKeTongQuanDto;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import static com.vn.test.bshoes.service.HoaDonTrangThai.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Test tích hợp phần Mua hàng & bán hàng (Ngọc: UC-AD-09/10/22/23/25, UC-MH-01/02/03) trên
+ * SQL Server thật, CSDL tạo từ code/sqlBshoes.sql. Mặc định bỏ qua; chạy bằng:
+ * <pre>
+ *   ./mvnw test -Dtest=BanHangDbIT -Dbshoes.it=true -Dbshoes.it.db=BShoes_IT
+ * </pre>
+ * Máy không dùng sa/123 thì truyền cả chuỗi kết nối, ví dụ đăng nhập Windows:
+ * {@code -Dbshoes.it.url="jdbc:sqlserver://localhost:1433;databaseName=BShoes_IT;integratedSecurity=true;encrypt=true;trustServerCertificate=true"}
+ * kèm {@code -Djava.library.path=<thư mục chứa mssql-jdbc_auth-*.x64.dll>}.
+ * Mỗi test rollback nên chạy lại nhiều lần không làm bẩn dữ liệu seed.
+ */
+@SpringBootTest(properties = {
+        "spring.datasource.url=${bshoes.it.url:jdbc:sqlserver://localhost:1433;databaseName=${bshoes.it.db:BShoes_IT};encrypt=true;trustServerCertificate=true}",
+        "spring.datasource.hikari.initialization-fail-timeout=1"
+})
+@EnabledIfSystemProperty(named = "bshoes.it", matches = "true")
+@Transactional
+class BanHangDbIT {
+
+    private static final int NV = 3;            // nhân viên seed
+
+    @Autowired HoaDonService hoaDon;
+    @Autowired ThongKeService thongKe;
+    @Autowired ChuongTrinhGiamGiaService chuongTrinh;
+    @Autowired JdbcTemplate jdbc;
+
+    private Integer idHd(String ma) {
+        return jdbc.queryForObject("SELECT id_hoa_don FROM hoa_don WHERE ma_hoa_don = ?", Integer.class, ma);
+    }
+
+    private BigDecimal cot(String sql, Object... args) {
+        return jdbc.queryForObject(sql, BigDecimal.class, args);
+    }
+
+    // ---------------------------------------------------------------- UC-AD-10
+
+    @Test
+    @DisplayName("UC-AD-10: đơn online HD005 đi đủ vòng, mỗi bước ghi lich_su_hoa_don cũ → mới")
+    void vongDoiDonOnline() {
+        int id = idHd("HD005");
+        hoaDon.xacNhan(id, NV);
+        hoaDon.dangGiao(id, NV);
+        HoaDonDto d = hoaDon.daGiao(id, NV);
+
+        assertThat(d.getTrangThaiCode()).isEqualTo(HOAN_THANH);
+        List<String> ls = jdbc.queryForList("SELECT CONCAT(trang_thai_cu, '>', trang_thai_moi) FROM lich_su_hoa_don "
+                + "WHERE id_hoa_don = ? AND id_nhan_vien = ? ORDER BY id_lich_su", String.class, id, NV);
+        assertThat(ls).endsWith("0>1", "1>2", "2>3");
+    }
+
+    @Test
+    @DisplayName("UC-AD-10: trả hàng HD001 hoàn kho và rút khỏi doanh thu")
+    void traHangHoanKho() {
+        int id = idHd("HD001");
+        BigDecimal truoc = thongKe.tongQuan().getDoanhThu();
+        Integer ton = jdbc.queryForObject("SELECT so_luong_ton FROM san_pham_chi_tiet WHERE id_san_pham_chi_tiet = 1", Integer.class);
+
+        hoaDon.traHang(id, NV);
+
+        assertThat(jdbc.queryForObject("SELECT so_luong_ton FROM san_pham_chi_tiet WHERE id_san_pham_chi_tiet = 1", Integer.class))
+                .isEqualTo(ton + 1);
+        assertThat(thongKe.tongQuan().getDoanhThu()).isEqualByComparingTo(truoc.subtract(new BigDecimal("2790000")));
+    }
+
+    // ---------------------------------------------------------------- UC-AD-09
+
+    @Test
+    @DisplayName("UC-AD-09: POS bán 2 dòng, trả tiền mặt + chuyển khoản → 2 dòng thanh_toan_hoa_don, Hoàn thành")
+    void posThanhToanNhieuDong() {
+        HoaDonDto hd = hoaDon.createEmpty(NV);
+        AddItemRequest a = new AddItemRequest();
+        a.setIdSanPhamChiTiet(15);
+        a.setSoLuong(1);
+        hd = hoaDon.addItem(hd.getId(), a);
+        BigDecimal phai = hd.getTongTien();
+
+        ThanhToanRequest r = new ThanhToanRequest();
+        r.setIdNhanVien(NV);
+        r.setThanhToans(List.of(new ThanhToanDong("CASH", new BigDecimal("1000000"), null),
+                new ThanhToanDong("BANK", phai.subtract(new BigDecimal("1000000")), "FT-IT")));
+        HoaDonDto paid = hoaDon.thanhToan(hd.getId(), r);
+
+        assertThat(paid.getTrangThaiCode()).isEqualTo(HOAN_THANH);
+        assertThat(paid.getTienConThieu()).isEqualByComparingTo("0");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM thanh_toan_hoa_don WHERE id_hoa_don = ? AND trang_thai = 1",
+                Integer.class, hd.getId())).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT sku FROM hoa_don_chi_tiet WHERE id_hoa_don = ?", String.class, hd.getId()))
+                .isEqualTo("AJ1-BLK-41");
+    }
+
+    @Test
+    @DisplayName("UC-AD-09: phiếu SALE10 tính bằng Java khớp CSDL (10%, trần 300.000)")
+    void voucherTinhBangJava() {
+        BigDecimal giam = hoaDon.tinhGiamGia(idPhieu("SALE10"), new BigDecimal("5000000"));
+        assertThat(giam).isEqualByComparingTo("300000");
+        assertThat(hoaDon.vouchersActive()).extracting(p -> p.getMa()).contains("SALE10", "SALE100", "VIP300");
+    }
+
+    private int idPhieu(String ma) {
+        return jdbc.queryForObject("SELECT id_phieu_giam_gia FROM phieu_giam_gia WHERE ma_phieu_giam = ?", Integer.class, ma);
+    }
+
+    // ---------------------------------------------------------------- UC-AD-22 / 23
+
+    @Test
+    @DisplayName("UC-AD-22: dashboard chạy trên CSDL mới; seed chưa có giá nhập → ROI rỗng, lợi nhuận ước tính")
+    void roiVaTongQuan() {
+        ThongKeTongQuanDto tq = thongKe.tongQuan();
+        BigDecimal dt = cot("SELECT ISNULL(SUM(tong_tien_phai_tra), 0) FROM hoa_don WHERE trang_thai = 3");
+        assertThat(tq.getDoanhThu()).isEqualByComparingTo(dt);
+        assertThat(thongKe.dongTien(2026)).isNotEmpty();
+        if (cot("SELECT COUNT(gia_nhap) FROM san_pham_chi_tiet").signum() == 0) {
+            assertThat(thongKe.roiSanPham()).isEmpty();
+            assertThat(tq.getGiaVonDayDu()).isFalse();
+        }
+    }
+
+    @Test
+    @DisplayName("UC-AD-23: tồn kho đủ biến thể, ít tồn lên đầu, cờ sắp hết theo ngưỡng")
+    void tonKho() {
+        List<ThongKeTonKhoDto> ds = thongKe.tonKho(10);
+        Integer soBienThe = jdbc.queryForObject("SELECT COUNT(*) FROM san_pham_chi_tiet WHERE trang_thai_xoa = 0", Integer.class);
+        assertThat(ds).hasSize(soBienThe);
+        assertThat(ds).isSortedAccordingTo((a, b) -> a.getSoLuongTon() - b.getSoLuongTon());
+        assertThat(ds).allMatch(r -> r.getSapHet() == (r.getSoLuongTon() <= 10));
+    }
+
+    // ---------------------------------------------------------------- UC-MH-01 / 02 / 03
+
+    private CheckoutRequest donOnline(String ma, String hinhThuc, int idSpct) {
+        CheckoutRequest r = new CheckoutRequest();
+        r.setTenNguoiNhan("Khách IT");
+        r.setSoDienThoai("0988000111");
+        r.setDiaChi("Hà Nội");
+        r.setMaPhieuGiamGia(ma);
+        r.setHinhThucThanhToan(hinhThuc);
+        AddItemRequest it = new AddItemRequest();
+        it.setIdSanPhamChiTiet(idSpct);
+        it.setSoLuong(1);
+        r.setItems(List.of(it));
+        return r;
+    }
+
+    @Test
+    @DisplayName("UC-MH-01: khách đặt online có mã VIP300 → Online, Chờ xác nhận, trừ 1 lượt phiếu")
+    void datHangOnlineCoMa() {
+        Integer luot = jdbc.queryForObject("SELECT so_luong FROM phieu_giam_gia WHERE ma_phieu_giam = 'VIP300'", Integer.class);
+        HoaDonDto d = hoaDon.datHangOnline(donOnline(null, "COD", 15));
+        assertThat(d.getOnline()).isTrue();
+        assertThat(d.getTrangThaiCode()).isEqualTo(CHO_XAC_NHAN);
+
+        // VIP300 cần đơn tối thiểu 3.000.000: 1 đôi AJ1 (4.290.000) đủ điều kiện
+        HoaDonDto c = hoaDon.datHangOnline(donOnline("vip300", "COD", 15));
+        assertThat(c.getTienGiamGia()).isEqualByComparingTo("300000");
+        assertThat(jdbc.queryForObject("SELECT so_luong FROM phieu_giam_gia WHERE ma_phieu_giam = 'VIP300'", Integer.class))
+                .isEqualTo(luot - 1);
+    }
+
+    @Test
+    @DisplayName("UC-MH-02: tra cứu phải có SĐT + mã đơn; sai chủ đơn không xác nhận được")
+    void traCuu() {
+        assertThat(hoaDon.traCuu("0911000003", List.of())).isEmpty();
+        assertThat(hoaDon.traCuu("0911000003", List.of("hd003"))).extracting(HoaDonDto::getMa).containsExactly("HD003");
+        assertThat(hoaDon.traCuu("0911000003", List.of("HD002"))).isEmpty();
+        assertThatThrownBy(() -> hoaDon.khachNhanHang(idHd("HD003"), "0999999999")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("UC-MH-03: đặt chuyển khoản → dòng chờ; nhân viên xác nhận → Thành công, hết nợ")
+    void chuyenKhoanOnline() {
+        HoaDonDto d = hoaDon.datHangOnline(donOnline(null, "BANK", 15));
+        Integer idTt = jdbc.queryForObject("SELECT id_thanh_toan FROM thanh_toan_hoa_don WHERE id_hoa_don = ? AND trang_thai = 0",
+                Integer.class, d.getId());
+
+        HoaDonDto x = hoaDon.xacNhanThanhToan(idTt, "FT-IT-01", NV);
+
+        assertThat(x.getTienConThieu()).isEqualByComparingTo("0");
+        assertThat(jdbc.queryForObject("SELECT ma_giao_dich FROM thanh_toan_hoa_don WHERE id_thanh_toan = ?", String.class, idTt))
+                .isEqualTo("FT-IT-01");
+    }
+
+    // ---------------------------------------------------------------- UC-AD-25
+
+    @Test
+    @DisplayName("UC-AD-25: biến thể có CTGG001 bán giá 2.871.000, chốt đơn trừ suất so_luong_da_ban")
+    void chuongTrinhGiamGia() {
+        Integer daBan = jdbc.queryForObject(
+                "SELECT so_luong_da_ban FROM chuong_trinh_giam_gia_spct WHERE id_chuong_trinh_spct = 4", Integer.class);
+
+        HoaDonDto d = hoaDon.datHangOnline(donOnline(null, "COD", 5));
+
+        assertThat(cot("SELECT don_gia FROM hoa_don_chi_tiet WHERE id_hoa_don = ?", d.getId())).isEqualByComparingTo("2871000");
+        assertThat(cot("SELECT tien_giam FROM hoa_don_chi_tiet WHERE id_hoa_don = ?", d.getId())).isEqualByComparingTo("319000");
+        assertThat(jdbc.queryForObject("SELECT so_luong_da_ban FROM chuong_trinh_giam_gia_spct WHERE id_chuong_trinh_spct = 4",
+                Integer.class)).isEqualTo(daBan + 1);
+    }
+
+    @Test
+    @DisplayName("UC-AD-25: quản lý chương trình — xem chi tiết seed, gán thêm biến thể")
+    void quanLyChuongTrinh() {
+        ChuongTrinhGiamGiaDto ct = chuongTrinh.findById(1);
+        assertThat(ct.getBienThes()).hasSize(5);
+
+        ChuongTrinhGiamGiaDto sau = chuongTrinh.ganBienThe(1, 15, 5);
+        assertThat(sau.getBienThes()).anySatisfy(b -> {
+            assertThat(b.getIdSanPhamChiTiet()).isEqualTo(15);
+            assertThat(b.getGiaSauGiam()).isEqualByComparingTo("3861000");   // 4.290.000 − 10%
+        });
+    }
+}
