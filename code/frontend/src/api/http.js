@@ -20,11 +20,18 @@ function storedUser() {
 
 // Every request carries the session token the backend handed out at login;
 // ApiAuthFilter rejects admin endpoints without it.
+// Một header X-Auth-Token gửi kèm tường minh (token KHÁCH, api/auth.js khach*) phải được
+// giữ nguyên: ghi đè bằng token nhân viên làm khách đang đăng nhập trên cùng trình duyệt
+// với nhân viên bị 401 ở mọi trang /tai-khoan.
 http.interceptors.request.use((config) => {
   const token = storedUser()?.token
-  if (token) config.headers['X-Auth-Token'] = token
+  if (token && !config.headers?.['X-Auth-Token']) config.headers['X-Auth-Token'] = token
   return config
 })
+
+// 401 từ API của khách (/khach/..., /auth/khach/...) là phiên KHÁCH hết hạn, không liên
+// quan tới phiên nhân viên — không được đăng xuất nhân viên vì nó.
+const isCustomerUrl = (url) => /(^|\/)(auth\/)?khach\//.test(String(url || ''))
 
 // Success path: log mutations (POST/PUT/DELETE) only - GETs are too noisy.
 // This shows what was attempted right before a failure in the log timeline.
@@ -76,7 +83,7 @@ http.interceptors.response.use(
     // round after round while still showing their name. That is the 401 storm in
     // logs/bshoes260805.log 17:41–17:42, which never resolved on its own.
     const u = storedUser()
-    if (status === 401 && !String(config.url || '').includes('/auth/') && u && !u.demo) {
+    if (status === 401 && !String(config.url || '').includes('/auth/') && !isCustomerUrl(config.url) && u && !u.demo) {
       try {
         localStorage.removeItem(USER_KEY)
         if (!window.location.pathname.startsWith('/login')) {

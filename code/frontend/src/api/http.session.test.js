@@ -83,6 +83,28 @@ describe('http 401 handling', () => {
     expect(hrefSpy).toBe('')
   })
 
+  it('does not log the STAFF session out when a CUSTOMER call gets 401 (UC-TK-02)', async () => {
+    setUser({ id: 1, ma: 'NV1', ten: 'Nguyễn Văn A', quyen: '*', token: 'x' })
+    const http = await freshHttp()
+
+    await fire401(http, '/khach/dia-chi')
+
+    expect(localStorage.getItem(USER_KEY)).not.toBeNull()
+    expect(hrefSpy).toBe('')
+  })
+
+  it('keeps an explicit customer token instead of overwriting it with the staff token', async () => {
+    setUser({ id: 1, ma: 'NV1', ten: 'Nguyễn Văn A', quyen: '*', token: 'token-nhan-vien' })
+    const http = await freshHttp()
+    const onFulfilled = http.interceptors.request.handlers.filter(Boolean)[0].fulfilled
+
+    const khach = onFulfilled({ url: '/khach/profile', headers: { 'X-Auth-Token': 'token-khach' } })
+    const admin = onFulfilled({ url: '/khach-hang', headers: {} })
+
+    expect(khach.headers['X-Auth-Token']).toBe('token-khach')
+    expect(admin.headers['X-Auth-Token']).toBe('token-nhan-vien')
+  })
+
   it('never bounces a 401 coming from the auth endpoints themselves', async () => {
     setUser({ id: 1, ma: 'NV1', ten: 'Nguyễn Văn A', quyen: '*', token: 'x' })
     const http = await freshHttp()
