@@ -203,7 +203,7 @@
         "title": "Đồng bộ khách hàng & địa chỉ theo CSDL mới",
         "member": "Hiếu",
         "group": "tai-khoan",
-        "status": "Một phần",
+        "status": "Hoàn thành",
         "screens": "M-11",
         "scope": "Cập nhật entity/DTO/form khach_hang và dia_chi theo CSDL mới (dia_chi: thanh_pho, phuong, dia_chi_them, dia_chi_mac_dinh; audit nguoi_tao_ma/ngay_tao_ma).",
         "done": [
