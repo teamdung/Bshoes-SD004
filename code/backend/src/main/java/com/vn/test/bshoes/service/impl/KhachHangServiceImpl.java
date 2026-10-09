@@ -27,7 +27,11 @@ public class KhachHangServiceImpl implements KhachHangService {
                 e.getSoDienThoai(),
                 e.getEmail(),
                 e.getDiaChi(),
-                e.getTrangThai()
+                e.getTrangThai(),
+                e.getNguoiTaoMa(),
+                e.getNgayTaoMa(),
+                e.getNguoiCapNhat(),
+                e.getNgayCapNhat()
         );
     }
 

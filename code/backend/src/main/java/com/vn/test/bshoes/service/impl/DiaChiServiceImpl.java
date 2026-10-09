@@ -30,7 +30,11 @@ public class DiaChiServiceImpl implements DiaChiService {
                 e.getThanhPho(),
                 e.getPhuong(),
                 e.getDiaChiThem(),
-                e.getTrangThai()
+                e.getTrangThai(),
+                e.getNguoiTao(),
+                e.getNgayTao(),
+                e.getNguoiCapNhat(),
+                e.getNgayCapNhat()
         );
     }
 

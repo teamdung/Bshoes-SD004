@@ -28,7 +28,7 @@ public class DiaChi {
 
     @Nationalized
     @Column(name = "dia_chi_mac_dinh")
-    private String diaChiMacDinh;
+    private Boolean diaChiMacDinh;
 
     @Nationalized
     @Column(name = "thanh_pho", length = 50)
