@@ -332,7 +332,12 @@ CREATE TABLE san_pham_chi_tiet
     don_gia DECIMAL(19,2) NOT NULL DEFAULT 0,
 
     /*
->>>>>>> origin/feature/04-storefront-tra-hang
+        Giá nhập (giá vốn) - dùng cho báo cáo ROI / dòng tiền (UC-AD-22).
+        NULL = chưa khai báo giá nhập: SKU đó không được tính vào ROI.
+    */
+    gia_nhap DECIMAL(19,2) NULL,
+
+    /*
         Ngày dự kiến SKU bắt đầu bán
     */
     ngay_du_kien_ra_mat DATETIME NULL,
@@ -392,11 +397,10 @@ CREATE TABLE san_pham_chi_tiet
     CONSTRAINT CK_spct_gia
         CHECK (don_gia >= 0),
 
-<<<<<<< HEAD
     CONSTRAINT CK_spct_gia_nhap
         CHECK (gia_nhap IS NULL OR gia_nhap >= 0),
 
-=======    CONSTRAINT CK_spct_trang_thai
+    CONSTRAINT CK_spct_trang_thai
         CHECK (trang_thai IN (0,1,2,3))
 );
 GO
