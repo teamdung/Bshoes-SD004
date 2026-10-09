@@ -42,6 +42,8 @@ CREATE TABLE nhan_vien
 
     tai_khoan VARCHAR(50) NOT NULL,
     email VARCHAR(100),
+
+    mat_khau VARCHAR(255),
     mat_khau VARCHAR(255),
 
     cccd VARCHAR(20),
@@ -416,6 +418,8 @@ CREATE TABLE khach_hang
     gioi_tinh NVARCHAR(10),
     so_dien_thoai VARCHAR(20),
     email VARCHAR(100),
+
+    mat_khau VARCHAR(255),
 
     dia_chi NVARCHAR(255),
 
@@ -1113,6 +1117,8 @@ CREATE TABLE dat_truoc
     ten_khach_hang NVARCHAR(100) NOT NULL,
     so_dien_thoai VARCHAR(20),
     email VARCHAR(100),
+
+    mat_khau VARCHAR(255),
 
     ngay_dang_ky DATETIME NOT NULL DEFAULT GETDATE(),
 

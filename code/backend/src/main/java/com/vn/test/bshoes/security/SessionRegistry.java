@@ -8,19 +8,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * In-memory store of logged-in sessions, keyed by an opaque token the client
- * sends back in the {@code X-Auth-Token} header.
- *
- * Deliberately simple for this prototype: no JWT, no server-side persistence, so
- * restarting the backend logs everyone out. What it DOES give us is a real
- * server-side check — before this, the permission grid only existed in the
- * browser and any client could call any admin endpoint directly.
- */
 @Component
 public class SessionRegistry {
 
-    /** Sessions idle for longer than this are dropped. */
     private static final Duration TTL = Duration.ofHours(8);
 
     public record Session(Integer idNhanVien, String ma, String ten, String vaiTro, String quyen, Instant lastSeen) {
@@ -28,33 +18,54 @@ public class SessionRegistry {
             return new Session(idNhanVien, ma, ten, vaiTro, quyen, Instant.now());
         }
     }
+    
+    public record KhachSession(Integer idKhachHang, String ma, String ten, Instant lastSeen) {
+        KhachSession touch() {
+            return new KhachSession(idKhachHang, ma, ten, Instant.now());
+        }
+    }
 
     private final Map<String, Session> sessions = new ConcurrentHashMap<>();
+    private final Map<String, KhachSession> khachSessions = new ConcurrentHashMap<>();
 
-    /** Registers a new session and returns its token. */
     public String create(Integer idNhanVien, String ma, String ten, String vaiTro, String quyen) {
         purgeExpired();
         String token = UUID.randomUUID().toString().replace("-", "");
         sessions.put(token, new Session(idNhanVien, ma, ten, vaiTro, quyen, Instant.now()));
         return token;
     }
+    
+    public String createKhach(Integer idKhachHang, String ma, String ten) {
+        purgeExpired();
+        String token = UUID.randomUUID().toString().replace("-", "");
+        khachSessions.put(token, new KhachSession(idKhachHang, ma, ten, Instant.now()));
+        return token;
+    }
 
-    /** Returns the live session for {@code token}, or null when absent/expired. */
     public Session get(String token) {
-        if (token == null || token.isBlank()) {
-            return null;
-        }
+        if (token == null || token.isBlank()) return null;
         Session s = sessions.get(token);
-        if (s == null) {
-            return null;
-        }
-        if (isExpired(s)) {
+        if (s == null) return null;
+        if (Duration.between(s.lastSeen(), Instant.now()).compareTo(TTL) > 0) {
             sessions.remove(token);
             return null;
         }
-        Session touched = s.touch();
-        sessions.put(token, touched);
-        return touched;
+        s = s.touch();
+        sessions.put(token, s);
+        return s;
+    }
+    
+    public KhachSession getKhach(String token) {
+        if (token == null || token.isBlank()) return null;
+        KhachSession s = khachSessions.get(token);
+        if (s == null) return null;
+        if (Duration.between(s.lastSeen(), Instant.now()).compareTo(TTL) > 0) {
+            khachSessions.remove(token);
+            return null;
+        }
+        s = s.touch();
+        khachSessions.put(token, s);
+        return s;
     }
 
     public void remove(String token) {
@@ -62,16 +73,14 @@ public class SessionRegistry {
             sessions.remove(token);
         }
     }
-
-    public int size() {
-        return sessions.size();
-    }
-
-    private boolean isExpired(Session s) {
-        return s.lastSeen().plus(TTL).isBefore(Instant.now());
+    
+    public void removeKhach(String token) {
+        if (token != null) khachSessions.remove(token);
     }
 
     private void purgeExpired() {
-        sessions.entrySet().removeIf(e -> isExpired(e.getValue()));
+        Instant now = Instant.now();
+        sessions.entrySet().removeIf(e -> Duration.between(e.getValue().lastSeen(), now).compareTo(TTL) > 0);
+        khachSessions.entrySet().removeIf(e -> Duration.between(e.getValue().lastSeen(), now).compareTo(TTL) > 0);
     }
 }
