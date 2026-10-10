@@ -352,6 +352,7 @@ erDiagram
         varchar sku "UNIQUE"
         int so_luong_ton
         decimal don_gia
+        decimal gia_nhap
         datetime ngay_du_kien_ra_mat
         datetime ngay_du_kien_co_hang
         varchar image_url
@@ -364,6 +365,7 @@ erDiagram
         nvarchar gioi_tinh
         varchar so_dien_thoai
         varchar email
+        varchar mat_khau
         nvarchar dia_chi
         bit trang_thai
     }
@@ -711,33 +713,19 @@ Hiện **chưa có** cấu hình triển khai production (Dockerfile, reverse pr
 
 ### 11.1. Mô hình dữ liệu (CSDL mới so với entity JPA)
 
-Đối chiếu tự động ngày 2026-10-09: tên cột trong `@Column` / `@JoinColumn` của từng entity so với `information_schema` của DB tạo từ `code/sqlBshoes.sql`. "Khớp" = không thừa, không thiếu cột.
+**Đã đồng bộ xong (QT-02 #2, 2026-10-10).** Đối chiếu tự động tên cột trong `@Column` / `@JoinColumn` của **27 entity** với **27 bảng** của DB tạo từ `code/sqlBshoes.sql` (bản trên `main`, gồm `gia_nhap` của UC-AD-22 và `khach_hang.mat_khau` của UC-TK-01): tất cả **khớp**, không thừa, không thiếu cột. `BaoHanh` (bảng `bao_hanh`) và `NhanVienQuyen` (bảng `nhan_vien_quyen`) đã bỏ vì không còn trong CSDL mới.
 
-| Bảng | Trên `develop` (+ `feature/02`) | Trên nhánh đang làm | Việc còn lại | Issue |
-|---|---|---|---|---|
-| `san_pham`, `san_pham_chi_tiet`, `dat_truoc` | **Khớp** (qua PR #34) | — | — | #9, #10 (Dũng) |
-| thuộc tính (`loai_san_pham`, `chat_lieu`, …, `mau_sac`), `khach_hang`, `dia_chi`, `nhan_vien` | **Khớp** | — | `KhachHangServiceImpl.create` vẫn lưu khi chưa có `ma_khach_hang` / ngày tạo (NOT NULL) | #15 (Hiếu) |
-| `hoa_don` | Lệch: thừa `phi_ship`, `phuong_thuc_thanh_toan`, `*_ma`; thiếu `tong_tien_da_thanh_toan`, `tien_con_thieu` | **Khớp** trên `feature/03` | Merge vào `develop` | #21, #22 (Ngọc) |
-| `hoa_don_chi_tiet` | Lệch: thừa `gia_giam`, `trang_thai`, audit; thiếu `sku`, `ten_san_pham`, `don_gia`, `tien_giam` | **Khớp** trên `feature/03` | Merge vào `develop` | #22 (Ngọc) |
-| `lich_su_hoa_don` | Lệch: `id` → `id_lich_su`, `trang_thai` → `trang_thai_cu` / `trang_thai_moi` | **Khớp** trên `feature/03` | Merge vào `develop` | #22 (Ngọc) |
-| `phieu_giam_gia` | Lệch: `ngay_tao_ma`, `nguoi_tao_ma` → `ngay_tao`, `nguoi_tao` | **Khớp** trên `feature/03` | Merge vào `develop` | Ngọc |
-| `thanh_toan_hoa_don`, `phuong_thuc_thanh_toan` | Chưa có entity | Có trên `feature/03` | Merge vào `develop` | #21 (Ngọc) |
-| `phieu_tra_hang`, `phieu_tra_hang_chi_tiet`, `san_pham_tra_ve` | Chưa có entity | **Khớp** trên `feature/04` | Merge vào `develop` | #26–#32 (Trường) |
-| `bao_hanh` (không có trong CSDL mới) | Còn `BaoHanh` | Đã bỏ trên `feature/04` (màn Bảo hành chuyển sang `phieu_tra_hang`) | Merge vào `develop` | #32 (Trường) |
-| `nhan_vien_quyen`, `vai_tro.quyen` (không có trong CSDL mới) | Còn `NhanVienQuyen`, `VaiTro.quyen` | Còn trên mọi nhánh | Chọn phương án phân quyền | #16 (Hiếu) |
-| `chuong_trinh_giam_gia`, `chuong_trinh_giam_gia_spct` | Chưa có entity | Chưa có | CRUD + áp giá sau giảm | #25 (Ngọc) |
-| `san_pham_chi_tiet.gia_nhap` (không có trong CSDL mới) | Entity đã bỏ (#9) | — | `ThongKeRepository` (ROI) vẫn truy vấn `spct.gia_nhap` | #23 (Ngọc) |
+| Nhóm bảng | Issue | Người làm |
+|---|---|---|
+| `san_pham`, `san_pham_chi_tiet` (kể cả `gia_nhap` NULL), `dat_truoc` | #9, #10, #2 | Dũng |
+| `khach_hang`, `dia_chi`, `nhan_vien`, `vai_tro` (phân quyền cố định theo `ma_vai_tro`) | #15, #16, #11–#14, #17 | Hiếu |
+| `hoa_don`, `hoa_don_chi_tiet`, `lich_su_hoa_don`, `phieu_giam_gia`, `thanh_toan_hoa_don`, `phuong_thuc_thanh_toan`, `chuong_trinh_giam_gia(_spct)`; ROI dùng `gia_nhap` | #21, #22, #23, #25 | Ngọc |
+| `phieu_tra_hang`, `phieu_tra_hang_chi_tiet`, `san_pham_tra_ve` (màn Bảo hành chuyển sang `phieu_tra_hang`) | #26–#32 | Trường |
+| Bảng thuộc tính (`loai_san_pham`, `chat_lieu`, …, `mau_sac`) | #9 | Dũng |
 
-**Tiến độ đồng bộ code với CSDL mới (QT-02 #2)** — cập nhật 2026-10-09. Backend chỉ chạy trọn vẹn trên CSDL mới khi `develop` có đủ các phần dưới đây:
+**Kiểm chứng trên CSDL mới (2026-10-10):** backend khởi động trên DB tạo từ `code/sqlBshoes.sql`; `./mvnw test` 165/165, `npm test` 221/221, `npm run build` đạt. Chạy thật qua API: đăng nhập nhân viên; tạo / sửa sản phẩm và biến thể (thiếu thuộc tính và trùng màu + cỡ bị chặn); giá nhập; storefront, chi tiết, 404 khi sai id; giá khuyến mãi; đặt trước → báo khách → nhập kho → chuyển đơn tạo hóa đơn và trừ kho; các màn hóa đơn, khách hàng, nhân viên, phiếu giảm giá, thống kê / ROI, chương trình giảm giá, trả hàng, bảo hành đều trả 200 (không còn lỗi 500 do lệch schema).
 
-| Issue | Module | Người làm | Issue | Code vào `develop` |
-|---|---|---|---|---|
-| #9 UC-SP-07, #10 UC-AD-12 | Sản phẩm & biến thể, đặt trước | Dũng | Đã đóng | Chờ duyệt PR #34 |
-| #15 UC-AD-14 | Khách hàng & địa chỉ | Hiếu | Mở | Chưa (entity đã khớp, còn `create`) |
-| #16 UC-AD-17 | Phân quyền (không còn `nhan_vien_quyen`) | Hiếu | Mở | Chưa |
-| #21 UC-AD-09, #22 UC-AD-10 | Thanh toán, hóa đơn & lịch sử | Ngọc | Mở | Chưa (đã khớp trên `feature/03`) |
-| #23 UC-AD-22 | Báo cáo ROI (bỏ `gia_nhap`) | Ngọc | Mở | Chưa |
-| #26 UC-DT-01, #32 UC-AD-24 | Trả hàng / bảo hành | Trường | Đã đóng | Chưa (đã khớp trên `feature/04`, chưa có PR) |
+**Lưu ý khi dựng DB bằng `sqlcmd`:** script có filtered index nên phải bật `QUOTED_IDENTIFIER` (`sqlcmd -I ...`), nếu không sẽ lỗi Msg 1934 ở `CREATE INDEX`.
 
 ### 11.2. Chức năng (sơ đồ phân rã chức năng so với code)
 
@@ -759,7 +747,7 @@ Hiện **chưa có** cấu hình triển khai production (Dockerfile, reverse pr
 
 ### 11.3. Lệch tài liệu nội bộ
 
-- **Lịch sử git tách rời:** `main` (code cũ ở thư mục gốc: `src/`, `frontend/`, `bshoes.sql`) và các nhánh `develop` / `feature/*` (cấu trúc `code/`, `doc/`, bắt đầu từ commit `8016b60`) **không có commit gốc chung**. Vì vậy `git merge origin/main` trên nhánh feature bị từ chối (`refusing to merge unrelated histories`) và PR từ nhánh feature vào `main` không tạo được. Đã xử lý ngày 2026-10-08: `main` được merge vào `develop` (nhánh tích hợp, giữ cấu trúc `code/` + `doc/`). Từ nay mỗi nhánh feature cập nhật từ `origin/develop` và mở PR vào `develop`; chỉ trưởng nhóm mở PR `develop` → `main` (xem README trên `develop`).
+- **Lịch sử git tách rời:** `main` (code cũ ở thư mục gốc: `src/`, `frontend/`, `bshoes.sql`) và các nhánh `develop` / `feature/*` (cấu trúc `code/`, `doc/`, bắt đầu từ commit `8016b60`) **không có commit gốc chung**. Vì vậy `git merge origin/main` trên nhánh feature bị từ chối (`refusing to merge unrelated histories`) và PR từ nhánh feature vào `main` không tạo được. Đã xử lý: ngày 2026-10-08 `main` được merge vào `develop` (giữ cấu trúc `code/` + `doc/`), sau đó các nhánh feature được gộp vào `main` (2026-10-09). Hiện `main` đã mang cấu trúc `code/` + `doc/` và chung lịch sử với mọi nhánh feature: mỗi nhánh cập nhật bằng `git merge origin/main`. Chỉ 2 người được đẩy code vào `main`: Dũng (`teamdung`) và Hiếu (`hieutrinhminh2512`).
 
 - `backend/README.md` mô tả `frontend/` và `sqlBshoes.sql` nằm **trong** `backend/`; thực tế chúng nằm ở `code/frontend` và `code/sqlBshoes.sql`.
 - `frontend/README.md` nói "9 màn"; hiện có 16 view (thêm Giao hàng, Đặt trước, Bảo hành, storefront, chi tiết SP, giỏ hàng, style guide).
