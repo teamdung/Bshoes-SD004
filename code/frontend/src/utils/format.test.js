@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { vnd } from './format'
+import { vnd, ngayGio } from './format'
 
 // vnd() renders every money figure in the app — cart, POS, invoices, receipts,
 // dashboard. A NaN or "undefined ₫" leaking through it is visible to customers.
@@ -24,5 +24,19 @@ describe('vnd', () => {
 
   it('renders a negative amount with its sign', () => {
     expect(vnd(-50000)).toBe('-50.000 ₫')
+  })
+})
+
+describe('ngayGio', () => {
+  it('đổi Instant UTC sang giờ Việt Nam, không còn chuỗi ISO thô', () => {
+    const s = ngayGio('2026-10-10T02:26:50.960Z')
+    expect(s).toContain('09:26')
+    expect(s).toContain('10/10/2026')
+    expect(s).not.toContain('T02')
+  })
+  it('rỗng → chuỗi rỗng; không phải ngày → giữ nguyên', () => {
+    expect(ngayGio(null)).toBe('')
+    expect(ngayGio('')).toBe('')
+    expect(ngayGio('không rõ')).toBe('không rõ')
   })
 })

@@ -8,7 +8,7 @@ import AddKhachHangModal from '../components/ui/AddKhachHangModal.vue'
 import { hoaDonApi } from '../api/hoaDon'
 import { useToast } from '../composables/useToast'
 import { useAuth } from '../composables/useAuth'
-import { vnd } from '../utils/format'
+import { vnd, ngayGio } from '../utils/format'
 import { printReceipt } from '../utils/receipt'
 import { TT, trangThaiTone, thaoTac, laHoaDonChoQuay } from '../utils/hoaDonTrangThai'
 import { trangThaiThanhToan } from '../utils/thanhToan'
@@ -104,7 +104,7 @@ function inHoaDon() {
   const tamTinh = s.tongTienBanDau != null ? Number(s.tongTienBanDau) : tongTien + giamGia
   const ok = printReceipt({
     ma: s.ma,
-    ngay: s.ngayTao,
+    ngay: ngayGio(s.ngayTao),
     khach: s.khach || 'Khách lẻ',
     hinhThuc: s.phuongThucThanhToan || '',
     items,
