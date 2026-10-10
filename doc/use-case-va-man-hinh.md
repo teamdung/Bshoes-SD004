@@ -35,7 +35,7 @@
 | M-11 | Khách hàng (tab Địa chỉ) | `/khach-hang` | `KhachHangView` | Quản trị | Đã có |
 | M-12 | Lịch sử hóa đơn | `/lich-su` | `LichSuView` | Quản trị | Đã có |
 | M-13 | Bảo hành | `/bao-hanh` | `BaoHanhView` | Quản trị | Một phần (bảng `bao_hanh` đã bị bỏ, xem UC-AD-24) |
-| M-14 | Khuyến mãi (phiếu giảm giá, chương trình giảm giá) | `/phieu-giam-gia` | `PhieuGiamGiaView` | Quản trị | Đã có (thiếu tab chương trình — UC-AD-25) |
+| M-14 | Khuyến mãi (phiếu giảm giá, chương trình giảm giá) | `/phieu-giam-gia` | `PhieuGiamGiaView` | Quản trị | Đã có |
 | M-15 | Hệ thống | `/he-thong` | `HeThongView` | Quản trị | Đã có |
 | M-16 | Style guide | `/style-guide` | `StyleGuideView` | Nội bộ dev | Đã có |
 | M-17 | Đăng ký tài khoản khách | `/dang-ky` | `DangKyView` | Khách | Kế hoạch |
@@ -75,9 +75,9 @@ Phạm vi chi tiết và tiêu chí hoàn thành của từng UC nằm trong iss
 
 | Mã UC | Use case | Actor | Màn hình | Trạng thái | Việc chính |
 |---|---|---|---|---|---|
-| UC-MH-01 | Đặt hàng | Khách | M-04 | Đã có | Hóa đơn online `loai_hoa_don = 1`, `trang_thai = 0`; chọn địa chỉ đã lưu; áp mã giảm giá |
-| UC-MH-02 | Tra cứu đơn hàng | Khách | M-04, M-19 (tab Đơn hàng) | Một phần | "Đơn của tôi"; tra theo SĐT phải kèm mã đơn; trạng thái 0–4 mới |
-| UC-MH-03 | Thanh toán | Khách | M-04 | Một phần | Chuyển khoản VietQR ghi `thanh_toan_hoa_don`, nhân viên xác nhận. Không tích hợp cổng thanh toán |
+| UC-MH-01 | Đặt hàng | Khách | M-04 | Hoàn thành | Hóa đơn online `loai_hoa_don = 1`, `trang_thai = 0`; chọn địa chỉ đã lưu; áp mã giảm giá |
+| UC-MH-02 | Tra cứu đơn hàng | Khách | M-04, M-19 (tab Đơn hàng) | Hoàn thành | "Đơn của tôi"; tra theo SĐT phải kèm mã đơn; trạng thái 0–4 mới |
+| UC-MH-03 | Thanh toán | Khách | M-04 | Hoàn thành | Chuyển khoản VietQR ghi `thanh_toan_hoa_don`, nhân viên xác nhận. Không tích hợp cổng thanh toán |
 
 ### 3.4. Đổi trả / Bảo hành — **Trường** — nhánh `feature/04-storefront-tra-hang`
 
@@ -108,8 +108,8 @@ Người phụ trách module chịu trách nhiệm rà soát, sửa lỗi và ki
 | UC-AD-06 | Hình ảnh sản phẩm | M-06 | Đã có | Dũng | |
 | UC-AD-07 | Tạo hóa đơn tại quầy (POS) | M-07 | Đã có | Ngọc | |
 | UC-AD-08 | Chi tiết hóa đơn / giỏ hàng tại quầy | M-07 | Đã có | Ngọc | |
-| UC-AD-09 | Thanh toán tại quầy (nhiều dòng `thanh_toan_hoa_don`) | M-07 | Một phần | Ngọc | có |
-| UC-AD-10 | Trạng thái hóa đơn / giao hàng / lịch sử (bộ mã mới) | M-07, M-08, M-12 | Một phần | Ngọc | có |
+| UC-AD-09 | Thanh toán tại quầy (nhiều dòng `thanh_toan_hoa_don`) | M-07 | Hoàn thành | Ngọc | có |
+| UC-AD-10 | Trạng thái hóa đơn / giao hàng / lịch sử (bộ mã mới) | M-07, M-08, M-12 | Hoàn thành | Ngọc | có |
 | UC-AD-11 | Lịch sử hóa đơn | M-12 | Đã có | Ngọc | qua UC-AD-10 |
 | UC-AD-12 | Quản lý đặt trước, chuyển thành đơn | M-09 | Một phần | Dũng | có |
 | UC-AD-13 | Danh sách khách hàng | M-11 | Đã có | Hiếu | qua UC-AD-14 |
@@ -121,10 +121,10 @@ Người phụ trách module chịu trách nhiệm rà soát, sửa lỗi và ki
 | UC-AD-19 | Đăng nhập nhân viên | M-01 | Đã có | Hiếu | |
 | UC-AD-20 | Báo cáo doanh thu | M-05 | Đã có | Ngọc | qua UC-AD-10 |
 | UC-AD-21 | Báo cáo bán hàng (top SP, xu hướng) | M-05 | Đã có | Ngọc | |
-| UC-AD-22 | Báo cáo hiệu quả (ROI — CSDL mới bỏ `gia_nhap`) | M-05 | Một phần | Ngọc | có |
-| UC-AD-23 | Báo cáo tồn kho | M-05 | Kế hoạch | Ngọc | có |
+| UC-AD-22 | Báo cáo hiệu quả (ROI — CSDL mới bỏ `gia_nhap`) | M-05 | Hoàn thành | Ngọc | có |
+| UC-AD-23 | Báo cáo tồn kho | M-05 | Hoàn thành | Ngọc | có |
 | UC-AD-24 | Bảo hành → chuyển sang `phieu_tra_hang` (`bao_hanh` đã bị bỏ) | M-13 | Một phần | Trường | có |
-| UC-AD-25 | Chương trình giảm giá theo sản phẩm (bảng mới) | M-14 | Kế hoạch | Ngọc | có |
+| UC-AD-25 | Chương trình giảm giá theo sản phẩm (bảng mới) | M-14 | Hoàn thành | Ngọc | có |
 
 ## 5. Bảng CSDL theo module (đồng bộ code với CSDL mới)
 

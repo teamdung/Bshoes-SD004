@@ -128,7 +128,7 @@
 "Bảo Hành — BaoHanhView.vue / utils/csv.js",F-BH-08,"Import CSV danh sách bảo hành, báo rõ số dòng thành công và dòng lỗi",Implemented
 "Bảo Hành — BaoHanhView.vue / DemoDataBanner.vue",F-BH-09,"Fallback mock khi API lỗi — hiện banner đỏ; danh sách rỗng thật không còn bị thay bằng mock",Implemented
 "Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController",F-PGG-01,"Danh sách + tìm kiếm phiếu giảm giá",Implemented
-"Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController POST/PUT",F-PGG-02,"Thêm / sửa phiếu giảm giá (loại, giá trị, hạn dùng)",Implemented
+"Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController POST/PUT",F-PGG-02,"Thêm / sửa phiếu giảm giá (loại, giá trị, hạn dùng)",Partial
 "Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController DELETE",F-PGG-03,"Xoá phiếu giảm giá",Implemented
 "Hệ Thống — HeThongView.vue",F-HT-01,"Xem thông tin phiên đăng nhập + phiên bản ứng dụng",Implemented
 "Hệ Thống — HeThongView.vue / utils/logger.js",F-HT-02,"Tải file log JSON của client",Implemented
@@ -154,7 +154,7 @@
 "Login/Logout — AuthController /logout, /me",F-AUTH-13,"Đăng xuất huỷ token phía server; /me kiểm tra token còn hiệu lực",Implemented
 "Toàn hệ thống — utils/csv.js",F-SYS-14,"Tiện ích CSV/JSON dùng chung (BOM UTF-8, parse ô có dấu phẩy/nháy kép)",Implemented
 "Bán Hàng (POS) — utils/voucher.js tinhGiamGia()",F-POS-23,"Tính tiền giảm bằng VoucherRules.tinhGiam (thay dbo.tinh_tien_giam_gia đã bỏ), khớp utils/voucher.js",Implemented
-"DB — sqlBshoes.sql §2.16b",F-PGG-04,"Tự sinh phiếu giảm giá cho cả 2025-2030 (72 phiếu tháng + 6 phiếu năm), chạy lại không trùng",Implemented
+"DB — sqlBshoes.sql §2.16b",F-PGG-04,"Tự sinh phiếu giảm giá cho cả 2025-2030 (72 phiếu tháng + 6 phiếu năm) — CSDL mới đã bỏ đoạn script này",Legacy
 "DB — sqlBshoes.sql §3.2 tinh_tien_giam_gia",F-PGG-05,"Hàm SQL dbo.tinh_tien_giam_gia — CSDL mới đã bỏ, thay bằng VoucherRules.tinhGiam (F-POS-23)",Legacy
 "Nhân Viên — NhanVienRepository fetch join + @Transactional",F-NV-10,"Đọc danh sách/chi tiết nhân viên không còn LazyInitializationException",Implemented
 "Toàn hệ thống — application.properties",F-SYS-15,"GIỮ pin hibernate.dialect — bỏ đi thì app KHÔNG khởi động được khi SQL Server chưa chạy (đã thử và phải revert)",Implemented
@@ -181,3 +181,5 @@
 "Khuyến Mãi > tab Chương trình — ChuongTrinhPanel.vue / ChuongTrinhGiamGiaController",F-PGG-06,"CRUD chương trình giảm giá theo sản phẩm (xóa mềm, chặn trùng mã)",Implemented
 "Khuyến Mãi > tab Chương trình — ChuongTrinhPanel.vue / ChuongTrinhGiamGiaController /{id}/bien-the",F-PGG-07,"Gán / bỏ biến thể vào chương trình (giá sau giảm, giới hạn suất)",Implemented
 "Bán Hàng (POS) + Giỏ hàng — GiaBanService",F-POS-25,"Bán giá sau giảm khi chương trình còn hiệu lực và còn suất; trừ / trả suất khi chốt / hủy",Implemented
+"Giỏ hàng — GioHangView.vue / GioHangController /checkout (token khách)",F-CART-13,"Khách đăng nhập đặt hàng: điền sẵn người nhận / SĐT, chọn địa chỉ đã lưu, đơn gắn id khách của phiên",Implemented
+"Tài khoản — TaiKhoanView.vue / GioHangController /don-cua-toi",F-CART-14,"Tab Đơn hàng trong /tai-khoan: đơn của khách đăng nhập theo token, xác nhận Đã nhận hàng",Implemented
