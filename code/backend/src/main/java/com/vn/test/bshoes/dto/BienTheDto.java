@@ -17,6 +17,7 @@ public class BienTheDto {
     private String size;
     private Integer ton;
     private BigDecimal gia;       // giá bán (don_gia)
+    private BigDecimal giaNhap;   // giá vốn (gia_nhap, có thể null) — cho báo cáo ROI
     private String imageUrl;
     /** 0 Ngừng bán, 1 Đang bán, 2 Hết hàng, 3 Đặt trước (TrangThaiBienThe). */
     private Integer trangThai;
