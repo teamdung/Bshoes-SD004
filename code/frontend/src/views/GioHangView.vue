@@ -1,7 +1,7 @@
 <script setup>
 // Giỏ hàng + đơn của khách. Trang công khai (khách chưa có đăng nhập) nên
 // không dùng AppShell — tự gắn ToastHost như HomeView.
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCart } from '../composables/useCart'
 import { useToast } from '../composables/useToast'
@@ -10,7 +10,10 @@ import { gioHangApi } from '../api/gioHang'
 import { datTruocApi } from '../api/datTruoc'
 import { vnd } from '../utils/format'
 import { TT, trangThaiTone } from '../utils/hoaDonTrangThai'
-import { danhSachMaDon, nhoMaDon, tachMaDon } from '../utils/donCuaToi'
+import { danhSachMaDon, nhoMaDon, tachMaDon, chonDiaChiMacDinh, dienTuHoSo } from '../utils/donCuaToi'
+import { useCustomerAuth } from '../composables/useCustomerAuth'
+import { authApi } from '../api/auth'
+import { dongDiaChi } from '../utils/taiKhoan'
 import { tinhGiamGia } from '../utils/voucher'
 import { vietQrUrl, dongChoXacNhan } from '../utils/thanhToan'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
@@ -40,6 +43,32 @@ const form = ref({
   tenNguoiNhan: '', soDienThoai: localStorage.getItem(PHONE_KEY) || '', diaChi: '', ghiChu: '',
   hinhThucThanhToan: 'COD',   // 'COD' | 'BANK' (chuyển khoản VietQR, nhân viên xác nhận)
 })
+// ---- khách đã đăng nhập (UC-MH-01): điền sẵn từ hồ sơ + chọn địa chỉ đã lưu ----
+const { isAuthed, getToken, hetPhien } = useCustomerAuth()
+const diaChiDaLuu = ref([])
+const idDiaChiChon = ref('')
+function chonDiaChi(id) {
+  idDiaChiChon.value = id
+  const a = diaChiDaLuu.value.find(x => String(x.id) === String(id))
+  if (a) form.value.diaChi = dongDiaChi(a)
+}
+onMounted(async () => {
+  if (!isAuthed.value) return
+  try {
+    const [hoSo, ds] = await Promise.all([authApi.khachMe(getToken()), authApi.khachGetDiaChi(getToken())])
+    form.value = dienTuHoSo(form.value, hoSo)
+    diaChiDaLuu.value = ds || []
+    const md = chonDiaChiMacDinh(diaChiDaLuu.value)
+    if (md && !form.value.diaChi.trim()) chonDiaChi(md.id)
+  } catch (e) {
+    if (e?.response?.status === 401) hetPhien()   // token hết hạn: đặt như khách vãng lai
+  }
+})
+function xemDonCuaToi() {
+  if (isAuthed.value) router.push({ path: '/tai-khoan', query: { tab: 'don-hang' } })
+  else { tab.value = 'don'; traCuu() }
+}
+
 const dangGui = ref(false)
 const loi = ref('')
 const donVuaTao = ref(null)
@@ -72,7 +101,7 @@ async function datHang() {
       ...form.value,
       maPhieuGiamGia: phieu.value ? phieu.value.ma : null,
       items: items.value.map(i => ({ idSanPhamChiTiet: i.id, soLuong: i.soLuong })),
-    })
+    }, isAuthed.value ? getToken() : null)
     donVuaTao.value = don
     nhoMaDon(don.ma)
     localStorage.setItem(PHONE_KEY, form.value.soDienThoai.trim())
@@ -164,7 +193,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <img :src="vietQrUrl(dongChoXacNhan(donVuaTao).soTien, donVuaTao.ma)" alt="Mã VietQR chuyển khoản" style="width:220px;max-width:100%" class="mb-3">
           </template>
           <p v-else class="text-muted small mb-3">Thanh toán khi nhận hàng (COD). Cửa hàng sẽ liên hệ số {{ donVuaTao.soDienThoai }} để giao.</p>
-          <button class="btn btn-cart px-4 me-2" @click="tab = 'don'; traCuu()">Xem đơn của tôi</button>
+          <button class="btn btn-cart px-4 me-2" @click="xemDonCuaToi">Xem đơn của tôi</button>
           <button class="btn btn-outline-secondary px-4" @click="donVuaTao = null; router.push('/home')">Mua tiếp</button>
         </div>
 
@@ -224,6 +253,11 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <label class="lbl">Số điện thoại <span class="text-danger">*</span></label>
             <input class="form-control form-control-sm mb-2" v-model="form.soDienThoai" placeholder="09xxxxxxxx">
             <label class="lbl">Địa chỉ <span class="text-danger">*</span></label>
+            <select v-if="diaChiDaLuu.length" class="form-select form-select-sm mb-1" :value="idDiaChiChon"
+                    aria-label="Chọn địa chỉ đã lưu" @change="chonDiaChi($event.target.value)">
+              <option value="" disabled>— Chọn địa chỉ đã lưu —</option>
+              <option v-for="a in diaChiDaLuu" :key="a.id" :value="a.id">{{ dongDiaChi(a) }}{{ a.diaChiMacDinh ? ' (mặc định)' : '' }}</option>
+            </select>
             <textarea rows="2" class="form-control form-control-sm mb-2" v-model="form.diaChi" placeholder="Số nhà, đường, phường, quận, tỉnh"></textarea>
             <label class="lbl">Ghi chú</label>
             <textarea rows="2" class="form-control form-control-sm mb-3" v-model="form.ghiChu" placeholder="Giao giờ hành chính..."></textarea>

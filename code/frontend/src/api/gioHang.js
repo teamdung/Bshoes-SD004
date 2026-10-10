@@ -1,8 +1,12 @@
 import { http } from './http'
 
-// Giỏ hàng phía khách: giỏ ở localStorage, chỉ 3 API này chạm server.
+// Token khách gửi tường minh trong header (như api/auth.js); không có token = khách vãng lai.
+const asKhach = (token) => (token ? { headers: { 'X-Auth-Token': token } } : undefined)
+
+// Giỏ hàng phía khách: giỏ ở localStorage, chỉ các API này chạm server.
 export const gioHangApi = {
-  checkout: (req) => http.post('/gio-hang/checkout', req).then(r => r.data),
+  // Khách đã đăng nhập: server gắn đơn vào id khách lấy từ token (UC-MH-01).
+  checkout: (req, token) => http.post('/gio-hang/checkout', req, asKhach(token)).then(r => r.data),
   // Kiểm tra mã giảm giá trước khi đặt; lỗi 400 kèm lý do (hết hạn, chưa đủ đơn tối thiểu...).
   // Giá chương trình giảm giá cho các biến thể trong giỏ (UC-AD-25): ?ids=5&ids=9
   giaKhuyenMai: (ids) => http.get('/gio-hang/gia-khuyen-mai', { params: { ids }, paramsSerializer: { indexes: null } }).then(r => r.data),
