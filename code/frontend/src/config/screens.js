@@ -1,5 +1,6 @@
 // Single registry of admin screens: drives the sidebar, the router guard AND the
-// phân-quyền grid (mỗi key = 1 cột). `key` matches rows in nhan_vien_quyen.
+// phân-quyền grid (mỗi key = 1 cột). `key` phải khớp backend HardcodedPermissions.SCREENS
+// (ScreenPermissionsTest so sánh hai danh sách) — thêm màn mới thì sửa cả hai chỗ.
 // Danh mục / Thuộc tính giờ là tab trong Sản Phẩm, Phân quyền là tab trong Nhân Viên
 // → tab kế thừa quyền của màn cha, không có key riêng.
 export const SCREENS = [
@@ -12,6 +13,7 @@ export const SCREENS = [
   { key: 'khach-hang', label: 'Khách Hàng', icon: 'bi-person-badge', to: '/khach-hang' },
   { key: 'lich-su', label: 'Lịch Sử', icon: 'bi-clock-history', to: '/lich-su' },
   { key: 'bao-hanh', label: 'Bảo Hành', icon: 'bi-shield-check', to: '/bao-hanh' },
+  { key: 'tra-hang', label: 'Trả Hàng', icon: 'bi-arrow-return-left', to: '/tra-hang' },
   { key: 'phieu-giam-gia', label: 'Khuyến Mãi', icon: 'bi-ticket-perforated', to: '/phieu-giam-gia' },
   { key: 'he-thong', label: 'Hệ Thống', icon: 'bi-gear', to: '/he-thong' },
 ]

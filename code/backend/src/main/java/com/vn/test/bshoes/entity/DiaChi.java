@@ -26,18 +26,20 @@ public class DiaChi {
     @JoinColumn(name = "id_khach_hang")
     private com.vn.test.bshoes.entity.KhachHang idKhachHang;
 
-    @Nationalized
-    @Column(name = "dia_chi_mac_dinh")
-    private String diaChiMacDinh;
+    // BIT: địa chỉ giao hàng mặc định của khách (mỗi khách tối đa 1). KHÔNG phải số nhà / đường —
+    // phần đó nằm ở dia_chi_them.
+    @Column(name = "dia_chi_mac_dinh", nullable = false)
+    private Boolean diaChiMacDinh;
 
     @Nationalized
-    @Column(name = "thanh_pho", length = 50)
+    @Column(name = "thanh_pho", length = 100)
     private String thanhPho;
 
     @Nationalized
-    @Column(name = "phuong", length = 50)
+    @Column(name = "phuong", length = 100)
     private String phuong;
 
+    // Số nhà, đường, ghi chú giao hàng.
     @Nationalized
     @Column(name = "dia_chi_them")
     private String diaChiThem;

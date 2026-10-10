@@ -84,4 +84,10 @@ public class ThongKeController {
     public List<ThongKeTrendingDto> trending(@RequestParam int nam) {
         return service.trending(nam);
     }
+
+    /** Báo cáo tồn kho theo biến thể; nguong = mức tồn coi là sắp hết (mặc định 5). */
+    @GetMapping("/ton-kho")
+    public List<com.vn.test.bshoes.dto.ThongKeTonKhoDto> tonKho(@RequestParam(defaultValue = "5") int nguong) {
+        return service.tonKho(Math.max(0, nguong));
+    }
 }

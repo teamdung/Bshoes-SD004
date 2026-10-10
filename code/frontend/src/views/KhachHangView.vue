@@ -12,6 +12,7 @@ import { useKhachHang } from '../composables/useKhachHang'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
 import { diaChiApi } from '../api/diaChi'
+import { loiDiaChi } from '../utils/taiKhoan'
 
 const { keyword, filtered, add, update, remove, load, isDemo } = useKhachHang()
 const { notify } = useToast()
@@ -103,7 +104,9 @@ async function doDelete() {
 const addrKhId = ref('')
 const addresses = ref([])
 const addrForm = ref(blankAddr())
-function blankAddr() { return { id: null, diaChiMacDinh: '', thanhPho: '', phuong: '', diaChiThem: '', trangThai: true } }
+// diaChiMacDinh là CỜ (BIT) "địa chỉ giao hàng mặc định", không phải chuỗi số nhà / đường —
+// số nhà / đường nằm ở diaChiThem (CSDL mới, UC-AD-14).
+function blankAddr() { return { id: null, diaChiMacDinh: false, thanhPho: '', phuong: '', diaChiThem: '', trangThai: true } }
 async function loadAddresses() {
   if (!addrKhId.value) { addresses.value = []; addrForm.value = blankAddr(); return }
   try { addresses.value = await diaChiApi.byKhachHang(addrKhId.value) }
@@ -115,8 +118,7 @@ function newAddr() { addrForm.value = blankAddr() }
 
 function loiAddr() {
   if (!addrKhId.value) return 'Chọn khách hàng trước'
-  if (!addrForm.value.diaChiMacDinh && !addrForm.value.thanhPho) return 'Nhập địa chỉ'
-  return ''
+  return loiDiaChi(addrForm.value)
 }
 // Cùng quy ước với inspector khách hàng: Tạo mới luôn tạo, Lưu (Sửa) chỉ sửa.
 async function taoMoiAddr() {
@@ -125,7 +127,7 @@ async function taoMoiAddr() {
   try {
     await diaChiApi.create({ ...addrForm.value, id: null, idKhachHang: Number(addrKhId.value) })
     notify('Đã thêm địa chỉ', 'success'); await loadAddresses()
-  } catch (e) { notify('Lưu địa chỉ thất bại', 'warning') }
+  } catch (e) { notify(crudErrorMessage(e), 'warning') }
 }
 async function saveAddr() {
   if (!addrForm.value.id) { notify('Chọn địa chỉ trong danh sách để sửa', 'warning'); return }
@@ -134,12 +136,12 @@ async function saveAddr() {
   try {
     await diaChiApi.update(addrForm.value.id, addrForm.value)
     notify('Đã cập nhật địa chỉ', 'success'); await loadAddresses()
-  } catch (e) { notify('Lưu địa chỉ thất bại', 'warning') }
+  } catch (e) { notify(crudErrorMessage(e), 'warning') }
 }
 async function removeAddr(a) {
   if (!confirm('Xoá địa chỉ này?')) return
   try { await diaChiApi.remove(a.id); notify('Đã xoá địa chỉ', 'success'); await loadAddresses() }
-  catch (e) { notify('Xoá thất bại', 'warning') }
+  catch (e) { notify(crudErrorMessage(e), 'warning') }
 }
 </script>
 
@@ -229,10 +231,10 @@ async function removeAddr(a) {
           </div>
           <div style="max-height:440px;overflow:auto;border:1px solid #e5e9ef;border-radius:8px">
             <table class="table table-sm table-hover align-middle mb-0 kh-addr-table">
-              <thead><tr><th>Địa chỉ</th><th>Phường</th><th>Thành phố</th><th class="text-center">TT</th><th></th></tr></thead>
+              <thead><tr><th>Số nhà, đường</th><th>Phường</th><th>Thành phố</th><th class="text-center">TT</th><th></th></tr></thead>
               <tbody>
                 <tr v-for="a in addresses" :key="a.id" @click="editAddr(a)" style="cursor:pointer" :class="{ sel: a.id === addrForm.id }">
-                  <td>{{ a.diaChiMacDinh || '—' }}<div class="small text-muted" v-if="a.diaChiThem">{{ a.diaChiThem }}</div></td>
+                  <td>{{ a.diaChiThem || '—' }}<span v-if="a.diaChiMacDinh" class="badge ms-1 kh-md">Mặc định</span></td>
                   <td>{{ a.phuong }}</td><td>{{ a.thanhPho }}</td>
                   <td class="text-center"><i class="bi" :class="a.trangThai !== false ? 'bi-check-circle text-success' : 'bi-slash-circle text-muted'"></i></td>
                   <td class="text-end"><button class="btn btn-sm btn-outline-danger py-0 px-2" @click.stop="removeAddr(a)"><i class="bi bi-trash"></i></button></td>
@@ -245,12 +247,12 @@ async function removeAddr(a) {
         </div></div></div>
         <div class="col-lg-5"><div class="card"><div class="card-body">
           <h6 class="fw-bold mb-3">{{ addrForm.id ? 'Sửa' : 'Thêm' }} địa chỉ</h6>
-          <div class="mb-2"><label class="form-label small mb-1">Địa chỉ (số nhà, đường)</label><input class="form-control form-control-sm" v-model="addrForm.diaChiMacDinh"></div>
+          <div class="mb-2"><label class="form-label small mb-1" for="addr-duong">Số nhà, tên đường</label><input id="addr-duong" class="form-control form-control-sm" v-model="addrForm.diaChiThem"></div>
           <div class="row g-2 mb-2">
-            <div class="col-6"><label class="form-label small mb-1">Phường</label><input class="form-control form-control-sm" v-model="addrForm.phuong"></div>
-            <div class="col-6"><label class="form-label small mb-1">Thành phố</label><input class="form-control form-control-sm" v-model="addrForm.thanhPho"></div>
+            <div class="col-6"><label class="form-label small mb-1" for="addr-phuong">Phường</label><input id="addr-phuong" class="form-control form-control-sm" v-model="addrForm.phuong"></div>
+            <div class="col-6"><label class="form-label small mb-1" for="addr-tp">Thành phố</label><input id="addr-tp" class="form-control form-control-sm" v-model="addrForm.thanhPho"></div>
           </div>
-          <div class="mb-2"><label class="form-label small mb-1">Địa chỉ thêm / ghi chú</label><input class="form-control form-control-sm" v-model="addrForm.diaChiThem"></div>
+          <div class="form-check mb-1"><input class="form-check-input" type="checkbox" v-model="addrForm.diaChiMacDinh" id="addr-md"><label class="form-check-label" for="addr-md">Địa chỉ mặc định</label></div>
           <div class="form-check mb-3"><input class="form-check-input" type="checkbox" v-model="addrForm.trangThai" id="addr-tt"><label class="form-check-label" for="addr-tt">Hoạt động</label></div>
           <div class="d-flex gap-2">
             <button class="btn btn-outline-secondary flex-fill" @click="newAddr">Làm mới</button>
@@ -290,4 +292,5 @@ async function removeAddr(a) {
 @media (max-width: 992px) { .kh-grid { grid-template-columns: 1fr; } }
 .kh-addr-table thead th { position: sticky; top: 0; background: var(--c-primary); color: #fff; font-size: 12px; white-space: nowrap; }
 .kh-addr-table tbody tr.sel > td { background: var(--c-primary-subtle); }
+.kh-md { background: #E7F4EF; color: #0A6E48; font-weight: 600; font-size: 10px; }
 </style>

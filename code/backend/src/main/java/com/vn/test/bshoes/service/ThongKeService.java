@@ -23,4 +23,7 @@ public interface ThongKeService {
     List<ThongKeRoiDto> roiSanPham();
     ThongKeRetentionDto retention();
     List<ThongKeTrendingDto> trending(int nam);
+
+    /** Tồn kho theo biến thể; sapHet khi tồn <= nguong (UC-AD-23). */
+    List<com.vn.test.bshoes.dto.ThongKeTonKhoDto> tonKho(int nguong);
 }

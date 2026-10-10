@@ -15,8 +15,10 @@ public class ThongKeTongQuanDto {
     private BigDecimal loiNhuan;       // profit = revenue - cost of goods
     private BigDecimal doanhThuThang;  // paid revenue in the current calendar month
     private Integer soDon;             // total invoices
-    private Integer donThanhCong;      // trang_thai = 1
-    private Integer donCho;            // trang_thai = 0 (pending cart)
-    private Integer donHuy;            // trang_thai = 2
-    private Integer soSanPhamBan;      // units sold across paid invoices
+    private Integer donThanhCong;      // trang_thai = 3 (Hoàn thành)
+    private Integer donCho;            // trang_thai = 0 (Chờ xác nhận)
+    private Integer donHuy;            // trang_thai = 4 (Đã hủy)
+    private Integer soSanPhamBan;      // units sold across completed invoices
+    /** false khi còn hàng đã bán chưa có giá nhập: lợi nhuận chỉ là ước tính (UC-AD-22). */
+    private Boolean giaVonDayDu;
 }

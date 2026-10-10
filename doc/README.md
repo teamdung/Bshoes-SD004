@@ -9,6 +9,10 @@ Thư mục `doc/` chứa toàn bộ tài liệu của đồ án tốt nghiệp *
 | [project-overview.md](project-overview.md) | Mục tiêu, phạm vi, tác nhân/vai trò, danh sách chức năng (đã có / một phần / kế hoạch), phân rã module, cài đặt & chạy, cấu trúc thư mục, quy ước code, thuật ngữ | Mọi thành viên, giảng viên hướng dẫn, người mới |
 | [architecture.md](architecture.md) | Kiến trúc tổng thể, sơ đồ container / phân lớp / luồng request (Mermaid), tech stack và phiên bản, cấu trúc backend & frontend, REST API, xác thực & phân quyền, ERD (Mermaid), luồng nghiệp vụ (POS, COD, trả hàng, bảo hành, đặt trước, voucher), cấu hình chạy, yêu cầu phi chức năng, khoảng cách giữa thiết kế mới và code | Dev backend/frontend, người review kiến trúc |
 | [frontend-design-system.md](frontend-design-system.md) | Design tokens (màu, chữ, khoảng cách, bo góc, bóng, breakpoint), layout shell, danh mục component và props, mẫu form/bảng/nút/modal/huy hiệu trạng thái, icon, accessibility, quy ước đặt tên, hướng dẫn dựng màn hình cho chức năng mới | Dev frontend, người thiết kế UI |
+| [use-case-va-man-hinh.md](use-case-va-man-hinh.md) | **A-3** — danh sách 21 màn hình (mã M-xx) và use case có mã (UC-SP/TK/MH/DT/AD), phân công theo thành viên | Mọi thành viên, PO, QC |
+| [luong-man-hinh.md](luong-man-hinh.md) | **A-4** — sơ đồ điều hướng, từng nút trên mỗi màn đi tới đâu, phân module theo người phụ trách | Dev, QC |
+| [../README.md — Luật làm việc](../README.md#luật-làm-việc) | Nhánh, pull main đầu phiên, làm đúng issue, định dạng commit `<loai>(<MA-UC>): ... #<issue>`, hook, PR | Mọi thành viên |
+| [issues-feature.md](issues-feature.md) | Danh sách issue theo thành viên, phụ thuộc và thứ tự làm (dữ liệu ở `issues/issues.json`) | Mọi thành viên, SM |
 
 ## Tài liệu thiết kế gốc
 

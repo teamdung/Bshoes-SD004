@@ -1,6 +1,15 @@
 package com.vn.test.bshoes.security;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -49,6 +58,19 @@ class ScreenPermissionsTest {
     }
 
     @Test
+    void customerReturnRequestsArePublic() {
+        assertTrue(ScreenPermissions.isPublic("GET", "/api/tra-hang/khach/hoa-don"));
+        assertTrue(ScreenPermissions.isPublic("POST", "/api/tra-hang/khach/phieu"));
+    }
+
+    @Test
+    void handlingReturnRequestsNeedsTheTraHangScreen() {
+        assertFalse(ScreenPermissions.isPublic("GET", "/api/tra-hang"));
+        assertFalse(ScreenPermissions.isPublic("PUT", "/api/tra-hang/5/kiem-tra"));
+        assertEquals("tra-hang", ScreenPermissions.screenFor("/api/tra-hang/5/kiem-tra"));
+    }
+
+    @Test
     void adminEndpointsAreNotPublic() {
         assertFalse(ScreenPermissions.isPublic("GET", "/api/nhan-vien"));
         assertFalse(ScreenPermissions.isPublic("GET", "/api/thong-ke/hom-nay"));
@@ -84,6 +106,7 @@ class ScreenPermissionsTest {
         assertEquals("lich-su", ScreenPermissions.screenFor("/api/lich-su-hoa-don"));
         assertEquals("bao-hanh", ScreenPermissions.screenFor("/api/bao-hanh/2/trang-thai"));
         assertEquals("phieu-giam-gia", ScreenPermissions.screenFor("/api/phieu-giam-gia"));
+        assertEquals("phieu-giam-gia", ScreenPermissions.screenFor("/api/chuong-trinh-giam-gia/3/bien-the"));
         assertEquals("dat-truoc", ScreenPermissions.screenFor("/api/dat-truoc/1/chuyen-don"));
     }
 
@@ -131,5 +154,59 @@ class ScreenPermissionsTest {
     void anUnguardedPathIsAllowedForAnyLoggedInUser() {
         assertTrue(ScreenPermissions.allows("", null));
         assertTrue(ScreenPermissions.allows(null, null));
+    }
+
+    // ---- quyền cố định theo vai trò (UC-AD-17, #36) --------------------------
+
+    @Test
+    void everyHardcodedPermissionIsARealScreen() {
+        // #36: MANAGER từng có 'voucher', 'thu-chi', ... không khớp màn nào nên vào không được.
+        for (String role : List.of("MANAGER", "STAFF")) {
+            for (String key : HardcodedPermissions.getPermissionsList(role)) {
+                assertTrue(HardcodedPermissions.SCREENS.contains(key), role + " có mã lạ: " + key);
+            }
+        }
+    }
+
+    @Test
+    void everyGuardedApiBelongsToARealScreen() {
+        for (String screen : ScreenPermissions.guardedScreens()) {
+            assertTrue(HardcodedPermissions.SCREENS.contains(screen), "SCREEN_BY_PREFIX có mã lạ: " + screen);
+        }
+    }
+
+    @Test
+    void backendScreenListMatchesFrontendScreensJs() throws IOException {
+        Path screensJs = Path.of("..", "frontend", "src", "config", "screens.js");
+        Assumptions.assumeTrue(Files.exists(screensJs), "không có code/frontend cạnh code/backend");
+        Matcher m = Pattern.compile("key:\\s*'([^']+)'").matcher(Files.readString(screensJs));
+        List<String> keys = new ArrayList<>();
+        while (m.find()) keys.add(m.group(1));
+        assertEquals(HardcodedPermissions.SCREENS, keys);
+    }
+
+    @Test
+    void staffCanReachTheWarrantyAndPosScreens() {
+        String staff = HardcodedPermissions.getPermissionsCsv("STAFF");
+        assertTrue(ScreenPermissions.allows(staff, ScreenPermissions.screenFor("/api/bao-hanh")));
+        assertTrue(ScreenPermissions.allows(staff, ScreenPermissions.screenFor("/api/hoa-don/3/thanh-toan")));
+        assertTrue(ScreenPermissions.allows(staff, ScreenPermissions.screenFor("/api/khach-hang/search")));
+        assertFalse(ScreenPermissions.allows(staff, ScreenPermissions.screenFor("/api/nhan-vien")));
+        assertFalse(ScreenPermissions.allows(staff, ScreenPermissions.screenFor("/api/thong-ke/hom-nay")));
+    }
+
+    @Test
+    void managerCanReachPromotionsButNotSystem() {
+        String manager = HardcodedPermissions.getPermissionsCsv("MANAGER");
+        assertTrue(ScreenPermissions.allows(manager, ScreenPermissions.screenFor("/api/phieu-giam-gia")));
+        assertTrue(ScreenPermissions.allows(manager, ScreenPermissions.screenFor("/api/bao-hanh")));
+        assertFalse(ScreenPermissions.allows(manager, "he-thong"));
+    }
+
+    @Test
+    void unknownRoleGetsNothingAndAdminGetsEverything() {
+        assertEquals("", HardcodedPermissions.getPermissionsCsv("KHACH"));
+        assertEquals("", HardcodedPermissions.getPermissionsCsv(null));
+        assertTrue(ScreenPermissions.allows(HardcodedPermissions.getPermissionsCsv("ADMIN"), "he-thong"));
     }
 }

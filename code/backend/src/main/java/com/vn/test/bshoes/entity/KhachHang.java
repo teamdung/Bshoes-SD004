@@ -46,6 +46,9 @@ public class KhachHang {
     @Column(name = "email", length = 100)
     private String email;
 
+    @Column(name = "mat_khau", length = 255)
+    private String matKhau;
+
     @Nationalized
     @Column(name = "nguoi_tao_ma", length = 50)
     private String nguoiTaoMa;

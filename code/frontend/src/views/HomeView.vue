@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { bienTheApi } from '../api/bienThe'
 import { loaiSanPhamApi } from '../api/catalog'
 import { useCart } from '../composables/useCart'
+import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'   // storefront không nằm trong AppShell nên phải tự gắn
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
@@ -24,6 +25,7 @@ const kw = ref('')
 // True while `products` holds mockProducts because the API call failed.
 const isDemo = ref(false)
 const { soLuong: cartCount, add: addToCart } = useCart()
+const { customer, isAuthed, logout } = useCustomerAuth()
 const { notify } = useToast()
 
 // SALE hiển thị trên tile chỉ mang tính trang trí (backend loai_san_pham
@@ -157,7 +159,14 @@ function xemChiTiet(p) {
       <div class="d-flex gap-3"><a href="#">bshoes.vn</a><a href="#">Tải ứng dụng</a><a href="#">Kết nối</a></div>
       <div class="d-flex gap-3">
         <a href="#"><i class="bi bi-bell"></i> Thông báo</a><a href="#"><i class="bi bi-question-circle"></i> Hỗ trợ</a>
-        <router-link to="/login"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập</router-link>
+        <template v-if="isAuthed">
+          <router-link to="/tai-khoan" class="text-success"><i class="bi bi-person-circle"></i> {{ customer?.ten }}</router-link>
+          <a href="#" @click.prevent="logout"><i class="bi bi-box-arrow-right"></i> Đăng xuất</a>
+        </template>
+        <template v-else>
+          <router-link to="/dang-nhap"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập</router-link>
+          <router-link to="/dang-ky"><i class="bi bi-person-plus"></i> Đăng ký</router-link>
+        </template>
       </div>
     </div></div>
 
@@ -286,7 +295,7 @@ function xemChiTiet(p) {
           </div>
         </div>
         <div class="col-6 col-md-2"><h6>Về BShoes</h6><a href="#">Giới thiệu</a><a href="#">Tuyển dụng</a><a href="#">Tin tức</a></div>
-        <div class="col-6 col-md-2"><h6>Hỗ trợ</h6><router-link to="/bao-hanh">Chính sách bảo hành</router-link><a href="#">Đổi trả 30 ngày</a><a href="#">Hướng dẫn chọn size</a></div>
+        <div class="col-6 col-md-2"><h6>Hỗ trợ</h6><router-link to="/doi-tra">Chính sách bảo hành</router-link><router-link to="/doi-tra">Đổi trả 30 ngày</router-link><a href="#">Hướng dẫn chọn size</a></div>
         <div class="col-6 col-md-2"><h6>Thanh toán</h6><a href="#">Tiền mặt (COD)</a><a href="#">Chuyển khoản</a><a href="#">Thẻ / Ví</a></div>
         <div class="col-6 col-md-3"><h6>Vận chuyển</h6><a href="#">Giao hàng nhanh</a><router-link to="/gio-hang">Theo dõi đơn hàng</router-link><a href="#">Freeship đơn từ 500K</a></div>
       </div>
