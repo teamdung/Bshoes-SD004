@@ -1,9 +1,13 @@
 <script setup>
-// M-19 /tai-khoan: tab Thông tin (UC-TK-03) và tab Địa chỉ (UC-TK-04) của khách đang
-// đăng nhập. Mọi API gửi token khách; server lấy id khách từ token, không từ client.
+// M-19 /tai-khoan: tab Thông tin (UC-TK-03), tab Địa chỉ (UC-TK-04) và tab Đơn hàng
+// (UC-MH-02) của khách đang đăng nhập. Mọi API gửi token khách; server lấy id khách từ token, không từ client.
 import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { authApi } from '../api/auth'
+import { gioHangApi } from '../api/gioHang'
+import { vnd } from '../utils/format'
+import { TT, trangThaiTone } from '../utils/hoaDonTrangThai'
+import { dongChoXacNhan } from '../utils/thanhToan'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
@@ -13,7 +17,9 @@ const router = useRouter()
 const { customer, isAuthed, getToken, logout, capNhatTen, hetPhien } = useCustomerAuth()
 const { notify } = useToast()
 
-const tab = ref('thong-tin')   // 'thong-tin' | 'dia-chi'
+const route = useRoute()
+const TABS = ['thong-tin', 'dia-chi', 'don-hang']
+const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'thong-tin')
 const dangTai = ref(true)
 
 // 401 = token hết hạn / server khởi động lại: xóa phiên và mời đăng nhập lại.
@@ -117,6 +123,26 @@ async function xoaDiaChi(a) {
   }
 }
 
+// ---------- Đơn hàng (UC-MH-02) ----------
+// Server lấy id khách từ token, nên chỉ thấy đơn của chính mình (không cần SĐT + mã đơn).
+const donHangs = ref([])
+async function taiDonHang() {
+  donHangs.value = await gioHangApi.donCuaToi(getToken())
+}
+async function daNhan(o) {
+  if (!confirm(`Xác nhận đã nhận ${o.ma}?`)) return
+  try {
+    await gioHangApi.nhanHang(o.id, o.soDienThoai)
+    notify(`${o.ma}: đã nhận hàng`, 'success')
+    await taiDonHang()
+  } catch (e) {
+    xuLyLoi(e, 'Không cập nhật được đơn hàng')
+  }
+}
+const BADGE = { warning: 'text-bg-warning', info: 'text-bg-info', success: 'text-bg-success', danger: 'text-bg-danger' }
+const badgeDon = (code) => BADGE[trangThaiTone(code)] || 'text-bg-secondary'
+const ngay = (s) => (s ? String(s).slice(0, 10) : '')
+
 async function dangXuat() {
   await logout()
   router.push('/home')
@@ -128,7 +154,7 @@ onMounted(async () => {
     return
   }
   try {
-    await Promise.all([taiHoSo(), taiDiaChi()])
+    await Promise.all([taiHoSo(), taiDiaChi(), taiDonHang()])
   } catch (e) {
     xuLyLoi(e, 'Không tải được tài khoản (backend offline?)')
   } finally {
@@ -154,6 +180,9 @@ onMounted(async () => {
         </button>
         <button class="tk-tab" role="tab" :aria-selected="tab === 'dia-chi'" :class="{ active: tab === 'dia-chi' }" @click="tab = 'dia-chi'">
           <i class="bi bi-geo-alt"></i> Địa chỉ ({{ diaChis.length }})
+        </button>
+        <button class="tk-tab" role="tab" :aria-selected="tab === 'don-hang'" :class="{ active: tab === 'don-hang' }" @click="tab = 'don-hang'">
+          <i class="bi bi-receipt"></i> Đơn hàng ({{ donHangs.length }})
         </button>
       </div>
 
@@ -209,6 +238,29 @@ onMounted(async () => {
             <button class="btn btn-outline-success w-100">Đổi mật khẩu</button>
           </form>
         </div></div></div>
+      </div>
+
+      <!-- ===== Đơn hàng (UC-MH-02) ===== -->
+      <div v-else-if="tab === 'don-hang'">
+        <div v-if="!donHangs.length" class="text-center text-muted py-5 card">
+          <i class="bi bi-receipt fs-2 d-block mb-2 opacity-50"></i>
+          Bạn chưa có đơn hàng nào.
+          <div class="mt-3"><router-link to="/home" class="btn btn-sm btn-success">Mua sắm ngay</router-link></div>
+        </div>
+        <div v-for="o in donHangs" :key="o.id" class="card mb-2 don">
+          <div class="card-body py-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <b class="don-ma">{{ o.ma }}</b>
+              <span class="small text-muted">{{ ngay(o.ngayTao) }}</span>
+              <span class="badge" :class="badgeDon(o.trangThaiCode)">{{ o.trangThai }}</span>
+              <span v-if="dongChoXacNhan(o)" class="small text-warning">Chờ xác nhận chuyển khoản</span>
+              <b class="ms-auto">{{ vnd(o.tongTien) }}</b>
+            </div>
+            <div class="small text-muted mt-1">{{ (o.chiTiet || []).map(c => `${c.ten} ×${c.soLuong}`).join(', ') || '—' }}</div>
+            <div v-if="o.diaChi" class="small text-muted"><i class="bi bi-geo-alt"></i> {{ o.diaChi }}</div>
+            <button v-if="o.trangThaiCode === TT.DANG_GIAO" class="btn btn-sm btn-success mt-2" @click="daNhan(o)">Đã nhận hàng</button>
+          </div>
+        </div>
       </div>
 
       <!-- ===== Địa chỉ ===== -->
@@ -274,6 +326,7 @@ onMounted(async () => {
 .tk-tabs { display: flex; gap: 4px; border-bottom: 1px solid #e5e9ef; }
 .tk-tab { padding: 8px 18px; border: none; background: none; color: #6b7280; font-weight: 600; border-bottom: 2px solid transparent; }
 .tk-tab.active { color: #0B895A; border-bottom-color: #0B895A; }
+.don-ma { color: #0B895A; }
 .card { border: none; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,.06); }
 .btn-brand { background: #0B895A; color: #fff; font-weight: 600; }
 .btn-brand:hover { background: #0E9F67; color: #fff; }

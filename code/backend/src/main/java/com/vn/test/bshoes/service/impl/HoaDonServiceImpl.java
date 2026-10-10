@@ -463,6 +463,12 @@ public class HoaDonServiceImpl implements HoaDonService {
     }
 
     @Override
+    @Transactional(readOnly = true)   // toDto đọc khách hàng (lazy): cần session mở
+    public List<HoaDonDto> donCuaKhach(int idKhachHang) {
+        return hoaDonRepository.findDonCuaKhach(idKhachHang).stream().map(this::toDto).toList();
+    }
+
+    @Override
     @Transactional
     public HoaDonDto khachNhanHang(int idHoaDon, String soDienThoai) {
         HoaDon h = requireHoaDon(idHoaDon);

@@ -5,9 +5,11 @@ import com.vn.test.bshoes.dto.HoaDonDto;
 import com.vn.test.bshoes.security.ApiAuthFilter;
 import com.vn.test.bshoes.security.SessionRegistry;
 import com.vn.test.bshoes.service.HoaDonService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Giỏ hàng phía khách. Giỏ nằm ở trình duyệt (localStorage) nên ở đây chỉ có
@@ -39,6 +41,15 @@ public class GioHangController {
         return hoaDonService.datHangOnline(req);
     }
 
+    /** Đơn của khách đang đăng nhập (tab Đơn hàng ở /tai-khoan, UC-MH-02); id khách lấy từ phiên. */
+    @GetMapping("/don-cua-toi")
+    public ResponseEntity<?> donCuaToi(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        if (s == null) {
+            return ResponseEntity.status(401).body(Map.of("error", true, "message", "Bạn cần đăng nhập để xem đơn hàng"));
+        }
+        return ResponseEntity.ok(hoaDonService.donCuaKhach(s.idKhachHang()));
+    }
 
     /** Tra cứu đơn của khách: SĐT + mã đơn (có thể nhiều mã: ?ma=HD7&ma=HD9). */
     @GetMapping("/don-hang")

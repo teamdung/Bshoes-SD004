@@ -7,6 +7,8 @@ const asKhach = (token) => (token ? { headers: { 'X-Auth-Token': token } } : und
 export const gioHangApi = {
   // Khách đã đăng nhập: server gắn đơn vào id khách lấy từ token (UC-MH-01).
   checkout: (req, token) => http.post('/gio-hang/checkout', req, asKhach(token)).then(r => r.data),
+  // Đơn của khách đang đăng nhập — tab Đơn hàng ở /tai-khoan (UC-MH-02).
+  donCuaToi: (token) => http.get('/gio-hang/don-cua-toi', asKhach(token)).then(r => r.data),
   // Kiểm tra mã giảm giá trước khi đặt; lỗi 400 kèm lý do (hết hạn, chưa đủ đơn tối thiểu...).
   // Giá chương trình giảm giá cho các biến thể trong giỏ (UC-AD-25): ?ids=5&ids=9
   giaKhuyenMai: (ids) => http.get('/gio-hang/gia-khuyen-mai', { params: { ids }, paramsSerializer: { indexes: null } }).then(r => r.data),

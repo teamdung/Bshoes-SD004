@@ -31,7 +31,8 @@ http.interceptors.request.use((config) => {
 
 // 401 từ API của khách (/khach/..., /auth/khach/...) là phiên KHÁCH hết hạn, không liên
 // quan tới phiên nhân viên — không được đăng xuất nhân viên vì nó.
-const isCustomerUrl = (url) => /(^|\/)(auth\/)?khach\//.test(String(url || ''))
+// /gio-hang/ cũng là API phía khách (đơn của tôi dùng token khách).
+const isCustomerUrl = (url) => /(^|\/)((auth\/)?khach|gio-hang)\//.test(String(url || ''))
 
 // Success path: log mutations (POST/PUT/DELETE) only - GETs are too noisy.
 // This shows what was attempted right before a failure in the log timeline.

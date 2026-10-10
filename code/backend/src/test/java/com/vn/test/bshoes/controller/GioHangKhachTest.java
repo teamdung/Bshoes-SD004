@@ -1,18 +1,25 @@
 package com.vn.test.bshoes.controller;
 
 import com.vn.test.bshoes.dto.CheckoutRequest;
+import com.vn.test.bshoes.dto.HoaDonDto;
 import com.vn.test.bshoes.security.SessionRegistry;
 import com.vn.test.bshoes.service.GiaBanService;
 import com.vn.test.bshoes.service.HoaDonService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.ResponseEntity;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-/** UC-MH-01: đơn của khách đăng nhập luôn theo id khách của phiên, không theo body. */
+/** UC-MH-01 / UC-MH-02: đơn của khách đăng nhập luôn theo id khách của phiên, không theo body. */
 class GioHangKhachTest {
 
     private HoaDonService hoaDonService;
@@ -52,4 +59,20 @@ class GioHangKhachTest {
         assertThat(idKhachKhiDat(nv, 3)).isNull();
     }
 
+    @Test
+    void donCuaToi_thieuToken_401() {
+        ResponseEntity<?> r = controller.donCuaToi(null);
+        assertThat(r.getStatusCode().value()).isEqualTo(401);
+        verify(hoaDonService, never()).donCuaKhach(anyInt());
+    }
+
+    @Test
+    void donCuaToi_layDungDonCuaKhachTrongToken() {
+        String t = sessions.createKhach(5, "KH5", "Lan");
+        HoaDonDto d = new HoaDonDto();
+        when(hoaDonService.donCuaKhach(5)).thenReturn(List.of(d));
+        ResponseEntity<?> r = controller.donCuaToi(t);
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        assertThat(r.getBody()).isEqualTo(List.of(d));
+    }
 }
