@@ -7,6 +7,9 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { sanPhamPublicApi } from '../api/sanPham'
+import { gioHangApi } from '../api/gioHang'
+import { apGiaKhuyenMai } from '../utils/chuongTrinh'
+import { phanTramGiam } from '../utils/catalog'
 import { useCart } from '../composables/useCart'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
@@ -47,6 +50,21 @@ const anh = computed(() => chon.value?.imageUrl || sp.value?.imageUrl || PLACEHO
 // Giá luôn thuộc về biến thể. Chưa chọn biến thể thì lấy giá thấp nhất (giaTu) do
 // backend tổng hợp — sản phẩm cha không còn trường `gia` của riêng nó.
 const gia = computed(() => chon.value?.gia ?? sp.value?.giaTu ?? 0)
+
+// UC-SP-05: biến thể trong chương trình giảm giá đang chạy thì hiện giá gốc + giá sau giảm.
+// Cùng API / cách áp giá với giỏ hàng; giỏ lưu đơn giá gốc và server tính lại khi đặt.
+const kmTheoId = ref({})
+async function loadKhuyenMai() {
+  const ids = bienThe.value.map(b => b.id).filter(id => id != null).slice(0, 100)
+  if (!ids.length) { kmTheoId.value = {}; return }
+  try { kmTheoId.value = (await gioHangApi.giaKhuyenMai(ids)) || {} }
+  catch (e) { kmTheoId.value = {} }
+}
+const km = computed(() => {
+  if (!chon.value) return null
+  const [d] = apGiaKhuyenMai([{ id: chon.value.id, gia: gia.value }], kmTheoId.value).dong
+  return d.km ? { ...d.km, giaBan: d.giaBan, phanTram: phanTramGiam(gia.value, d.giaBan) } : null
+})
 const ton = computed(() => chon.value?.ton ?? 0)
 const conHang = computed(() => choPhepMua(chon.value))
 const duocDatTruoc = computed(() => choPhepDatTruoc(chon.value))
@@ -78,6 +96,7 @@ async function load() {
     const first = bienThe.value[0]
     mauChon.value = first?.mau ?? null
     sizeChon.value = first?.size ?? null
+    loadKhuyenMai()
   } catch (e) {
     // Server trả 404/400 nghĩa là id sai, khác hẳn với lỗi mạng / backend tắt.
     const st = e?.response?.status
@@ -169,7 +188,15 @@ watch(() => route.params.id, load)
               <span class="p-star"><i class="bi bi-star-fill" v-for="s in 5" :key="s"></i></span>
               <span class="text-muted small">Mã: {{ sp.ma }}</span>
             </div>
-            <div class="price-box mb-3">{{ vnd(gia) }}</div>
+            <div class="price-box mb-3" v-if="!km">{{ vnd(gia) }}</div>
+            <div class="mb-3" v-else>
+              <div class="d-flex align-items-baseline gap-2 flex-wrap">
+                <span class="price-box">{{ vnd(km.giaBan) }}</span>
+                <span class="price-old">{{ vnd(gia) }}</span>
+                <span class="badge bg-danger">-{{ km.phanTram }}%</span>
+              </div>
+              <div class="small" style="color:#d9480f"><i class="bi bi-lightning-charge-fill"></i> {{ km.tenChuongTrinh }}</div>
+            </div>
 
             <div class="row g-2 small mb-3">
               <div class="col-6" v-if="sp.chatLieu"><span class="text-muted">Chất liệu:</span> <b>{{ sp.chatLieu }}</b></div>
@@ -267,6 +294,7 @@ watch(() => route.params.id, load)
 .detail-img img { width:86%; height:86%; object-fit:contain; }
 .tag-out { position:absolute; top:12px; left:12px; background:#556; color:#fff; font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; }
 .price-box { color:#0B895A; font-weight:800; font-size:26px; }
+.price-old { color:#aab; text-decoration:line-through; font-size:16px; }
 .p-star { color:#E8A317; font-size:12px; }
 .lbl { font-size:12px; font-weight:600; color:#6b7280; }
 .opt { border:1px solid #d5dbe2; background:#fff; border-radius:8px; padding:5px 14px; font-size:13px; font-weight:600; color:#374151; cursor:pointer; }
