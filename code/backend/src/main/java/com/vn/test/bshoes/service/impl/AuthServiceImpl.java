@@ -5,6 +5,7 @@ import com.vn.test.bshoes.entity.NhanVien;
 import com.vn.test.bshoes.repository.NhanVienRepository;
 import com.vn.test.bshoes.service.AuthService;
 import com.vn.test.bshoes.service.NhanVienQuyenService;
+import com.vn.test.bshoes.service.PasswordHasher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,10 +22,12 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional(readOnly = true)
-    // NOTE: plaintext password comparison retained; replace with Spring Security + BCrypt later.
     public LoginResponse login(String taiKhoan, String matKhau) {
-        NhanVien n = nhanVienRepository.findByTaiKhoanAndMatKhau(taiKhoan, matKhau);
-        if (n == null) return null;
+        if (taiKhoan == null || matKhau == null) return null;
+        NhanVien n = nhanVienRepository.findWithVaiTroByTaiKhoan(taiKhoan.trim());
+        if (n == null || !PasswordHasher.matches(matKhau, n.getMatKhau())) return null;
+        // Nhân viên đã xóa hoặc bị khóa không được đăng nhập.
+        if (Boolean.TRUE.equals(n.getTrangThaiXoa()) || Boolean.FALSE.equals(n.getTrangThai())) return null;
         var vt = n.getIdVaiTro();
         return new LoginResponse(
                 n.getId(),
@@ -32,8 +35,8 @@ public class AuthServiceImpl implements AuthService {
                 n.getTenNhanVien(),
                 vt != null ? vt.getTenVaiTro() : null,
                 vt != null ? vt.getId() : null,
-                // Quyền hiệu lực của CHÍNH nhân viên này (rows nhan_vien_quyen), không phải
-                // template của vai trò. ADMIN -> "*", useAuth tự giãn theo SCREENS.
+                // Quyền suy ra từ ma_vai_tro (HardcodedPermissions). ADMIN -> "*",
+                // useAuth tự giãn theo SCREENS.
                 quyenService.quyenCsv(n.getId())
         );
     }

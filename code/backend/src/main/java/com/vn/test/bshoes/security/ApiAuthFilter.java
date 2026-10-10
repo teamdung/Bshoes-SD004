@@ -20,14 +20,15 @@ import java.io.IOException;
  * Before this filter existed the router guard in the browser was the only check,
  * so anyone could curl an admin endpoint directly.
  *
- * Implemented as a plain servlet filter on purpose: spring-boot-starter-security
- * is commented out in pom.xml, and pulling it in would change behaviour across
- * the whole app for no gain here — the permission model lives in
- * {@code nhan_vien_quyen}, not in Spring roles.
+ * Implemented as a plain servlet filter on purpose: pulling in Spring Security's
+ * filter chain would change behaviour across the whole app for no gain here — the
+ * permission model is {@link HardcodedPermissions} (per ma_vai_tro), not Spring roles.
  *
- * PROTOTYPE SCOPE: passwords are still compared in plaintext (AuthServiceImpl)
- * and tokens live in memory only. Deliberate for user testing; both must change
- * before this handles real accounts.
+ * Only staff sessions pass this filter. Customer tokens live in a separate map
+ * ({@link SessionRegistry#getKhach}), so a customer token is "no session" here and
+ * gets 401 on every admin endpoint (UC-TK-02).
+ *
+ * PROTOTYPE SCOPE: tokens live in memory only (restart = everyone logged out).
  */
 @Component
 @Order(1)

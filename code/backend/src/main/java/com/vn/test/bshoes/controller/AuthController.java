@@ -1,17 +1,14 @@
 package com.vn.test.bshoes.controller;
 
+import com.vn.test.bshoes.dto.KhachHangDto;
 import com.vn.test.bshoes.dto.LoginRequest;
 import com.vn.test.bshoes.dto.LoginResponse;
 import com.vn.test.bshoes.security.ApiAuthFilter;
 import com.vn.test.bshoes.security.SessionRegistry;
 import com.vn.test.bshoes.service.AuthService;
+import com.vn.test.bshoes.service.KhachHangService;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -21,10 +18,12 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService service;
+    private final KhachHangService khachService;
     private final SessionRegistry sessions;
 
-    public AuthController(AuthService service, SessionRegistry sessions) {
+    public AuthController(AuthService service, KhachHangService khachService, SessionRegistry sessions) {
         this.service = service;
+        this.khachService = khachService;
         this.sessions = sessions;
     }
 
@@ -34,9 +33,6 @@ public class AuthController {
         if (r == null) {
             return ResponseEntity.status(401).build();
         }
-        // The token carries this employee's effective quyền, so every later call
-        // is checked on the server (ApiAuthFilter) instead of only by the
-        // browser's router guard.
         r.setToken(sessions.create(r.getId(), r.getMa(), r.getTen(), r.getVaiTro(), r.getQuyen()));
         return ResponseEntity.ok(r);
     }
@@ -48,7 +44,6 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("ok", true));
     }
 
-    /** Lets the SPA check on start-up whether a stored token is still valid. */
     @GetMapping("/me")
     public ResponseEntity<Map<String, Object>> me(
             @RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
@@ -56,7 +51,6 @@ public class AuthController {
         if (s == null) {
             return ResponseEntity.status(401).build();
         }
-        // LinkedHashMap, not Map.of: null-tolerant and keeps a stable field order.
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("id", s.idNhanVien());
         body.put("ma", s.ma());
@@ -64,5 +58,57 @@ public class AuthController {
         body.put("vaiTro", s.vaiTro());
         body.put("quyen", s.quyen());
         return ResponseEntity.ok(body);
+    }
+
+    // --- Khách hàng (UC-TK-01, UC-TK-02) ---
+    // Token khách nằm trong map riêng của SessionRegistry: nó không bao giờ qua được
+    // ApiAuthFilter, nên không gọi được API quản trị.
+
+    public static class KhachRegisterRequest {
+        public String ten;
+        public String gioiTinh;
+        public String email;
+        public String sdt;
+        public String matKhau;
+    }
+
+    /** Lỗi dữ liệu (trùng email/SĐT, mật khẩu ngắn...) -> IllegalArgumentException -> 400 qua GlobalExceptionHandler. */
+    @PostMapping("/khach/register")
+    public KhachHangDto registerKhach(@RequestBody KhachRegisterRequest req) {
+        KhachHangDto dto = new KhachHangDto();
+        dto.setTen(req.ten);
+        dto.setGioiTinh(req.gioiTinh);
+        dto.setEmail(req.email);
+        dto.setSdt(req.sdt);
+        return khachService.register(dto, req.matKhau);
+    }
+
+    @PostMapping("/khach/login")
+    public ResponseEntity<?> loginKhach(@RequestBody LoginRequest req) {
+        KhachHangDto k = khachService.login(req.getTaiKhoan(), req.getMatKhau());
+        if (k == null) {
+            return ResponseEntity.status(401).body(Map.of("error", true, "message", "Sai tài khoản hoặc mật khẩu"));
+        }
+        String t = sessions.createKhach(k.getId(), k.getMa(), k.getTen());
+        return ResponseEntity.ok(Map.of("token", t, "id", k.getId(), "ten", k.getTen(), "ma", k.getMa()));
+    }
+
+    /** Hủy token phía server: token đã sao chép cũng hết dùng được ngay. */
+    @PostMapping("/khach/logout")
+    public ResponseEntity<?> logoutKhach(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        sessions.removeKhach(token);
+        return ResponseEntity.ok(Map.of("ok", true));
+    }
+
+    @GetMapping("/khach/me")
+    public ResponseEntity<?> meKhach(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        if (s == null) return ResponseEntity.status(401).build();
+        KhachHangDto k = khachService.findById(s.idKhachHang());
+        if (k == null) {   // khách bị xóa sau khi đăng nhập
+            sessions.removeKhach(token);
+            return ResponseEntity.status(401).build();
+        }
+        return ResponseEntity.ok(k);
     }
 }

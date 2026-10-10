@@ -1,5 +1,6 @@
 // Single registry of admin screens: drives the sidebar, the router guard AND the
-// phân-quyền grid (mỗi key = 1 cột). `key` matches rows in nhan_vien_quyen.
+// phân-quyền grid (mỗi key = 1 cột). `key` phải khớp backend HardcodedPermissions.SCREENS
+// (ScreenPermissionsTest so sánh hai danh sách) — thêm màn mới thì sửa cả hai chỗ.
 // Danh mục / Thuộc tính giờ là tab trong Sản Phẩm, Phân quyền là tab trong Nhân Viên
 // → tab kế thừa quyền của màn cha, không có key riêng.
 export const SCREENS = [
