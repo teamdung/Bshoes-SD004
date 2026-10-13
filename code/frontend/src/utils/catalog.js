@@ -45,9 +45,24 @@ export function filterByAttrs(products, f = {}) {
     (!f.thuongHieu || p.brand === f.thuongHieu) &&
     (!f.mau || p.mau === f.mau) &&
     (!f.size || String(p.size) === String(f.size)) &&
-    (giaMin == null || Number(p.gia) >= giaMin) &&
-    (giaMax == null || Number(p.gia) <= giaMax)
+    (giaMin == null || giaHienThi(p) >= giaMin) &&
+    (giaMax == null || giaHienThi(p) <= giaMax)
   )
+}
+
+/**
+ * UC-SP-05: giá khách thực trả — giá sau giảm nếu biến thể đang trong chương trình giảm giá
+ * (p.giaBan do apGiaKhuyenMai gắn vào), ngược lại là đơn giá. Lọc và sắp xếp theo giá này.
+ */
+export function giaHienThi(p) {
+  return Number(p?.giaBan ?? p?.gia) || 0
+}
+
+/** % giảm làm tròn để hiện nhãn "-10%"; không giảm thì 0. */
+export function phanTramGiam(giaGoc, giaBan) {
+  const g = Number(giaGoc), b = Number(giaBan)
+  if (!(g > 0) || !(b >= 0) || b >= g) return 0
+  return Math.max(1, Math.round((1 - b / g) * 100))
 }
 
 /** Giá trị khác nhau (bỏ rỗng) của một trường, đã sắp xếp — làm option cho ô lọc. */

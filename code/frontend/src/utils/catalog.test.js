@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { filterByCategory, filterByKeyword, filterByAttrs, uniqueValues } from './catalog'
+import { filterByCategory, filterByKeyword, filterByAttrs, uniqueValues, giaHienThi, phanTramGiam } from './catalog'
 
 describe('filterByKeyword', () => {
   const products = [
@@ -99,5 +99,24 @@ describe('uniqueValues', () => {
   it('bỏ trùng, bỏ rỗng, size sắp theo số', () => {
     expect(uniqueValues([{ size: '42' }, { size: '40' }, { size: '42' }, { size: '' }, {}], 'size')).toEqual(['40', '42'])
     expect(uniqueValues([{ mau: 'Trắng' }, { mau: 'Đen' }], 'mau')).toEqual(['Đen', 'Trắng'])
+  })
+})
+
+describe('giá sau giảm (UC-SP-05)', () => {
+  it('giá hiển thị là giá sau giảm nếu có', () => {
+    expect(giaHienThi({ gia: 1000, giaBan: 800 })).toBe(800)
+    expect(giaHienThi({ gia: 1000 })).toBe(1000)
+  })
+
+  it('lọc khoảng giá theo giá sau giảm', () => {
+    const ds = [{ ten: 'A', gia: 1000, giaBan: 800 }, { ten: 'B', gia: 900 }]
+    expect(filterByAttrs(ds, { giaMax: 850 }).map(p => p.ten)).toEqual(['A'])
+  })
+
+  it('% giảm làm tròn, không giảm thì 0', () => {
+    expect(phanTramGiam(2890000, 2601000)).toBe(10)
+    expect(phanTramGiam(1000, 1000)).toBe(0)
+    expect(phanTramGiam(1000, 1200)).toBe(0)
+    expect(phanTramGiam(0, 0)).toBe(0)
   })
 })

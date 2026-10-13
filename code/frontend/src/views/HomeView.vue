@@ -11,7 +11,9 @@ import DatTruocModal from '../components/ui/DatTruocModal.vue'
 import { choPhepDatTruoc, choPhepMua, ngayVN } from '../utils/bienThe'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import { vnd } from '../utils/format'
-import { filterByCategory, filterByKeyword, filterByAttrs, uniqueValues } from '../utils/catalog'
+import { filterByCategory, filterByKeyword, filterByAttrs, uniqueValues, giaHienThi, phanTramGiam } from '../utils/catalog'
+import { gioHangApi } from '../api/gioHang'
+import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 
 const router = useRouter()
 
@@ -85,6 +87,7 @@ async function loadProducts() {
         img: p.imageUrl || IMG(10007 + (i % 10)),
       }))
       isDemo.value = false
+      loadKhuyenMai()
     } else {
       // Reachable backend with no products is real (empty) data, not an outage.
       products.value = []
@@ -97,6 +100,22 @@ async function loadProducts() {
   }
 }
 onMounted(() => { loadProducts(); loadCategories() })
+
+// ---- giá sau giảm theo chương trình giảm giá (UC-SP-05 / UC-AD-25) ----
+// Cùng API và cùng cách áp giá với giỏ hàng (apGiaKhuyenMai); server tính lại khi đặt hàng.
+const kmTheoId = ref({})
+async function loadKhuyenMai() {
+  const ids = products.value.map(p => p.id)
+  const kq = {}
+  try {
+    for (let i = 0; i < ids.length; i += 100) {   // API nhận tối đa 100 id mỗi lần
+      Object.assign(kq, await gioHangApi.giaKhuyenMai(ids.slice(i, i + 100)) || {})
+    }
+  } catch (e) { console.warn('Không tải được giá khuyến mãi', e) }
+  kmTheoId.value = kq
+}
+const productsKm = computed(() => apGiaKhuyenMai(products.value, kmTheoId.value).dong.map(p =>
+  p.km ? { ...p, sale: phanTramGiam(p.gia, p.giaBan) } : { ...p, giaBan: undefined }))
 
 function timKiem() {
   kw.value = kwInput.value.trim()
@@ -117,13 +136,14 @@ const giaSai = computed(() => {
 
 const sorted = computed(() => {
   const a = filterByAttrs(
-    filterByKeyword(filterByCategory(products.value, activeCat.value), kw.value),
+    filterByKeyword(filterByCategory(productsKm.value, activeCat.value), kw.value),
     loc.value)
-  if (sort.value === 'asc') return [...a].sort((x, y) => x.gia - y.gia)
-  if (sort.value === 'desc') return [...a].sort((x, y) => y.gia - x.gia)
+  if (sort.value === 'asc') return [...a].sort((x, y) => giaHienThi(x) - giaHienThi(y))
+  if (sort.value === 'desc') return [...a].sort((x, y) => giaHienThi(y) - giaHienThi(x))
   return [...a].sort((x, y) => y.ban - x.ban)
 })
-const oldPrice = p => Math.round(p.gia / (1 - p.sale / 100))
+// Giá gạch ngang: có chương trình thật thì là đơn giá gốc; dữ liệu demo thì suy từ % trang trí.
+const oldPrice = p => p.km ? p.gia : Math.round(p.gia / (1 - p.sale / 100))
 function add(p) {
   const r = addToCart(p)
   notify(r.ok ? `Đã thêm "${p.ten}" vào giỏ` : r.message, r.ok ? 'success' : 'warning')
@@ -133,6 +153,14 @@ function add(p) {
 const preOrder = ref(null)      // biến thể đang đặt, null = đóng modal
 function openPreOrder(p) { preOrder.value = p }
 function closePreOrder() { preOrder.value = null }
+
+// image_url trong dữ liệu có thể trỏ tới file không tồn tại → thay bằng ảnh mẫu (chỉ 1 lần
+// để không lặp vô hạn nếu chính ảnh mẫu cũng lỗi).
+function anhDuPhong(e) {
+  if (e.target.dataset.duPhong) return
+  e.target.dataset.duPhong = '1'
+  e.target.src = IMG('10001')
+}
 
 // ---- xem chi tiết ----
 function xemChiTiet(p) {
@@ -248,15 +276,18 @@ function xemChiTiet(p) {
                 <span class="sale" v-if="p.sale && p.ton > 0">-{{ p.sale }}%</span>
                 <span class="tag-pre" v-if="!choPhepMua(p)">{{ choPhepDatTruoc(p) && p.ton > 0 ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
                 <i class="bi bi-heart wish"></i>
-                <img :src="p.img" :alt="p.ten">
+                <img :src="p.img" :alt="p.ten" @error="anhDuPhong">
               </div>
               <div class="p-body">
                 <div class="p-brand">{{ p.brand }}</div>
                 <div class="p-name p-link" @click="xemChiTiet(p)">{{ p.ten }}</div>
                 <div class="p-star my-1"><i class="bi bi-star-fill" v-for="s in 5" :key="s"></i><span class="text-muted ms-1" style="font-size:11px">({{ p.ban }})</span></div>
                 <div class="d-flex align-items-baseline gap-2">
-                  <span class="p-price">{{ vnd(p.gia) }}</span>
+                  <span class="p-price">{{ vnd(giaHienThi(p)) }}</span>
                   <span class="p-old" v-if="p.sale && p.ton > 0">{{ vnd(oldPrice(p)) }}</span>
+                </div>
+                <div v-if="p.km" class="p-km small text-truncate" :title="p.km.tenChuongTrinh">
+                  <i class="bi bi-lightning-charge-fill"></i> {{ p.km.tenChuongTrinh }}
                 </div>
                 <button v-if="choPhepMua(p)" class="btn btn-cart w-100 mt-2" @click="add(p)">
                   <i class="bi bi-cart-plus"></i> Thêm vào giỏ
@@ -336,6 +367,7 @@ function xemChiTiet(p) {
 .p-brand { font-size:11px; color:#9aa4b2; }
 .p-price { color:#0B895A; font-weight:800; font-size:15px; }
 .p-old { color:#aab; text-decoration:line-through; font-size:12px; }
+.p-km { color:#d9480f; font-size:11px; font-weight:600; }
 .p-star { color:#E8A317; font-size:12px; }
 .btn-cart { background:#0B895A; color:#fff; border-radius:8px; font-size:12px; font-weight:600; }
 .btn-cart:hover { background:#0E9F67; color:#fff; }

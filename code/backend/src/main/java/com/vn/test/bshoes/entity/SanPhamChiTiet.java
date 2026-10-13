@@ -59,6 +59,14 @@ public class SanPhamChiTiet {
     @Column(name = "don_gia")
     private BigDecimal donGia;
 
+    /**
+     * Giá nhập (giá vốn) cho báo cáo ROI (UC-AD-22). NULL = chưa khai báo: biến thể đó
+     * không được tính vào ROI. Không bắt buộc, nhưng nếu có thì không âm.
+     */
+    @DecimalMin(value = "0", message = "Giá nhập không được âm")
+    @Column(name = "gia_nhap")
+    private BigDecimal giaNhap;
+
     /** Ngày dự kiến biến thể bắt đầu bán. */
     @Column(name = "ngay_du_kien_ra_mat")
     private LocalDateTime ngayDuKienRaMat;

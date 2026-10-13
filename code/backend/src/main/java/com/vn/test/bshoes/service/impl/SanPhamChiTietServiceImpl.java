@@ -42,6 +42,7 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         dto.setSize(v.getIdKichCo() != null ? v.getIdKichCo().getTenKichCo() : null);
         dto.setTon(v.getSoLuongTon());
         dto.setGia(v.getDonGia());
+        dto.setGiaNhap(v.getGiaNhap());
         dto.setImageUrl(v.getImageUrl());
         dto.setTrangThai(v.getTrangThai());
         dto.setNgayDuKienRaMat(toDate(v.getNgayDuKienRaMat()));
@@ -107,6 +108,7 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         v.setIdSanPham(sanPhamRepository.getReferenceById(idSanPham));
         v.setSoLuongTon(dto.getTon());
         v.setDonGia(dto.getGia());
+        v.setGiaNhap(dto.getGiaNhap());
         if (StringUtils.hasText(dto.getMau())) v.setIdMauSac(mauSacRepository.findByTenMauSac(dto.getMau()));
         if (StringUtils.hasText(dto.getSize())) v.setIdKichCo(kichCoRepository.findByTenKichCo(dto.getSize()));
         if (StringUtils.hasText(dto.getImageUrl())) v.setImageUrl(dto.getImageUrl());
@@ -151,6 +153,8 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         if (dto.getTon() != null) v.setSoLuongTon(dto.getTon());
         if (dto.getGia() != null) v.setDonGia(dto.getGia());
         if (dto.getTrangThai() != null) v.setTrangThai(trangThaiHopLe(dto.getTrangThai()));
+        // Giá nhập không bắt buộc: form gửi null khi bỏ trống = xóa giá nhập.
+        v.setGiaNhap(dto.getGiaNhap());
         if (StringUtils.hasText(dto.getMau())) v.setIdMauSac(mauSacRepository.findByTenMauSac(dto.getMau()));
         if (StringUtils.hasText(dto.getSize())) v.setIdKichCo(kichCoRepository.findByTenKichCo(dto.getSize()));
         if (StringUtils.hasText(dto.getImageUrl())) v.setImageUrl(dto.getImageUrl());
