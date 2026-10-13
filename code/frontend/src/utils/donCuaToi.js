@@ -27,3 +27,20 @@ export function chuanHoaMa(ma) {
 export function tachMaDon(text) {
   return [...new Set(String(text ?? '').split(/[\s,;]+/).map(chuanHoaMa).filter(Boolean))]
 }
+
+/**
+ * Khách đã đăng nhập (UC-MH-01): điền sẵn người nhận / SĐT từ hồ sơ, không ghi đè ô
+ * khách đã gõ; địa chỉ lấy địa chỉ mặc định, không có thì địa chỉ đầu tiên của sổ.
+ */
+export function chonDiaChiMacDinh(diaChis) {
+  const ds = Array.isArray(diaChis) ? diaChis : []
+  return ds.find(a => a?.diaChiMacDinh) || ds[0] || null
+}
+
+export function dienTuHoSo(form, hoSo) {
+  return {
+    ...form,
+    tenNguoiNhan: form.tenNguoiNhan?.trim() ? form.tenNguoiNhan : (hoSo?.ten || ''),
+    soDienThoai: form.soDienThoai?.trim() ? form.soDienThoai : (hoSo?.sdt || ''),
+  }
+}

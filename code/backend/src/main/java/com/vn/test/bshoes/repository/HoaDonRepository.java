@@ -27,4 +27,9 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
     List<HoaDon> traCuu(String soDienThoai, java.util.Collection<String> maHoaDon);
 
     HoaDon findByMaHoaDon(String ma);
+
+    /** Đơn của khách đăng nhập; bỏ hoá đơn nháp tại quầy giống traCuu. */
+    @Query("select h from HoaDon h where h.idKhachHang.id = ?1 "
+            + "and not (h.trangThai = 0 and h.loaiHoaDon = false) order by h.id desc")
+    List<HoaDon> findDonCuaKhach(Integer idKhachHang);
 }

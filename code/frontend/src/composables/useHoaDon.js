@@ -155,12 +155,17 @@ export function useHoaDon() {
 
   // Maps one server invoice line (HoaDonChiTietDto) into the local cart-row shape,
   // enriching with product metadata (ma/mau/size/ton) looked up from the loaded catalogue.
-  function chiTietLine(c) {
-    const prod = sanPham.value.find(p => p.id === c.idSanPhamChiTiet) || {}
+  // The catalogue only lists variants still in stock, so once the cart holds the last
+  // unit the variant drops out of it: fall back to the line's sku snapshot and to the
+  // previous local row (`prev`) so the line never loses its mã / màu / size.
+  function chiTietLine(c, prev = []) {
+    const prod = sanPham.value.find(p => p.id === c.idSanPhamChiTiet)
+    const old = prev.find(l => l.spId === c.idSanPhamChiTiet) || {}
     return {
-      id: c.id, spId: c.idSanPhamChiTiet, ma: prod.ma, ten: c.ten,
-      idSanPham: prod.idSanPham,          // groups the line with its sibling variants
-      mau: prod.mau, size: prod.size, gia: c.donGia, ton: prod.ton,
+      id: c.id, spId: c.idSanPhamChiTiet, ma: prod?.ma || c.sku || old.ma, ten: c.ten,
+      idSanPham: prod?.idSanPham ?? old.idSanPham,   // groups the line with its sibling variants
+      mau: prod?.mau ?? old.mau, size: prod?.size ?? old.size, gia: c.donGia,
+      ton: prod ? prod.ton : 0,             // not in the catalogue = no stock left to add
       soLuong: c.soLuong, trangThai: '-',
     }
   }
@@ -170,7 +175,7 @@ export function useHoaDon() {
   // user-editable fields (khách hàng/voucher/hình thức/ghi chú/...) are left untouched;
   // only server-derived fields (mã/nhân viên/ngày tạo/trạng thái/giỏ) are refreshed.
   function serverDtoToRow(dto, existing) {
-    const gioMapped = (dto.chiTiet || []).map(chiTietLine)
+    const gioMapped = (dto.chiTiet || []).map(c => chiTietLine(c, existing?.gio))
     if (existing) {
       existing.serverId = dto.id
       existing.ma = dto.ma || existing.ma
@@ -297,7 +302,7 @@ export function useHoaDon() {
   // Rebuild the local cart from a server HoaDonDto, enriching each line with product
   // metadata (mau/size/ton) looked up from the loaded product list.
   function syncCartFromServer(inv, dto) {
-    inv.gio = (dto.chiTiet || []).map(chiTietLine)
+    inv.gio = (dto.chiTiet || []).map(c => chiTietLine(c, inv.gio))
   }
 
   // Re-fetch `inv` from the server and rebuild its local cart from that truth.

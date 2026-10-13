@@ -13,7 +13,7 @@ import { useLichSu } from '../composables/useLichSu'
 import { useToast } from '../composables/useToast'
 import { useAuth } from '../composables/useAuth'
 import { hoaDonApi } from '../api/hoaDon'
-import { vnd } from '../utils/format'
+import { vnd, ngayGio } from '../utils/format'
 import { printReceipt } from '../utils/receipt'
 import { TT_LABEL, trangThaiTone, thaoTac } from '../utils/hoaDonTrangThai'
 
@@ -77,7 +77,7 @@ function inHoaDon() {
   const tamTinh = c.tongTienBanDau != null ? Number(c.tongTienBanDau) : tongTien + giamGia
   const ok = printReceipt({
     ma: c.ma,
-    ngay: c.ngayTao,
+    ngay: ngayGio(c.ngayTao),
     khach: c.khach || 'Khách lẻ',
     hinhThuc: c.phuongThucThanhToan || '',
     items,
@@ -101,6 +101,7 @@ function inHoaDon() {
 
     <DataTable :columns="columns" :rows="filtered">
       <template #cell-tongTien="{ value }">{{ vnd(value) }}</template>
+      <template #cell-ngayTao="{ value }">{{ ngayGio(value) }}</template>
       <template #cell-trangThai="{ row, value }"><StatusBadge :status="statusOf(row)" :label="value" /></template>
       <template #actions="{ row }">
         <AppButton size="sm" variant="outline-secondary" @click="xem(row)">Chi tiết</AppButton>
@@ -110,7 +111,7 @@ function inHoaDon() {
     <AppModal v-model:open="modalOpen" :title="chon ? `Hoá đơn ${chon.ma}` : ''">
       <template v-if="chon">
         <p class="mb-2">
-          <b>Khách:</b> {{ chon.khach }} — <b>NV:</b> {{ chon.nhanVien }} — <b>Ngày:</b> {{ chon.ngayTao }}
+          <b>Khách:</b> {{ chon.khach }} — <b>NV:</b> {{ chon.nhanVien }} — <b>Ngày:</b> {{ ngayGio(chon.ngayTao) }}
         </p>
         <table class="table table-sm">
           <thead>

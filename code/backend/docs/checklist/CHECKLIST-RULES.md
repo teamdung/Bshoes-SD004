@@ -250,6 +250,58 @@ Xem thêm [../regression-checklist.md](../regression-checklist.md) cho danh sác
 
 ## Lịch sử vòng review
 
+### R5-Ngoc — 2026-10-10 (hoàn thiện #18 / #19 sau khi UC-TK của Hiếu vào main, chạy lại phần Ngọc)
+
+**Không phải vòng R12 đầy đủ**: chỉ chạy lại test case của màn Ngọc còn `Not run` / `Blocked`
+và của màn có code đổi trong vòng này (Giỏ hàng, Tài khoản › Đơn hàng, POS, Giao hàng, Lịch sử);
+bằng chứng mang tiền tố `R5-Ngoc 2026-10-10`.
+
+- Môi trường: backend trỏ CSDL `BShoes_UI_Test` dựng lại từ `sqlBshoes.sql` trước mỗi lượt
+  (SQL Server đăng nhập Windows), frontend `vite`, Chrome headless (puppeteer-core) điều khiển
+  màn thật; đối chiếu số liệu bằng câu SQL trên cùng CSDL.
+- Tự động: frontend **222/222** (vitest) + `vite build` OK · backend `mvnw test` OK
+  (thêm `GioHangKhachTest` 5/5) · `BanHangDbIT` 11/11 trên SQL Server.
+- Kết quả **57** test case: `Pass` 52 · `Fail` 3 · `Not run` 2.
+  - `Fail` TC-POS-07-01: hoàn trả 1 dòng vẫn chỉ đổi nhãn (ngoài issue, cần SM tạo issue).
+  - `Fail` TC-PGG-02-01, TC-PGG-02-02: tạo phiếu giảm giá lỗi 500 (`ma_phieu_giam` NOT NULL
+    ở CSDL mới) và không chặn ngày bắt đầu > kết thúc — UC-AD-15 chưa có issue.
+  - `Not run` TC-PGG-04-01/02: chức năng đã chuyển `Legacy`.
+- Lỗi tìm ra khi chạy và đã sửa trong vòng này: giỏ POS mất mã SP khi giữ hết tồn
+  (`fix(UC-AD-09) #21`); phiếu in / chi tiết hoá đơn hiện chuỗi ISO UTC (`fix(UC-AD-10) #22`);
+  `GET /gio-hang/don-cua-toi` 500 LazyInitializationException (sửa trước khi commit #19).
+- **Chức năng**: 182 → **184**.
+  - Mới: F-CART-13 khách đăng nhập đặt hàng (điền sẵn, địa chỉ đã lưu, đơn gắn khách theo
+    phiên — #18), F-CART-14 tab Đơn hàng trong `/tai-khoan` (#19).
+  - Đổi `Status`: F-PGG-02 `Implemented` → `Partial` (thêm mới lỗi 500, sửa vẫn chạy).
+  - Chuyển `Legacy`: F-PGG-04 (CSDL mới bỏ đoạn tự sinh 72 + 6 phiếu giảm giá).
+- Hết chặn so với R4-Ngoc: đăng nhập nhân viên trên CSDL mới (UC-AD-17 của Hiếu đã vào main).
+
+### R4-Ngoc — 2026-10-09 (cập nhật riêng phần Mua hàng & bán hàng theo CSDL mới)
+
+**Không phải vòng R12 đầy đủ**: chỉ các test case thuộc màn Ngọc đã đổi code (POS, Giao
+hàng, Lịch sử, Doanh thu, Khuyến mãi, Giỏ hàng) được đặt lại `Not run` theo R10 rồi chạy
+lại; test case của màn khác giữ nguyên. Bằng chứng mang tiền tố `R4-Ngoc 2026-10-09`.
+
+- Đã chạy: backend **101/101** (surefire 09:07) · frontend **170/170** (vitest 09:08) ·
+  gọi HTTP thật 34/34 bước lên server trỏ CSDL tạo từ `sqlBshoes.sql` (`logs/bshoes.log`
+  09:04) · test tích hợp `BanHangDbIT` trên SQL Server · Edge headless cho 6 màn.
+- Kết quả phần Ngọc: **77** test case — `Pass` 56 · `Not run` 21 (in ấn, xuất / nhập
+  file, KPI theo ngày / năm, CRUD phiếu giảm giá cũ: chưa chạy lại trong lượt này).
+- **Chức năng**: 170 → **182**.
+  - Mới: F-DH-07 xác nhận đơn, F-DH-08 bắt đầu giao, F-DH-09 hủy đơn, F-DH-10 xác nhận
+    chuyển khoản, F-LS-06 lịch sử cũ → mới, F-DASH-12 báo cáo tồn kho, F-CART-10 mã giảm
+    giá khi đặt, F-CART-11 COD / chuyển khoản VietQR, F-CART-12 giá khuyến mãi trong giỏ,
+    F-PGG-06 CRUD chương trình giảm giá, F-PGG-07 gán biến thể, F-POS-25 bán giá sau
+    giảm + trừ / trả suất.
+  - Đổi mô tả (bộ mã trạng thái 0–4, thanh toán nhiều dòng, tra cứu kèm mã đơn, ROI theo
+    `gia_nhap` NULL): F-POS-13/14/15/18/19/20/23, F-DH-01/03/04, F-LS-04, F-DASH-02/07,
+    F-CART-05/06/07.
+  - Chuyển `Legacy`: F-PGG-05 (CSDL mới bỏ hàm `dbo.tinh_tien_giam_gia`, thay bằng
+    `VoucherRules.tinhGiam` — F-POS-23).
+- **Còn chặn ngoài phần Ngọc**: entity `SanPhamChiTiet` đọc cột `sku` (UC-SP-07 #9) — 5/11
+  test `BanHangDbIT` cần cái này; đăng nhập nhân viên trên CSDL mới thiếu `vai_tro.quyen`
+  (UC-AD-17 #16).
+
 ### R3 — 2026-08-04 12:05 (vòng đầu tiên áp dụng R12)
 
 - **Xoá trắng** toàn bộ 218 test case rồi chạy lại từ đầu. Mọi bằng chứng trong

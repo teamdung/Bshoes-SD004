@@ -77,6 +77,9 @@ public interface HoaDonService {
     /** Khách xác nhận đã nhận: phải đúng SĐT chủ đơn và đơn đang giao. */
     HoaDonDto khachNhanHang(int idHoaDon, String soDienThoai);
 
+    /** Đơn của một khách (đơn online + hoá đơn tại quầy đã chốt), mới nhất trước. */
+    List<HoaDonDto> donCuaKhach(int idKhachHang);
+
     /**
      * Trả cả hóa đơn đã Hoàn thành: hoàn kho, chuyển Đã hủy (4) để rút khỏi doanh thu,
      * ghi lịch sử. CSDL mới không còn trạng thái "Trả hàng"; đổi trả từng sản phẩm đi

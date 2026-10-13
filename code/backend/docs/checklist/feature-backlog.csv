@@ -27,17 +27,17 @@
 "Giỏ hàng — GioHangView.vue / useCart.js",F-CART-02,"Tăng / giảm số lượng dòng, chặn vượt tồn (cảnh báo toast)",Implemented
 "Giỏ hàng — GioHangView.vue / useCart.js",F-CART-03,"Xoá 1 dòng khỏi giỏ",Implemented
 "Giỏ hàng — GioHangView.vue / useCart.js",F-CART-04,"Xoá toàn bộ giỏ",Implemented
-"Giỏ hàng — GioHangView.vue / GioHangController /checkout",F-CART-05,"Đặt hàng online (tạo hoá đơn chờ giao, trừ tồn kho)",Implemented
-"Giỏ hàng — GioHangView.vue / GioHangController /don-hang",F-CART-06,"Tra cứu đơn của tôi theo số điện thoại",Implemented
-"Giỏ hàng — GioHangView.vue / GioHangController /nhan-hang",F-CART-07,"Khách xác nhận ""Đã nhận hàng"" (đóng đơn)",Implemented
+"Giỏ hàng — GioHangView.vue / GioHangController /checkout",F-CART-05,"Đặt hàng online (hóa đơn Online, Chờ xác nhận, snapshot dòng hàng, trừ tồn kho)",Implemented
+"Giỏ hàng — GioHangView.vue / GioHangController /don-hang",F-CART-06,"Tra cứu đơn của tôi bằng SĐT + mã đơn (chỉ SĐT không lộ đơn)",Implemented
+"Giỏ hàng — GioHangView.vue / GioHangController /nhan-hang",F-CART-07,"Khách xác nhận ""Đã nhận hàng"" — phải đúng SĐT chủ đơn, đơn Đang giao",Implemented
 "Giỏ hàng — GioHangView.vue",F-CART-08,"Màn hình xác nhận sau khi đặt hàng thành công (mã đơn + mua tiếp)",Implemented
 "Doanh Thu — DashboardView.vue / ThongKeController /hom-nay",F-DASH-01,"KPI hôm nay (doanh thu, số đơn, …)",Implemented
-"Doanh Thu — DashboardView.vue / ThongKeController /tong-quan",F-DASH-02,"Tổng quan doanh thu",Implemented
+"Doanh Thu — DashboardView.vue / ThongKeController /tong-quan",F-DASH-02,"Tổng quan doanh thu — chỉ cộng hóa đơn Hoàn thành (trang_thai = 3); cờ giaVonDayDu",Implemented
 "Doanh Thu — DashboardView.vue / ThongKeController /theo-ngay|/theo-thang|/theo-nam",F-DASH-03,"Biểu đồ doanh thu theo ngày / tháng / năm",Implemented
 "Doanh Thu — DashboardView.vue / ThongKeController /nam",F-DASH-04,"Bộ lọc chọn năm (danh sách năm lấy từ dữ liệu thật)",Implemented
 "Doanh Thu — DashboardView.vue / ThongKeController /san-pham",F-DASH-05,"Top sản phẩm bán chạy",Implemented
 "Doanh Thu — DashboardView.vue / ThongKeController /dong-tien",F-DASH-06,"Báo cáo dòng tiền",Implemented
-"Doanh Thu — DashboardView.vue / ThongKeController /roi",F-DASH-07,"Báo cáo ROI",Implemented
+"Doanh Thu — DashboardView.vue / ThongKeController /roi",F-DASH-07,"Báo cáo ROI — chỉ sản phẩm có đủ gia_nhap (cột gia_nhap NULL được thêm lại vào CSDL mới)",Implemented
 "Doanh Thu — DashboardView.vue / ThongKeController /retention",F-DASH-08,"Báo cáo giữ chân khách hàng (retention)",Implemented
 "Doanh Thu — DashboardView.vue / ThongKeController /trending",F-DASH-09,"Sản phẩm xu hướng (trending)",Implemented
 "Doanh Thu — DashboardView.vue",F-DASH-10,"Xuất Excel (.xls dạng HTML table) cho KPI + top sản phẩm",Implemented
@@ -78,20 +78,20 @@
 "Bán Hàng (POS) — HoaDonView.vue / KhachHangController /search",F-POS-10,"Tìm khách hàng hội viên theo số điện thoại",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / AddKhachHangModal.vue",F-POS-11,"Thêm nhanh khách hàng mới rồi gán vào hoá đơn",Implemented
 "Bán Hàng (POS) — HoaDonView.vue",F-POS-12,"Chọn khách vãng lai (Khách lẻ)",Implemented
-"Bán Hàng (POS) — HoaDonView.vue / HoaDonRepository.getVouchersActive + VoucherActiveView",F-POS-13,"Áp phiếu giảm giá đang hiệu lực (đã sửa 500 do map view vào entity)",Implemented
-"Bán Hàng (POS) — HoaDonView.vue / HoaDonController /{id}/thanh-toan",F-POS-14,"Thanh toán tiền mặt (trừ tồn, ghi lịch sử)",Implemented
-"Bán Hàng (POS) — HoaDonView.vue",F-POS-15,"Thanh toán chuyển khoản (hiển thị QR + xác nhận thủ công)",Implemented
+"Bán Hàng (POS) — HoaDonView.vue / HoaDonRepository.getVouchersActive + VoucherActiveView",F-POS-13,"Áp phiếu giảm giá đang hiệu lực (CSDL mới bỏ view: lọc bằng JPQL PhieuGiamGiaRepository.findDangHieuLuc)",Implemented
+"Bán Hàng (POS) — HoaDonView.vue / HoaDonController /{id}/thanh-toan",F-POS-14,"Thanh toán tại quầy ghi từng dòng thanh_toan_hoa_don (trừ tồn, ghi lịch sử, tien_con_thieu = 0 mới Hoàn thành)",Implemented
+"Bán Hàng (POS) — HoaDonView.vue",F-POS-15,"Thanh toán chuyển khoản / kết hợp tiền mặt + chuyển khoản = 2 dòng thanh_toan_hoa_don",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / utils/receipt.js",F-POS-16,"In phiếu tạm tính",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / HoaDonController /{id}/huy",F-POS-17,"Huỷ hoá đơn",Implemented
-"Bán Hàng (POS) — tab Đặt hàng — HoaDonView.vue / HoaDonController /thanh-toan (giao hàng)",F-POS-18,"Tạo đơn giao hàng (thanh toán + trạng thái Chờ giao)",Implemented
-"Bán Hàng (POS) — tab Đặt hàng — HoaDonView.vue / HoaDonController /{id}/da-giao",F-POS-19,"Đánh dấu đã giao",Implemented
-"Bán Hàng (POS) — tab Đặt hàng — HoaDonView.vue / HoaDonController /{id}/tra-hang",F-POS-20,"Trả hàng (hoàn tồn kho)",Implemented
+"Bán Hàng (POS) — tab Đặt hàng — HoaDonView.vue / HoaDonController /thanh-toan (giao hàng)",F-POS-18,"Tạo đơn giao hàng tại quầy (thanh toán + trạng thái Đã xác nhận)",Implemented
+"Bán Hàng (POS) — tab Đặt hàng — HoaDonView.vue / HoaDonController /{id}/da-giao",F-POS-19,"Đánh dấu giao xong (Đã xác nhận / Đang giao → Hoàn thành, thu nốt tiền COD)",Implemented
+"Bán Hàng (POS) — tab Đặt hàng — HoaDonView.vue / HoaDonController /{id}/tra-hang",F-POS-20,"Trả cả hóa đơn Hoàn thành (hoàn kho, chuyển Đã hủy, dòng thanh toán → Hoàn tiền)",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / utils/csv.js",F-POS-21,"Xuất JSON danh mục sản phẩm bán tại quầy",Implemented
 "Bán Hàng (POS) — HoaDonView.vue",F-POS-22,"Import dòng hàng từ file JSON ({ma, soLuong}, đối chiếu tồn kho thật) — CSV/Excel chưa hỗ trợ",Implemented
-"Giao Hàng — DonHangView.vue / HoaDonController",F-DH-01,"Danh sách đơn theo tab trạng thái",Implemented
+"Giao Hàng — DonHangView.vue / HoaDonController",F-DH-01,"Danh sách đơn theo tab trạng thái mới: Chờ xác nhận / Đã xác nhận / Đang giao / Hoàn thành / Đã hủy",Implemented
 "Giao Hàng — DonHangView.vue / HoaDonChiTietController /by-hoa-don",F-DH-02,"Xem chi tiết dòng hàng của đơn đang chọn",Implemented
-"Giao Hàng — DonHangView.vue / HoaDonController /{id}/da-giao",F-DH-03,"Đánh dấu đã giao",Implemented
-"Giao Hàng — DonHangView.vue / HoaDonController /{id}/tra-hang",F-DH-04,"Trả hàng",Implemented
+"Giao Hàng — DonHangView.vue / HoaDonController /{id}/da-giao",F-DH-03,"Hoàn thành đơn (Đã xác nhận / Đang giao → Hoàn thành)",Implemented
+"Giao Hàng — DonHangView.vue / HoaDonController /{id}/tra-hang",F-DH-04,"Trả hàng (hóa đơn Hoàn thành → Đã hủy, hoàn kho)",Implemented
 "Giao Hàng — DonHangView.vue / utils/receipt.js",F-DH-05,"In hoá đơn",Implemented
 "Giao Hàng — DonHangView.vue / AddKhachHangModal.vue",F-DH-06,"Thêm khách hàng nhanh từ màn giao hàng",Implemented
 "Đặt Trước — DatTruocView.vue / DatTruocController",F-DT-01,"Danh sách phiếu đặt trước theo tab trạng thái",Implemented
@@ -116,7 +116,7 @@
 "Lịch Sử — LichSuView.vue / LichSuHoaDonController",F-LS-01,"Danh sách lịch sử hoá đơn",Implemented
 "Lịch Sử — LichSuView.vue / HoaDonChiTietController",F-LS-02,"Xem chi tiết 1 hoá đơn (dòng hàng, tổng tiền)",Implemented
 "Lịch Sử — LichSuView.vue / utils/receipt.js",F-LS-03,"In hoá đơn từ lịch sử",Implemented
-"Lịch Sử — LichSuView.vue / HoaDonController /{id}/da-giao",F-LS-04,"Đánh dấu Đã giao cho đơn Chờ giao",Implemented
+"Lịch Sử — LichSuView.vue / HoaDonController /{id}/da-giao",F-LS-04,"Đánh dấu Hoàn thành cho đơn Đã xác nhận / Đang giao",Implemented
 "Lịch Sử — LichSuView.vue / HoaDonController /{id}/tra-hang",F-LS-05,"Trả hàng từ lịch sử",Implemented
 "Bảo Hành — BaoHanhView.vue / BaoHanhController",F-BH-01,"Danh sách phiếu bảo hành theo tab / trạng thái xử lý",Implemented
 "Bảo Hành — BaoHanhView.vue / BaoHanhController POST",F-BH-02,"Thêm mới đơn bảo hành",Implemented
@@ -128,7 +128,7 @@
 "Bảo Hành — BaoHanhView.vue / utils/csv.js",F-BH-08,"Import CSV danh sách bảo hành, báo rõ số dòng thành công và dòng lỗi",Implemented
 "Bảo Hành — BaoHanhView.vue / DemoDataBanner.vue",F-BH-09,"Fallback mock khi API lỗi — hiện banner đỏ; danh sách rỗng thật không còn bị thay bằng mock",Implemented
 "Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController",F-PGG-01,"Danh sách + tìm kiếm phiếu giảm giá",Implemented
-"Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController POST/PUT",F-PGG-02,"Thêm / sửa phiếu giảm giá (loại, giá trị, hạn dùng)",Implemented
+"Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController POST/PUT",F-PGG-02,"Thêm / sửa phiếu giảm giá (loại, giá trị, hạn dùng)",Partial
 "Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController DELETE",F-PGG-03,"Xoá phiếu giảm giá",Implemented
 "Hệ Thống — HeThongView.vue",F-HT-01,"Xem thông tin phiên đăng nhập + phiên bản ứng dụng",Implemented
 "Hệ Thống — HeThongView.vue / utils/logger.js",F-HT-02,"Tải file log JSON của client",Implemented
@@ -153,9 +153,9 @@
 "Toàn hệ thống — api/http.js",F-AUTH-12,"Token hết hạn (401) → xoá phiên và đưa về /login?expired=1 (bỏ qua cho chế độ demo)",Implemented
 "Login/Logout — AuthController /logout, /me",F-AUTH-13,"Đăng xuất huỷ token phía server; /me kiểm tra token còn hiệu lực",Implemented
 "Toàn hệ thống — utils/csv.js",F-SYS-14,"Tiện ích CSV/JSON dùng chung (BOM UTF-8, parse ô có dấu phẩy/nháy kép)",Implemented
-"Bán Hàng (POS) — utils/voucher.js tinhGiamGia()",F-POS-23,"Tính tiền giảm khớp dbo.tinh_tien_giam_gia; giảm tối đa NULL/0 = KHÔNG giới hạn",Implemented
-"DB — sqlBshoes.sql §2.16b",F-PGG-04,"Tự sinh phiếu giảm giá cho cả 2025-2030 (72 phiếu tháng + 6 phiếu năm), chạy lại không trùng",Implemented
-"DB — sqlBshoes.sql §3.2 tinh_tien_giam_gia",F-PGG-05,"Hàm tính giảm chịu được NULL, không giảm quá hoá đơn, giảm tối đa NULL/0 = không giới hạn",Implemented
+"Bán Hàng (POS) — utils/voucher.js tinhGiamGia()",F-POS-23,"Tính tiền giảm bằng VoucherRules.tinhGiam (thay dbo.tinh_tien_giam_gia đã bỏ), khớp utils/voucher.js",Implemented
+"DB — sqlBshoes.sql §2.16b",F-PGG-04,"Tự sinh phiếu giảm giá cho cả 2025-2030 (72 phiếu tháng + 6 phiếu năm) — CSDL mới đã bỏ đoạn script này",Legacy
+"DB — sqlBshoes.sql §3.2 tinh_tien_giam_gia",F-PGG-05,"Hàm SQL dbo.tinh_tien_giam_gia — CSDL mới đã bỏ, thay bằng VoucherRules.tinhGiam (F-POS-23)",Legacy
 "Nhân Viên — NhanVienRepository fetch join + @Transactional",F-NV-10,"Đọc danh sách/chi tiết nhân viên không còn LazyInitializationException",Implemented
 "Toàn hệ thống — application.properties",F-SYS-15,"GIỮ pin hibernate.dialect — bỏ đi thì app KHÔNG khởi động được khi SQL Server chưa chạy (đã thử và phải revert)",Implemented
 "Bán Hàng (POS) — VoucherRules.java + HoaDonServiceImpl.thanhToan",F-POS-24,"Kiểm tra hiệu lực phiếu giảm giá lúc THANH TOÁN (hết hạn / bị tắt / đã xoá / hết lượt) và trừ so_luong",Implemented
@@ -169,3 +169,17 @@
 "Điều hướng — useLayout.js + AppHeader.vue",F-NAV-02,"Thu gọn / mở rộng sidebar, header và sidebar đồng bộ nhau",Implemented
 "Toàn hệ thống — useToast.js + ToastHost.vue",F-SYS-20,"Hệ thống thông báo toast dùng chung (success / warning / danger / info)",Implemented
 "Toàn hệ thống — AppModal.vue",F-SYS-21,"Đóng modal an toàn khi rời màn: không lỗi JS, tự dọn lớp phủ xám",Implemented
+"Giao Hàng — DonHangView.vue / HoaDonController /{id}/xac-nhan",F-DH-07,"Xác nhận đơn online (Chờ xác nhận → Đã xác nhận), ghi lich_su_hoa_don",Implemented
+"Giao Hàng — DonHangView.vue / HoaDonController /{id}/dang-giao",F-DH-08,"Bắt đầu giao (Đã xác nhận → Đang giao)",Implemented
+"Giao Hàng — DonHangView.vue / HoaDonController /{id}/huy",F-DH-09,"Hủy đơn Chờ xác nhận / Đã xác nhận (hoàn kho, hoàn tiền)",Implemented
+"Giao Hàng — DonHangView.vue / HoaDonController /thanh-toan/{id}/xac-nhan|that-bai",F-DH-10,"Xác nhận đã nhận tiền chuyển khoản / không nhận được (thu COD)",Implemented
+"Toàn hệ thống — LichSuHoaDon / HoaDonServiceImpl.writeHistory",F-LS-06,"Lịch sử ghi trang_thai_cu → trang_thai_moi kèm nhân viên đăng nhập",Implemented
+"Doanh Thu — DashboardView.vue / ThongKeController /ton-kho",F-DASH-12,"Báo cáo tồn kho theo biến thể, cảnh báo sắp hết theo ngưỡng, xuất Excel",Implemented
+"Giỏ hàng — GioHangView.vue / GioHangController /phieu-giam-gia",F-CART-10,"Nhập mã giảm giá khi đặt hàng online (kiểm tra hiệu lực + đơn tối thiểu)",Implemented
+"Giỏ hàng — GioHangView.vue / GioHangController /checkout",F-CART-11,"Chọn COD hoặc chuyển khoản VietQR (dòng thanh toán Chờ, hiện mã QR)",Implemented
+"Giỏ hàng — GioHangView.vue / GioHangController /gia-khuyen-mai",F-CART-12,"Giỏ hàng hiện giá sau giảm của chương trình giảm giá",Implemented
+"Khuyến Mãi > tab Chương trình — ChuongTrinhPanel.vue / ChuongTrinhGiamGiaController",F-PGG-06,"CRUD chương trình giảm giá theo sản phẩm (xóa mềm, chặn trùng mã)",Implemented
+"Khuyến Mãi > tab Chương trình — ChuongTrinhPanel.vue / ChuongTrinhGiamGiaController /{id}/bien-the",F-PGG-07,"Gán / bỏ biến thể vào chương trình (giá sau giảm, giới hạn suất)",Implemented
+"Bán Hàng (POS) + Giỏ hàng — GiaBanService",F-POS-25,"Bán giá sau giảm khi chương trình còn hiệu lực và còn suất; trừ / trả suất khi chốt / hủy",Implemented
+"Giỏ hàng — GioHangView.vue / GioHangController /checkout (token khách)",F-CART-13,"Khách đăng nhập đặt hàng: điền sẵn người nhận / SĐT, chọn địa chỉ đã lưu, đơn gắn id khách của phiên",Implemented
+"Tài khoản — TaiKhoanView.vue / GioHangController /don-cua-toi",F-CART-14,"Tab Đơn hàng trong /tai-khoan: đơn của khách đăng nhập theo token, xác nhận Đã nhận hàng",Implemented

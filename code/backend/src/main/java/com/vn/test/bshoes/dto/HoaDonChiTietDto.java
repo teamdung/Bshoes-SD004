@@ -13,6 +13,7 @@ public class HoaDonChiTietDto {
     private Integer id;
     private Integer idSanPhamChiTiet;   // variant id — lets the POS sync its cart from the server
     private String ten;
+    private String sku;                 // snapshot hoa_don_chi_tiet.sku — còn đúng khi biến thể đã hết tồn
     private Integer soLuong;
     private BigDecimal donGia;
     private BigDecimal thanhTien;

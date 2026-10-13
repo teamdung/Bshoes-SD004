@@ -98,6 +98,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setId(h.getId());
         dto.setIdSanPhamChiTiet(spct != null ? spct.getId() : null);
         dto.setTen(h.getTenSanPham());
+        dto.setSku(h.getSku());
         dto.setSoLuong(h.getSoLuong());
         dto.setDonGia(h.getDonGia());
         dto.setThanhTien(h.getThanhTien());
@@ -460,6 +461,12 @@ public class HoaDonServiceImpl implements HoaDonService {
                 .map(m -> m.trim().toUpperCase()).distinct().limit(50).toList();
         if (mas.isEmpty()) return List.of();
         return hoaDonRepository.traCuu(soDienThoai.trim(), mas).stream().map(this::toDto).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)   // toDto đọc khách hàng (lazy): cần session mở
+    public List<HoaDonDto> donCuaKhach(int idKhachHang) {
+        return hoaDonRepository.findDonCuaKhach(idKhachHang).stream().map(this::toDto).toList();
     }
 
     @Override

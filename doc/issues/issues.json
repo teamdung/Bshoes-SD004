@@ -244,7 +244,7 @@
         "title": "Đặt hàng (checkout)",
         "member": "Ngọc",
         "group": "mua-hang",
-        "status": "Đã có",
+        "status": "Hoàn thành",
         "screens": "M-04",
         "scope": "Đã có checkout COD. Theo CSDL mới: hóa đơn online có loai_hoa_don = 1, trang_thai = 0 (Chờ xác nhận), hoa_don_chi_tiet lưu snapshot sku/ten/don_gia. Khi khách đã đăng nhập thì tự điền thông tin và chọn địa chỉ đã lưu. Thêm ô áp mã giảm giá.",
         "done": [
@@ -259,7 +259,7 @@
         "title": "Tra cứu đơn hàng",
         "member": "Ngọc",
         "group": "mua-hang",
-        "status": "Một phần",
+        "status": "Hoàn thành",
         "screens": "M-04, M-19",
         "scope": "Đã có tra cứu theo SĐT. Thêm 'Đơn của tôi' cho khách đăng nhập. Sửa rủi ro lộ dữ liệu: tra theo SĐT phải kèm mã đơn; xác nhận đã nhận hàng phải kiểm tra chủ đơn. Hiển thị trạng thái theo bộ mã mới (0–4).",
         "done": [
@@ -273,7 +273,7 @@
         "title": "Thanh toán đơn online",
         "member": "Ngọc",
         "group": "mua-hang",
-        "status": "Một phần",
+        "status": "Hoàn thành",
         "screens": "M-04",
         "scope": "Hiện chỉ có COD. Thêm chuyển khoản VietQR: ghi thanh_toan_hoa_don (trang_thai 0 Chờ thanh toán → 1 Thành công khi nhân viên xác nhận, ma_giao_dich). Không tích hợp cổng thanh toán.",
         "done": [
@@ -287,7 +287,7 @@
         "title": "Thanh toán nhiều dòng theo CSDL mới",
         "member": "Ngọc",
         "group": "mua-hang",
-        "status": "Một phần",
+        "status": "Hoàn thành",
         "screens": "M-07",
         "scope": "CSDL mới tách thanh toán ra thanh_toan_hoa_don + phuong_thuc_thanh_toan (một hóa đơn nhiều lần/phương thức). Cập nhật POS: mỗi phương thức là 1 dòng thanh toán; cập nhật hoa_don.tong_tien_da_thanh_toan, tien_con_thieu.",
         "done": [
@@ -301,7 +301,7 @@
         "title": "Trạng thái hóa đơn & lịch sử theo CSDL mới",
         "member": "Ngọc",
         "group": "mua-hang",
-        "status": "Một phần",
+        "status": "Hoàn thành",
         "screens": "M-07, M-08, M-12",
         "scope": "Bộ mã mới: trang_thai 0 Chờ xác nhận, 1 Đã xác nhận, 2 Đang giao, 3 Hoàn thành, 4 Đã hủy; loai_hoa_don 0 = POS, 1 = Online (ngược nghĩa với code cũ); không còn phi_ship; lich_su_hoa_don ghi trang_thai_cu/trang_thai_moi. Sửa tab ở M-08, M-12 và điều kiện tính doanh thu ở thống kê.",
         "done": [
@@ -315,7 +315,7 @@
         "title": "Báo cáo ROI khi CSDL mới bỏ gia_nhap",
         "member": "Ngọc",
         "group": "mua-hang",
-        "status": "Một phần",
+        "status": "Hoàn thành",
         "screens": "M-05",
         "scope": "ROI đang dùng san_pham_chi_tiet.gia_nhap, CSDL mới không còn cột này. Chọn: bổ sung lại gia_nhap vào sqlBshoes.sql, hoặc bỏ/đổi báo cáo ROI. Ghi phương án vào issue.",
         "done": [
@@ -329,7 +329,7 @@
         "title": "Báo cáo tồn kho",
         "member": "Ngọc",
         "group": "mua-hang",
-        "status": "Kế hoạch",
+        "status": "Hoàn thành",
         "screens": "M-05",
         "scope": "Thêm khối báo cáo tồn kho ở dashboard: tồn theo sản phẩm/biến thể, cảnh báo tồn thấp. Query trong ThongKeRepository.",
         "done": [
@@ -343,7 +343,7 @@
         "title": "Chương trình giảm giá theo sản phẩm",
         "member": "Ngọc",
         "group": "mua-hang",
-        "status": "Kế hoạch",
+        "status": "Hoàn thành",
         "screens": "M-14",
         "scope": "Bảng mới trong CSDL: chuong_trinh_giam_gia (% hoặc tiền, thời gian, số lượng) và chuong_trinh_giam_gia_spct (gia_goc, gia_sau_giam, gioi_han_so_luong, so_luong_da_ban). Thêm tab Chương trình giảm giá ở M-14; áp giá sau giảm khi bán (POS và online).",
         "done": [
