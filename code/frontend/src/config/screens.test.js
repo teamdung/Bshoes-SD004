@@ -46,7 +46,7 @@ describe('SCREENS registry', () => {
   it('covers every screen key the backend guards', () => {
     const guardedByBackend = [
       'dashboard', 'san-pham', 'hoa-don', 'dat-truoc',
-      'nhan-vien', 'khach-hang', 'lich-su', 'bao-hanh', 'phieu-giam-gia',
+      'nhan-vien', 'khach-hang', 'lich-su', 'bao-hanh', 'tra-hang', 'phieu-giam-gia',
     ]
     const keys = SCREENS.map(s => s.key)
     expect(guardedByBackend.filter(k => !keys.includes(k))).toEqual([])

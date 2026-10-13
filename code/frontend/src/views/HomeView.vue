@@ -4,12 +4,16 @@ import { useRouter } from 'vue-router'
 import { bienTheApi } from '../api/bienThe'
 import { loaiSanPhamApi } from '../api/catalog'
 import { useCart } from '../composables/useCart'
+import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'   // storefront không nằm trong AppShell nên phải tự gắn
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
+import { choPhepDatTruoc, choPhepMua, ngayVN } from '../utils/bienThe'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import { vnd } from '../utils/format'
-import { filterByCategory, filterByKeyword } from '../utils/catalog'
+import { filterByCategory, filterByKeyword, filterByAttrs, uniqueValues, giaHienThi, phanTramGiam } from '../utils/catalog'
+import { gioHangApi } from '../api/gioHang'
+import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 
 const router = useRouter()
 
@@ -23,6 +27,7 @@ const kw = ref('')
 // True while `products` holds mockProducts because the API call failed.
 const isDemo = ref(false)
 const { soLuong: cartCount, add: addToCart } = useCart()
+const { customer, isAuthed, logout } = useCustomerAuth()
 const { notify } = useToast()
 
 // SALE hiển thị trên tile chỉ mang tính trang trí (backend loai_san_pham
@@ -33,7 +38,8 @@ const categories = ref([])
 async function loadCategories() {
   try {
     const rows = await loaiSanPhamApi.findAll()
-    categories.value = (rows || []).map((c, i) => ({
+    // Danh mục đang tắt (trang_thai = 0) không hiện ở cửa hàng.
+    categories.value = (rows || []).filter(c => c.trangThai !== false).map((c, i) => ({
       id: c.id,
       name: c.ten,
       img: IMG(10001 + (i % 6)),
@@ -70,13 +76,18 @@ async function loadProducts() {
     const rows = await bienTheApi.store()
     if (rows && rows.length) {
       products.value = rows.map((p, i) => ({
-        id: p.id, idSanPham: p.idSanPham, ten: p.ten, brand: brandOf(p.ten), gia: p.gia, ton: p.ton ?? 0,
+        id: p.id, idSanPham: p.idSanPham, ten: p.ten, brand: p.thuongHieu || brandOf(p.ten), gia: p.gia, ton: p.ton ?? 0,
+        mau: p.mau, size: p.size,
+        trangThai: p.trangThai, ngayDuKienCoHang: p.ngayDuKienCoHang,
         mauSize: [p.mau, p.size].filter(Boolean).join(' / '),
         idLoaiSanPham: p.idLoaiSanPham,
-        sale: [50, 30, 40, 0, 35, 45, 20, 15, 30, 25][i % 10], ban: 60 + (i * 13) % 90,
+        // Không bịa % giảm giá cho dữ liệu thật: giá cũ / giá sau giảm chỉ hiện khi có
+        // chương trình giảm giá thật (chuong_trinh_giam_gia — UC-AD-25).
+        sale: 0, ban: 60 + (i * 13) % 90,
         img: p.imageUrl || IMG(10007 + (i % 10)),
       }))
       isDemo.value = false
+      loadKhuyenMai()
     } else {
       // Reachable backend with no products is real (empty) data, not an outage.
       products.value = []
@@ -90,18 +101,49 @@ async function loadProducts() {
 }
 onMounted(() => { loadProducts(); loadCategories() })
 
+// ---- giá sau giảm theo chương trình giảm giá (UC-SP-05 / UC-AD-25) ----
+// Cùng API và cùng cách áp giá với giỏ hàng (apGiaKhuyenMai); server tính lại khi đặt hàng.
+const kmTheoId = ref({})
+async function loadKhuyenMai() {
+  const ids = products.value.map(p => p.id)
+  const kq = {}
+  try {
+    for (let i = 0; i < ids.length; i += 100) {   // API nhận tối đa 100 id mỗi lần
+      Object.assign(kq, await gioHangApi.giaKhuyenMai(ids.slice(i, i + 100)) || {})
+    }
+  } catch (e) { console.warn('Không tải được giá khuyến mãi', e) }
+  kmTheoId.value = kq
+}
+const productsKm = computed(() => apGiaKhuyenMai(products.value, kmTheoId.value).dong.map(p =>
+  p.km ? { ...p, sale: phanTramGiam(p.gia, p.giaBan) } : { ...p, giaBan: undefined }))
+
 function timKiem() {
   kw.value = kwInput.value.trim()
   if (kw.value && sorted.value.length === 0) notify(`Không tìm thấy sản phẩm nào cho "${kw.value}"`, 'warning')
 }
 
+// ---- lọc theo thương hiệu / màu / size / khoảng giá (UC-SP-02) ----
+const loc = ref({ thuongHieu: '', mau: '', size: '', giaMin: '', giaMax: '' })
+const dangLoc = computed(() => Object.values(loc.value).some(v => v !== '' && v != null))
+function xoaLoc() { loc.value = { thuongHieu: '', mau: '', size: '', giaMin: '', giaMax: '' } }
+const brandOptions = computed(() => uniqueValues(products.value, 'brand'))
+const mauOptions = computed(() => uniqueValues(products.value, 'mau'))
+const sizeOptions = computed(() => uniqueValues(products.value, 'size'))
+const giaSai = computed(() => {
+  const { giaMin, giaMax } = loc.value
+  return giaMin !== '' && giaMax !== '' && Number(giaMin) > Number(giaMax)
+})
+
 const sorted = computed(() => {
-  const a = filterByKeyword(filterByCategory(products.value, activeCat.value), kw.value)
-  if (sort.value === 'asc') return [...a].sort((x, y) => x.gia - y.gia)
-  if (sort.value === 'desc') return [...a].sort((x, y) => y.gia - x.gia)
+  const a = filterByAttrs(
+    filterByKeyword(filterByCategory(productsKm.value, activeCat.value), kw.value),
+    loc.value)
+  if (sort.value === 'asc') return [...a].sort((x, y) => giaHienThi(x) - giaHienThi(y))
+  if (sort.value === 'desc') return [...a].sort((x, y) => giaHienThi(y) - giaHienThi(x))
   return [...a].sort((x, y) => y.ban - x.ban)
 })
-const oldPrice = p => Math.round(p.gia / (1 - p.sale / 100))
+// Giá gạch ngang: có chương trình thật thì là đơn giá gốc; dữ liệu demo thì suy từ % trang trí.
+const oldPrice = p => p.km ? p.gia : Math.round(p.gia / (1 - p.sale / 100))
 function add(p) {
   const r = addToCart(p)
   notify(r.ok ? `Đã thêm "${p.ten}" vào giỏ` : r.message, r.ok ? 'success' : 'warning')
@@ -111,6 +153,14 @@ function add(p) {
 const preOrder = ref(null)      // biến thể đang đặt, null = đóng modal
 function openPreOrder(p) { preOrder.value = p }
 function closePreOrder() { preOrder.value = null }
+
+// image_url trong dữ liệu có thể trỏ tới file không tồn tại → thay bằng ảnh mẫu (chỉ 1 lần
+// để không lặp vô hạn nếu chính ảnh mẫu cũng lỗi).
+function anhDuPhong(e) {
+  if (e.target.dataset.duPhong) return
+  e.target.dataset.duPhong = '1'
+  e.target.src = IMG('10001')
+}
 
 // ---- xem chi tiết ----
 function xemChiTiet(p) {
@@ -129,7 +179,14 @@ function xemChiTiet(p) {
       <div class="d-flex gap-3"><a href="#">bshoes.vn</a><a href="#">Tải ứng dụng</a><a href="#">Kết nối</a></div>
       <div class="d-flex gap-3">
         <a href="#"><i class="bi bi-bell"></i> Thông báo</a><a href="#"><i class="bi bi-question-circle"></i> Hỗ trợ</a>
-        <router-link to="/login"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập</router-link>
+        <template v-if="isAuthed">
+          <router-link to="/tai-khoan" class="text-success"><i class="bi bi-person-circle"></i> {{ customer?.ten }}</router-link>
+          <a href="#" @click.prevent="logout"><i class="bi bi-box-arrow-right"></i> Đăng xuất</a>
+        </template>
+        <template v-else>
+          <router-link to="/dang-nhap"><i class="bi bi-box-arrow-in-right"></i> Đăng nhập</router-link>
+          <router-link to="/dang-ky"><i class="bi bi-person-plus"></i> Đăng ký</router-link>
+        </template>
       </div>
     </div></div>
 
@@ -190,29 +247,57 @@ function xemChiTiet(p) {
           <a href="#" :class="{active:sort==='desc'}" @click.prevent="sort='desc'">Giá cao → thấp</a>
           <span class="ms-auto text-muted small">{{ sorted.length }} sản phẩm</span>
         </div>
+        <div class="filterbar d-flex align-items-center gap-2 mb-3 flex-wrap">
+          <span class="text-muted small"><i class="bi bi-funnel"></i> Lọc:</span>
+          <select class="form-select form-select-sm" style="width:150px" v-model="loc.thuongHieu" aria-label="Thương hiệu">
+            <option value="">Thương hiệu</option>
+            <option v-for="b in brandOptions" :key="b" :value="b">{{ b }}</option>
+          </select>
+          <select class="form-select form-select-sm" style="width:130px" v-model="loc.mau" aria-label="Màu sắc">
+            <option value="">Màu sắc</option>
+            <option v-for="m in mauOptions" :key="m" :value="m">{{ m }}</option>
+          </select>
+          <select class="form-select form-select-sm" style="width:110px" v-model="loc.size" aria-label="Kích cỡ">
+            <option value="">Size</option>
+            <option v-for="s in sizeOptions" :key="s" :value="s">{{ s }}</option>
+          </select>
+          <input type="number" min="0" step="10000" class="form-control form-control-sm" style="width:120px"
+                 :class="{ 'is-invalid': giaSai }" v-model="loc.giaMin" placeholder="Giá từ">
+          <span class="text-muted">–</span>
+          <input type="number" min="0" step="10000" class="form-control form-control-sm" style="width:120px"
+                 :class="{ 'is-invalid': giaSai }" v-model="loc.giaMax" placeholder="Giá đến">
+          <button v-if="dangLoc" class="btn btn-sm btn-outline-secondary" @click="xoaLoc">Xóa lọc</button>
+          <span v-if="giaSai" class="small text-danger">Giá từ lớn hơn giá đến</span>
+        </div>
         <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
           <div class="col" v-for="p in sorted" :key="p.id">
-            <div class="p-card" :class="{ soldout: p.ton === 0 }">
+            <div class="p-card" :class="{ soldout: !choPhepMua(p) }">
               <div class="p-thumb" @click="xemChiTiet(p)" style="cursor:pointer">
                 <span class="sale" v-if="p.sale && p.ton > 0">-{{ p.sale }}%</span>
-                <span class="tag-pre" v-if="p.ton === 0">HẾT HÀNG</span>
+                <span class="tag-pre" v-if="!choPhepMua(p)">{{ choPhepDatTruoc(p) && p.ton > 0 ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
                 <i class="bi bi-heart wish"></i>
-                <img :src="p.img" :alt="p.ten">
+                <img :src="p.img" :alt="p.ten" @error="anhDuPhong">
               </div>
               <div class="p-body">
                 <div class="p-brand">{{ p.brand }}</div>
                 <div class="p-name p-link" @click="xemChiTiet(p)">{{ p.ten }}</div>
                 <div class="p-star my-1"><i class="bi bi-star-fill" v-for="s in 5" :key="s"></i><span class="text-muted ms-1" style="font-size:11px">({{ p.ban }})</span></div>
                 <div class="d-flex align-items-baseline gap-2">
-                  <span class="p-price">{{ vnd(p.gia) }}</span>
+                  <span class="p-price">{{ vnd(giaHienThi(p)) }}</span>
                   <span class="p-old" v-if="p.sale && p.ton > 0">{{ vnd(oldPrice(p)) }}</span>
                 </div>
-                <button v-if="p.ton > 0" class="btn btn-cart w-100 mt-2" @click="add(p)">
+                <div v-if="p.km" class="p-km small text-truncate" :title="p.km.tenChuongTrinh">
+                  <i class="bi bi-lightning-charge-fill"></i> {{ p.km.tenChuongTrinh }}
+                </div>
+                <button v-if="choPhepMua(p)" class="btn btn-cart w-100 mt-2" @click="add(p)">
                   <i class="bi bi-cart-plus"></i> Thêm vào giỏ
                 </button>
-                <button v-else class="btn btn-pre w-100 mt-2" @click="openPreOrder(p)">
+                <button v-else-if="choPhepDatTruoc(p)" class="btn btn-pre w-100 mt-2" @click="openPreOrder(p)">
                   <i class="bi bi-bookmark-star"></i> Đặt trước
                 </button>
+                <div v-if="choPhepDatTruoc(p) && p.ngayDuKienCoHang" class="small text-muted mt-1 text-center">
+                  Dự kiến có hàng {{ ngayVN(p.ngayDuKienCoHang) }}
+                </div>
               </div>
             </div>
           </div>
@@ -233,7 +318,7 @@ function xemChiTiet(p) {
           </div>
         </div>
         <div class="col-6 col-md-2"><h6>Về BShoes</h6><a href="#">Giới thiệu</a><a href="#">Tuyển dụng</a><a href="#">Tin tức</a></div>
-        <div class="col-6 col-md-2"><h6>Hỗ trợ</h6><router-link to="/bao-hanh">Chính sách bảo hành</router-link><a href="#">Đổi trả 30 ngày</a><a href="#">Hướng dẫn chọn size</a></div>
+        <div class="col-6 col-md-2"><h6>Hỗ trợ</h6><router-link to="/doi-tra">Chính sách bảo hành</router-link><router-link to="/doi-tra">Đổi trả 30 ngày</router-link><a href="#">Hướng dẫn chọn size</a></div>
         <div class="col-6 col-md-2"><h6>Thanh toán</h6><a href="#">Tiền mặt (COD)</a><a href="#">Chuyển khoản</a><a href="#">Thẻ / Ví</a></div>
         <div class="col-6 col-md-3"><h6>Vận chuyển</h6><a href="#">Giao hàng nhanh</a><router-link to="/gio-hang">Theo dõi đơn hàng</router-link><a href="#">Freeship đơn từ 500K</a></div>
       </div>
@@ -282,6 +367,7 @@ function xemChiTiet(p) {
 .p-brand { font-size:11px; color:#9aa4b2; }
 .p-price { color:#0B895A; font-weight:800; font-size:15px; }
 .p-old { color:#aab; text-decoration:line-through; font-size:12px; }
+.p-km { color:#d9480f; font-size:11px; font-weight:600; }
 .p-star { color:#E8A317; font-size:12px; }
 .btn-cart { background:#0B895A; color:#fff; border-radius:8px; font-size:12px; font-weight:600; }
 .btn-cart:hover { background:#0E9F67; color:#fff; }

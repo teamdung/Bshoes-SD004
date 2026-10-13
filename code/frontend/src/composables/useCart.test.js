@@ -195,3 +195,22 @@ describe('totals', () => {
     expect(soLuong.value).toBe(2)
   })
 })
+
+describe('UC-SP-04 — biến thể ngừng bán / chỉ đặt trước không vào giỏ', () => {
+  it('chặn biến thể ngừng bán', async () => {
+    const { useCart } = await freshCart()
+    const r = useCart().add({ ...SP, trangThai: 0 })
+    expect(r.ok).toBe(false)
+    expect(useCart().items.value).toEqual([])
+  })
+
+  it('chặn biến thể chỉ nhận đặt trước dù còn tồn', async () => {
+    const { useCart } = await freshCart()
+    expect(useCart().add({ ...SP, trangThai: 3 }).ok).toBe(false)
+  })
+
+  it('cho thêm biến thể đang bán còn hàng', async () => {
+    const { useCart } = await freshCart()
+    expect(useCart().add({ ...SP, trangThai: 1 }).ok).toBe(true)
+  })
+})

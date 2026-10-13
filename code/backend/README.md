@@ -165,19 +165,34 @@ failures the server never saw will show up.
 
 `POST /api/auth/login` returns a session **token**; the SPA stores it and sends it back as the
 `X-Auth-Token` header on every call. `ApiAuthFilter` checks that token server-side and compares
-the requested path against the employee's per-screen permissions in `nhan_vien_quyen`
-(`ScreenPermissions`), so an admin endpoint cannot be reached by curl-ing it directly.
+the requested path (`ScreenPermissions`) against the screens the employee's **role** may open
+(`HardcodedPermissions`, UC-AD-17 — the new DB has no `nhan_vien_quyen` / `vai_tro.quyen`), so an
+admin endpoint cannot be reached by curl-ing it directly.
+
+| Role (`ma_vai_tro`) | Screens |
+|---|---|
+| `ADMIN` | all (`*`) |
+| `MANAGER` | all except `he-thong` |
+| `STAFF` | `hoa-don`, `don-hang`, `dat-truoc`, `khach-hang`, `bao-hanh`, `tra-hang` |
+
+Passwords (staff and customers) are stored as **BCrypt** hashes (`PasswordHasher`, UC-AD-18 /
+UC-TK-01). Seed staff accounts in `sqlBshoes.sql` (`admin`, `quan.manager`, `mai.staff`, ...) all use
+the password **`123456`** — change them on any shared database.
+
+**Customer accounts** (UC-TK-01..04) log in with email or phone at `POST /api/auth/khach/login`
+and get a separate customer token. Customer tokens live in their own map in `SessionRegistry`,
+so they never pass `ApiAuthFilter` (401 on every admin endpoint). `/api/khach/**` (profile,
+password, address book) checks the customer token itself and always takes the customer id from
+the token, never from the request.
 
 Public without a token: login, `/api/ping`, `/api/logs/client`, storefront browsing, the customer
-cart/checkout, and placing a pre-order.
+cart/checkout, placing a pre-order, and the customer account endpoints above.
 
 CORS for `/api/**` is declared in `WebConfig` and allows `localhost:5173` / `:4173` by default —
 override with `-Dapp.cors.origins=http://host:port`. Not needed for the normal dev flow, because
 Vite proxies `/api` to :8085.
 
-> **Prototype scope:** passwords are compared in **plaintext** and tokens live in memory only
-> (a restart logs everyone out). Deliberate for user testing — both must change before this
-> handles real accounts.
+> **Prototype scope:** tokens live in memory only (a restart logs everyone out).
 
 ## Status & known gaps
 
@@ -186,7 +201,6 @@ Vite proxies `/api` to :8085.
 - ⏳ Full end-to-end run requires the `BShoes` SQL Server DB up on :1433. Re-run `sqlBshoes.sql`
   after pulling — the voucher seed, the active-voucher view usage and `dbo.tinh_tien_giam_gia`
   all changed.
-- Passwords are plaintext (see above).
 - POS **"Hoàn trả"** on a cart line only toggles a label; it does not return stock. Real returns
   go through `POST /api/hoa-don/{id}/tra-hang`.
 - Import supports **JSON only** for products / POS lines (CSV/Excel not implemented); Bảo Hành

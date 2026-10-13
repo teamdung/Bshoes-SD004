@@ -19,6 +19,10 @@ public class SanPhamDto {
     private String thuongHieu;       // brand (hãng giày)
     private String kieuDang;         // style (kiểu dáng)
     private String chatLieu;
+    private String coGiay;           // kiểu cổ giày (kieu_co_giay.ten_co_giay)
+    private String dayGiay;          // kiểu dây giày (kieu_day_giay.ten_day_giay)
+    private String xuatXu;           // xuất xứ (xuat_su.ten_xuat_su)
+    private Integer thoiHanBaoHanh;  // số THÁNG bảo hành (san_pham.thoi_han_bao_hanh)
     private String moTa;
     private String imageUrl;
 

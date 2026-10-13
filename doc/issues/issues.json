@@ -1,0 +1,453 @@
+[
+    {
+        "uc": "QT-01",
+        "title": "Thiết lập quy trình: A-3, A-4, skill, git hook, README, CSDL mới",
+        "member": "Trường",
+        "group": "quy-trinh",
+        "status": "Kế hoạch",
+        "screens": "—",
+        "scope": "Viết doc/use-case-va-man-hinh.md (A-3), doc/luong-man-hinh.md (A-4), doc/issues-feature.md. Tạo skill .claude/skills/bshoes-quy-trinh, CLAUDE.md, .githooks/ và luật làm việc trong README.md. Cập nhật code/sqlBshoes.sql lên bản CSDL mới nhất.",
+        "done": [
+            "PR được review và merge vào main",
+            "Mọi thành viên chạy git config core.hooksPath .githooks"
+        ],
+        "depends": ""
+    },
+    {
+        "uc": "QT-02",
+        "title": "Điều phối đồng bộ code với CSDL mới (sqlBshoes.sql)",
+        "member": "Dũng",
+        "group": "san-pham",
+        "status": "Kế hoạch",
+        "screens": "Tất cả",
+        "scope": "code/sqlBshoes.sql đã được cập nhật lên bản CSDL mới; entity/service hiện vẫn theo schema cũ nên backend sẽ lỗi trên CSDL mới cho tới khi đồng bộ xong. Điều phối các issue đồng bộ của từng module, chốt ngày chuyển, cập nhật architecture.md §7 và §11 theo CSDL mới.",
+        "done": [
+            "Backend khởi động và test đạt trên CSDL tạo từ sqlBshoes.sql mới",
+            "architecture.md khớp CSDL mới"
+        ],
+        "depends": "UC-SP-07, UC-AD-12, UC-AD-14, UC-AD-17, UC-AD-09, UC-AD-10, UC-AD-22, UC-AD-24, UC-DT-01"
+    },
+    {
+        "uc": "UC-SP-01",
+        "title": "Xem danh mục sản phẩm",
+        "member": "Dũng",
+        "group": "san-pham",
+        "status": "Đã có",
+        "screens": "M-02",
+        "scope": "Rà soát nav danh mục và lưới sản phẩm, kiểm thử theo checklist F-HOME-01/02.",
+        "done": [
+            "Danh mục lấy từ loai_san_pham, bấm danh mục thì lưới được lọc đúng",
+            "Có cập nhật kết quả test trong testcase-checklist.csv"
+        ],
+        "depends": ""
+    },
+    {
+        "uc": "UC-SP-02",
+        "title": "Tìm kiếm / lọc sản phẩm",
+        "member": "Dũng",
+        "group": "san-pham",
+        "status": "Một phần",
+        "screens": "M-02",
+        "scope": "Đã có lọc danh mục, sắp xếp, tìm không dấu. Bổ sung lọc theo thương hiệu, màu, size và khoảng giá.",
+        "done": [
+            "Lọc được theo thương hiệu, màu, size, khoảng giá và kết hợp được với tìm kiếm, sắp xếp",
+            "Có unit test cho hàm lọc trong utils/catalog.js"
+        ],
+        "depends": ""
+    },
+    {
+        "uc": "UC-SP-03",
+        "title": "Xem chi tiết sản phẩm",
+        "member": "Dũng",
+        "group": "san-pham",
+        "status": "Đã có",
+        "screens": "M-03",
+        "scope": "Rà soát trang chi tiết (ảnh, giá, mô tả), kiểm thử F-SPD-01. Hiển thị thời hạn bảo hành (san_pham.thoi_han_bao_hanh, tháng).",
+        "done": [
+            "Mở được từ ảnh/tên ở trang chủ",
+            "id không tồn tại thì hiện thông báo, không trắng trang",
+            "Hiển thị thời hạn bảo hành"
+        ],
+        "depends": "UC-SP-07"
+    },
+    {
+        "uc": "UC-SP-04",
+        "title": "Chọn size & màu",
+        "member": "Dũng",
+        "group": "san-pham",
+        "status": "Đã có",
+        "screens": "M-03",
+        "scope": "Rà soát việc chọn màu/size và đánh dấu biến thể hết hàng (F-SPD-02/03). Theo CSDL mới dùng san_pham_chi_tiet.trang_thai: 0 Ngừng bán, 1 Đang bán, 2 Hết hàng, 3 Đặt trước.",
+        "done": [
+            "Biến thể hết hàng / ngừng bán bị đánh dấu, không thêm vào giỏ được"
+        ],
+        "depends": "UC-SP-07"
+    },
+    {
+        "uc": "UC-SP-05",
+        "title": "Xem giá & tồn kho",
+        "member": "Dũng",
+        "group": "san-pham",
+        "status": "Đã có",
+        "screens": "M-02, M-03",
+        "scope": "Rà soát hiển thị giá và tồn kho theo biến thể, chặn số lượng vượt tồn (F-SPD-04). Nếu biến thể nằm trong chuong_trinh_giam_gia đang chạy thì hiện giá gốc và giá sau giảm.",
+        "done": [
+            "Giá và tồn thay đổi theo biến thể đang chọn",
+            "Không tăng được số lượng vượt tồn",
+            "Hiện giá sau giảm khi có chương trình"
+        ],
+        "depends": "UC-AD-25"
+    },
+    {
+        "uc": "UC-SP-06",
+        "title": "Đặt trước sản phẩm",
+        "member": "Dũng",
+        "group": "san-pham",
+        "status": "Một phần",
+        "screens": "M-02, M-03",
+        "scope": "Đã có DatTruocModal. Hiển thị ngày dự kiến có hàng (san_pham_chi_tiet.ngay_du_kien_co_hang). Chỉ cho đặt trước khi biến thể trang_thai = 3 (Đặt trước) hoặc tồn = 0.",
+        "done": [
+            "Hiện ngày dự kiến có hàng nếu có",
+            "Đặt trước chỉ cho phép đúng điều kiện"
+        ],
+        "depends": "UC-SP-07, UC-AD-12"
+    },
+    {
+        "uc": "UC-SP-07",
+        "title": "Đồng bộ sản phẩm & biến thể theo CSDL mới",
+        "member": "Dũng",
+        "group": "san-pham",
+        "status": "Một phần",
+        "screens": "M-06",
+        "scope": "Cập nhật entity/DTO/form/API theo sqlBshoes.sql mới: san_pham.thoi_han_bao_hanh (INT, tháng); san_pham_chi_tiet.sku (unique), trang_thai INT 0–3, ngay_du_kien_ra_mat, ngay_du_kien_co_hang; không còn gia_nhap; thuộc tính kiểu cổ/dây dùng ma_co_giay, ma_day_giay; unique (sản phẩm, kích cỡ, màu).",
+        "done": [
+            "CRUD sản phẩm/biến thể chạy trên CSDL mới",
+            "Form nhập được thời hạn bảo hành và 2 ngày dự kiến",
+            "API trả các trường mới cho storefront"
+        ],
+        "depends": ""
+    },
+    {
+        "uc": "UC-AD-12",
+        "title": "Đồng bộ đặt trước theo CSDL mới",
+        "member": "Dũng",
+        "group": "san-pham",
+        "status": "Một phần",
+        "screens": "M-09",
+        "scope": "dat_truoc theo CSDL mới: trang_thai INT (0 Đang chờ, 1 Đã thông báo, 2 Đã chuyển đơn, 3 Hủy), id_khach_hang bắt buộc (tìm hoặc tạo khách theo SĐT trước khi lưu), snapshot ten/sdt/email, so_luong, ngay_du_kien.",
+        "done": [
+            "Tab trạng thái ở M-09 dùng bộ mã mới",
+            "Chuyển đơn vẫn tạo hóa đơn và trừ kho"
+        ],
+        "depends": "UC-SP-07"
+    },
+    {
+        "uc": "UC-TK-01",
+        "title": "Đăng ký tài khoản khách hàng",
+        "member": "Hiếu",
+        "group": "tai-khoan",
+        "status": "Hoàn thành",
+        "screens": "M-17",
+        "scope": "CSDL mới chưa có cột tài khoản cho khach_hang: bổ sung (vd. mat_khau VARCHAR(255) hash BCrypt, dùng email hoặc so_dien_thoai làm tên đăng nhập, unique) vào sqlBshoes.sql. Viết API đăng ký và màn /dang-ky có kiểm tra dữ liệu.",
+        "done": [
+            "Không đăng ký trùng email/SĐT",
+            "Mật khẩu lưu dạng hash",
+            "sqlBshoes.sql và entity được cập nhật cùng PR"
+        ],
+        "depends": ""
+    },
+    {
+        "uc": "UC-TK-02",
+        "title": "Đăng nhập / đăng xuất khách hàng",
+        "member": "Hiếu",
+        "group": "tai-khoan",
+        "status": "Hoàn thành",
+        "screens": "M-18",
+        "scope": "Viết API đăng nhập khách, token tách khỏi token nhân viên. Màn /dang-nhap, header storefront hiển thị trạng thái đăng nhập, có nút đăng xuất.",
+        "done": [
+            "Token khách không gọi được API quản trị",
+            "Đăng xuất thì xóa phiên"
+        ],
+        "depends": "UC-TK-01"
+    },
+    {
+        "uc": "UC-TK-03",
+        "title": "Xem / sửa thông tin cá nhân",
+        "member": "Hiếu",
+        "group": "tai-khoan",
+        "status": "Hoàn thành",
+        "screens": "M-19",
+        "scope": "API GET/PUT thông tin của chính khách đang đăng nhập (ten, gioi_tinh, so_dien_thoai, email), cho đổi mật khẩu. Tab Thông tin trong /tai-khoan.",
+        "done": [
+            "Chỉ xem/sửa được hồ sơ của chính mình",
+            "Đổi mật khẩu phải nhập mật khẩu cũ"
+        ],
+        "depends": "UC-TK-02"
+    },
+    {
+        "uc": "UC-TK-04",
+        "title": "Quản lý địa chỉ giao hàng (phía khách)",
+        "member": "Hiếu",
+        "group": "tai-khoan",
+        "status": "Hoàn thành",
+        "screens": "M-19",
+        "scope": "Viết API địa chỉ theo khách đang đăng nhập (không nhận idKhachHang từ client), dùng các cột thanh_pho, phuong, dia_chi_them, dia_chi_mac_dinh. Tab Địa chỉ trong /tai-khoan.",
+        "done": [
+            "Thêm/sửa/xóa/đặt mặc định được",
+            "Không truy cập được địa chỉ của khách khác"
+        ],
+        "depends": "UC-TK-02, UC-AD-14"
+    },
+    {
+        "uc": "UC-AD-14",
+        "title": "Đồng bộ khách hàng & địa chỉ theo CSDL mới",
+        "member": "Hiếu",
+        "group": "tai-khoan",
+        "status": "Hoàn thành",
+        "screens": "M-11",
+        "scope": "Cập nhật entity/DTO/form khach_hang và dia_chi theo CSDL mới (dia_chi: thanh_pho, phuong, dia_chi_them, dia_chi_mac_dinh; audit nguoi_tao_ma/ngay_tao_ma).",
+        "done": [
+            "CRUD khách hàng và địa chỉ ở M-11 chạy trên CSDL mới"
+        ],
+        "depends": ""
+    },
+    {
+        "uc": "UC-AD-17",
+        "title": "Phân quyền khi CSDL mới không có nhan_vien_quyen",
+        "member": "Hiếu",
+        "group": "tai-khoan",
+        "status": "Hoàn thành",
+        "screens": "M-10",
+        "scope": "Code phân quyền dựa trên nhan_vien_quyen và vai_tro.quyen; CSDL mới không có hai thứ này. Chọn 1 phương án và ghi vào issue: (a) bổ sung bảng/cột vào sqlBshoes.sql, hoặc (b) phân quyền cố định theo ma_vai_tro trong ScreenPermissions. Sửa tab Phân quyền / Vai trò tương ứng.",
+        "done": [
+            "Phương án được nhóm đồng ý (ghi trong issue)",
+            "Đăng nhập theo từng vai trò chỉ thấy đúng màn được phép"
+        ],
+        "depends": ""
+    },
+    {
+        "uc": "UC-AD-18",
+        "title": "Mã hóa mật khẩu nhân viên (BCrypt)",
+        "member": "Hiếu",
+        "group": "tai-khoan",
+        "status": "Hoàn thành",
+        "screens": "M-01, M-10",
+        "scope": "Mật khẩu nhân viên đang lưu plaintext (F-AUTH-08). Hash bằng BCrypt khi tạo/sửa nhân viên và so khớp hash khi đăng nhập (nhan_vien.mat_khau VARCHAR(255) đủ chỗ). Cập nhật dữ liệu seed trong sqlBshoes.sql. Dùng chung cách hash với UC-TK-01.",
+        "done": [
+            "Không còn mật khẩu plaintext trong DB",
+            "Đăng nhập nhân viên vẫn hoạt động với dữ liệu seed"
+        ],
+        "depends": ""
+    },
+    {
+        "uc": "UC-MH-01",
+        "title": "Đặt hàng (checkout)",
+        "member": "Ngọc",
+        "group": "mua-hang",
+        "status": "Đã có",
+        "screens": "M-04",
+        "scope": "Đã có checkout COD. Theo CSDL mới: hóa đơn online có loai_hoa_don = 1, trang_thai = 0 (Chờ xác nhận), hoa_don_chi_tiet lưu snapshot sku/ten/don_gia. Khi khách đã đăng nhập thì tự điền thông tin và chọn địa chỉ đã lưu. Thêm ô áp mã giảm giá.",
+        "done": [
+            "Khách vãng lai vẫn đặt được",
+            "Khách đăng nhập chọn được địa chỉ đã lưu",
+            "Mã giảm giá được kiểm tra bằng VoucherRules"
+        ],
+        "depends": "UC-AD-10, UC-TK-02, UC-TK-04"
+    },
+    {
+        "uc": "UC-MH-02",
+        "title": "Tra cứu đơn hàng",
+        "member": "Ngọc",
+        "group": "mua-hang",
+        "status": "Một phần",
+        "screens": "M-04, M-19",
+        "scope": "Đã có tra cứu theo SĐT. Thêm 'Đơn của tôi' cho khách đăng nhập. Sửa rủi ro lộ dữ liệu: tra theo SĐT phải kèm mã đơn; xác nhận đã nhận hàng phải kiểm tra chủ đơn. Hiển thị trạng thái theo bộ mã mới (0–4).",
+        "done": [
+            "Không xem được đơn người khác chỉ bằng SĐT",
+            "Tab Đơn hàng trong /tai-khoan liệt kê đơn của khách"
+        ],
+        "depends": "UC-AD-10, UC-TK-02"
+    },
+    {
+        "uc": "UC-MH-03",
+        "title": "Thanh toán đơn online",
+        "member": "Ngọc",
+        "group": "mua-hang",
+        "status": "Một phần",
+        "screens": "M-04",
+        "scope": "Hiện chỉ có COD. Thêm chuyển khoản VietQR: ghi thanh_toan_hoa_don (trang_thai 0 Chờ thanh toán → 1 Thành công khi nhân viên xác nhận, ma_giao_dich). Không tích hợp cổng thanh toán.",
+        "done": [
+            "Khách chọn được COD hoặc chuyển khoản",
+            "Nhân viên xác nhận được thanh toán ở M-08"
+        ],
+        "depends": "UC-AD-09"
+    },
+    {
+        "uc": "UC-AD-09",
+        "title": "Thanh toán nhiều dòng theo CSDL mới",
+        "member": "Ngọc",
+        "group": "mua-hang",
+        "status": "Một phần",
+        "screens": "M-07",
+        "scope": "CSDL mới tách thanh toán ra thanh_toan_hoa_don + phuong_thuc_thanh_toan (một hóa đơn nhiều lần/phương thức). Cập nhật POS: mỗi phương thức là 1 dòng thanh toán; cập nhật hoa_don.tong_tien_da_thanh_toan, tien_con_thieu.",
+        "done": [
+            "Thanh toán kết hợp tiền mặt + chuyển khoản tạo 2 dòng",
+            "tien_con_thieu = 0 thì hóa đơn mới hoàn thành"
+        ],
+        "depends": "UC-AD-10"
+    },
+    {
+        "uc": "UC-AD-10",
+        "title": "Trạng thái hóa đơn & lịch sử theo CSDL mới",
+        "member": "Ngọc",
+        "group": "mua-hang",
+        "status": "Một phần",
+        "screens": "M-07, M-08, M-12",
+        "scope": "Bộ mã mới: trang_thai 0 Chờ xác nhận, 1 Đã xác nhận, 2 Đang giao, 3 Hoàn thành, 4 Đã hủy; loai_hoa_don 0 = POS, 1 = Online (ngược nghĩa với code cũ); không còn phi_ship; lich_su_hoa_don ghi trang_thai_cu/trang_thai_moi. Sửa tab ở M-08, M-12 và điều kiện tính doanh thu ở thống kê.",
+        "done": [
+            "Các màn và API dùng đúng bộ mã mới",
+            "Doanh thu chỉ cộng hóa đơn Hoàn thành"
+        ],
+        "depends": ""
+    },
+    {
+        "uc": "UC-AD-22",
+        "title": "Báo cáo ROI khi CSDL mới bỏ gia_nhap",
+        "member": "Ngọc",
+        "group": "mua-hang",
+        "status": "Một phần",
+        "screens": "M-05",
+        "scope": "ROI đang dùng san_pham_chi_tiet.gia_nhap, CSDL mới không còn cột này. Chọn: bổ sung lại gia_nhap vào sqlBshoes.sql, hoặc bỏ/đổi báo cáo ROI. Ghi phương án vào issue.",
+        "done": [
+            "Dashboard không lỗi trên CSDL mới",
+            "Phương án được ghi trong issue"
+        ],
+        "depends": "UC-AD-10"
+    },
+    {
+        "uc": "UC-AD-23",
+        "title": "Báo cáo tồn kho",
+        "member": "Ngọc",
+        "group": "mua-hang",
+        "status": "Kế hoạch",
+        "screens": "M-05",
+        "scope": "Thêm khối báo cáo tồn kho ở dashboard: tồn theo sản phẩm/biến thể, cảnh báo tồn thấp. Query trong ThongKeRepository.",
+        "done": [
+            "Có API /api/thong-ke/ton-kho",
+            "Dashboard hiển thị bảng tồn + cảnh báo tồn thấp, xuất Excel được"
+        ],
+        "depends": "UC-SP-07"
+    },
+    {
+        "uc": "UC-AD-25",
+        "title": "Chương trình giảm giá theo sản phẩm",
+        "member": "Ngọc",
+        "group": "mua-hang",
+        "status": "Kế hoạch",
+        "screens": "M-14",
+        "scope": "Bảng mới trong CSDL: chuong_trinh_giam_gia (% hoặc tiền, thời gian, số lượng) và chuong_trinh_giam_gia_spct (gia_goc, gia_sau_giam, gioi_han_so_luong, so_luong_da_ban). Thêm tab Chương trình giảm giá ở M-14; áp giá sau giảm khi bán (POS và online).",
+        "done": [
+            "CRUD chương trình và gán biến thể",
+            "Giá bán dùng gia_sau_giam khi chương trình còn hiệu lực và còn lượt"
+        ],
+        "depends": "UC-SP-07"
+    },
+    {
+        "uc": "UC-DT-01",
+        "title": "Gửi yêu cầu trả hàng / bảo hành",
+        "member": "Trường",
+        "group": "doi-tra",
+        "status": "Kế hoạch",
+        "screens": "M-20",
+        "scope": "Tạo entity/repository cho phieu_tra_hang và phieu_tra_hang_chi_tiet theo CSDL mới (bảng mã có sẵn: loai_phieu 0 Trả hàng, 1 Bảo hành; trang_thai 0 Chờ kiểm tra). API tạo phiếu cho 1 hóa đơn với 1 hoặc nhiều dòng (hoa_don_chi_tiet, so_luong, ly_do), snapshot sku/ten/don_gia.",
+        "done": [
+            "Khách tạo được phiếu cho đơn của mình",
+            "Số lượng trả không vượt số đã mua trừ số đã trả trước đó"
+        ],
+        "depends": "UC-TK-02"
+    },
+    {
+        "uc": "UC-DT-02",
+        "title": "Theo dõi xử lý yêu cầu",
+        "member": "Trường",
+        "group": "doi-tra",
+        "status": "Kế hoạch",
+        "screens": "M-20, M-19",
+        "scope": "Danh sách và chi tiết phiếu của khách, hiển thị tiến trình trạng thái (0 Chờ kiểm tra → 1 Chờ duyệt → 2 Hợp lệ / 3 Từ chối → 4 Hoàn tất).",
+        "done": [
+            "Khách chỉ thấy phiếu của mình",
+            "Trạng thái hiển thị đúng bộ mã trong CSDL"
+        ],
+        "depends": "UC-DT-01"
+    },
+    {
+        "uc": "UC-DT-03",
+        "title": "Xử lý: trả lại khách / đổi mới / hoàn tiền",
+        "member": "Trường",
+        "group": "doi-tra",
+        "status": "Kế hoạch",
+        "screens": "M-21",
+        "scope": "hinh_thuc_xu_ly: 0 Trả lại khách, 1 Đổi mới, 2 Hoàn tiền. Hoàn tiền: so_tien_hoan theo từng dòng và tổng phiếu, ghi thanh_toan_hoa_don trang_thai 3 (Hoàn tiền). CSDL mới không có cột id_spct_doi_moi: chọn cách ghi nhận đổi mới (vd. tạo hóa đơn 0 đồng mới, hoặc bổ sung cột) và ghi vào issue.",
+        "done": [
+            "Mỗi hình thức xử lý cập nhật đúng kho/tiền",
+            "Phiếu chuyển sang 4 Hoàn tất"
+        ],
+        "depends": "UC-DT-05"
+    },
+    {
+        "uc": "UC-DT-04",
+        "title": "Kiểm tra điều kiện trả / bảo hành",
+        "member": "Trường",
+        "group": "doi-tra",
+        "status": "Kế hoạch",
+        "screens": "M-21",
+        "scope": "Tạo màn quản trị /tra-hang. Ghi dat_dieu_kien, trong_han (ngày mua + san_pham.thoi_han_bao_hanh tháng), ghi_chu_kiem_tra, id_nv_kiem_tra, ngay_kiem_tra; chuyển trang_thai 0 → 1.",
+        "done": [
+            "trong_han được tính tự động",
+            "Thêm screen key tra-hang vào SCREENS và phân quyền"
+        ],
+        "depends": "UC-DT-01, UC-SP-07, UC-AD-17"
+    },
+    {
+        "uc": "UC-DT-05",
+        "title": "Duyệt yêu cầu trả / bảo hành",
+        "member": "Trường",
+        "group": "doi-tra",
+        "status": "Kế hoạch",
+        "screens": "M-21",
+        "scope": "Ghi ket_qua_duyet, ghi_chu_duyet, ngay_duyet, id_nv_duyet; trang_thai 1 → 2 (Hợp lệ) hoặc 3 (Từ chối). Chỉ duyệt được phiếu đã kiểm tra.",
+        "done": [
+            "Không duyệt được phiếu chưa kiểm tra",
+            "Lưu người duyệt và ngày duyệt"
+        ],
+        "depends": "UC-DT-04"
+    },
+    {
+        "uc": "UC-DT-06",
+        "title": "Quản lý sản phẩm trả về",
+        "member": "Trường",
+        "group": "doi-tra",
+        "status": "Kế hoạch",
+        "screens": "M-21",
+        "scope": "Entity san_pham_tra_ve (gắn phieu_tra_hang_chi_tiet). trang_thai 0 Chờ kiểm tra, 1 Nhập lại kho (cộng so_luong_ton), 2 Trả nhà máy (không cộng tồn).",
+        "done": [
+            "Nhập lại kho cộng đúng so_luong_ton",
+            "Trả nhà máy không cộng tồn"
+        ],
+        "depends": "UC-DT-05"
+    },
+    {
+        "uc": "UC-AD-24",
+        "title": "Chuyển màn Bảo hành sang phieu_tra_hang",
+        "member": "Trường",
+        "group": "doi-tra",
+        "status": "Một phần",
+        "screens": "M-13",
+        "scope": "CSDL mới không còn bảng bao_hanh. Gỡ BaoHanh entity/controller; M-13 đọc phieu_tra_hang với loai_phieu = 1 (hoặc gộp vào M-21 dạng tab). Giữ chức năng in phiếu bảo hành.",
+        "done": [
+            "Không còn tham chiếu tới bảng bao_hanh",
+            "Phiếu bảo hành tạo/xem/in được qua phieu_tra_hang"
+        ],
+        "depends": "UC-DT-01"
+    }
+]

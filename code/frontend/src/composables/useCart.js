@@ -2,6 +2,7 @@
 // Kho chỉ bị trừ khi khách bấm đặt hàng (POST /gio-hang/checkout), không phải
 // lúc thêm vào giỏ — khác với POS ở quầy (giữ hàng ngay khi thêm).
 import { ref, computed } from 'vue'
+import { TT_NGUNG_BAN, TT_DAT_TRUOC, trangThaiSo } from '../utils/bienThe'
 
 const KEY = 'bshoes_cart'
 
@@ -38,12 +39,18 @@ export function useCart() {
   const soLuong = computed(() => items.value.reduce((s, i) => s + (Number(i.soLuong) || 0), 0))
   const tongTien = computed(() => items.value.reduce((s, i) => s + (Number(i.gia) || 0) * (Number(i.soLuong) || 0), 0))
 
-  /** p: { id, ten, gia, img, mauSize, ton } — id là id_san_pham_chi_tiet. */
+  /** p: { id, ten, gia, img, mauSize, ton, trangThai? } — id là id_san_pham_chi_tiet. */
   function add(p, n = 1) {
     if (!p || p.id == null) return { ok: false, message: 'Sản phẩm không hợp lệ.' }
     const soLuongThem = Math.floor(Number(n) || 0)
     if (soLuongThem <= 0) return { ok: false, message: 'Số lượng phải lớn hơn 0.' }
     if (p.ton != null && p.ton <= 0) return { ok: false, message: 'Sản phẩm đã hết hàng.' }
+    // UC-SP-04: biến thể ngừng bán / chỉ nhận đặt trước không vào giỏ được.
+    if (p.trangThai != null) {
+      const t = trangThaiSo(p.trangThai)
+      if (t === TT_NGUNG_BAN) return { ok: false, message: 'Sản phẩm đã ngừng bán.' }
+      if (t === TT_DAT_TRUOC) return { ok: false, message: 'Sản phẩm chỉ nhận đặt trước.' }
+    }
 
     const line = items.value.find(i => i.id === p.id)
     const dangCo = line ? Number(line.soLuong) || 0 : 0

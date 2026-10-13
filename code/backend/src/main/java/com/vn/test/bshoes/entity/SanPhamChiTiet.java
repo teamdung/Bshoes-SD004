@@ -13,6 +13,7 @@ import org.hibernate.annotations.Nationalized;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -44,8 +45,9 @@ public class SanPhamChiTiet {
     @JoinColumn(name = "id_mau_sac")
     private MauSac idMauSac;
 
-    @Column(name = "ma_san_pham_chi_tiet", length = 50)
-    private String maSanPhamChiTiet;
+    /** Mã biến thể (SKU), duy nhất toàn hệ thống — dùng cho quét QR / nhập mã ở POS. */
+    @Column(name = "sku", length = 50, nullable = false, unique = true)
+    private String sku;
 
     @NotNull(message = "Biến thể phải có số lượng tồn")
     @Min(value = 0, message = "Số lượng tồn không được âm")
@@ -57,8 +59,21 @@ public class SanPhamChiTiet {
     @Column(name = "don_gia")
     private BigDecimal donGia;
 
+    /**
+     * Giá nhập (giá vốn) cho báo cáo ROI (UC-AD-22). NULL = chưa khai báo: biến thể đó
+     * không được tính vào ROI. Không bắt buộc, nhưng nếu có thì không âm.
+     */
+    @DecimalMin(value = "0", message = "Giá nhập không được âm")
     @Column(name = "gia_nhap")
     private BigDecimal giaNhap;
+
+    /** Ngày dự kiến biến thể bắt đầu bán. */
+    @Column(name = "ngay_du_kien_ra_mat")
+    private LocalDateTime ngayDuKienRaMat;
+
+    /** Ngày dự kiến nhập hàng / có hàng — hiển thị cho khách đặt trước. */
+    @Column(name = "ngay_du_kien_co_hang")
+    private LocalDateTime ngayDuKienCoHang;
 
     @ColumnDefault("getdate()")
     @Column(name = "ngay_tao")
@@ -76,28 +91,40 @@ public class SanPhamChiTiet {
     @Column(name = "nguoi_cap_nhat", length = 50)
     private String nguoiCapNhat;
 
-    @Column(name = "trang_thai")
-    private Boolean trangThai;
+    /** Trạng thái bán, xem {@link TrangThaiBienThe}: 0 Ngừng bán, 1 Đang bán, 2 Hết hàng, 3 Đặt trước. */
+    @ColumnDefault("1")
+    @Column(name = "trang_thai", nullable = false)
+    private Integer trangThai;
 
     @ColumnDefault("0")
     @Column(name = "trang_thai_xoa")
     private Boolean trangThaiXoa;
 
-    @Column(name = "image_url", length = 255)
+    @Column(name = "image_url", length = 500)
     private String imageUrl;
 
     @OneToMany(mappedBy = "idSanPhamChiTiet")
     private Set<HoaDonChiTiet> hoaDonChiTiets = new LinkedHashSet<>();
 
     /**
-     * Biến thể MỚI chỉ được mở bán khi vừa có giá > 0 vừa có hàng. Đây chính là chỗ
-     * chặn lỗi "sản phẩm bày bán mà không có giá": không thể tạo một biến thể rỗng rồi
-     * để nó nằm trong danh sách đang bán.
+     * Biến thể MỚI chỉ được mở bán khi có giá > 0. Đây chính là chỗ chặn lỗi "sản phẩm
+     * bày bán mà không có giá": không thể tạo một biến thể rỗng rồi để nó nằm trong danh
+     * sách đang bán. Có giá nhưng tồn 0 thì là Hết hàng — trừ khi người tạo chọn Đặt trước
+     * hoặc Ngừng bán.
      */
     @PrePersist
     void moBanKhiDuDieuKien() {
-        boolean duDieuKien = coGiaBan() && soLuongTon != null && soLuongTon > 0;
-        trangThai = duDieuKien && !Boolean.FALSE.equals(trangThai);
+        // ngay_tao / ngay_cap_nhat NOT NULL: Hibernate ghi NULL tường minh nên DEFAULT
+        // GETDATE() của cột không được áp — phải tự đặt.
+        Instant now = Instant.now();
+        if (ngayTao == null) ngayTao = now;
+        ngayCapNhat = now;
+        if (trangThaiXoa == null) trangThaiXoa = false;
+        if (!coGiaBan()) {
+            trangThai = TrangThaiBienThe.NGUNG_BAN;
+        } else if (trangThai == null || trangThai == TrangThaiBienThe.DANG_BAN) {
+            trangThai = soLuongTon != null && soLuongTon > 0 ? TrangThaiBienThe.DANG_BAN : TrangThaiBienThe.HET_HANG;
+        }
     }
 
     /**
@@ -110,7 +137,8 @@ public class SanPhamChiTiet {
      */
     @PreUpdate
     void dongBanKhiMatGia() {
-        if (!coGiaBan()) trangThai = false;
+        ngayCapNhat = Instant.now();
+        if (!coGiaBan()) trangThai = TrangThaiBienThe.NGUNG_BAN;
     }
 
     private boolean coGiaBan() {

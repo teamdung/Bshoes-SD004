@@ -1,13 +1,16 @@
 package com.vn.test.bshoes.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 
 /**
  * Server-side validity rules for a phiếu giảm giá, kept pure so they can be
  * unit-tested without a database.
  *
- * These mirror the WHERE clause of {@code view_phieu_giam_gia_hoat_dong}, which
- * is what the POS uses to LIST vouchers. Until now nothing re-checked them when
+ * These are the rules the POS uses to LIST vouchers (PhieuGiamGiaRepository
+ * .findDangHieuLuc, which replaced view_phieu_giam_gia_hoat_dong — the new schema
+ * no longer has that view). Until now nothing re-checked them when
  * a voucher was actually APPLIED: HoaDonServiceImpl.thanhToan() looked the id up
  * with findById() and discounted with it, so an expired, disabled, soft-deleted
  * or fully-used voucher still worked if its id was posted directly.
@@ -40,5 +43,30 @@ public final class VoucherRules {
             return "Phiếu giảm giá đã hết lượt sử dụng.";
         }
         return null;
+    }
+
+    /**
+     * Số tiền giảm của phiếu cho một tổng tiền. CSDL mới không còn hàm
+     * dbo.tinh_tien_giam_gia nên tính ở đây; PHẢI khớp frontend utils/voucher.js để quầy
+     * hiển thị đúng số tiền server ghi nhận.
+     *
+     * @param loai 0 = giảm %, 1 = giảm số tiền
+     * @param giamToiDa null hoặc 0 = không giới hạn
+     * @return đã làm tròn đồng, không âm, không vượt tổng
+     */
+    public static BigDecimal tinhGiam(Integer loai, BigDecimal giaTri, BigDecimal donToiThieu,
+                                      BigDecimal giamToiDa, BigDecimal tong) {
+        BigDecimal tongTien = tong == null ? BigDecimal.ZERO : tong;
+        if (tongTien.signum() <= 0) return BigDecimal.ZERO;
+        if (donToiThieu != null && tongTien.compareTo(donToiThieu) < 0) return BigDecimal.ZERO;
+        BigDecimal gt = giaTri == null ? BigDecimal.ZERO : giaTri;
+        BigDecimal giam = Integer.valueOf(0).equals(loai)
+                ? tongTien.multiply(gt).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
+                : gt;
+        if (giamToiDa != null && giamToiDa.signum() > 0 && giam.compareTo(giamToiDa) > 0) {
+            giam = giamToiDa;
+        }
+        giam = giam.max(BigDecimal.ZERO).min(tongTien);
+        return giam.setScale(0, RoundingMode.HALF_UP);
     }
 }

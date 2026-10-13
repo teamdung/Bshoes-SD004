@@ -8,6 +8,10 @@ import { datTruocApi } from '../api/datTruoc'
 import { useToast } from '../composables/useToast'
 import { useAuth } from '../composables/useAuth'
 import { vnd } from '../utils/format'
+import {
+  DT_DANG_CHO, DT_DA_THONG_BAO, DT_DA_CHUYEN_DON, DT_HUY,
+  TRANG_THAI_CHON_DUOC, nhanDatTruoc, badgeDatTruoc, conMo,
+} from '../utils/datTruoc'
 
 const { notify } = useToast()
 const { user } = useAuth()
@@ -16,26 +20,23 @@ const kw = ref('')
 const tab = ref('all')
 const sel = ref(null)
 
-const STATUSES = ['Chờ hàng', 'Đã có hàng', 'Đã chuyển đơn', 'Đã hủy']
+// Bộ mã CSDL mới: 0 Đang chờ, 1 Đã thông báo, 2 Đã chuyển đơn, 3 Hủy.
 const tabs = [
   { key: 'all', label: 'Tất cả', st: null },
-  { key: 'cho', label: 'Chờ hàng', st: 'Chờ hàng' },
-  { key: 'co', label: 'Đã có hàng', st: 'Đã có hàng' },
-  { key: 'don', label: 'Đã chuyển đơn', st: 'Đã chuyển đơn' },
-  { key: 'huy', label: 'Đã hủy', st: 'Đã hủy' },
+  { key: 'cho', label: 'Đang chờ', st: DT_DANG_CHO },
+  { key: 'tb', label: 'Đã thông báo', st: DT_DA_THONG_BAO },
+  { key: 'don', label: 'Đã chuyển đơn', st: DT_DA_CHUYEN_DON },
+  { key: 'huy', label: 'Hủy', st: DT_HUY },
 ]
-function countFor(t) { return t.st ? rows.value.filter(r => r.trangThai === t.st).length : rows.value.length }
+function countFor(t) { return t.st != null ? rows.value.filter(r => r.trangThai === t.st).length : rows.value.length }
 const filtered = computed(() => {
   const t = tabs.find(x => x.key === tab.value)
   const k = kw.value.trim().toLowerCase()
   return rows.value.filter(r =>
-    (!t.st || r.trangThai === t.st) &&
+    (t.st == null || r.trangThai === t.st) &&
     (!k || (r.ma || '').toLowerCase().includes(k) || (r.tenKhachHang || '').toLowerCase().includes(k) ||
      (r.soDienThoai || '').includes(k) || (r.tenSanPham || '').toLowerCase().includes(k)))
 })
-function badge(s) {
-  return { 'Chờ hàng': 'b-wait', 'Đã có hàng': 'b-proc', 'Đã chuyển đơn': 'b-done', 'Đã hủy': 'b-fail' }[s] || 'b-exp'
-}
 function fmt(s) { return s ? String(s).slice(0, 10) : '—' }
 
 async function load() {
@@ -44,8 +45,8 @@ async function load() {
   if (sel.value) sel.value = rows.value.find(r => r.id === sel.value.id) || null
 }
 async function setStatus(r, st) {
-  try { await datTruocApi.capNhatTrangThai(r.id, st); notify(`${r.ma}: ${st}`, 'success'); await load() }
-  catch (e) { notify('Cập nhật thất bại', 'warning') }
+  try { await datTruocApi.capNhatTrangThai(r.id, st); notify(`${r.ma}: ${nhanDatTruoc(st)}`, 'success'); await load() }
+  catch (e) { notify(e?.response?.data?.message || 'Cập nhật thất bại', 'warning') }
 }
 async function chuyenDon(r) {
   if (!confirm(`Chuyển ${r.ma} thành hóa đơn chờ? Hàng sẽ được giữ (trừ kho) cho khách.`)) return
@@ -53,14 +54,17 @@ async function chuyenDon(r) {
     const d = await datTruocApi.chuyenDon(r.id, user.value?.id)
     notify(`Đã tạo hóa đơn ${d.maHoaDon || ''} từ ${r.ma}`, 'success')
     await load()
+    // CSDL mới không lưu id_hoa_don trên phiếu: chỉ kết quả chuyển đơn mới có mã hóa đơn.
+    if (sel.value && sel.value.id === r.id) sel.value = { ...sel.value, maHoaDon: d.maHoaDon }
   } catch (e) {
     notify(e?.response?.data?.message || 'Không thể chuyển đơn', 'warning')
   }
 }
+// CSDL mới không còn xóa mềm: "xóa" = chuyển phiếu sang Hủy, vẫn giữ lại trong tab Hủy.
 async function remove(r) {
-  if (!confirm(`Xoá phiếu ${r.ma}?`)) return
-  try { await datTruocApi.remove(r.id); notify('Đã xoá', 'success'); sel.value = null; await load() }
-  catch (e) { notify('Xoá thất bại', 'warning') }
+  if (!confirm(`Hủy phiếu ${r.ma}?`)) return
+  try { await datTruocApi.remove(r.id); notify('Đã hủy phiếu', 'success'); await load() }
+  catch (e) { notify(e?.response?.data?.message || 'Hủy thất bại', 'warning') }
 }
 onMounted(load)
 </script>
@@ -93,11 +97,11 @@ onMounted(load)
                 <td class="small">{{ fmt(r.ngayDangKy) }}</td>
                 <td class="small">{{ fmt(r.ngayDuKien) }}</td>
                 <td class="text-center"><span :class="r.ton > 0 ? 'text-success fw-bold' : 'text-muted'">{{ r.ton }}</span></td>
-                <td><span class="badge-soft" :class="badge(r.trangThai)">{{ r.trangThai }}</span></td>
+                <td><span class="badge-soft" :class="badgeDatTruoc(r.trangThai)">{{ nhanDatTruoc(r.trangThai) }}</span></td>
                 <td class="text-end text-nowrap">
-                  <button v-if="r.trangThai === 'Chờ hàng' && r.ton > 0" class="btn btn-sm btn-outline-primary py-0 px-2 me-1"
-                          @click.stop="setStatus(r, 'Đã có hàng')" title="Báo khách đã có hàng"><i class="bi bi-bell"></i></button>
-                  <button v-if="['Chờ hàng','Đã có hàng'].includes(r.trangThai)" class="btn btn-sm btn-success py-0 px-2"
+                  <button v-if="r.trangThai === DT_DANG_CHO && r.ton > 0" class="btn btn-sm btn-outline-primary py-0 px-2 me-1"
+                          @click.stop="setStatus(r, DT_DA_THONG_BAO)" title="Báo khách đã có hàng"><i class="bi bi-bell"></i></button>
+                  <button v-if="conMo(r.trangThai)" class="btn btn-sm btn-success py-0 px-2"
                           @click.stop="chuyenDon(r)" title="Chuyển thành đơn hàng"><i class="bi bi-cart-check"></i></button>
                 </td>
               </tr>
@@ -115,7 +119,7 @@ onMounted(load)
         <div v-else>
           <div class="d-flex justify-content-between align-items-start mb-2">
             <h6 class="fw-bold mb-0">{{ sel.ma }}</h6>
-            <span class="badge-soft" :class="badge(sel.trangThai)">{{ sel.trangThai }}</span>
+            <span class="badge-soft" :class="badgeDatTruoc(sel.trangThai)">{{ nhanDatTruoc(sel.trangThai) }}</span>
           </div>
           <div class="text-center mb-2" v-if="sel.imageUrl">
             <img :src="sel.imageUrl" style="max-height:110px;object-fit:contain" @error="e => e.target.style.display='none'">
@@ -135,14 +139,15 @@ onMounted(load)
 
           <div class="grp-title">Đổi trạng thái</div>
           <div class="d-flex flex-wrap gap-1 mb-3">
-            <button v-for="s in STATUSES" :key="s" class="btn btn-sm"
-                    :class="sel.trangThai === s ? 'btn-success' : 'btn-outline-secondary'"
-                    @click="setStatus(sel, s)">{{ s }}</button>
+            <button v-for="s in TRANG_THAI_CHON_DUOC" :key="s.value" class="btn btn-sm"
+                    :class="sel.trangThai === s.value ? 'btn-success' : 'btn-outline-secondary'"
+                    :disabled="sel.trangThai === DT_DA_CHUYEN_DON"
+                    @click="setStatus(sel, s.value)">{{ s.label }}</button>
           </div>
           <div class="d-flex gap-2">
-            <button class="btn btn-success flex-fill" :disabled="!['Chờ hàng','Đã có hàng'].includes(sel.trangThai)"
+            <button class="btn btn-success flex-fill" :disabled="!conMo(sel.trangThai)"
                     @click="chuyenDon(sel)"><i class="bi bi-cart-check"></i> Chuyển thành đơn</button>
-            <button class="btn btn-outline-danger" @click="remove(sel)"><i class="bi bi-trash"></i></button>
+            <button class="btn btn-outline-danger" :disabled="!conMo(sel.trangThai)" @click="remove(sel)" title="Hủy phiếu"><i class="bi bi-x-circle"></i></button>
           </div>
           <div class="small text-muted mt-2" v-if="sel.ton <= 0">
             Chưa có hàng — chỉ chuyển đơn được khi tồn kho ≥ số lượng đặt.

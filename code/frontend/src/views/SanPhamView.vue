@@ -22,11 +22,14 @@ import { bienTheApi } from '../api/bienThe'
 import { sanPhamApi } from '../api/sanPham'
 import { uploadApi } from '../api/upload'
 import {
-  loaiSanPhamList, kieuDangList, kieuCoGiayList, kieuDayGiayList,
-  xuatXuList, mauSacList, kichThuocList,
-} from '../mock/data'
+  TRANG_THAI_BIEN_THE, TT_DANG_BAN, trangThaiSo, nhanTrangThai, conBayBan, ngayInput,
+} from '../utils/bienThe'
 
-const { filtered, load, add, update, remove, thuongHieuList, chatLieuList, isDemo } = useSanPham()
+const {
+  filtered, load, add, update, remove, isDemo,
+  thuongHieuList, chatLieuList, loaiSanPhamList, kieuDangList,
+  kieuCoGiayList, kieuDayGiayList, xuatXuList, mauSacList, kichThuocList,
+} = useSanPham()
 const { notify } = useToast()
 
 const tab = ref('sanpham') // 'sanpham' | 'chitiet' | 'danhmuc' | 'thuoctinh'
@@ -88,7 +91,7 @@ function rollup(p) {
     giaTu: gias.length ? Math.min(...gias) : null,
     giaDen: gias.length ? Math.max(...gias) : null,
     tongTon: bt.reduce((s, v) => s + (Number(v.ton) || 0), 0),
-    dangBan: bt.some(v => v.trangThai !== false),
+    dangBan: bt.some(v => conBayBan(v.trangThai)),
   }
 }
 
@@ -103,7 +106,7 @@ function blankSP() {
   return {
     id: null, ma: '', ten: '', loaiSP: '', chatLieu: chatLieuList[0] || '',
     kieuDang: '', coGiay: '', dayGiay: '', thuongHieu: thuongHieuList[0] || '',
-    xuatXu: '', moTa: '', imageUrl: '', bienThe: [],
+    xuatXu: '', moTa: '', imageUrl: '', thoiHanBaoHanh: 12, bienThe: [],
   }
 }
 const spForm = ref(blankSP())
@@ -267,8 +270,9 @@ const ctRows = computed(() => {
   filtered.value.forEach(p => (p.bienThe || []).forEach(v => {
     rows.push({
       key: v.id != null ? 'v' + v.id : (p.id + '-' + v.ma), idSpct: v.id, idSanPham: p.id,
-      ma: v.ma, tenSP: p.ten, mau: v.mau, size: v.size, gia: v.gia, giaNhap: v.giaNhap,
-      ton: v.ton, trangThai: v.trangThai !== false, imageUrl: v.imageUrl || p.imageUrl,
+      ma: v.ma, tenSP: p.ten, mau: v.mau, size: v.size, gia: v.gia, giaNhap: v.giaNhap ?? '',
+      ton: v.ton, trangThai: trangThaiSo(v.trangThai), imageUrl: v.imageUrl || p.imageUrl,
+      ngayDuKienRaMat: ngayInput(v.ngayDuKienRaMat), ngayDuKienCoHang: ngayInput(v.ngayDuKienCoHang),
     })
   }))
   return rows
@@ -278,7 +282,10 @@ const ctRows = computed(() => {
 const ctSelectedKey = ref(null)
 const ctNhap = ref(0)
 function blankCT() {
-  return { idSpct: null, idSanPham: '', ma: '', tenSP: '', mau: mauSacList[0] || '', size: kichThuocList[0] || '', gia: 0, giaNhap: 0, ton: 0, trangThai: true, imageUrl: '' }
+  return {
+    idSpct: null, idSanPham: '', ma: '', tenSP: '', mau: mauSacList[0] || '', size: kichThuocList[0] || '',
+    gia: 0, giaNhap: '', ton: 0, trangThai: TT_DANG_BAN, imageUrl: '', ngayDuKienRaMat: '', ngayDuKienCoHang: '',
+  }
 }
 const ctForm = ref(blankCT())
 function selectCT(r) { ctSelectedKey.value = r.key; ctForm.value = { ...r }; ctNhap.value = 0 }
@@ -291,13 +298,25 @@ function ctLoi(f, { batBuocTon }) {
   if (!f.mau) return 'Chọn màu sắc cho biến thể'
   if (!f.size) return 'Chọn kích cỡ cho biến thể'
   if (!(Number(f.gia) > 0)) return 'Đơn giá bán phải lớn hơn 0'
+  if (f.giaNhap !== '' && f.giaNhap != null && Number(f.giaNhap) < 0) return 'Giá nhập không được âm'
   if (Number(f.ton) < 0) return 'Số lượng tồn không được âm'
-  if (batBuocTon && !(Number(f.ton) > 0)) return 'Biến thể mới phải có số lượng > 0 thì mới ở trạng thái Đang bán'
+  // Chỉ "Đang bán" mới bắt buộc có hàng; Hết hàng / Đặt trước / Ngừng bán được phép tồn 0.
+  if (batBuocTon && f.trangThai === TT_DANG_BAN && !(Number(f.ton) > 0)) {
+    return 'Biến thể Đang bán phải có số lượng > 0 (chọn Đặt trước nếu chưa có hàng)'
+  }
+  if (f.ngayDuKienRaMat && f.ngayDuKienCoHang && f.ngayDuKienCoHang < f.ngayDuKienRaMat) {
+    return 'Ngày dự kiến có hàng không được trước ngày dự kiến ra mắt'
+  }
   return ''
 }
-// Không gửi `ma`: mã là của server (SPCT<id>-<màu>-<cỡ>), client gửi lên cũng bị bỏ qua.
+// Không gửi `ma`: SKU là của server (SPCT<id>-<màu>-<cỡ>), client gửi lên cũng bị bỏ qua.
+// gia_nhap không bắt buộc (NULL = chưa khai báo, không tính vào ROI). Ô trống gửi null.
 function ctDto(f) {
-  return { mau: f.mau, size: f.size, gia: f.gia, giaNhap: f.giaNhap, ton: f.ton, trangThai: f.trangThai, imageUrl: f.imageUrl }
+  return {
+    mau: f.mau, size: f.size, gia: f.gia, ton: f.ton,
+    giaNhap: f.giaNhap === '' || f.giaNhap == null ? null : Number(f.giaNhap), trangThai: f.trangThai, imageUrl: f.imageUrl,
+    ngayDuKienRaMat: f.ngayDuKienRaMat || null, ngayDuKienCoHang: f.ngayDuKienCoHang || null,
+  }
 }
 
 /** Luôn TẠO MỚI biến thể từ nội dung inspector, kể cả khi đang chọn một biến thể khác. */
@@ -457,10 +476,11 @@ async function ctAn() {
             <div class="gf"><dt>Loại sản phẩm</dt><dd><AppSelect v-model="spForm.loaiSP" :options="loaiSanPhamList" /></dd></div>
             <div class="gf"><dt>Chất liệu</dt><dd><AppSelect v-model="spForm.chatLieu" :options="chatLieuList" /></dd></div>
             <div class="gf"><dt>Kiểu dáng</dt><dd><AppSelect v-model="spForm.kieuDang" :options="kieuDangList" /></dd></div>
-            <div class="gf"><dt>Kiểu cỡ giày</dt><dd><AppSelect v-model="spForm.coGiay" :options="kieuCoGiayList" /></dd></div>
+            <div class="gf"><dt>Kiểu cổ giày</dt><dd><AppSelect v-model="spForm.coGiay" :options="kieuCoGiayList" /></dd></div>
             <div class="gf"><dt>Kiểu dây giày</dt><dd><AppSelect v-model="spForm.dayGiay" :options="kieuDayGiayList" /></dd></div>
             <div class="gf"><dt>Thương hiệu</dt><dd><AppSelect v-model="spForm.thuongHieu" :options="thuongHieuList" /></dd></div>
             <div class="gf"><dt>Xuất xứ</dt><dd><AppSelect v-model="spForm.xuatXu" :options="xuatXuList" /></dd></div>
+            <div class="gf"><dt>Bảo hành (tháng)</dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': Number(spForm.thoiHanBaoHanh) < 0 }" v-model.number="spForm.thoiHanBaoHanh"></dd></div>
           </dl>
 
           <!-- Giá / tồn / trạng thái chỉ đọc: chúng thuộc về biến thể, sửa ở tab
@@ -522,7 +542,7 @@ async function ctAn() {
                 <tr v-for="(r, i) in ctRows" :key="r.key" :class="{ 'row-active': r.key === ctSelectedKey }" @click="selectCT(r)">
                   <td class="text-center">{{ i + 1 }}</td><td class="fw-medium">{{ r.ma }}</td><td>{{ r.tenSP }}</td>
                   <td>{{ r.mau }}</td><td>{{ r.size }}</td><td class="text-end">{{ vnd(r.gia) }}</td>
-                  <td class="text-end">{{ vnd(r.giaNhap) }}</td><td class="text-end">{{ r.ton }}</td><td>{{ r.trangThai ? 'Đang bán' : 'Ngừng bán' }}</td>
+                  <td class="text-end">{{ r.giaNhap === '' ? '—' : vnd(r.giaNhap) }}</td><td class="text-end">{{ r.ton }}</td><td>{{ nhanTrangThai(r.trangThai) }}</td>
                 </tr>
                 <tr v-if="ctRows.length === 0"><td colspan="9" class="text-center text-muted py-3">Không có biến thể</td></tr>
               </tbody>
@@ -567,16 +587,19 @@ async function ctAn() {
             <div class="gf"><dt>Màu sắc <span class="req">*</span></dt><dd><AppSelect v-model="ctForm.mau" :options="mauSacList" /></dd></div>
             <div class="gf"><dt>Kích cỡ <span class="req">*</span></dt><dd><AppSelect v-model="ctForm.size" :options="kichThuocList" /></dd></div>
             <div class="gf"><dt>Đơn giá (bán) <span class="req">*</span></dt><dd><input type="number" min="1" class="form-control form-control-sm text-end" :class="{ 'is-invalid': !(Number(ctForm.gia) > 0) }" v-model.number="ctForm.gia"></dd></div>
-            <div class="gf"><dt>Giá nhập (vốn)</dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" v-model.number="ctForm.giaNhap"></dd></div>
+            <div class="gf"><dt>Giá nhập (vốn)</dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': ctForm.giaNhap !== '' && Number(ctForm.giaNhap) < 0 }" v-model="ctForm.giaNhap" placeholder="Bỏ trống nếu chưa có"></dd></div>
             <div class="gf"><dt>Số lượng tồn <span class="req">*</span></dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': !ctForm.idSpct && !(Number(ctForm.ton) > 0) }" v-model.number="ctForm.ton"></dd></div>
-            <div class="gf"><dt>Trạng thái</dt><dd class="d-flex gap-3 align-items-center">
-              <label class="green-radio"><input type="radio" :value="true" v-model="ctForm.trangThai"> Đang bán</label>
-              <label class="green-radio"><input type="radio" :value="false" v-model="ctForm.trangThai"> Ngừng bán</label>
+            <div class="gf"><dt>Trạng thái</dt><dd>
+              <select class="form-select form-select-sm" v-model.number="ctForm.trangThai">
+                <option v-for="t in TRANG_THAI_BIEN_THE" :key="t.value" :value="t.value">{{ t.label }}</option>
+              </select>
             </dd></div>
+            <div class="gf"><dt>Dự kiến ra mắt</dt><dd><input type="date" class="form-control form-control-sm" v-model="ctForm.ngayDuKienRaMat"></dd></div>
+            <div class="gf"><dt>Dự kiến có hàng</dt><dd><input type="date" class="form-control form-control-sm" v-model="ctForm.ngayDuKienCoHang"></dd></div>
           </dl>
           <p class="ct-hint">
-            Biến thể chỉ được mở bán khi có đủ màu, kích cỡ, đơn giá &gt; 0 và số lượng &gt; 0.
-            Hết hàng vẫn giữ trạng thái Đang bán để khách đặt trước.
+            Biến thể phải có màu, kích cỡ và đơn giá &gt; 0. Đang bán cần số lượng &gt; 0;
+            chưa có hàng thì chọn Đặt trước và nhập ngày dự kiến có hàng để khách đặt trước.
           </p>
           <div class="ct-nhapkho" v-if="ctForm.idSpct">
             <span>Nhập kho:</span>

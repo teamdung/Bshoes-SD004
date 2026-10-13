@@ -16,4 +16,8 @@ public class KhachHangDto {
     private String email;
     private String diaChi;
     private Boolean trangThai;
+    private String nguoiTaoMa;
+    private java.time.Instant ngayTaoMa;
+    private String nguoiCapNhat;
+    private java.time.Instant ngayCapNhat;
 }

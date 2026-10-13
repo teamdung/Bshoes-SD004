@@ -1,0 +1,49 @@
+// Tách số phải trả thành các dòng thanh_toan_hoa_don gửi lên server (UC-AD-09).
+// Mỗi dòng: { maPhuongThuc: 'CASH'|'BANK'|'CARD'|'QR', soTien }.
+//
+// Tiền mặt ghi đúng số PHẢI TRẢ chứ không ghi số khách đưa: tiền thừa trả lại khách,
+// không phải tiền cửa hàng thu. Server từ chối nếu tổng các dòng vượt số phải trả.
+
+export const MA_PHUONG_THUC = Object.freeze({
+  'Tiền mặt': 'CASH',
+  'Chuyển khoản': 'BANK',
+  'Thẻ': 'CARD',
+  'QR': 'QR',
+})
+
+/**
+ * @param {string} hinhThuc nhãn trên màn POS ('Tiền mặt', 'Chuyển khoản', 'Thẻ', 'Tiền mặt + Chuyển khoản')
+ * @param {number} phaiTra số phải trả
+ * @param {number} khachDua tiền mặt khách đưa (chỉ dùng cho kết hợp)
+ * @returns {{maPhuongThuc: string, soTien: number}[]}
+ */
+export function tachThanhToan(hinhThuc, phaiTra, khachDua = 0) {
+  const phai = Math.max(0, Math.round(Number(phaiTra) || 0))
+  if (phai === 0) return []
+  if (hinhThuc === 'Tiền mặt + Chuyển khoản') {
+    const tienMat = Math.min(phai, Math.max(0, Math.round(Number(khachDua) || 0)))
+    return [
+      { maPhuongThuc: 'CASH', soTien: tienMat },
+      { maPhuongThuc: 'BANK', soTien: phai - tienMat },
+    ].filter(d => d.soTien > 0)
+  }
+  return [{ maPhuongThuc: MA_PHUONG_THUC[hinhThuc] || 'CASH', soTien: phai }]
+}
+
+const TEN_TRANG_THAI = { 0: 'Chờ thanh toán', 1: 'Thành công', 2: 'Thất bại', 3: 'Hoàn tiền' }
+export function trangThaiThanhToan(code) {
+  return TEN_TRANG_THAI[code] ?? 'Khác'
+}
+
+// Ảnh VietQR cho chuyển khoản. Cùng tài khoản nhận như màn POS (HoaDonView); nội dung CK là
+// mã đơn để nhân viên đối chiếu khi xác nhận (UC-MH-03).
+export function vietQrUrl(soTien, noiDung) {
+  const amount = Math.max(0, Math.round(Number(soTien) || 0))
+  return `https://img.vietqr.io/image/970436-1234567890-compact2.png?amount=${amount}`
+    + `&addInfo=${encodeURIComponent(noiDung || 'BShoes')}&accountName=BShoes`
+}
+
+/** Dòng thanh toán chuyển khoản đang chờ nhân viên xác nhận (nếu có). */
+export function dongChoXacNhan(don) {
+  return (don?.thanhToans || []).find(t => t.trangThai === 0) || null
+}

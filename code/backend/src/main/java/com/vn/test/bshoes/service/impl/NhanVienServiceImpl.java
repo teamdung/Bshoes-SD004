@@ -4,27 +4,26 @@ import com.vn.test.bshoes.dto.NhanVienDto;
 import com.vn.test.bshoes.entity.NhanVien;
 import com.vn.test.bshoes.repository.NhanVienRepository;
 import com.vn.test.bshoes.repository.VaiTroRepository;
-import com.vn.test.bshoes.service.NhanVienQuyenService;
 import com.vn.test.bshoes.service.NhanVienService;
+import com.vn.test.bshoes.service.PasswordHasher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 @Service
 public class NhanVienServiceImpl implements NhanVienService {
 
     private final NhanVienRepository repo;
     private final VaiTroRepository vaiTroRepository;
-    private final NhanVienQuyenService quyenService;
 
-    public NhanVienServiceImpl(NhanVienRepository repo, VaiTroRepository vaiTroRepository,
-                               NhanVienQuyenService quyenService) {
+    public NhanVienServiceImpl(NhanVienRepository repo, VaiTroRepository vaiTroRepository) {
         this.repo = repo;
         this.vaiTroRepository = vaiTroRepository;
-        this.quyenService = quyenService;
     }
 
     private NhanVienDto toDto(NhanVien e) {
@@ -85,12 +84,11 @@ public class NhanVienServiceImpl implements NhanVienService {
     }
 
     /**
-     * Tài khoản phải là duy nhất — cột tai_khoan KHÔNG có ràng buộc unique trong DDL,
-     * và findByTaiKhoanAndMatKhau() sẽ trả về một bản ghi bất kỳ nếu có trùng, tức là
-     * đăng nhập vào nhầm người. Chỉ chặn được ở đây.
+     * Tài khoản phải là duy nhất: đăng nhập tìm nhân viên theo tai_khoan, nên hai người
+     * trùng tài khoản thì một trong hai không bao giờ đăng nhập được. CSDL có
+     * UQ_nhan_vien_tai_khoan, nhưng chặn ở đây để trả thông báo dễ hiểu thay vì lỗi SQL.
      *
-     * Trước đây existsByTaiKhoan() có trong repository nhưng không nơi nào gọi. Việc
-     * inspector cho phép "Tạo mới" từ một nhân viên đang chọn khiến trùng tài khoản
+     * Inspector cho phép "Tạo mới" từ một nhân viên đang chọn, khiến trùng tài khoản
      * trở thành thao tác một-cú-nhấp, nên bỏ trống chỗ này không còn chấp nhận được.
      */
     private void kiemTraTaiKhoanTrung(String taiKhoan, Integer idHienTai) {
@@ -104,6 +102,9 @@ public class NhanVienServiceImpl implements NhanVienService {
     @Override
     @Transactional
     public NhanVienDto create(NhanVienDto dto) {
+        if (!StringUtils.hasText(dto.getMatKhau())) {
+            throw new IllegalArgumentException("Nhập mật khẩu cho nhân viên mới");
+        }
         kiemTraTaiKhoanTrung(dto.getTaiKhoan(), null);
         NhanVien e = new NhanVien();
         e.setTenNhanVien(dto.getTen());
@@ -112,17 +113,19 @@ public class NhanVienServiceImpl implements NhanVienService {
         e.setSoDienThoai(dto.getSdt());
         e.setCccd(dto.getCccd());
         e.setGioiTinh(dto.getGioiTinh());
-        e.setMatKhau(dto.getMatKhau());
+        e.setMatKhau(PasswordHasher.hash(dto.getMatKhau()));
         e.setTrangThai(dto.getTrangThai() == null ? Boolean.TRUE : dto.getTrangThai());
         e.setTrangThaiXoa(false);
         applyVaiTro(dto, e);
+        // ma_nhan_vien và ngay_tao_ma / ngay_cap_nhat NOT NULL: Hibernate gửi NULL tường minh
+        // nên DEFAULT của CSDL không áp dụng. Mã tạm duy nhất, đổi thành NV<id> khi có id.
+        Instant now = Instant.now();
+        e.setNgayTaoMa(now);
+        e.setNgayCapNhat(now);
+        e.setMaNhanVien(("T" + UUID.randomUUID().toString().replace("-", "")).substring(0, 20));
         e = repo.save(e);
         e.setMaNhanVien("NV" + e.getId());
-        e = repo.save(e);
-        // Không có bước này thì NV mới có 0 dòng trong nhan_vien_quyen -> đăng nhập vào
-        // không thấy màn nào. Vật chất hóa bộ quyền mặc định của vai trò ngay khi tạo.
-        quyenService.apTemplate(e.getId());
-        return toDto(e);
+        return toDto(repo.save(e));
     }
 
     @Override
@@ -130,24 +133,19 @@ public class NhanVienServiceImpl implements NhanVienService {
     public NhanVienDto update(NhanVienDto dto) {
         kiemTraTaiKhoanTrung(dto.getTaiKhoan(), dto.getId());
         NhanVien e = repo.findById(dto.getId()).orElseThrow();
-        Integer vaiTroCu = e.getIdVaiTro() != null ? e.getIdVaiTro().getId() : null;
         e.setTenNhanVien(dto.getTen());
         e.setTaiKhoan(dto.getTaiKhoan());
         e.setEmail(dto.getEmail());
         e.setSoDienThoai(dto.getSdt());
         e.setCccd(dto.getCccd());
         e.setGioiTinh(dto.getGioiTinh());
-        if (org.springframework.util.StringUtils.hasText(dto.getMatKhau())) e.setMatKhau(dto.getMatKhau());
+        // Để trống = giữ nguyên mật khẩu hiện tại.
+        if (StringUtils.hasText(dto.getMatKhau())) e.setMatKhau(PasswordHasher.hash(dto.getMatKhau()));
         if (dto.getTrangThai() != null) e.setTrangThai(dto.getTrangThai());
+        e.setNgayCapNhat(Instant.now());
         applyVaiTro(dto, e);
-        e = repo.save(e);
-        // Đổi vai trò = đổi hẳn bộ quyền: xóa rows cũ, chép template vai trò mới.
-        // Phần mở rộng riêng của vai trò cũ mất, có chủ ý (xem spec 2026-07-17).
-        Integer vaiTroMoi = e.getIdVaiTro() != null ? e.getIdVaiTro().getId() : null;
-        if (!Objects.equals(vaiTroCu, vaiTroMoi)) {
-            quyenService.apTemplate(e.getId());
-        }
-        return toDto(e);
+        // Quyền suy ra từ vai trò (HardcodedPermissions), nên đổi vai trò là đổi quyền luôn.
+        return toDto(repo.save(e));
     }
 
     @Override

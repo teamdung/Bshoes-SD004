@@ -1,6 +1,7 @@
 package com.vn.test.bshoes.controller;
 
 import com.vn.test.bshoes.dto.KhachHangDto;
+import com.vn.test.bshoes.security.SessionRegistry;
 import com.vn.test.bshoes.service.KhachHangService;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,11 +23,18 @@ public class KhachHangController {
     @GetMapping("/{id}")
     public KhachHangDto findById(@PathVariable int id) { return service.findById(id); }
 
+    // ApiAuthFilter đã gắn phiên nhân viên vào request; mã NV ghi vào nguoi_tao_ma / nguoi_cap_nhat.
     @PostMapping
-    public KhachHangDto create(@RequestBody KhachHangDto dto) { return service.create(dto); }
+    public KhachHangDto create(@RequestBody KhachHangDto dto,
+                               @RequestAttribute(name = "bshoes.session", required = false) SessionRegistry.Session s) {
+        return service.create(dto, s != null ? s.ma() : null);
+    }
 
     @PutMapping
-    public KhachHangDto update(@RequestBody KhachHangDto dto) { return service.update(dto); }
+    public KhachHangDto update(@RequestBody KhachHangDto dto,
+                               @RequestAttribute(name = "bshoes.session", required = false) SessionRegistry.Session s) {
+        return service.update(dto, s != null ? s.ma() : null);
+    }
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable int id) { service.delete(id); }

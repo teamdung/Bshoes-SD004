@@ -1,0 +1,88 @@
+<template>
+  <div class="auth-page">
+    <div class="auth-card card shadow-sm">
+      <div class="card-body p-4">
+        <router-link to="/home" class="brand"><i class="bi bi-bag-heart-fill"></i> BShoes</router-link>
+        <h4 class="fw-bold mt-2 mb-1">Tạo tài khoản</h4>
+        <p class="text-muted small mb-3">Đăng nhập bằng email hoặc số điện thoại — cần ít nhất một trong hai.</p>
+
+        <form @submit.prevent="submit" novalidate>
+          <div class="mb-2">
+            <label class="form-label small mb-1" for="dk-ten">Họ tên <span class="text-danger">*</span></label>
+            <input id="dk-ten" class="form-control" v-model="form.ten" autocomplete="name" />
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1" for="dk-gt">Giới tính</label>
+            <select id="dk-gt" class="form-select" v-model="form.gioiTinh">
+              <option value="">— Không chọn —</option>
+              <option>Nam</option>
+              <option>Nữ</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1" for="dk-email">Email</label>
+            <input id="dk-email" type="email" class="form-control" v-model="form.email" autocomplete="email" />
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1" for="dk-sdt">Số điện thoại</label>
+            <input id="dk-sdt" type="tel" class="form-control" v-model="form.sdt" placeholder="0xxxxxxxxx" autocomplete="tel" />
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1" for="dk-mk">Mật khẩu <span class="text-danger">*</span></label>
+            <input id="dk-mk" type="password" class="form-control" v-model="form.matKhau" autocomplete="new-password" />
+            <div class="form-text">Ít nhất {{ MAT_KHAU_TOI_THIEU }} ký tự.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small mb-1" for="dk-mk2">Nhập lại mật khẩu <span class="text-danger">*</span></label>
+            <input id="dk-mk2" type="password" class="form-control" v-model="form.nhapLai" autocomplete="new-password" />
+          </div>
+
+          <div v-if="error" class="alert alert-danger py-2 small" role="alert">{{ error }}</div>
+          <button type="submit" class="btn btn-brand w-100" :disabled="dangGui">
+            {{ dangGui ? 'Đang tạo tài khoản...' : 'Đăng ký' }}
+          </button>
+        </form>
+        <div class="mt-3 small text-center">Đã có tài khoản? <router-link to="/dang-nhap">Đăng nhập</router-link></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { authApi } from '../api/auth'
+import { useCustomerAuth } from '../composables/useCustomerAuth'
+import { loiDangKy, loiServer, MAT_KHAU_TOI_THIEU } from '../utils/taiKhoan'
+
+const router = useRouter()
+const { login } = useCustomerAuth()
+const form = ref({ ten: '', gioiTinh: '', email: '', sdt: '', matKhau: '', nhapLai: '' })
+const error = ref('')
+const dangGui = ref(false)
+
+async function submit() {
+  error.value = loiDangKy(form.value)
+  if (error.value) return
+  dangGui.value = true
+  try {
+    const { nhapLai, ...body } = form.value
+    await authApi.khachRegister(body)
+    // Đăng ký xong đăng nhập luôn bằng chính tên đăng nhập vừa khai.
+    await login(body.email?.trim() || body.sdt.trim(), body.matKhau)
+    router.push('/tai-khoan')
+  } catch (err) {
+    error.value = loiServer(err, 'Đăng ký thất bại, vui lòng thử lại')
+  } finally {
+    dangGui.value = false
+  }
+}
+</script>
+
+<style scoped>
+.auth-page { min-height: 100vh; background: #f4f6f8; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.auth-card { width: 100%; max-width: 420px; border: none; border-radius: 14px; }
+.brand { color: #0B895A; font-weight: 800; font-size: 22px; text-decoration: none; }
+.btn-brand { background: #0B895A; color: #fff; font-weight: 600; }
+.btn-brand:hover { background: #0E9F67; color: #fff; }
+</style>

@@ -1,0 +1,155 @@
+package com.vn.test.bshoes.service;
+
+import com.vn.test.bshoes.dto.HoaDonTraHangDto;
+import com.vn.test.bshoes.dto.PhieuTraHangDto;
+import com.vn.test.bshoes.dto.TaoPhieuTraRequest;
+import com.vn.test.bshoes.entity.PhieuTraHang;
+import com.vn.test.bshoes.repository.PhieuTraHangRepository;
+import com.vn.test.bshoes.repository.TraHangHoaDonReader;
+import com.vn.test.bshoes.repository.TraHangHoaDonReader.DongHoaDon;
+import com.vn.test.bshoes.repository.TraHangHoaDonReader.HoaDonInfo;
+import com.vn.test.bshoes.service.impl.PhieuTraHangServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+/** UC-DT-01 — gửi yêu cầu trả hàng / bảo hành. Mock repository, không cần SQL Server. */
+class PhieuTraHangTaoPhieuTest {
+
+    private PhieuTraHangRepository repo;
+    private TraHangHoaDonReader reader;
+    private PhieuTraHangServiceImpl service;
+
+    private static final LocalDateTime NGAY_MUA = LocalDateTime.of(2026, 10, 1, 10, 0);
+
+    @BeforeEach
+    void setUp() {
+        repo = mock(PhieuTraHangRepository.class);
+        reader = mock(TraHangHoaDonReader.class);
+        service = new PhieuTraHangServiceImpl(repo, reader,
+                mock(com.vn.test.bshoes.repository.SanPhamTraVeRepository.class),
+                mock(com.vn.test.bshoes.repository.TraHangKhoWriter.class));
+        org.mockito.stubbing.Answer<PhieuTraHang> giaLapIdentity = inv -> {
+            PhieuTraHang p = inv.getArgument(0);
+            if (p.getId() == null) p.setId(7);
+            return p;
+        };
+        when(repo.save(any(PhieuTraHang.class))).thenAnswer(giaLapIdentity);
+        when(repo.saveAndFlush(any(PhieuTraHang.class))).thenAnswer(giaLapIdentity);
+        hoaDon(3);
+        when(reader.findDong(10)).thenReturn(List.of(
+                new DongHoaDon(101, 5, "DUNK-40", "Nike Dunk", new BigDecimal("3190000"), 2, 0, 12),
+                new DongHoaDon(102, 6, "DUNK-41", "Nike Dunk", new BigDecimal("3190000"), 1, 1, 12)));
+    }
+
+    private void hoaDon(int trangThai) {
+        when(reader.findHoaDonByMa("HD010")).thenReturn(Optional.of(
+                new HoaDonInfo(10, "HD010", 4, "0911 000 004", "Phạm D", trangThai, NGAY_MUA)));
+    }
+
+    private TaoPhieuTraRequest req(int loai, Integer idHdct, Integer sl, String lyDo) {
+        TaoPhieuTraRequest r = new TaoPhieuTraRequest();
+        r.setMaHoaDon("HD010");
+        r.setSoDienThoai("0911000004");
+        r.setLoaiPhieu(loai);
+        TaoPhieuTraRequest.Dong d = new TaoPhieuTraRequest.Dong();
+        d.setIdHoaDonChiTiet(idHdct);
+        d.setSoLuong(sl);
+        d.setLyDo(lyDo);
+        r.setDong(List.of(d));
+        return r;
+    }
+
+    @Test
+    @DisplayName("tra cứu: SĐT không khớp thì báo không tìm thấy (không lộ hóa đơn có thật)")
+    void traCuuSaiSdt() {
+        assertThatThrownBy(() -> service.traCuuHoaDon("HD010", "0999999999"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Không tìm thấy hóa đơn");
+    }
+
+    @Test
+    @DisplayName("tra cứu: SĐT so khớp theo chữ số, trả số lượng còn lại và hạn trả / bảo hành")
+    void traCuuOk() {
+        HoaDonTraHangDto d = service.traCuuHoaDon(" HD010 ", "0911-000-004");
+        assertThat(d.isDuocYeuCau()).isTrue();
+        assertThat(d.getDong()).extracting(HoaDonTraHangDto.Dong::getConLai).containsExactly(2, 0);
+        assertThat(d.getDong().get(0).getHanTraHang()).startsWith("2026-10-31");
+        assertThat(d.getDong().get(0).getHanBaoHanh()).startsWith("2027-10-01");
+    }
+
+    @Test
+    @DisplayName("tra cứu: đơn chưa hoàn thành thì không được yêu cầu")
+    void traCuuDonChuaHoanThanh() {
+        hoaDon(2);
+        HoaDonTraHangDto d = service.traCuuHoaDon("HD010", "0911000004");
+        assertThat(d.isDuocYeuCau()).isFalse();
+        assertThat(d.getLyDoKhongDuoc()).contains("đã hoàn thành");
+    }
+
+    @Test
+    @DisplayName("tạo phiếu: thành công → mã PT/BH theo id, trạng thái Chờ kiểm tra, chụp sku/giá")
+    void taoPhieuOk() {
+        PhieuTraHangDto d = service.taoPhieu(req(TraHangCodes.LOAI_BAO_HANH, 101, 2, "  Bong đế "), "KH 0911000004");
+        assertThat(d.getMa()).isEqualTo("BH00007");
+        assertThat(d.getTrangThai()).isEqualTo(TraHangCodes.TT_CHO_KIEM_TRA);
+        assertThat(d.getTrangThaiText()).isEqualTo("Chờ kiểm tra");
+        assertThat(d.getLoaiPhieuText()).isEqualTo("Bảo hành");
+        assertThat(d.getMaHoaDon()).isEqualTo("HD010");
+        assertThat(d.getDong()).hasSize(1);
+        PhieuTraHangDto.Dong l = d.getDong().get(0);
+        assertThat(l.getSku()).isEqualTo("DUNK-40");
+        assertThat(l.getDonGia()).isEqualByComparingTo("3190000");
+        assertThat(l.getSoLuong()).isEqualTo(2);
+        assertThat(l.getLyDo()).isEqualTo("Bong đế");
+        verify(repo).save(any(PhieuTraHang.class));
+        verify(repo).saveAndFlush(any(PhieuTraHang.class));
+    }
+
+    @Test
+    @DisplayName("tạo phiếu: đơn chưa hoàn thành bị từ chối")
+    void taoPhieuDonChuaHoanThanh() {
+        hoaDon(0);
+        assertThatThrownBy(() -> service.taoPhieu(req(0, 101, 1, "x"), "KH"))
+                .isInstanceOf(IllegalStateException.class);
+        verify(repo, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("tạo phiếu: không vượt số lượng còn lại (đã trừ phiếu khác)")
+    void taoPhieuVuotSoLuong() {
+        assertThatThrownBy(() -> service.taoPhieu(req(0, 102, 1, "x"), "KH"))
+                .hasMessageContaining("chỉ còn 0");
+        assertThatThrownBy(() -> service.taoPhieu(req(0, 101, 3, "x"), "KH"))
+                .hasMessageContaining("chỉ còn 2");
+        verify(repo, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("tạo phiếu: dòng không thuộc hóa đơn / số lượng 0 / thiếu lý do / loại sai đều bị chặn")
+    void taoPhieuDuLieuSai() {
+        assertThatThrownBy(() -> service.taoPhieu(req(0, 999, 1, "x"), "KH")).hasMessageContaining("không thuộc hóa đơn");
+        assertThatThrownBy(() -> service.taoPhieu(req(0, 101, 0, "x"), "KH")).hasMessageContaining("lớn hơn 0");
+        assertThatThrownBy(() -> service.taoPhieu(req(0, 101, 1, "   "), "KH")).hasMessageContaining("lý do");
+        assertThatThrownBy(() -> service.taoPhieu(req(5, 101, 1, "x"), "KH")).hasMessageContaining("Loại yêu cầu");
+        verify(repo, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("tạo phiếu: một dòng chọn hai lần bị chặn")
+    void taoPhieuTrungDong() {
+        TaoPhieuTraRequest r = req(0, 101, 1, "x");
+        r.setDong(List.of(r.getDong().get(0), r.getDong().get(0)));
+        assertThatThrownBy(() -> service.taoPhieu(r, "KH")).hasMessageContaining("hai lần");
+    }
+}
