@@ -16,7 +16,7 @@ import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
 import { vnd } from '../utils/format'
-import { choPhepDatTruoc, choPhepMua, muaDuocTheo, chonDuocTheo, ngayVN } from '../utils/bienThe'
+import { choPhepDatTruoc, choPhepMua, muaDuocTheo, chonDuocTheo, ngayVN, trangThaiSo, TT_DAT_TRUOC } from '../utils/bienThe'
 
 const route = useRoute()
 const router = useRouter()
@@ -145,7 +145,7 @@ function moDatTruoc() {
     ten: sp.value.ten,
     gia: gia.value,
     img: anh.value,
-    mauSize: [chon.value.mau, chon.value.size].filter(Boolean).join(' / '),
+    mauSize: [chon.value.mau, chon.value.size && 'Size ' + chon.value.size].filter(Boolean).join(' · '),
     ngayDuKienCoHang: chon.value.ngayDuKienCoHang,
   }
 }
@@ -185,7 +185,7 @@ watch(() => route.params.id, load)
           <!-- ảnh -->
           <div class="detail-img">
             <img :src="anh" :alt="sp.ten" @error="e => e.target.src = PLACEHOLDER">
-            <span class="tag-out" v-if="chon && !conHang">{{ duocDatTruoc && ton > 0 ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
+            <span class="tag-out" v-if="chon && !conHang">{{ duocDatTruoc && (ton > 0 || trangThaiSo(chon.trangThai) === TT_DAT_TRUOC) ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
           </div>
 
           <!-- thông tin -->
@@ -262,8 +262,8 @@ watch(() => route.params.id, load)
             <template v-else-if="duocDatTruoc">
               <div class="pre-note mb-2">
                 <i class="bi bi-info-circle"></i>
-                Biến thể <b>{{ [chon.mau, chon.size].filter(Boolean).join(' / ') }}</b>
-                {{ ton > 0 ? 'chỉ nhận đặt trước' : 'đang hết hàng' }}.
+                <b>{{ [chon.mau, chon.size && 'Size ' + chon.size].filter(Boolean).join(' · ') }}</b>
+                {{ trangThaiSo(chon.trangThai) === TT_DAT_TRUOC ? 'sắp mở bán, nhận đặt trước' : 'đang hết hàng, nhận đặt trước' }}.
                 Đặt cọc tối thiểu 15% để giữ hàng — trả phần còn lại khi nhận.
                 <div v-if="ngayCoHang" class="mt-1">Dự kiến có hàng: <b>{{ ngayCoHang }}</b></div>
               </div>
@@ -272,7 +272,7 @@ watch(() => route.params.id, load)
               </button>
             </template>
 
-            <div v-else class="alert alert-secondary py-2 small">Biến thể này đã ngừng bán.</div>
+            <div v-else class="alert alert-secondary py-2 small">Màu / size này đã ngừng bán.</div>
 
             <div class="mt-3 pt-3 border-top small text-muted">
               <div><i class="bi bi-truck" style="color:#0B895A"></i> Freeship đơn từ 500.000₫ · thanh toán khi nhận hàng</div>

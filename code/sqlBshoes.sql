@@ -1398,7 +1398,10 @@ VALUES
 ('GREEN', N'Xanh lá'),
 ('GRAY', N'Xám'),
 ('BEIGE', N'Be'),
-('NAVY', N'Xanh navy');
+('NAVY', N'Xanh navy'),
+('ORANGE', N'Cam'),
+('PINK', N'Hồng'),
+('MINT', N'Xanh ngọc');
 GO
 
 
@@ -1417,7 +1420,8 @@ VALUES
 ('LSP002', N'Running', N'Giày chạy bộ'),
 ('LSP003', N'Football', N'Giày bóng đá'),
 ('LSP004', N'Basketball', N'Giày bóng rổ'),
-('LSP005', N'Casual', N'Giày đi hàng ngày');
+('LSP005', N'Casual', N'Giày đi hàng ngày'),
+('LSP006', N'Tennis & Pickleball', N'Giày sân tennis, pickleball');
 GO
 
 
@@ -1505,7 +1509,11 @@ VALUES
 ('TH002', N'Adidas', N'Thương hiệu thể thao Đức'),
 ('TH003', N'Puma', N'Thương hiệu thể thao Đức'),
 ('TH004', N'Converse', N'Thương hiệu giày casual'),
-('TH005', N'New Balance', N'Thương hiệu giày thể thao');
+('TH005', N'New Balance', N'Thương hiệu giày thể thao'),
+('TH006', N'Hoka', N'Giày chạy bộ đệm dày'),
+('TH007', N'On', N'Giày chạy bộ Thụy Sĩ, đế CloudTec'),
+('TH008', N'Asics', N'Thương hiệu thể thao Nhật Bản'),
+('TH009', N'Babolat', N'Thương hiệu tennis, pickleball Pháp');
 GO
 
 
@@ -1764,19 +1772,48 @@ VALUES
     N'New Balance 530 thời trang',
     12
 ),
--- Hàng chỉ bán qua đặt trước, cọc 15% (UC-AD-31)
+-- Hàng chỉ bán qua đặt trước, cọc 15% (UC-AD-31, UC-AD-34).
+-- Tên đặt theo đúng mẫu trong ảnh public/images/shoes.
 (
-    1, 1, 1, 1, 1, 1, 2,
+    2, 3, 4, 1, 1, 6, 1,
     'SP009',
-    N'Nike Air Max Dn8',
-    N'Mẫu sắp ra mắt — nhận đặt trước, cọc 15%',
+    N'Hoka Clifton 9',
+    N'Giày chạy bộ đệm dày, êm cho chạy dài — sắp về, nhận đặt trước',
     12
 ),
 (
-    1, 1, 1, 1, 1, 2, 4,
+    2, 3, 4, 1, 1, 1, 1,
     'SP010',
-    N'Adidas Samba OG',
-    N'Bản giới hạn — nhận đặt trước, cọc 15%',
+    N'Nike Pegasus 41',
+    N'Giày chạy hằng ngày đệm ReactX — sắp về, nhận đặt trước',
+    12
+),
+(
+    2, 3, 4, 1, 1, 7, 1,
+    'SP011',
+    N'On Cloudsurfer',
+    N'Đế CloudTec Phase êm, nhẹ — sắp về, nhận đặt trước',
+    12
+),
+(
+    6, 3, 4, 1, 1, 8, 1,
+    'SP012',
+    N'Asics Gel-Game FF',
+    N'Giày tennis / pickleball bám sân, đệm GEL — sắp về, nhận đặt trước',
+    6
+),
+(
+    6, 3, 4, 1, 1, 9, 3,
+    'SP013',
+    N'Babolat Jet Mach 3',
+    N'Giày tennis nhẹ, chuyển hướng nhanh — sắp về, nhận đặt trước',
+    6
+),
+(
+    2, 3, 4, 1, 1, 3, 1,
+    'SP014',
+    N'Puma Deviate Nitro 3',
+    N'Giày chạy đệm Nitro, tấm carbon — sắp về, nhận đặt trước',
     12
 );
 GO
@@ -1891,6 +1928,7 @@ VALUES
 GO
 
 -- Biến thể trạng thái 3 = Đặt trước: chỉ đặt trước (cọc 15%), không mua thẳng (UC-AD-31).
+-- 6 mẫu × 2–3 màu × 4–5 size, tồn 0 tới khi hàng về (UC-AD-34). Mỗi màu dùng ảnh của đúng màu đó.
 INSERT INTO san_pham_chi_tiet
 (
     id_san_pham,
@@ -1906,21 +1944,337 @@ INSERT INTO san_pham_chi_tiet
     nguoi_tao
 )
 VALUES
-(9, 5, 1, 'DN8-BLK-40', 0, 4590000,
- '2026-12-01', '2026-12-01',
- '/images/shoes/img_shoe_10012.png', 3, N'NV001'),
+(9, 4, 9, 'CLIFTON9-ORG-39', 0, 3890000,
+ '2026-12-05', '2026-12-05',
+ '/images/shoes/img_shoe_10114.png', 3, N'NV001'),
 
-(9, 6, 1, 'DN8-BLK-41', 0, 4590000,
- '2026-12-01', '2026-12-01',
- '/images/shoes/img_shoe_10012.png', 3, N'NV001'),
+(9, 5, 9, 'CLIFTON9-ORG-40', 0, 3890000,
+ '2026-12-05', '2026-12-05',
+ '/images/shoes/img_shoe_10114.png', 3, N'NV001'),
 
-(10, 6, 2, 'SAMBA-WHT-41', 0, 2790000,
- '2026-11-20', '2026-11-20',
+(9, 6, 9, 'CLIFTON9-ORG-41', 0, 3890000,
+ '2026-12-05', '2026-12-05',
+ '/images/shoes/img_shoe_10114.png', 3, N'NV001'),
+
+(9, 7, 9, 'CLIFTON9-ORG-42', 0, 3890000,
+ '2026-12-05', '2026-12-05',
+ '/images/shoes/img_shoe_10114.png', 3, N'NV001'),
+
+(9, 8, 9, 'CLIFTON9-ORG-43', 0, 3890000,
+ '2026-12-05', '2026-12-05',
+ '/images/shoes/img_shoe_10114.png', 3, N'NV001'),
+
+(9, 4, 10, 'CLIFTON9-PNK-39', 0, 3890000,
+ '2026-12-05', '2026-12-05',
+ '/images/shoes/img_shoe_10136.png', 3, N'NV001'),
+
+(9, 5, 10, 'CLIFTON9-PNK-40', 0, 3890000,
+ '2026-12-05', '2026-12-05',
+ '/images/shoes/img_shoe_10136.png', 3, N'NV001'),
+
+(9, 6, 10, 'CLIFTON9-PNK-41', 0, 3890000,
+ '2026-12-05', '2026-12-05',
+ '/images/shoes/img_shoe_10136.png', 3, N'NV001'),
+
+(9, 7, 10, 'CLIFTON9-PNK-42', 0, 3890000,
+ '2026-12-05', '2026-12-05',
+ '/images/shoes/img_shoe_10136.png', 3, N'NV001'),
+
+(9, 8, 10, 'CLIFTON9-PNK-43', 0, 3890000,
+ '2026-12-05', '2026-12-05',
+ '/images/shoes/img_shoe_10136.png', 3, N'NV001'),
+
+(9, 4, 1, 'CLIFTON9-BLK-39', 0, 3890000,
+ '2026-12-05', '2026-12-05',
+ '/images/shoes/img_shoe_10040.png', 3, N'NV001'),
+
+(9, 5, 1, 'CLIFTON9-BLK-40', 0, 3890000,
+ '2026-12-05', '2026-12-05',
+ '/images/shoes/img_shoe_10040.png', 3, N'NV001'),
+
+(9, 6, 1, 'CLIFTON9-BLK-41', 0, 3890000,
+ '2026-12-05', '2026-12-05',
+ '/images/shoes/img_shoe_10040.png', 3, N'NV001'),
+
+(9, 7, 1, 'CLIFTON9-BLK-42', 0, 3890000,
+ '2026-12-05', '2026-12-05',
+ '/images/shoes/img_shoe_10040.png', 3, N'NV001'),
+
+(9, 8, 1, 'CLIFTON9-BLK-43', 0, 3890000,
+ '2026-12-05', '2026-12-05',
+ '/images/shoes/img_shoe_10040.png', 3, N'NV001'),
+
+(10, 4, 4, 'PEGASUS41-BLU-39', 0, 3690000,
+ '2026-11-25', '2026-11-25',
+ '/images/shoes/img_shoe_10085.png', 3, N'NV001'),
+
+(10, 5, 4, 'PEGASUS41-BLU-40', 0, 3690000,
+ '2026-11-25', '2026-11-25',
+ '/images/shoes/img_shoe_10085.png', 3, N'NV001'),
+
+(10, 6, 4, 'PEGASUS41-BLU-41', 0, 3690000,
+ '2026-11-25', '2026-11-25',
+ '/images/shoes/img_shoe_10085.png', 3, N'NV001'),
+
+(10, 7, 4, 'PEGASUS41-BLU-42', 0, 3690000,
+ '2026-11-25', '2026-11-25',
+ '/images/shoes/img_shoe_10085.png', 3, N'NV001'),
+
+(10, 8, 4, 'PEGASUS41-BLU-43', 0, 3690000,
+ '2026-11-25', '2026-11-25',
+ '/images/shoes/img_shoe_10085.png', 3, N'NV001'),
+
+(10, 4, 2, 'PEGASUS41-WHT-39', 0, 3690000,
+ '2026-11-25', '2026-11-25',
+ '/images/shoes/img_shoe_10054.png', 3, N'NV001'),
+
+(10, 5, 2, 'PEGASUS41-WHT-40', 0, 3690000,
+ '2026-11-25', '2026-11-25',
+ '/images/shoes/img_shoe_10054.png', 3, N'NV001'),
+
+(10, 6, 2, 'PEGASUS41-WHT-41', 0, 3690000,
+ '2026-11-25', '2026-11-25',
+ '/images/shoes/img_shoe_10054.png', 3, N'NV001'),
+
+(10, 7, 2, 'PEGASUS41-WHT-42', 0, 3690000,
+ '2026-11-25', '2026-11-25',
+ '/images/shoes/img_shoe_10054.png', 3, N'NV001'),
+
+(10, 8, 2, 'PEGASUS41-WHT-43', 0, 3690000,
+ '2026-11-25', '2026-11-25',
+ '/images/shoes/img_shoe_10054.png', 3, N'NV001'),
+
+(10, 4, 6, 'PEGASUS41-GRY-39', 0, 3690000,
+ '2026-11-25', '2026-11-25',
+ '/images/shoes/img_shoe_10011.png', 3, N'NV001'),
+
+(10, 5, 6, 'PEGASUS41-GRY-40', 0, 3690000,
+ '2026-11-25', '2026-11-25',
+ '/images/shoes/img_shoe_10011.png', 3, N'NV001'),
+
+(10, 6, 6, 'PEGASUS41-GRY-41', 0, 3690000,
+ '2026-11-25', '2026-11-25',
+ '/images/shoes/img_shoe_10011.png', 3, N'NV001'),
+
+(10, 7, 6, 'PEGASUS41-GRY-42', 0, 3690000,
+ '2026-11-25', '2026-11-25',
+ '/images/shoes/img_shoe_10011.png', 3, N'NV001'),
+
+(10, 8, 6, 'PEGASUS41-GRY-43', 0, 3690000,
+ '2026-11-25', '2026-11-25',
+ '/images/shoes/img_shoe_10011.png', 3, N'NV001'),
+
+(11, 4, 1, 'CLOUDSURFER-BLK-39', 0, 4290000,
+ '2026-12-15', '2026-12-15',
+ '/images/shoes/img_shoe_10124.png', 3, N'NV001'),
+
+(11, 5, 1, 'CLOUDSURFER-BLK-40', 0, 4290000,
+ '2026-12-15', '2026-12-15',
+ '/images/shoes/img_shoe_10124.png', 3, N'NV001'),
+
+(11, 6, 1, 'CLOUDSURFER-BLK-41', 0, 4290000,
+ '2026-12-15', '2026-12-15',
+ '/images/shoes/img_shoe_10124.png', 3, N'NV001'),
+
+(11, 7, 1, 'CLOUDSURFER-BLK-42', 0, 4290000,
+ '2026-12-15', '2026-12-15',
+ '/images/shoes/img_shoe_10124.png', 3, N'NV001'),
+
+(11, 8, 1, 'CLOUDSURFER-BLK-43', 0, 4290000,
+ '2026-12-15', '2026-12-15',
+ '/images/shoes/img_shoe_10124.png', 3, N'NV001'),
+
+(11, 4, 2, 'CLOUDSURFER-WHT-39', 0, 4290000,
+ '2026-12-15', '2026-12-15',
+ '/images/shoes/img_shoe_10072.png', 3, N'NV001'),
+
+(11, 5, 2, 'CLOUDSURFER-WHT-40', 0, 4290000,
+ '2026-12-15', '2026-12-15',
+ '/images/shoes/img_shoe_10072.png', 3, N'NV001'),
+
+(11, 6, 2, 'CLOUDSURFER-WHT-41', 0, 4290000,
+ '2026-12-15', '2026-12-15',
+ '/images/shoes/img_shoe_10072.png', 3, N'NV001'),
+
+(11, 7, 2, 'CLOUDSURFER-WHT-42', 0, 4290000,
+ '2026-12-15', '2026-12-15',
+ '/images/shoes/img_shoe_10072.png', 3, N'NV001'),
+
+(11, 8, 2, 'CLOUDSURFER-WHT-43', 0, 4290000,
+ '2026-12-15', '2026-12-15',
+ '/images/shoes/img_shoe_10072.png', 3, N'NV001'),
+
+(11, 4, 6, 'CLOUDSURFER-GRY-39', 0, 4290000,
+ '2026-12-15', '2026-12-15',
+ '/images/shoes/img_shoe_10120.png', 3, N'NV001'),
+
+(11, 5, 6, 'CLOUDSURFER-GRY-40', 0, 4290000,
+ '2026-12-15', '2026-12-15',
+ '/images/shoes/img_shoe_10120.png', 3, N'NV001'),
+
+(11, 6, 6, 'CLOUDSURFER-GRY-41', 0, 4290000,
+ '2026-12-15', '2026-12-15',
+ '/images/shoes/img_shoe_10120.png', 3, N'NV001'),
+
+(11, 7, 6, 'CLOUDSURFER-GRY-42', 0, 4290000,
+ '2026-12-15', '2026-12-15',
+ '/images/shoes/img_shoe_10120.png', 3, N'NV001'),
+
+(11, 8, 6, 'CLOUDSURFER-GRY-43', 0, 4290000,
+ '2026-12-15', '2026-12-15',
+ '/images/shoes/img_shoe_10120.png', 3, N'NV001'),
+
+(12, 4, 2, 'GELGAMEFF-WHT-39', 0, 2590000,
+ '2026-11-30', '2026-11-30',
+ '/images/shoes/img_shoe_10127.png', 3, N'NV001'),
+
+(12, 5, 2, 'GELGAMEFF-WHT-40', 0, 2590000,
+ '2026-11-30', '2026-11-30',
+ '/images/shoes/img_shoe_10127.png', 3, N'NV001'),
+
+(12, 6, 2, 'GELGAMEFF-WHT-41', 0, 2590000,
+ '2026-11-30', '2026-11-30',
+ '/images/shoes/img_shoe_10127.png', 3, N'NV001'),
+
+(12, 7, 2, 'GELGAMEFF-WHT-42', 0, 2590000,
+ '2026-11-30', '2026-11-30',
+ '/images/shoes/img_shoe_10127.png', 3, N'NV001'),
+
+(12, 8, 2, 'GELGAMEFF-WHT-43', 0, 2590000,
+ '2026-11-30', '2026-11-30',
+ '/images/shoes/img_shoe_10127.png', 3, N'NV001'),
+
+(12, 4, 6, 'GELGAMEFF-GRY-39', 0, 2590000,
+ '2026-11-30', '2026-11-30',
+ '/images/shoes/img_shoe_10074.png', 3, N'NV001'),
+
+(12, 5, 6, 'GELGAMEFF-GRY-40', 0, 2590000,
+ '2026-11-30', '2026-11-30',
+ '/images/shoes/img_shoe_10074.png', 3, N'NV001'),
+
+(12, 6, 6, 'GELGAMEFF-GRY-41', 0, 2590000,
+ '2026-11-30', '2026-11-30',
+ '/images/shoes/img_shoe_10074.png', 3, N'NV001'),
+
+(12, 7, 6, 'GELGAMEFF-GRY-42', 0, 2590000,
+ '2026-11-30', '2026-11-30',
+ '/images/shoes/img_shoe_10074.png', 3, N'NV001'),
+
+(12, 8, 6, 'GELGAMEFF-GRY-43', 0, 2590000,
+ '2026-11-30', '2026-11-30',
+ '/images/shoes/img_shoe_10074.png', 3, N'NV001'),
+
+(12, 4, 7, 'GELGAMEFF-BEI-39', 0, 2590000,
+ '2026-11-30', '2026-11-30',
+ '/images/shoes/img_shoe_10083.png', 3, N'NV001'),
+
+(12, 5, 7, 'GELGAMEFF-BEI-40', 0, 2590000,
+ '2026-11-30', '2026-11-30',
+ '/images/shoes/img_shoe_10083.png', 3, N'NV001'),
+
+(12, 6, 7, 'GELGAMEFF-BEI-41', 0, 2590000,
+ '2026-11-30', '2026-11-30',
+ '/images/shoes/img_shoe_10083.png', 3, N'NV001'),
+
+(12, 7, 7, 'GELGAMEFF-BEI-42', 0, 2590000,
+ '2026-11-30', '2026-11-30',
+ '/images/shoes/img_shoe_10083.png', 3, N'NV001'),
+
+(12, 8, 7, 'GELGAMEFF-BEI-43', 0, 2590000,
+ '2026-11-30', '2026-11-30',
+ '/images/shoes/img_shoe_10083.png', 3, N'NV001'),
+
+(13, 4, 3, 'JETMACH3-RED-39', 0, 3990000,
+ '2026-12-10', '2026-12-10',
+ '/images/shoes/img_shoe_10134.png', 3, N'NV001'),
+
+(13, 5, 3, 'JETMACH3-RED-40', 0, 3990000,
+ '2026-12-10', '2026-12-10',
+ '/images/shoes/img_shoe_10134.png', 3, N'NV001'),
+
+(13, 6, 3, 'JETMACH3-RED-41', 0, 3990000,
+ '2026-12-10', '2026-12-10',
+ '/images/shoes/img_shoe_10134.png', 3, N'NV001'),
+
+(13, 7, 3, 'JETMACH3-RED-42', 0, 3990000,
+ '2026-12-10', '2026-12-10',
+ '/images/shoes/img_shoe_10134.png', 3, N'NV001'),
+
+(13, 8, 3, 'JETMACH3-RED-43', 0, 3990000,
+ '2026-12-10', '2026-12-10',
+ '/images/shoes/img_shoe_10134.png', 3, N'NV001'),
+
+(13, 4, 4, 'JETMACH3-BLU-39', 0, 3990000,
+ '2026-12-10', '2026-12-10',
+ '/images/shoes/img_shoe_10140.png', 3, N'NV001'),
+
+(13, 5, 4, 'JETMACH3-BLU-40', 0, 3990000,
+ '2026-12-10', '2026-12-10',
+ '/images/shoes/img_shoe_10140.png', 3, N'NV001'),
+
+(13, 6, 4, 'JETMACH3-BLU-41', 0, 3990000,
+ '2026-12-10', '2026-12-10',
+ '/images/shoes/img_shoe_10140.png', 3, N'NV001'),
+
+(13, 7, 4, 'JETMACH3-BLU-42', 0, 3990000,
+ '2026-12-10', '2026-12-10',
+ '/images/shoes/img_shoe_10140.png', 3, N'NV001'),
+
+(13, 8, 4, 'JETMACH3-BLU-43', 0, 3990000,
+ '2026-12-10', '2026-12-10',
+ '/images/shoes/img_shoe_10140.png', 3, N'NV001'),
+
+(13, 4, 8, 'JETMACH3-NVY-39', 0, 3990000,
+ '2026-12-10', '2026-12-10',
+ '/images/shoes/img_shoe_10096.png', 3, N'NV001'),
+
+(13, 5, 8, 'JETMACH3-NVY-40', 0, 3990000,
+ '2026-12-10', '2026-12-10',
+ '/images/shoes/img_shoe_10096.png', 3, N'NV001'),
+
+(13, 6, 8, 'JETMACH3-NVY-41', 0, 3990000,
+ '2026-12-10', '2026-12-10',
+ '/images/shoes/img_shoe_10096.png', 3, N'NV001'),
+
+(13, 7, 8, 'JETMACH3-NVY-42', 0, 3990000,
+ '2026-12-10', '2026-12-10',
+ '/images/shoes/img_shoe_10096.png', 3, N'NV001'),
+
+(13, 8, 8, 'JETMACH3-NVY-43', 0, 3990000,
+ '2026-12-10', '2026-12-10',
+ '/images/shoes/img_shoe_10096.png', 3, N'NV001'),
+
+(14, 5, 11, 'DEVIATE3-MNT-40', 0, 3490000,
+ '2026-12-20', '2026-12-20',
  '/images/shoes/img_shoe_10014.png', 3, N'NV001'),
 
-(10, 7, 2, 'SAMBA-WHT-42', 0, 2790000,
- '2026-11-20', '2026-11-20',
- '/images/shoes/img_shoe_10014.png', 3, N'NV001');
+(14, 6, 11, 'DEVIATE3-MNT-41', 0, 3490000,
+ '2026-12-20', '2026-12-20',
+ '/images/shoes/img_shoe_10014.png', 3, N'NV001'),
+
+(14, 7, 11, 'DEVIATE3-MNT-42', 0, 3490000,
+ '2026-12-20', '2026-12-20',
+ '/images/shoes/img_shoe_10014.png', 3, N'NV001'),
+
+(14, 8, 11, 'DEVIATE3-MNT-43', 0, 3490000,
+ '2026-12-20', '2026-12-20',
+ '/images/shoes/img_shoe_10014.png', 3, N'NV001'),
+
+(14, 5, 4, 'DEVIATE3-BLU-40', 0, 3490000,
+ '2026-12-20', '2026-12-20',
+ '/images/shoes/img_shoe_10056.png', 3, N'NV001'),
+
+(14, 6, 4, 'DEVIATE3-BLU-41', 0, 3490000,
+ '2026-12-20', '2026-12-20',
+ '/images/shoes/img_shoe_10056.png', 3, N'NV001'),
+
+(14, 7, 4, 'DEVIATE3-BLU-42', 0, 3490000,
+ '2026-12-20', '2026-12-20',
+ '/images/shoes/img_shoe_10056.png', 3, N'NV001'),
+
+(14, 8, 4, 'DEVIATE3-BLU-43', 0, 3490000,
+ '2026-12-20', '2026-12-20',
+ '/images/shoes/img_shoe_10056.png', 3, N'NV001');
 GO
 
 
