@@ -2,7 +2,15 @@
 USE master;
 GO
 
-
+-- Chạy lại được trên máy đã có BShoes (UC-AD-30): XÓA SẠCH CSDL cũ rồi dựng lại.
+-- Không có đoạn này thì CREATE DATABASE lỗi, bảng không tạo lại và seed mới bị chặn
+-- vì trùng dữ liệu cũ, trong khi SSMS vẫn chạy tiếp như đã xong.
+IF DB_ID(N'BShoes') IS NOT NULL
+BEGIN
+    ALTER DATABASE BShoes SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE BShoes;
+END
+GO
 
 CREATE DATABASE BShoes;
 GO
@@ -2482,7 +2490,7 @@ VALUES
     1,
     'AF1-WHT-40',
     1,
-    5,
+    4,
     N'Sản phẩm đạt chất lượng, nhập lại kho',
     1
 ),
@@ -2491,7 +2499,7 @@ VALUES
     5,
     'DUNK-PANDA-40',
     1,
-    5,
+    4,
     N'Sản phẩm lỗi, chuyển xử lý bảo hành',
     2
 );
