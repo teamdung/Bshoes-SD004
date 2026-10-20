@@ -11,6 +11,7 @@ import { gioHangApi } from '../api/gioHang'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 import { phanTramGiam } from '../utils/catalog'
 import { useCart } from '../composables/useCart'
+import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
@@ -20,6 +21,7 @@ import { choPhepDatTruoc, choPhepMua, muaDuocTheo, ngayVN } from '../utils/bienT
 const route = useRoute()
 const router = useRouter()
 const { soLuong: cartCount, add: addToCart } = useCart()
+const { canDangNhap } = useCustomerAuth()
 const { notify } = useToast()
 
 const PLACEHOLDER = '/images/shoes/img_shoe_10001.png'
@@ -121,11 +123,13 @@ function cartItem() {
 }
 function themGio() {
   if (!chon.value || !conHang.value) return
+  if (!canDangNhap(router)) return
   const r = addToCart(cartItem(), qty.value)
   notify(r.ok ? `Đã thêm ${qty.value} × "${sp.value.ten}" vào giỏ` : r.message, r.ok ? 'success' : 'warning')
 }
 function muaNgay() {
   if (!chon.value || !conHang.value) return
+  if (!canDangNhap(router)) return
   const r = addToCart(cartItem(), qty.value)
   if (r.ok) router.push('/gio-hang')
   else notify(r.message, 'warning')

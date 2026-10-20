@@ -44,7 +44,7 @@ const form = ref({
   hinhThucThanhToan: 'COD',   // 'COD' | 'BANK' (chuyển khoản VietQR, nhân viên xác nhận)
 })
 // ---- khách đã đăng nhập (UC-MH-01): điền sẵn từ hồ sơ + chọn địa chỉ đã lưu ----
-const { isAuthed, getToken, hetPhien } = useCustomerAuth()
+const { isAuthed, getToken, hetPhien, canDangNhap } = useCustomerAuth()
 const diaChiDaLuu = ref([])
 const idDiaChiChon = ref('')
 function chonDiaChi(id) {
@@ -92,6 +92,7 @@ function boMa() { maGiamGia.value = ''; phieu.value = null; loiPhieu.value = '' 
 async function datHang() {
   loi.value = ''
   if (!items.value.length) { loi.value = 'Giỏ hàng đang trống.'; return }
+  if (!canDangNhap(router)) return
   if (!form.value.tenNguoiNhan.trim()) { loi.value = 'Nhập tên người nhận.'; return }
   if (!/^0\d{8,10}$/.test(form.value.soDienThoai.trim())) { loi.value = 'Số điện thoại không hợp lệ.'; return }
   if (!form.value.diaChi.trim()) { loi.value = 'Nhập địa chỉ nhận hàng.'; return }

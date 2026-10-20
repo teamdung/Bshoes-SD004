@@ -42,20 +42,23 @@
             {{ dangGui ? 'Đang tạo tài khoản...' : 'Đăng ký' }}
           </button>
         </form>
-        <div class="mt-3 small text-center">Đã có tài khoản? <router-link to="/dang-nhap">Đăng nhập</router-link></div>
+        <div class="mt-3 small text-center">Đã có tài khoản? <router-link :to="linkDangNhap">Đăng nhập</router-link></div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { authApi } from '../api/auth'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
-import { loiDangKy, loiServer, MAT_KHAU_TOI_THIEU } from '../utils/taiKhoan'
+import { loiDangKy, loiServer, duongDanQuayLai, MAT_KHAU_TOI_THIEU } from '../utils/taiKhoan'
 
+const route = useRoute()
 const router = useRouter()
+// Đến từ "Thêm vào giỏ" (UC-AD-27): đăng ký xong quay lại đúng sản phẩm đang chọn.
+const linkDangNhap = computed(() => ({ path: '/dang-nhap', query: route.query.redirect ? { redirect: route.query.redirect } : {} }))
 const { login } = useCustomerAuth()
 const form = ref({ ten: '', gioiTinh: '', email: '', sdt: '', matKhau: '', nhapLai: '' })
 const error = ref('')
@@ -70,7 +73,7 @@ async function submit() {
     await authApi.khachRegister(body)
     // Đăng ký xong đăng nhập luôn bằng chính tên đăng nhập vừa khai.
     await login(body.email?.trim() || body.sdt.trim(), body.matKhau)
-    router.push('/tai-khoan')
+    router.push(duongDanQuayLai(route.query.redirect))
   } catch (err) {
     error.value = loiServer(err, 'Đăng ký thất bại, vui lòng thử lại')
   } finally {

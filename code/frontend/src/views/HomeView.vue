@@ -27,7 +27,7 @@ const kw = ref('')
 // True while `products` holds mockProducts because the API call failed.
 const isDemo = ref(false)
 const { soLuong: cartCount, add: addToCart } = useCart()
-const { customer, isAuthed, logout } = useCustomerAuth()
+const { customer, isAuthed, logout, canDangNhap } = useCustomerAuth()
 const { notify } = useToast()
 
 // SALE hiển thị trên tile chỉ mang tính trang trí (backend loai_san_pham
@@ -145,6 +145,7 @@ const sorted = computed(() => {
 // Giá gạch ngang: có chương trình thật thì là đơn giá gốc; dữ liệu demo thì suy từ % trang trí.
 const oldPrice = p => p.km ? p.gia : Math.round(p.gia / (1 - p.sale / 100))
 function add(p) {
+  if (!canDangNhap(router)) return
   const r = addToCart(p)
   notify(r.ok ? `Đã thêm "${p.ten}" vào giỏ` : r.message, r.ok ? 'success' : 'warning')
 }
