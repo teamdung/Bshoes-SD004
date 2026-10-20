@@ -58,6 +58,11 @@ export function dongDiaChi(a) {
   return [a?.diaChiThem, a?.phuong, a?.thanhPho].map(t).filter(Boolean).join(', ')
 }
 
+/** ?redirect sau khi đăng nhập / đăng ký: chỉ nhận đường dẫn nội bộ, không theo ra trang ngoài. */
+export function duongDanQuayLai(r, macDinh = '/tai-khoan') {
+  return typeof r === 'string' && r.startsWith('/') && !r.startsWith('//') ? r : macDinh
+}
+
 /** Lấy thông báo lỗi server (GlobalExceptionHandler trả { message }). */
 export function loiServer(e, macDinh = 'Có lỗi xảy ra, vui lòng thử lại') {
   return e?.response?.data?.message || macDinh

@@ -45,9 +45,9 @@ PR [#37](https://github.com/teamdung/Bshoes-SD004/pull/37) từ `feature/01-auth
 
 1. **Chạy lại [`code/sqlBshoes.sql`](code/sqlBshoes.sql).** Bản trên `main` hiện không dựng được CSDL (chỉ 21/27 bảng). PR cũng thêm unique index cho email / SĐT của khách.
 2. Thử trên CSDL thật (máy làm PR không có SQL Server nên chưa thử):
-   - Nhân viên seed `admin`, `quan.manager`, `mai.staff`, ... mật khẩu **`123456`**.
+   - Nhân viên seed `dung` (ADMIN), `hieu` (MANAGER), `ngoc`, `truong` (STAFF), mật khẩu **`123456`**.
    - Khách: `/dang-ky` → `/tai-khoan` → sửa hồ sơ, đổi mật khẩu, thêm / đặt mặc định / xóa địa chỉ.
-   - Đăng nhập `mai.staff`: vào được Bảo hành, không vào được Nhân viên.
+   - Đăng nhập `ngoc`: vào được Bảo hành, không vào được Nhân viên.
 3. Nhóm xác nhận **phương án phân quyền (b)** trên PR (#16).
 
 **Đã sửa**

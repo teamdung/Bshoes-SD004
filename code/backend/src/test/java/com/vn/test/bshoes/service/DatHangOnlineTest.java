@@ -160,4 +160,20 @@ class DatHangOnlineTest {
         assertThatThrownBy(() -> service.kiemTraPhieu("XYZ", new BigDecimal("1000000")))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @DisplayName("UC-AD-29: danh sách cho khách có cả mã còn và hết hiệu lực, mã còn hiệu lực đứng trước")
+    void phieuChoKhach() {
+        PhieuGiamGia het = phieu("OLD5", Instant.now().minus(1, ChronoUnit.HOURS), null);
+        PhieuGiamGia con = phieu("SALE10", Instant.now().plus(1, ChronoUnit.DAYS), null);
+        when(pggRepo.findActive()).thenReturn(List.of(het, con));
+
+        var ds = service.phieuChoKhach();
+
+        assertThat(ds).extracting(p -> p.getMa()).containsExactly("SALE10", "OLD5");
+        assertThat(ds.get(0).getConHieuLuc()).isTrue();
+        assertThat(ds.get(0).getLyDo()).isNull();
+        assertThat(ds.get(1).getConHieuLuc()).isFalse();
+        assertThat(ds.get(1).getLyDo()).contains("hết hạn");
+    }
 }

@@ -73,14 +73,14 @@ describe('http 401 handling', () => {
     expect(hrefSpy).toBe('/login?expired=1')
   })
 
-  it('keeps the offline demo session so screens fall back to mock data', async () => {
+  it('logs out a leftover session from the removed "Vào demo" login (UC-AD-26)', async () => {
     setUser({ id: null, ma: 'ADMIN', ten: 'Demo Admin', quyen: '*', token: null, demo: true })
     const http = await freshHttp()
 
     await fire401(http)
 
-    expect(localStorage.getItem(USER_KEY)).not.toBeNull()
-    expect(hrefSpy).toBe('')
+    expect(localStorage.getItem(USER_KEY)).toBeNull()
+    expect(hrefSpy).toBe('/login?expired=1')
   })
 
   it('does not log the STAFF session out when a CUSTOMER call gets 401 (UC-TK-02)', async () => {

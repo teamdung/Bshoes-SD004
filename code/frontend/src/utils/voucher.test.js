@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest'
-import { tinhGiamGia } from './voucher'
+import { tinhGiamGia, moTaPhieu } from './voucher'
+import { vnd } from './format'
+
+describe('moTaPhieu (UC-AD-29)', () => {
+  it('describes a capped percentage voucher with a minimum order', () => {
+    expect(moTaPhieu({ loai: 0, giaTri: 10, giamToiDa: 200000, donToiThieu: 500000 }))
+      .toBe(`Giảm 10% (tối đa ${vnd(200000)}) · Đơn từ ${vnd(500000)}`)
+  })
+
+  it('describes a fixed-amount voucher without a minimum', () => {
+    expect(moTaPhieu({ loai: 1, giaTri: 100000 })).toBe(`Giảm ${vnd(100000)}`)
+  })
+})
 
 describe('tinhGiamGia', () => {
   it('gives no discount without a voucher', () => {

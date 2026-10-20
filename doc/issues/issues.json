@@ -449,5 +449,60 @@
             "Phiếu bảo hành tạo/xem/in được qua phieu_tra_hang"
         ],
         "depends": "UC-DT-01"
+    },
+    {
+        "uc": "UC-AD-26",
+        "title": "Bỏ nút \"Vào demo (Admin)\" ở màn đăng nhập quản trị",
+        "member": "Trường",
+        "group": "tai-khoan",
+        "status": "Hoàn thành",
+        "screens": "M-01",
+        "scope": "Bỏ nút Vào demo, loginDemo (useAuth.js) và cờ demo (http.js); phiên demo cũ bị đăng xuất khi gặp 401. Issue #40.",
+        "done": [
+            "Không còn cách vào khu quản trị mà không đăng nhập thật",
+            "Không còn tham chiếu tới loginDemo / demo: true"
+        ],
+        "depends": ""
+    },
+    {
+        "uc": "UC-AD-27",
+        "title": "Bắt khách đăng nhập khi thêm vào giỏ hàng",
+        "member": "Trường",
+        "group": "mua-hang",
+        "status": "Hoàn thành",
+        "screens": "M-02, M-03, M-04, M-17, M-18",
+        "scope": "Thêm giỏ / Mua ngay / Đặt hàng khi chưa đăng nhập thì chuyển /dang-nhap?redirect=...; đăng nhập hoặc đăng ký xong quay lại đúng sản phẩm. Xem sản phẩm vẫn công khai. Issue #41.",
+        "done": [
+            "Chưa đăng nhập bấm Thêm vào giỏ thì sang màn đăng nhập, có link đăng ký",
+            "Đăng nhập / đăng ký xong quay lại đúng sản phẩm"
+        ],
+        "depends": "UC-TK-01, UC-TK-02"
+    },
+    {
+        "uc": "UC-AD-28",
+        "title": "Đổi tài khoản nhân viên seed theo thành viên nhóm",
+        "member": "Trường",
+        "group": "tai-khoan",
+        "status": "Hoàn thành",
+        "screens": "M-01",
+        "scope": "Seed nhân viên: dung (ADMIN), hieu (MANAGER), ngoc, truong (STAFF), mật khẩu 123456; bỏ ha.staff, phiếu trả hàng trỏ NV005 chuyển sang NV004. Issue #42.",
+        "done": [
+            "Đăng nhập được bằng dung / hieu / ngoc / truong đúng vai trò"
+        ],
+        "depends": "UC-AD-18"
+    },
+    {
+        "uc": "UC-AD-29",
+        "title": "Hiện mã giảm giá cho khách ở giỏ hàng",
+        "member": "Trường",
+        "group": "mua-hang",
+        "status": "Hoàn thành",
+        "screens": "M-04",
+        "scope": "API GET /api/gio-hang/phieu-giam-gia/danh-sach (conHieuLuc, lyDo); giỏ hàng liệt kê mã còn hiệu lực (nút Dùng) và hết hiệu lực (kèm lý do). Issue #43.",
+        "done": [
+            "Khách thấy cả mã còn và hết hiệu lực",
+            "Bấm Dùng áp mã như khi tự gõ"
+        ],
+        "depends": "UC-MH-01"
     }
 ]

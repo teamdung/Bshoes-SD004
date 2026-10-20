@@ -14,7 +14,8 @@ import { danhSachMaDon, nhoMaDon, tachMaDon, chonDiaChiMacDinh, dienTuHoSo } fro
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { authApi } from '../api/auth'
 import { dongDiaChi } from '../utils/taiKhoan'
-import { tinhGiamGia } from '../utils/voucher'
+import { tinhGiamGia, moTaPhieu } from '../utils/voucher'
+import { ngayGio } from '../utils/format'
 import { vietQrUrl, dongChoXacNhan } from '../utils/thanhToan'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 
@@ -44,7 +45,7 @@ const form = ref({
   hinhThucThanhToan: 'COD',   // 'COD' | 'BANK' (chuyển khoản VietQR, nhân viên xác nhận)
 })
 // ---- khách đã đăng nhập (UC-MH-01): điền sẵn từ hồ sơ + chọn địa chỉ đã lưu ----
-const { isAuthed, getToken, hetPhien } = useCustomerAuth()
+const { isAuthed, getToken, hetPhien, canDangNhap } = useCustomerAuth()
 const diaChiDaLuu = ref([])
 const idDiaChiChon = ref('')
 function chonDiaChi(id) {
@@ -89,9 +90,21 @@ async function apDungMa() {
 }
 function boMa() { maGiamGia.value = ''; phieu.value = null; loiPhieu.value = '' }
 
+// Khách không có chỗ nào khác để biết mã (UC-AD-29): hiện cả mã còn và hết hiệu lực.
+const dsPhieu = ref([])
+onMounted(async () => {
+  try { dsPhieu.value = (await gioHangApi.dsPhieu()) || [] } catch { dsPhieu.value = [] }
+})
+function chonPhieu(p) {
+  if (!p.conHieuLuc) return
+  maGiamGia.value = p.ma
+  apDungMa()
+}
+
 async function datHang() {
   loi.value = ''
   if (!items.value.length) { loi.value = 'Giỏ hàng đang trống.'; return }
+  if (!canDangNhap(router)) return
   if (!form.value.tenNguoiNhan.trim()) { loi.value = 'Nhập tên người nhận.'; return }
   if (!/^0\d{8,10}$/.test(form.value.soDienThoai.trim())) { loi.value = 'Số điện thoại không hợp lệ.'; return }
   if (!form.value.diaChi.trim()) { loi.value = 'Nhập địa chỉ nhận hàng.'; return }
@@ -271,6 +284,17 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <div v-if="loiPhieu" class="text-danger small mb-2">{{ loiPhieu }}</div>
             <div v-else-if="phieu" class="text-success small mb-2"><i class="bi bi-ticket-perforated"></i> {{ phieu.ten }}</div>
             <div v-else class="mb-2"></div>
+            <div v-if="dsPhieu.length && !phieu" class="ds-phieu mb-2">
+              <div v-for="p in dsPhieu" :key="p.id" class="phieu-dong" :class="{ het: !p.conHieuLuc }">
+                <div class="flex-grow-1 small">
+                  <div><b>{{ p.ma }}</b> · {{ p.ten }}</div>
+                  <div class="text-muted">{{ moTaPhieu(p) }}<span v-if="p.ketThuc"> · HSD {{ ngayGio(p.ketThuc) }}</span></div>
+                  <div v-if="!p.conHieuLuc" class="text-danger">{{ p.lyDo }}</div>
+                </div>
+                <button v-if="p.conHieuLuc" class="btn btn-sm btn-outline-success" @click="chonPhieu(p)">Dùng</button>
+                <span v-else class="badge text-bg-secondary">Hết hiệu lực</span>
+              </div>
+            </div>
 
             <div class="d-flex justify-content-between mb-1 small"><span class="text-muted">Tạm tính ({{ soLuong }} sp)</span><span>{{ vnd(tongTien) }}</span></div>
             <div v-if="phieu" class="d-flex justify-content-between mb-1 small"><span class="text-muted">Giảm giá ({{ phieu.ma }})</span><span class="text-danger">−{{ vnd(tienGiam) }}</span></div>
@@ -374,6 +398,10 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 .gh-grid { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; align-items:start; }
 .gh-img { width:52px; height:52px; object-fit:contain; background:#f7f9fb; border-radius:8px; }
 .lbl { font-size:12px; font-weight:600; color:#6b7280; margin-bottom:2px; }
+.ds-phieu { max-height: 220px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 8px; }
+.phieu-dong { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px dashed #e5e7eb; }
+.phieu-dong:last-child { border-bottom: 0; }
+.phieu-dong.het { opacity: .6; }
 .btn-cart { background:#0B895A; color:#fff; border-radius:8px; font-size:13px; font-weight:600; }
 .btn-cart:hover { background:#0E9F67; color:#fff; }
 .btn-cart:disabled { background:#7fb9a2; }

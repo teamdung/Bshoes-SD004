@@ -4,6 +4,9 @@
       <div class="card-body p-4">
         <router-link to="/home" class="brand"><i class="bi bi-bag-heart-fill"></i> BShoes</router-link>
         <h4 class="fw-bold mt-2 mb-3">Đăng nhập</h4>
+        <div v-if="tuGioHang" class="alert alert-info py-2 small">
+          Vui lòng đăng nhập để mua hàng. Chưa có tài khoản? <router-link :to="linkDangKy">Đăng ký ngay</router-link>
+        </div>
         <form @submit.prevent="submit" novalidate>
           <div class="mb-2">
             <label class="form-label small mb-1" for="kl-tk">Email hoặc số điện thoại</label>
@@ -18,7 +21,7 @@
             {{ dangGui ? 'Đang đăng nhập...' : 'Đăng nhập' }}
           </button>
         </form>
-        <div class="mt-3 small text-center">Chưa có tài khoản? <router-link to="/dang-ky">Đăng ký</router-link></div>
+        <div class="mt-3 small text-center">Chưa có tài khoản? <router-link :to="linkDangKy">Đăng ký</router-link></div>
         <div class="mt-1 small text-center"><router-link to="/home" class="text-muted">← Về cửa hàng</router-link></div>
       </div>
     </div>
@@ -26,10 +29,10 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
-import { loiServer } from '../utils/taiKhoan'
+import { loiServer, duongDanQuayLai } from '../utils/taiKhoan'
 
 const route = useRoute()
 const router = useRouter()
@@ -39,11 +42,10 @@ const matKhau = ref('')
 const error = ref('')
 const dangGui = ref(false)
 
-// Chỉ quay lại đường dẫn nội bộ, không theo ?redirect ra trang ngoài.
-function dich() {
-  const r = route.query.redirect
-  return typeof r === 'string' && r.startsWith('/') && !r.startsWith('//') ? r : '/tai-khoan'
-}
+const dich = () => duongDanQuayLai(route.query.redirect)
+// Bị chuyển tới từ "Thêm vào giỏ" (UC-AD-27): giải thích và giữ redirect khi sang đăng ký.
+const tuGioHang = computed(() => !!route.query.redirect)
+const linkDangKy = computed(() => ({ path: '/dang-ky', query: route.query.redirect ? { redirect: route.query.redirect } : {} }))
 
 async function submit() {
   error.value = ''

@@ -71,20 +71,12 @@ http.interceptors.response.use(
       },
     })
     // An expired/invalid session: drop it and send the user back to login.
-    // Deliberately skipped for the offline "Vào demo" login, where the 401 should
-    // fall through so the screen shows its mock data behind the red
-    // DemoDataBanner instead of bouncing the user to a login page they cannot
-    // use while the backend is down.
-    //
-    // The demo case is identified by the explicit `demo` flag, NOT by a missing
-    // token. Testing `storedUser()?.token` treated every tokenless session as
-    // demo — including a REAL session saved before tokens existed. Such a user
-    // sent no X-Auth-Token, got 401 ("thiếu token") on every protected call, and
-    // was never logged out: the dashboard re-fired all seven /thong-ke requests
-    // round after round while still showing their name. That is the 401 storm in
-    // logs/bshoes260805.log 17:41–17:42, which never resolved on its own.
+    // Applies to every stored session, tokenless ones included: a session saved
+    // before tokens existed (or a leftover from the removed "Vào demo" login)
+    // would otherwise 401 on every call forever while still showing a name —
+    // the 401 storm in logs/bshoes260805.log 17:41–17:42.
     const u = storedUser()
-    if (status === 401 && !String(config.url || '').includes('/auth/') && !isCustomerUrl(config.url) && u && !u.demo) {
+    if (status === 401 && !String(config.url || '').includes('/auth/') && !isCustomerUrl(config.url) && u) {
       try {
         localStorage.removeItem(USER_KEY)
         if (!window.location.pathname.startsWith('/login')) {

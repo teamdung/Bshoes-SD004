@@ -1,5 +1,20 @@
 import { describe, it, expect } from 'vitest'
-import { loiDangKy, loiHoSo, loiDoiMatKhau, loiDiaChi, dongDiaChi, loiServer } from './taiKhoan'
+import { loiDangKy, loiHoSo, loiDoiMatKhau, loiDiaChi, dongDiaChi, loiServer, duongDanQuayLai } from './taiKhoan'
+
+describe('duongDanQuayLai (UC-AD-27)', () => {
+  it('returns to the page the customer came from', () => {
+    expect(duongDanQuayLai('/san-pham/3')).toBe('/san-pham/3')
+  })
+
+  it('falls back to /tai-khoan when there is no redirect', () => {
+    expect(duongDanQuayLai(undefined)).toBe('/tai-khoan')
+  })
+
+  it('never follows a redirect off the site', () => {
+    expect(duongDanQuayLai('//evil.com')).toBe('/tai-khoan')
+    expect(duongDanQuayLai('https://evil.com')).toBe('/tai-khoan')
+  })
+})
 
 const hopLe = { ten: 'An', email: 'an@gmail.com', sdt: '0912345678', matKhau: 'matkhau1', nhapLai: 'matkhau1' }
 

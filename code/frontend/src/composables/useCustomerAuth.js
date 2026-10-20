@@ -56,5 +56,16 @@ export function useCustomerAuth() {
     persist(null)
   }
 
-  return { customer, isAuthed, login, logout, persist, getToken, capNhatTen, hetPhien }
+  /**
+   * UC-AD-27: thêm giỏ / đặt hàng chỉ dành cho khách đã đăng nhập. Đã đăng nhập thì
+   * trả về true; chưa thì chuyển sang /dang-nhap (có link đăng ký) và quay lại trang
+   * hiện tại sau khi đăng nhập / đăng ký xong.
+   */
+  function canDangNhap(router) {
+    if (isAuthed.value) return true
+    router.push({ path: '/dang-nhap', query: { redirect: router.currentRoute.value.fullPath } })
+    return false
+  }
+
+  return { customer, isAuthed, login, logout, persist, getToken, capNhatTen, hetPhien, canDangNhap }
 }

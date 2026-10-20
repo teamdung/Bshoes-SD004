@@ -63,6 +63,12 @@ public interface HoaDonService {
     PhieuGiamGiaDto kiemTraPhieu(String ma, BigDecimal tongTien);
 
     /**
+     * Mã giảm giá cho khách xem ở giỏ hàng (UC-AD-29): mọi phiếu chưa xoá, phiếu còn hiệu lực
+     * đứng trước; phiếu hết hiệu lực kèm lý do (hết hạn, hết lượt...).
+     */
+    List<PhieuGiamGiaDto> phieuChoKhach();
+
+    /**
      * Nhân viên xác nhận đã nhận tiền chuyển khoản: dòng thanh toán Chờ (0) → Thành công (1),
      * cộng vào tong_tien_da_thanh_toan, giảm tien_con_thieu (UC-MH-03).
      */
