@@ -176,7 +176,7 @@ admin endpoint cannot be reached by curl-ing it directly.
 | `STAFF` | `hoa-don`, `don-hang`, `dat-truoc`, `khach-hang`, `bao-hanh`, `tra-hang` |
 
 Passwords (staff and customers) are stored as **BCrypt** hashes (`PasswordHasher`, UC-AD-18 /
-UC-TK-01). Seed staff accounts in `sqlBshoes.sql` (`admin`, `quan.manager`, `mai.staff`, ...) all use
+UC-TK-01). Seed staff accounts in `sqlBshoes.sql` (`dung` ADMIN, `hieu` MANAGER, `ngoc` / `truong` STAFF) all use
 the password **`123456`** — change them on any shared database.
 
 **Customer accounts** (UC-TK-01..04) log in with email or phone at `POST /api/auth/khach/login`
