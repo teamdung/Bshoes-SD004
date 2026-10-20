@@ -6,7 +6,7 @@ import { useAuth } from '../composables/useAuth'
 
 const router = useRouter()
 const route = useRoute()
-const { login: doLogin, loginDemo, can, landingRoute } = useAuth()
+const { login: doLogin, can, landingRoute } = useAuth()
 const username = ref('')
 const password = ref('')
 const showPw = ref(false)
@@ -34,10 +34,9 @@ async function login() {
     go()
   } catch (e) {
     if (e?.response?.status === 401) err.value = 'Sai tài khoản hoặc mật khẩu'
-    else err.value = 'Không kết nối được máy chủ — dùng "Vào demo" bên dưới'
+    else err.value = 'Không kết nối được máy chủ, vui lòng thử lại'
   } finally { busy.value = false }
 }
-function demo() { loginDemo(); go() }
 </script>
 
 <template>
@@ -77,7 +76,7 @@ function demo() { loginDemo(); go() }
           <div class="input-icon mb-3">
             <i class="bi bi-person"></i>
             <input id="login-user" v-model="username" type="text" class="form-control"
-                   placeholder="vd: vanan" autocomplete="username" autofocus />
+                   placeholder="vd: dung" autocomplete="username" autofocus />
           </div>
 
           <label class="form-label" for="login-pw">Mật khẩu</label>
@@ -101,10 +100,6 @@ function demo() { loginDemo(); go() }
           </AppButton>
         </form>
 
-        <button type="button" class="btn btn-outline-secondary w-100 mt-2" @click="demo">
-          <i class="bi bi-play-circle me-1"></i> Vào demo (Admin)
-        </button>
-
         <div class="divider"><span>hoặc</span></div>
 
         <router-link to="/home" class="btn btn-light w-100 shop-link">
@@ -113,7 +108,7 @@ function demo() { loginDemo(); go() }
         </router-link>
 
         <p class="hint">
-          Tài khoản mẫu: <b>vanan / 123456</b> (ADMIN). Quyền theo vai trò được cấu hình ở màn Phân quyền.
+          Tài khoản mẫu: <b>dung / 123456</b> (ADMIN). Quyền theo vai trò được cấu hình ở màn Phân quyền.
         </p>
       </div>
     </main>
