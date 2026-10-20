@@ -16,7 +16,7 @@ import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
 import { vnd } from '../utils/format'
-import { choPhepDatTruoc, choPhepMua, muaDuocTheo, ngayVN } from '../utils/bienThe'
+import { choPhepDatTruoc, choPhepMua, muaDuocTheo, chonDuocTheo, ngayVN } from '../utils/bienThe'
 
 const route = useRoute()
 const router = useRouter()
@@ -78,9 +78,12 @@ const baoHanh = computed(() => {
   return Number(t) > 0 ? `Bảo hành ${t} tháng` : 'Không bảo hành'
 })
 
-// Ô bị gạch khi không có biến thể mua được, xét cùng chiều còn lại đang chọn.
-function hetMau(m) { return !muaDuocTheo(bienThe.value, { mau: m, size: sizeChon.value }) }
-function hetSize(s) { return !muaDuocTheo(bienThe.value, { mau: mauChon.value, size: s }) }
+// Xét cùng chiều còn lại đang chọn. Ô chỉ bị gạch khi không mua được VÀ không đặt trước
+// được; ô chỉ nhận đặt trước hiện kiểu riêng để khách vẫn chọn được (UC-AD-33).
+function khongChonMau(m) { return !chonDuocTheo(bienThe.value, { mau: m, size: sizeChon.value }) }
+function khongChonSize(s) { return !chonDuocTheo(bienThe.value, { mau: mauChon.value, size: s }) }
+function chiDatTruocMau(m) { return !khongChonMau(m) && !muaDuocTheo(bienThe.value, { mau: m, size: sizeChon.value }) }
+function chiDatTruocSize(s) { return !khongChonSize(s) && !muaDuocTheo(bienThe.value, { mau: mauChon.value, size: s }) }
 
 async function load() {
   dangTai.value = true
@@ -217,16 +220,18 @@ watch(() => route.params.id, load)
             <div class="mb-2" v-if="mauList.length">
               <div class="lbl mb-1">Màu sắc</div>
               <div class="d-flex flex-wrap gap-1">
-                <button v-for="m in mauList" :key="m" class="opt" :class="{ on: mauChon === m, out: hetMau(m) }" :title="hetMau(m) ? 'Hết hàng / ngừng bán' : ''"
-                        @click="mauChon = m">{{ m }}</button>
+                <button v-for="m in mauList" :key="m" class="opt" :class="{ on: mauChon === m, out: khongChonMau(m), pre: chiDatTruocMau(m) }"
+                        :title="khongChonMau(m) ? 'Ngừng bán' : chiDatTruocMau(m) ? 'Chỉ nhận đặt trước' : ''"
+                        @click="mauChon = m">{{ m }}<small v-if="chiDatTruocMau(m)"> · đặt trước</small></button>
               </div>
             </div>
             <!-- chọn size -->
             <div class="mb-3" v-if="sizeList.length">
               <div class="lbl mb-1">Kích cỡ</div>
               <div class="d-flex flex-wrap gap-1">
-                <button v-for="s in sizeList" :key="s" class="opt" :class="{ on: sizeChon === s, out: hetSize(s) }" :title="hetSize(s) ? 'Hết hàng / ngừng bán' : ''"
-                        @click="sizeChon = s">{{ s }}</button>
+                <button v-for="s in sizeList" :key="s" class="opt" :class="{ on: sizeChon === s, out: khongChonSize(s), pre: chiDatTruocSize(s) }"
+                        :title="khongChonSize(s) ? 'Ngừng bán' : chiDatTruocSize(s) ? 'Chỉ nhận đặt trước' : ''"
+                        @click="sizeChon = s">{{ s }}<small v-if="chiDatTruocSize(s)"> · đặt trước</small></button>
               </div>
             </div>
 
@@ -305,6 +310,8 @@ watch(() => route.params.id, load)
 .opt { border:1px solid #d5dbe2; background:#fff; border-radius:8px; padding:5px 14px; font-size:13px; font-weight:600; color:#374151; cursor:pointer; }
 .opt.on { border-color:#0B895A; background:#E7F4EF; color:#0A6E48; }
 .opt.out { opacity:.45; text-decoration:line-through; }
+.opt.pre { border-style:dashed; border-color:#0B895A; }
+.opt small { font-weight:500; color:#0B895A; }
 .pre-note { background:#FFF4E0; color:#7a5b00; font-size:12.5px; border-radius:8px; padding:8px 10px; }
 .btn-cart { background:#0B895A; color:#fff; border-radius:8px; font-weight:600; }
 .btn-cart:hover { background:#0E9F67; color:#fff; }
