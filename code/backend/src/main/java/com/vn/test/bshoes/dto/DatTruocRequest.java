@@ -13,4 +13,6 @@ public class DatTruocRequest {
     private Integer soLuong;          // mặc định 1
     private String ngayDuKien;        // ISO date, tùy chọn
     private String ghiChu;
+    private java.math.BigDecimal tienCoc;   // ≥ 15% giá trị phiếu; trống = mức tối thiểu
+    private String diaChi;                  // tùy chọn — trống = nhận tại cửa hàng
 }

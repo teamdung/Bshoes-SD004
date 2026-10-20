@@ -1,6 +1,7 @@
 package com.vn.test.bshoes.service.impl;
 
 import com.vn.test.bshoes.dto.AddItemRequest;
+import com.vn.test.bshoes.dto.CheckoutRequest;
 import com.vn.test.bshoes.dto.DatTruocDto;
 import com.vn.test.bshoes.dto.DatTruocRequest;
 import com.vn.test.bshoes.dto.HoaDonDto;
@@ -13,12 +14,14 @@ import com.vn.test.bshoes.repository.DatTruocRepository;
 import com.vn.test.bshoes.repository.HoaDonRepository;
 import com.vn.test.bshoes.repository.KhachHangRepository;
 import com.vn.test.bshoes.repository.SanPhamChiTietRepository;
+import com.vn.test.bshoes.service.DatCocRules;
 import com.vn.test.bshoes.service.DatTruocService;
 import com.vn.test.bshoes.service.HoaDonService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -73,6 +76,13 @@ public class DatTruocServiceImpl implements DatTruocService {
         x.setTrangThai(d.getTrangThai());
         x.setTenTrangThai(TrangThaiDatTruoc.ten(d.getTrangThai()));
         x.setGhiChu(d.getGhiChu());
+        x.setDiaChi(d.getDiaChi());
+        BigDecimal tong = DatCocRules.tongTien(v != null ? v.getDonGia() : null, d.getSoLuong() == null ? 1 : d.getSoLuong());
+        x.setTongTien(tong);
+        x.setTienCocToiThieu(DatCocRules.toiThieu(tong));
+        x.setTienCoc(d.getTienCoc());
+        x.setTrangThaiCoc(d.getTrangThaiCoc());
+        x.setTenTrangThaiCoc(DatCocRules.ten(d.getTrangThaiCoc()));
         return x;
     }
 
@@ -104,6 +114,17 @@ public class DatTruocServiceImpl implements DatTruocService {
         SanPhamChiTiet v = sanPhamChiTietRepository.findById(req.getIdSanPhamChiTiet())
                 .orElseThrow(() -> new IllegalArgumentException("Sản phẩm không tồn tại."));
         kiemTraDuocDatTruoc(v);
+        int soLuong = req.getSoLuong() == null || req.getSoLuong() < 1 ? 1 : req.getSoLuong();
+        // Cọc tối thiểu 15% (UC-AD-31), kiểm tra trước khi tạo hồ sơ khách. Không nhập = mức tối thiểu.
+        BigDecimal tong = DatCocRules.tongTien(v.getDonGia(), soLuong);
+        BigDecimal toiThieu = DatCocRules.toiThieu(tong);
+        BigDecimal coc = req.getTienCoc() == null ? toiThieu : req.getTienCoc();
+        if (coc.compareTo(toiThieu) < 0) {
+            throw new IllegalArgumentException("Tiền cọc tối thiểu là " + toiThieu.toBigInteger() + "đ (15% giá trị).");
+        }
+        if (coc.compareTo(tong) > 0) {
+            throw new IllegalArgumentException("Tiền cọc không được lớn hơn giá trị phiếu (" + tong.toBigInteger() + "đ).");
+        }
 
         String sdt = req.getSoDienThoai().trim();
         DatTruoc d = new DatTruoc();
@@ -113,7 +134,10 @@ public class DatTruocServiceImpl implements DatTruocService {
         d.setTenKhachHang(req.getTenKhachHang().trim());
         d.setSoDienThoai(sdt);
         d.setEmail(StringUtils.hasText(req.getEmail()) ? req.getEmail().trim() : null);
-        d.setSoLuong(req.getSoLuong() == null || req.getSoLuong() < 1 ? 1 : req.getSoLuong());
+        d.setSoLuong(soLuong);
+        d.setTienCoc(coc);
+        d.setTrangThaiCoc(DatCocRules.CHUA_NHAN);
+        d.setDiaChi(StringUtils.hasText(req.getDiaChi()) ? req.getDiaChi().trim() : null);
         Instant now = Instant.now();
         d.setNgayDangKy(now);
         // Khách không chọn ngày thì lấy ngày dự kiến có hàng của biến thể, chưa có thì +30 ngày.
@@ -194,10 +218,33 @@ public class DatTruocServiceImpl implements DatTruocService {
         }
         DatTruoc d = require(id);
         if (d.getTrangThai() != null && d.getTrangThai() == TrangThaiDatTruoc.DA_CHUYEN_DON) {
-            throw new IllegalStateException("Phiếu đã chuyển thành đơn hàng, không đổi trạng thái được.");
+            throw new IllegalStateException("Phiếu đã tạo đơn hàng, không đổi trạng thái được.");
         }
+        if (trangThai == TrangThaiDatTruoc.HUY) danhDauHoanCoc(d);
         d.setTrangThai(trangThai);
         return toDto(repo.save(d));
+    }
+
+    @Override
+    @Transactional
+    public DatTruocDto xacNhanCoc(int id) {
+        DatTruoc d = require(id);
+        Integer tt = d.getTrangThai();
+        if (tt != null && (tt == TrangThaiDatTruoc.HUY || tt == TrangThaiDatTruoc.DA_CHUYEN_DON)) {
+            throw new IllegalStateException("Phiếu đã đóng, không xác nhận cọc được.");
+        }
+        if (d.getTrangThaiCoc() != null && d.getTrangThaiCoc() == DatCocRules.DA_NHAN) {
+            throw new IllegalStateException("Phiếu này đã xác nhận nhận cọc rồi.");
+        }
+        d.setTrangThaiCoc(DatCocRules.DA_NHAN);
+        return toDto(repo.save(d));
+    }
+
+    /** Hủy phiếu đã nhận cọc thì đánh dấu Đã hoàn cọc — nhân viên hoàn tiền cho khách. */
+    private static void danhDauHoanCoc(DatTruoc d) {
+        if (d.getTrangThaiCoc() != null && d.getTrangThaiCoc() == DatCocRules.DA_NHAN) {
+            d.setTrangThaiCoc(DatCocRules.DA_HOAN);
+        }
     }
 
     @Override
@@ -206,34 +253,41 @@ public class DatTruocServiceImpl implements DatTruocService {
         DatTruoc d = require(id);
         Integer tt = d.getTrangThai();
         if (tt != null && tt == TrangThaiDatTruoc.DA_CHUYEN_DON) {
-            throw new IllegalStateException("Phiếu này đã được chuyển thành đơn hàng.");
+            throw new IllegalStateException("Phiếu này đã tạo đơn hàng rồi.");
         }
         if (tt != null && tt == TrangThaiDatTruoc.HUY) {
-            throw new IllegalStateException("Phiếu đã hủy, không thể chuyển đơn.");
+            throw new IllegalStateException("Phiếu đã hủy, không tạo đơn được.");
+        }
+        BigDecimal coc = d.getTienCoc() == null ? BigDecimal.ZERO : d.getTienCoc();
+        if (coc.signum() > 0 && (d.getTrangThaiCoc() == null || d.getTrangThaiCoc() != DatCocRules.DA_NHAN)) {
+            throw new IllegalStateException("Chưa nhận tiền cọc — bấm \"Xác nhận đã nhận cọc\" trước khi tạo đơn.");
         }
         SanPhamChiTiet v = d.getIdSanPhamChiTiet();
         if (v == null) throw new IllegalStateException("Phiếu không gắn sản phẩm.");
         int can = d.getSoLuong() == null ? 1 : d.getSoLuong();
         int ton = v.getSoLuongTon() == null ? 0 : v.getSoLuongTon();
         if (ton < can) {
-            throw new IllegalStateException("Chưa đủ hàng để chuyển đơn (cần " + can + ", còn " + ton + ").");
+            throw new IllegalStateException("Chưa đủ hàng để tạo đơn (cần " + can + ", còn " + ton + ").");
         }
 
-        // Tạo hóa đơn chờ và thêm hàng — tái dùng logic POS (đã tự trừ kho, giữ hàng cho khách)
-        HoaDonDto inv = hoaDonService.createEmpty(idNhanVien);
+        // Đơn online (UC-AD-31): hiện ở màn Đơn hàng như đơn khách tự đặt, trừ kho ngay.
+        // Tiền cọc ghi thành dòng thanh toán, phần còn thiếu thu khi giao / khi khách nhận.
         AddItemRequest item = new AddItemRequest();
         item.setIdSanPhamChiTiet(v.getId());
         item.setSoLuong(can);
-        hoaDonService.addItem(inv.getId(), item);
-
-        hoaDonRepository.findById(inv.getId()).ifPresent(h -> {
-            h.setIdKhachHang(d.getIdKhachHang());
-            h.setTenNguoiNhan(d.getTenKhachHang());
-            h.setSoDienThoai(d.getSoDienThoai());
-            // CSDL mới bỏ dat_truoc.id_hoa_don: dấu vết liên kết nằm ở ghi chú hóa đơn.
-            h.setGhiChu("Từ phiếu đặt trước " + d.getMa());
-            hoaDonRepository.save(h);
-        });
+        CheckoutRequest req = new CheckoutRequest();
+        req.setIdKhachHang(d.getIdKhachHang() != null ? d.getIdKhachHang().getId() : null);
+        req.setTenNguoiNhan(d.getTenKhachHang());
+        req.setSoDienThoai(d.getSoDienThoai());
+        req.setDiaChi(StringUtils.hasText(d.getDiaChi()) ? d.getDiaChi() : "Nhận tại cửa hàng");
+        // CSDL mới bỏ dat_truoc.id_hoa_don: dấu vết liên kết nằm ở ghi chú hóa đơn.
+        req.setGhiChu("Từ phiếu đặt trước " + d.getMa());
+        req.setHinhThucThanhToan("COD");
+        req.setItems(List.of(item));
+        HoaDonDto inv = hoaDonService.datHangOnline(req);
+        if (coc.signum() > 0) {
+            inv = hoaDonService.ghiTienCoc(inv.getId(), coc, "Tiền cọc phiếu đặt trước " + d.getMa());
+        }
         d.setTrangThai(TrangThaiDatTruoc.DA_CHUYEN_DON);
         DatTruocDto kq = toDto(repo.save(d));
         kq.setIdHoaDon(inv.getId());
@@ -247,8 +301,9 @@ public class DatTruocServiceImpl implements DatTruocService {
     public void softDelete(int id) {
         DatTruoc d = require(id);
         if (d.getTrangThai() != null && d.getTrangThai() == TrangThaiDatTruoc.DA_CHUYEN_DON) {
-            throw new IllegalStateException("Phiếu đã chuyển thành đơn hàng, không hủy được.");
+            throw new IllegalStateException("Phiếu đã tạo đơn hàng, không hủy được.");
         }
+        danhDauHoanCoc(d);
         d.setTrangThai(TrangThaiDatTruoc.HUY);
         repo.save(d);
     }

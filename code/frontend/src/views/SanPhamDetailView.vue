@@ -136,6 +136,7 @@ function muaNgay() {
 }
 function moDatTruoc() {
   if (!chon.value) return
+  if (!canDangNhap(router)) return   // đặt trước có cọc, phải đăng nhập (UC-AD-31)
   preOrder.value = {
     id: chon.value.id,
     ten: sp.value.ten,
@@ -258,11 +259,11 @@ watch(() => route.params.id, load)
                 <i class="bi bi-info-circle"></i>
                 Biến thể <b>{{ [chon.mau, chon.size].filter(Boolean).join(' / ') }}</b>
                 {{ ton > 0 ? 'chỉ nhận đặt trước' : 'đang hết hàng' }}.
-                Đặt trước để cửa hàng báo bạn ngay khi có — không cần trả trước.
+                Đặt cọc tối thiểu 15% để giữ hàng — trả phần còn lại khi nhận.
                 <div v-if="ngayCoHang" class="mt-1">Dự kiến có hàng: <b>{{ ngayCoHang }}</b></div>
               </div>
               <button class="btn btn-pre w-100" @click="moDatTruoc">
-                <i class="bi bi-bookmark-star"></i> Đặt trước
+                <i class="bi bi-bookmark-star"></i> Đặt trước – cọc 15%
               </button>
             </template>
 

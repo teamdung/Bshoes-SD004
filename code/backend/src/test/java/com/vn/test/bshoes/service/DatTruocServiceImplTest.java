@@ -1,6 +1,7 @@
 package com.vn.test.bshoes.service;
 
 import com.vn.test.bshoes.dto.AddItemRequest;
+import com.vn.test.bshoes.dto.CheckoutRequest;
 import com.vn.test.bshoes.dto.DatTruocDto;
 import com.vn.test.bshoes.dto.DatTruocRequest;
 import com.vn.test.bshoes.dto.HoaDonDto;
@@ -82,7 +83,7 @@ class DatTruocServiceImplTest {
 
         assertEquals(42, kq.getIdKhachHang());
         assertEquals(TrangThaiDatTruoc.DANG_CHO, kq.getTrangThai());
-        assertEquals("Đang chờ", kq.getTenTrangThai());
+        assertEquals("Chờ hàng về", kq.getTenTrangThai());
         ArgumentCaptor<KhachHang> k = ArgumentCaptor.forClass(KhachHang.class);
         verify(khachHangRepo, times(2)).save(k.capture());
         assertEquals("KH42", k.getValue().getMaKhachHang());
@@ -131,28 +132,107 @@ class DatTruocServiceImplTest {
     }
 
     @Test
-    void chuyenDonTaoHoaDonVaThemHang() {
+    void taoDonOnlineVaGhiTienCoc() {
         SanPhamChiTiet v = hetHang();
         v.setSoLuongTon(3);
         DatTruoc d = phieu(TrangThaiDatTruoc.DA_THONG_BAO);
         d.setIdSanPhamChiTiet(v);
         d.setSoLuong(2);
+        d.setTenKhachHang("An");
+        d.setSoDienThoai("0912345678");
+        d.setTienCoc(new BigDecimal("270000"));
+        d.setTrangThaiCoc(DatCocRules.DA_NHAN);
         when(repo.findById(1)).thenReturn(Optional.of(d));
         HoaDonDto inv = new HoaDonDto();
         inv.setId(99);
         inv.setMa("HD099");
-        when(hoaDonService.createEmpty(null)).thenReturn(inv);
-        when(hoaDonRepo.findById(99)).thenReturn(Optional.empty());
+        when(hoaDonService.datHangOnline(any(CheckoutRequest.class))).thenReturn(inv);
+        when(hoaDonService.ghiTienCoc(eq(99), any(), any())).thenReturn(inv);
         when(repo.save(d)).thenReturn(d);
 
         DatTruocDto kq = service.chuyenDon(1, null);
 
-        ArgumentCaptor<AddItemRequest> item = ArgumentCaptor.forClass(AddItemRequest.class);
-        verify(hoaDonService).addItem(eq(99), item.capture());
-        assertEquals(2, item.getValue().getSoLuong());
-        assertEquals(5, item.getValue().getIdSanPhamChiTiet());
+        ArgumentCaptor<CheckoutRequest> don = ArgumentCaptor.forClass(CheckoutRequest.class);
+        verify(hoaDonService).datHangOnline(don.capture());
+        AddItemRequest item = don.getValue().getItems().get(0);
+        assertEquals(2, item.getSoLuong());
+        assertEquals(5, item.getIdSanPhamChiTiet());
+        assertEquals("Nhận tại cửa hàng", don.getValue().getDiaChi());
+        verify(hoaDonService).ghiTienCoc(eq(99), eq(new BigDecimal("270000")), any());
         assertEquals(TrangThaiDatTruoc.DA_CHUYEN_DON, kq.getTrangThai());
         assertEquals("HD099", kq.getMaHoaDon());
+    }
+
+    @Test
+    void chuaNhanCocThiKhongTaoDon() {
+        SanPhamChiTiet v = hetHang();
+        v.setSoLuongTon(3);
+        DatTruoc d = phieu(TrangThaiDatTruoc.DA_THONG_BAO);
+        d.setIdSanPhamChiTiet(v);
+        d.setTienCoc(new BigDecimal("135000"));
+        d.setTrangThaiCoc(DatCocRules.CHUA_NHAN);
+        when(repo.findById(1)).thenReturn(Optional.of(d));
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> service.chuyenDon(1, null));
+        assertTrue(e.getMessage().contains("cọc"));
+        verifyNoInteractions(hoaDonService);
+    }
+
+    @Test
+    void dangKyLayCocToiThieuKhiKhongNhap() {
+        KhachHang co = new KhachHang();
+        co.setId(7);
+        when(spctRepo.findById(5)).thenReturn(Optional.of(hetHang()));
+        when(khachHangRepo.findFirstBySoDienThoaiOrderByIdAsc("0912345678")).thenReturn(co);
+        when(repo.save(any(DatTruoc.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        DatTruocDto kq = service.dangKy(req());
+
+        // 15% của 900.000 = 135.000
+        assertEquals(0, new BigDecimal("135000").compareTo(kq.getTienCoc()));
+        assertEquals(DatCocRules.CHUA_NHAN, kq.getTrangThaiCoc());
+        assertEquals("Chưa nhận cọc", kq.getTenTrangThaiCoc());
+    }
+
+    @Test
+    void cocDuoi15PhanTramBiTuChoi() {
+        when(spctRepo.findById(5)).thenReturn(Optional.of(hetHang()));
+        DatTruocRequest r = req();
+        r.setTienCoc(new BigDecimal("100000"));
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> service.dangKy(r));
+        assertTrue(e.getMessage().contains("135000"));
+        verify(repo, never()).save(any());
+    }
+
+    @Test
+    void huyPhieuDaNhanCocThiDanhDauHoanCoc() {
+        DatTruoc d = phieu(TrangThaiDatTruoc.DANG_CHO);
+        d.setTrangThaiCoc(DatCocRules.DA_NHAN);
+        when(repo.findById(1)).thenReturn(Optional.of(d));
+
+        service.softDelete(1);
+
+        assertEquals(TrangThaiDatTruoc.HUY, d.getTrangThai());
+        assertEquals(DatCocRules.DA_HOAN, d.getTrangThaiCoc());
+    }
+
+    @Test
+    void xacNhanCoc() {
+        DatTruoc d = phieu(TrangThaiDatTruoc.DANG_CHO);
+        d.setTrangThaiCoc(DatCocRules.CHUA_NHAN);
+        when(repo.findById(1)).thenReturn(Optional.of(d));
+        when(repo.save(d)).thenReturn(d);
+
+        assertEquals(DatCocRules.DA_NHAN, service.xacNhanCoc(1).getTrangThaiCoc());
+        assertThrows(IllegalStateException.class, () -> service.xacNhanCoc(1));
+    }
+
+    @Test
+    void cocToiThieuLamTronLen1000() {
+        assertEquals(0, new BigDecimal("449000").compareTo(DatCocRules.toiThieu(new BigDecimal("2990000"))));
+        assertEquals(0, new BigDecimal("135000").compareTo(DatCocRules.toiThieu(new BigDecimal("900000"))));
+        assertEquals(0, BigDecimal.ZERO.compareTo(DatCocRules.toiThieu(BigDecimal.ZERO)));
     }
 
     @Test

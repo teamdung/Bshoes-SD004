@@ -8,7 +8,8 @@ import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'   // storefront không nằm trong AppShell nên phải tự gắn
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
-import { choPhepDatTruoc, choPhepMua, ngayVN } from '../utils/bienThe'
+import { choPhepDatTruoc, choPhepMua, ngayVN, trangThaiSo, TT_DAT_TRUOC } from '../utils/bienThe'
+import { tienCocToiThieu } from '../utils/datTruoc'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import { vnd } from '../utils/format'
 import { filterByCategory, filterByKeyword, filterByAttrs, uniqueValues, giaHienThi, phanTramGiam } from '../utils/catalog'
@@ -134,9 +135,13 @@ const giaSai = computed(() => {
   return giaMin !== '' && giaMax !== '' && Number(giaMin) > Number(giaMax)
 })
 
+// Hàng chỉ bán qua đặt trước (trạng thái biến thể = Đặt trước) có hàng riêng ở trên,
+// không lặp lại trong lưới sản phẩm (UC-AD-31).
+const laHangDatTruoc = p => trangThaiSo(p.trangThai) === TT_DAT_TRUOC
+const hangDatTruoc = computed(() => productsKm.value.filter(laHangDatTruoc))
 const sorted = computed(() => {
   const a = filterByAttrs(
-    filterByKeyword(filterByCategory(productsKm.value, activeCat.value), kw.value),
+    filterByKeyword(filterByCategory(productsKm.value.filter(p => !laHangDatTruoc(p)), activeCat.value), kw.value),
     loc.value)
   if (sort.value === 'asc') return [...a].sort((x, y) => giaHienThi(x) - giaHienThi(y))
   if (sort.value === 'desc') return [...a].sort((x, y) => giaHienThi(y) - giaHienThi(x))
@@ -152,7 +157,8 @@ function add(p) {
 
 // ---- đặt trước (pre-order) ----
 const preOrder = ref(null)      // biến thể đang đặt, null = đóng modal
-function openPreOrder(p) { preOrder.value = p }
+// Đặt trước phải đăng nhập (UC-AD-31) — cọc gắn với tài khoản khách.
+function openPreOrder(p) { if (canDangNhap(router)) preOrder.value = p }
 function closePreOrder() { preOrder.value = null }
 
 // image_url trong dữ liệu có thể trỏ tới file không tồn tại → thay bằng ảnh mẫu (chỉ 1 lần
@@ -239,6 +245,38 @@ function xemChiTiet(p) {
         </div>
       </div>
 
+      <!-- hàng chỉ bán qua đặt trước, cọc 15% (UC-AD-31) -->
+      <div v-if="hangDatTruoc.length" class="sec p-3 p-md-4 mb-3 pre-sec" id="dat-truoc">
+        <div class="d-flex align-items-baseline gap-2 mb-1 flex-wrap">
+          <span class="fw-bold fs-6"><i class="bi bi-bookmark-star-fill"></i> Hàng đặt trước – sắp ra mắt</span>
+          <span class="ms-auto text-muted small">{{ hangDatTruoc.length }} mẫu</span>
+        </div>
+        <p class="text-muted small mb-3">Chưa mở bán: đặt cọc <b>15%</b> để giữ hàng, trả phần còn lại khi nhận.</p>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
+          <div class="col" v-for="p in hangDatTruoc" :key="p.id">
+            <div class="p-card">
+              <div class="p-thumb" @click="xemChiTiet(p)" style="cursor:pointer">
+                <span class="tag-pre">ĐẶT TRƯỚC</span>
+                <img :src="p.img" :alt="p.ten" @error="anhDuPhong">
+              </div>
+              <div class="p-body">
+                <div class="p-brand">{{ p.brand }}</div>
+                <div class="p-name p-link" @click="xemChiTiet(p)">{{ p.ten }}</div>
+                <div class="text-muted small">{{ p.mauSize }}</div>
+                <div class="p-price mt-1">{{ vnd(giaHienThi(p)) }}</div>
+                <div class="small text-muted">Cọc từ <b>{{ vnd(tienCocToiThieu(p.gia)) }}</b></div>
+                <button class="btn btn-pre w-100 mt-2" @click="openPreOrder(p)">
+                  <i class="bi bi-bookmark-star"></i> Đặt trước – cọc 15%
+                </button>
+                <div v-if="p.ngayDuKienCoHang" class="small text-muted mt-1 text-center">
+                  Dự kiến có hàng {{ ngayVN(p.ngayDuKienCoHang) }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- products -->
       <div class="sec p-3 p-md-4" id="products">
         <div class="sortbar d-flex align-items-center gap-2 mb-3 flex-wrap">
@@ -294,7 +332,7 @@ function xemChiTiet(p) {
                   <i class="bi bi-cart-plus"></i> Thêm vào giỏ
                 </button>
                 <button v-else-if="choPhepDatTruoc(p)" class="btn btn-pre w-100 mt-2" @click="openPreOrder(p)">
-                  <i class="bi bi-bookmark-star"></i> Đặt trước
+                  <i class="bi bi-bookmark-star"></i> Đặt trước – cọc 15%
                 </button>
                 <div v-if="choPhepDatTruoc(p) && p.ngayDuKienCoHang" class="small text-muted mt-1 text-center">
                   Dự kiến có hàng {{ ngayVN(p.ngayDuKienCoHang) }}
@@ -378,6 +416,8 @@ function xemChiTiet(p) {
 .p-thumb .tag-pre { position:absolute; top:8px; left:8px; background:#556; color:#fff; font-size:10px; font-weight:700; padding:2px 7px; border-radius:6px; }
 .btn-pre { background:#fff; color:#0B895A; border:1.5px solid #0B895A; border-radius:8px; font-size:12px; font-weight:600; }
 .btn-pre:hover { background:#0B895A; color:#fff; }
+.pre-sec { border: 1.5px dashed #0B895A; }
+.pre-sec .tag-pre { background:#0B895A; }
 /* CSS của modal đặt trước đã chuyển sang components/ui/DatTruocModal.vue */
 .p-link { cursor:pointer; }
 .p-link:hover { color:#0B895A; }

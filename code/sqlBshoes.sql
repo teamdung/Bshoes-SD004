@@ -1143,14 +1143,27 @@ CREATE TABLE dat_truoc
     so_luong INT NOT NULL DEFAULT 1,
 
     /*
-        0 = Đang chờ
-        1 = Đã thông báo
-        2 = Đã chuyển đơn
-        3 = Hủy
+        0 = Chờ hàng về
+        1 = Đã báo khách
+        2 = Đã tạo đơn
+        3 = Đã hủy
     */
     trang_thai INT NOT NULL DEFAULT 0,
 
     ghi_chu NVARCHAR(255),
+
+    /* Tiền cọc, tối thiểu 15% giá trị phiếu (UC-AD-31) */
+    tien_coc DECIMAL(18,2) NOT NULL DEFAULT 0,
+
+    /*
+        0 = Chưa nhận cọc
+        1 = Đã nhận cọc
+        2 = Đã hoàn cọc (phiếu hủy sau khi đã nhận cọc)
+    */
+    trang_thai_coc INT NOT NULL DEFAULT 0,
+
+    /* Địa chỉ giao khi tạo đơn; trống = nhận tại cửa hàng */
+    dia_chi NVARCHAR(255) NULL,
 
     CONSTRAINT PK_dat_truoc
         PRIMARY KEY (id_dat_truoc),
@@ -1167,7 +1180,13 @@ CREATE TABLE dat_truoc
         CHECK (so_luong > 0),
 
     CONSTRAINT CK_dat_truoc_trang_thai
-        CHECK (trang_thai IN (0,1,2,3))
+        CHECK (trang_thai IN (0,1,2,3)),
+
+    CONSTRAINT CK_dat_truoc_tien_coc
+        CHECK (tien_coc >= 0),
+
+    CONSTRAINT CK_dat_truoc_trang_thai_coc
+        CHECK (trang_thai_coc IN (0,1,2))
 );
 GO
 
@@ -1744,6 +1763,21 @@ VALUES
     N'New Balance 530',
     N'New Balance 530 thời trang',
     12
+),
+-- Hàng chỉ bán qua đặt trước, cọc 15% (UC-AD-31)
+(
+    1, 1, 1, 1, 1, 1, 2,
+    'SP009',
+    N'Nike Air Max Dn8',
+    N'Mẫu sắp ra mắt — nhận đặt trước, cọc 15%',
+    12
+),
+(
+    1, 1, 1, 1, 1, 2, 4,
+    'SP010',
+    N'Adidas Samba OG',
+    N'Bản giới hạn — nhận đặt trước, cọc 15%',
+    12
 );
 GO
 
@@ -1854,6 +1888,39 @@ VALUES
 (8, 7, 6, 'NB530-GRY-42', 14, 2990000,
  '2026-05-01', NULL,
  'https://example.com/nb530.jpg', N'NV001');
+GO
+
+-- Biến thể trạng thái 3 = Đặt trước: chỉ đặt trước (cọc 15%), không mua thẳng (UC-AD-31).
+INSERT INTO san_pham_chi_tiet
+(
+    id_san_pham,
+    id_kich_co,
+    id_mau_sac,
+    sku,
+    so_luong_ton,
+    don_gia,
+    ngay_du_kien_ra_mat,
+    ngay_du_kien_co_hang,
+    image_url,
+    trang_thai,
+    nguoi_tao
+)
+VALUES
+(9, 5, 1, 'DN8-BLK-40', 0, 4590000,
+ '2026-12-01', '2026-12-01',
+ '/images/shoes/img_shoe_10012.png', 3, N'NV001'),
+
+(9, 6, 1, 'DN8-BLK-41', 0, 4590000,
+ '2026-12-01', '2026-12-01',
+ '/images/shoes/img_shoe_10012.png', 3, N'NV001'),
+
+(10, 6, 2, 'SAMBA-WHT-41', 0, 2790000,
+ '2026-11-20', '2026-11-20',
+ '/images/shoes/img_shoe_10014.png', 3, N'NV001'),
+
+(10, 7, 2, 'SAMBA-WHT-42', 0, 2790000,
+ '2026-11-20', '2026-11-20',
+ '/images/shoes/img_shoe_10014.png', 3, N'NV001');
 GO
 
 
@@ -2521,7 +2588,9 @@ INSERT INTO dat_truoc
     ngay_du_kien,
     so_luong,
     trang_thai,
-    ghi_chu
+    ghi_chu,
+    tien_coc,
+    trang_thai_coc
 )
 VALUES
 (
@@ -2534,7 +2603,9 @@ VALUES
     '2026-07-01',
     1,
     0,
-    N'Đăng ký nhận thông báo khi New Balance 530 về hàng'
+    N'Đăng ký nhận thông báo khi New Balance 530 về hàng',
+    449000,
+    1
 ),
 (
     20,
@@ -2546,7 +2617,9 @@ VALUES
     '2026-07-01',
     1,
     1,
-    N'Đã thông báo khách'
+    N'Đã thông báo khách',
+    449000,
+    1
 ),
 (
     16,
@@ -2558,7 +2631,9 @@ VALUES
     '2026-06-20',
     1,
     2,
-    N'Đã chuyển thành đơn hàng'
+    N'Đã chuyển thành đơn hàng',
+    644000,
+    1
 );
 GO
 

@@ -8,6 +8,7 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.Nationalized;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
@@ -66,6 +67,21 @@ public class DatTruoc {
     @Column(name = "ghi_chu")
     private String ghiChu;
 
+    /** Tiền cọc, tối thiểu 15% giá trị phiếu (UC-AD-31, xem DatCocRules). */
+    @ColumnDefault("0")
+    @Column(name = "tien_coc", nullable = false, precision = 18, scale = 2)
+    private BigDecimal tienCoc;
+
+    /** 0 Chưa nhận cọc, 1 Đã nhận cọc, 2 Đã hoàn cọc. */
+    @ColumnDefault("0")
+    @Column(name = "trang_thai_coc", nullable = false)
+    private Integer trangThaiCoc;
+
+    /** Địa chỉ giao khi tạo đơn; trống = nhận tại cửa hàng. */
+    @Nationalized
+    @Column(name = "dia_chi")
+    private String diaChi;
+
     /** Hiển thị: DT0001… (CSDL mới không còn cột mã nên suy ra từ id). */
     public String getMa() {
         return id == null ? null : String.format("DT%04d", id);
@@ -76,5 +92,7 @@ public class DatTruoc {
         if (ngayDangKy == null) ngayDangKy = Instant.now();
         if (soLuong == null) soLuong = 1;
         if (trangThai == null) trangThai = TrangThaiDatTruoc.DANG_CHO;
+        if (tienCoc == null) tienCoc = BigDecimal.ZERO;
+        if (trangThaiCoc == null) trangThaiCoc = 0;
     }
 }

@@ -590,6 +590,20 @@ public class HoaDonServiceImpl implements HoaDonService {
         return toDto(t.getIdHoaDon());
     }
 
+    @Override
+    @Transactional
+    public HoaDonDto ghiTienCoc(int idHoaDon, BigDecimal soTien, String ghiChu) {
+        HoaDon h = requireHoaDon(idHoaDon);
+        BigDecimal thieu = nz(h.getTienConThieu());
+        BigDecimal coc = nz(soTien).min(thieu);
+        if (coc.signum() <= 0) return toDto(h);
+        ghiThanhToan(h, new ThanhToanDong("BANK", coc, null), ThanhToanHoaDon.THANH_CONG, h.getTenNguoiNhan(), ghiChu);
+        h.setTongTienDaThanhToan(nz(h.getTongTienDaThanhToan()).add(coc));
+        h.setTienConThieu(thieu.subtract(coc));
+        hoaDonRepository.save(h);
+        return toDto(h);
+    }
+
     private ThanhToanHoaDon requireThanhToanCho(int idThanhToan) {
         ThanhToanHoaDon t = thanhToanHoaDonRepository.findById(idThanhToan)
                 .orElseThrow(() -> new IllegalArgumentException("Dòng thanh toán không tồn tại."));
