@@ -138,7 +138,25 @@ const giaSai = computed(() => {
 // Hàng chỉ bán qua đặt trước (trạng thái biến thể = Đặt trước) có hàng riêng ở trên,
 // không lặp lại trong lưới sản phẩm (UC-AD-31).
 const laHangDatTruoc = p => trangThaiSo(p.trangThai) === TT_DAT_TRUOC
-const hangDatTruoc = computed(() => productsKm.value.filter(laHangDatTruoc))
+// Gom theo sản phẩm (UC-AD-33): một thẻ / mẫu, khách chọn size / màu ở trang chi tiết.
+const hangDatTruoc = computed(() => {
+  const theoSp = new Map()
+  for (const v of productsKm.value.filter(laHangDatTruoc)) {
+    const key = v.idSanPham ?? v.id
+    const g = theoSp.get(key) || { ...v, idSanPham: key, bienThe: [] }
+    g.bienThe.push(v)
+    theoSp.set(key, g)
+  }
+  return [...theoSp.values()].map(g => {
+    const giaTu = Math.min(...g.bienThe.map(b => Number(b.gia) || 0))
+    const ngay = g.bienThe.map(b => b.ngayDuKienCoHang).filter(Boolean).sort()[0]
+    return {
+      ...g, gia: giaTu, ngayDuKienCoHang: ngay,
+      sizes: [...new Set(g.bienThe.map(b => b.size).filter(Boolean))],
+      maus: [...new Set(g.bienThe.map(b => b.mau).filter(Boolean))],
+    }
+  })
+})
 const sorted = computed(() => {
   const a = filterByAttrs(
     filterByKeyword(filterByCategory(productsKm.value.filter(p => !laHangDatTruoc(p)), activeCat.value), kw.value),
@@ -253,7 +271,7 @@ function xemChiTiet(p) {
         </div>
         <p class="text-muted small mb-3">Chưa mở bán: đặt cọc <b>15%</b> để giữ hàng, trả phần còn lại khi nhận.</p>
         <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
-          <div class="col" v-for="p in hangDatTruoc" :key="p.id">
+          <div class="col" v-for="p in hangDatTruoc" :key="p.idSanPham">
             <div class="p-card">
               <div class="p-thumb" @click="xemChiTiet(p)" style="cursor:pointer">
                 <span class="tag-pre">ĐẶT TRƯỚC</span>
@@ -262,11 +280,12 @@ function xemChiTiet(p) {
               <div class="p-body">
                 <div class="p-brand">{{ p.brand }}</div>
                 <div class="p-name p-link" @click="xemChiTiet(p)">{{ p.ten }}</div>
-                <div class="text-muted small">{{ p.mauSize }}</div>
-                <div class="p-price mt-1">{{ vnd(giaHienThi(p)) }}</div>
+                <div class="text-muted small" v-if="p.maus.length > 1">Màu: {{ p.maus.join(' · ') }}</div>
+                <div class="text-muted small" v-if="p.sizes.length">Size: {{ p.sizes.join(' · ') }}</div>
+                <div class="p-price mt-1"><span v-if="p.bienThe.length > 1" class="small fw-normal text-muted">Từ </span>{{ vnd(p.gia) }}</div>
                 <div class="small text-muted">Cọc từ <b>{{ vnd(tienCocToiThieu(p.gia)) }}</b></div>
-                <button class="btn btn-pre w-100 mt-2" @click="openPreOrder(p)">
-                  <i class="bi bi-bookmark-star"></i> Đặt trước – cọc 15%
+                <button class="btn btn-pre w-100 mt-2" @click="xemChiTiet(p)">
+                  <i class="bi bi-bookmark-star"></i> Chọn size &amp; đặt trước
                 </button>
                 <div v-if="p.ngayDuKienCoHang" class="small text-muted mt-1 text-center">
                   Dự kiến có hàng {{ ngayVN(p.ngayDuKienCoHang) }}

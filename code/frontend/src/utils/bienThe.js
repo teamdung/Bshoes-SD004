@@ -62,6 +62,15 @@ export function muaDuocTheo(bienThe, { mau = null, size = null } = {}) {
     (mau == null || b.mau === mau) && (size == null || b.size === size) && choPhepMua(b))
 }
 
+/**
+ * UC-AD-33: ô màu / size chọn được nếu có biến thể mua được HOẶC đặt trước được, xét cùng
+ * chiều còn lại đang chọn. Hàng chỉ nhận đặt trước không được hiện như "hết hàng".
+ */
+export function chonDuocTheo(bienThe, { mau = null, size = null } = {}) {
+  return (bienThe || []).some(b =>
+    (mau == null || b.mau === mau) && (size == null || b.size === size) && (choPhepMua(b) || choPhepDatTruoc(b)))
+}
+
 /** Ngày từ API ('2026-11-01' hoặc ISO datetime) → 'dd/mm/yyyy'; rỗng → ''. */
 export function ngayVN(d) {
   if (!d) return ''

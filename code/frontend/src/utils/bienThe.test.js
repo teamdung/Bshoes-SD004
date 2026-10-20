@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { trangThaiSo, nhanTrangThai, conBayBan, ngayVN, ngayInput, choPhepDatTruoc, choPhepMua, muaDuocTheo } from './bienThe'
+import { trangThaiSo, nhanTrangThai, conBayBan, ngayVN, ngayInput, choPhepDatTruoc, choPhepMua, muaDuocTheo, chonDuocTheo } from './bienThe'
 
 describe('trạng thái biến thể (CSDL mới 0–3)', () => {
   it('nhận mã số 0–3', () => {
@@ -70,6 +70,24 @@ describe('đánh dấu ô màu / size (UC-SP-04)', () => {
   it('một chiều thì xét mọi biến thể của chiều đó', () => {
     expect(muaDuocTheo(ds, { size: '42' })).toBe(true)
     expect(muaDuocTheo([], { mau: 'Đen' })).toBe(false)
+  })
+})
+
+describe('ô chọn được cho hàng đặt trước (UC-AD-33)', () => {
+  const ds = [
+    { mau: 'Đen', size: '40', ton: 0, trangThai: 3 },   // chỉ đặt trước
+    { mau: 'Đen', size: '41', ton: 4, trangThai: 3 },   // chỉ đặt trước dù có tồn
+    { mau: 'Đỏ', size: '40', ton: 9, trangThai: 0 },   // ngừng bán
+  ]
+
+  it('size chỉ nhận đặt trước vẫn chọn được, dù không mua thẳng được', () => {
+    expect(chonDuocTheo(ds, { mau: 'Đen', size: '40' })).toBe(true)
+    expect(chonDuocTheo(ds, { mau: 'Đen', size: '41' })).toBe(true)
+    expect(muaDuocTheo(ds, { mau: 'Đen', size: '41' })).toBe(false)
+  })
+
+  it('ngừng bán thì không chọn được', () => {
+    expect(chonDuocTheo(ds, { mau: 'Đỏ' })).toBe(false)
   })
 })
 
