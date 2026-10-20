@@ -7,7 +7,7 @@ public final class TrangThaiDatTruoc {
     public static final int DA_CHUYEN_DON = 2;
     public static final int HUY = 3;
 
-    private static final String[] TEN = {"Đang chờ", "Đã thông báo", "Đã chuyển đơn", "Hủy"};
+    private static final String[] TEN = {"Chờ hàng về", "Đã báo khách", "Đã tạo đơn", "Đã hủy"};
 
     private TrangThaiDatTruoc() {
     }

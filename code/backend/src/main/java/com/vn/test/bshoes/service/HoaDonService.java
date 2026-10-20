@@ -69,6 +69,12 @@ public interface HoaDonService {
     List<PhieuGiamGiaDto> phieuChoKhach();
 
     /**
+     * Ghi tiền cọc đặt trước đã nhận vào đơn (UC-AD-31): một dòng chuyển khoản Thành công,
+     * cộng vào đã thanh toán và trừ khỏi còn thiếu (phần còn lại thu khi giao).
+     */
+    HoaDonDto ghiTienCoc(int idHoaDon, BigDecimal soTien, String ghiChu);
+
+    /**
      * Nhân viên xác nhận đã nhận tiền chuyển khoản: dòng thanh toán Chờ (0) → Thành công (1),
      * cộng vào tong_tien_da_thanh_toan, giảm tien_con_thieu (UC-MH-03).
      */

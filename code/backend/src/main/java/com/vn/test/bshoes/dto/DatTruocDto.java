@@ -25,9 +25,16 @@ public class DatTruocDto {
     private Integer soLuong;
     private String ngayDangKy;
     private String ngayDuKien;
-    private Integer trangThai;       // 0 Đang chờ, 1 Đã thông báo, 2 Đã chuyển đơn, 3 Hủy
+    private Integer trangThai;       // 0 Chờ hàng về, 1 Đã báo khách, 2 Đã tạo đơn, 3 Đã hủy
     private String tenTrangThai;
     private String ghiChu;
+    private String diaChi;
+    // tiền cọc (UC-AD-31)
+    private BigDecimal tongTien;      // đơn giá × số lượng
+    private BigDecimal tienCoc;
+    private BigDecimal tienCocToiThieu;
+    private Integer trangThaiCoc;     // 0 Chưa nhận cọc, 1 Đã nhận cọc, 2 Đã hoàn cọc
+    private String tenTrangThaiCoc;
     // Chỉ điền trong kết quả chuyển đơn (CSDL mới không lưu id_hoa_don trên phiếu).
     private Integer idHoaDon;
     private String maHoaDon;

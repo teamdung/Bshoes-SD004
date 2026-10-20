@@ -21,5 +21,8 @@ public interface DatTruocService {
     /** Số phiếu đang chờ hàng của một biến thể. */
     long demChoHang(int idSanPhamChiTiet);
 
+    /** Nhân viên xác nhận đã nhận tiền cọc chuyển khoản (UC-AD-31). */
+    DatTruocDto xacNhanCoc(int id);
+
     void softDelete(int id);
 }
