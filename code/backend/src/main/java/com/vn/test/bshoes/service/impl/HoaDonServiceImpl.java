@@ -605,6 +605,25 @@ public class HoaDonServiceImpl implements HoaDonService {
         return voucherToDto(phieuApDungDuoc(ma, tongTien == null ? BigDecimal.ZERO : tongTien));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<PhieuGiamGiaDto> phieuChoKhach() {
+        Instant now = Instant.now();
+        return phieuGiamGiaRepository.findActive().stream()
+                .map(p -> {
+                    PhieuGiamGiaDto dto = voucherToDto(p);
+                    String loi = VoucherRules.validate(p.getTrangThai(), p.getTrangThaiXoa(),
+                            p.getThoiGianBatDau(), p.getThoiGianKetThuc(), p.getSoLuong(), now);
+                    dto.setConHieuLuc(loi == null);
+                    dto.setLyDo(loi);
+                    return dto;
+                })
+                // còn hiệu lực trước, rồi theo ngày kết thúc gần nhất
+                .sorted(java.util.Comparator.comparing((PhieuGiamGiaDto d) -> !d.getConHieuLuc())
+                        .thenComparing(PhieuGiamGiaDto::getKetThuc, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                .toList();
+    }
+
     /** Phiếu theo mã, còn hiệu lực và đơn đạt tối thiểu; không thì ném lỗi có lý do cho khách. */
     private PhieuGiamGia phieuApDungDuoc(String ma, BigDecimal tongTien) {
         String m = ma == null ? "" : ma.trim().toUpperCase();

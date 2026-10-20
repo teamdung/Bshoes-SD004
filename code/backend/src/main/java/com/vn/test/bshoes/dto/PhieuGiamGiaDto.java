@@ -21,4 +21,7 @@ public class PhieuGiamGiaDto {
     private String batDau;
     private String ketThuc;
     private Boolean trangThai;
+    /** Chỉ có ở danh sách cho khách (UC-AD-29): dùng được ngay lúc này hay không, và vì sao. */
+    private Boolean conHieuLuc;
+    private String lyDo;
 }

@@ -72,6 +72,12 @@ public class GioHangController {
         return hoaDonService.kiemTraPhieu(ma, tongTien);
     }
 
+    /** Danh sách mã giảm giá còn / hết hiệu lực để khách chọn ở giỏ hàng (UC-AD-29). */
+    @GetMapping("/phieu-giam-gia/danh-sach")
+    public List<com.vn.test.bshoes.dto.PhieuGiamGiaDto> phieuChoKhach() {
+        return hoaDonService.phieuChoKhach();
+    }
+
     /**
      * Giá khuyến mãi đang áp dụng cho các biến thể trong giỏ (UC-AD-25): ?ids=1&ids=2 →
      * { "1": {giaGoc, giaSauGiam, tenChuongTrinh, ...} }. Biến thể không có chương trình thì

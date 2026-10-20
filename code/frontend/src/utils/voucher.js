@@ -10,6 +10,19 @@
 //   dưới đơn tối thiểu            -> 0
 //   giảm tối đa (nếu có)          -> trần
 
+import { vnd } from './format'
+
+/**
+ * Một dòng mô tả phiếu cho khách (UC-AD-29), vd. "Giảm 10% (tối đa 200.000 ₫) · Đơn từ 500.000 ₫".
+ * @param {{loai?: number, giaTri?: number, donToiThieu?: number, giamToiDa?: number}} v
+ */
+export function moTaPhieu(v) {
+  const giam = Number(v.loai) === 0 ? `Giảm ${Number(v.giaTri) || 0}%` : `Giảm ${vnd(v.giaTri)}`
+  const tran = Number(v.loai) === 0 && Number(v.giamToiDa) > 0 ? ` (tối đa ${vnd(v.giamToiDa)})` : ''
+  const toiThieu = Number(v.donToiThieu) > 0 ? ` · Đơn từ ${vnd(v.donToiThieu)}` : ''
+  return giam + tran + toiThieu
+}
+
 /**
  * @param {number} tong subtotal before discount
  * @param {{loai?: number, giaTri?: number, donToiThieu?: number, giamToiDa?: number}|null} v
