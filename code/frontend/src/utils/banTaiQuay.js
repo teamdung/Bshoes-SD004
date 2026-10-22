@@ -1,0 +1,59 @@
+// Màn Bán tại quầy (UC-AD-32): một nút "Tạo hóa đơn" cho cả bán tại quầy lẫn giao hàng.
+// Hàm thuần để test được: quyết định bấm nút thì làm gì, KHÔNG gọi API.
+
+import { tachThanhToan } from './thanhToan'
+
+const SDT = /^0\d{9,10}$/
+
+/**
+ * @param {object} d  { giaoHang, nguoiNhan, sdtNhan, diaChi, hinhThuc, phaiTra, khachDua }
+ * @returns {{ loi: string } | { buoc: 'thu-tien' } | { buoc: 'qr', soTien: number, nhan: string }}
+ *   - loi: chặn, hiện thông báo
+ *   - thu-tien: gửi luôn (tiền mặt; đơn giao hàng được thu thiếu — phần còn lại COD khi giao)
+ *   - qr: hiện mã VietQR cho phần chuyển khoản rồi mới gửi
+ */
+export function xuLyTaoHoaDon(d) {
+  const phai = Math.max(0, Number(d.phaiTra) || 0)
+  const dua = Number(d.khachDua) || 0
+  const giao = !!d.giaoHang
+
+  if (giao) {
+    if (!String(d.nguoiNhan ?? '').trim()) return { loi: 'Nhập tên người nhận để giao hàng.' }
+    if (!SDT.test(String(d.sdtNhan ?? '').trim())) return { loi: 'Số điện thoại người nhận không hợp lệ.' }
+    if (!String(d.diaChi ?? '').trim()) return { loi: 'Nhập địa chỉ giao hàng.' }
+  }
+  if (dua < 0) return { loi: 'Tiền khách đưa không được âm.' }
+
+  if (d.hinhThuc === 'Tiền mặt') {
+    // Bán tại quầy phải thu đủ mới hoàn thành; đơn giao hàng thu thiếu = COD khi giao.
+    if (!giao && dua < phai) return { loi: `Khách đưa chưa đủ — còn thiếu ${(phai - dua).toLocaleString('vi-VN')} ₫` }
+    return { buoc: 'thu-tien' }
+  }
+  if (d.hinhThuc === 'Tiền mặt + Chuyển khoản') {
+    if (dua > phai) return { loi: `Tiền mặt không được quá ${phai.toLocaleString('vi-VN')} ₫` }
+    return { buoc: 'qr', soTien: phai - dua, nhan: `Tiền mặt ${dua.toLocaleString('vi-VN')} ₫ · chuyển khoản phần còn lại` }
+  }
+  // Chuyển khoản / Thẻ: toàn bộ số phải trả qua QR
+  return { buoc: 'qr', soTien: phai, nhan: '' }
+}
+
+/** Thông báo sau khi tạo xong: hóa đơn tại quầy vào Lịch sử, đơn giao hàng sang Đơn giao hàng. */
+export function ketQuaTaoHoaDon(ma, giaoHang) {
+  return giaoHang
+    ? { text: `Đã tạo đơn giao ${ma} — đã chuyển sang Đơn giao hàng`, link: '/don-hang', linkText: 'Mở Đơn giao hàng' }
+    : { text: `Đã thanh toán ${ma} — đã lưu vào Lịch sử`, link: '/lich-su', linkText: 'Mở Lịch sử' }
+}
+
+/**
+ * Dòng thanh toán gửi lên khi tạo hóa đơn. Đơn giao hàng trả tiền mặt chỉ ghi phần khách
+ * trả trước (có thể 0 — server bỏ dòng 0đ); phần còn lại là tien_con_thieu, thu khi giao (COD).
+ * Trước đây đơn giao tiền mặt luôn bị ghi là đã thu đủ dù khách chưa trả đồng nào.
+ */
+export function dongThanhToanTaoHoaDon({ giaoHang, hinhThuc, phaiTra, khachDua }) {
+  const phai = Math.max(0, Math.round(Number(phaiTra) || 0))
+  if (giaoHang && hinhThuc === 'Tiền mặt') {
+    const traTruoc = Math.min(phai, Math.max(0, Math.round(Number(khachDua) || 0)))
+    return [{ maPhuongThuc: 'CASH', soTien: traTruoc }]
+  }
+  return tachThanhToan(hinhThuc, phai, khachDua)
+}

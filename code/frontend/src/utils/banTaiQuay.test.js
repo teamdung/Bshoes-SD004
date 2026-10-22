@@ -1,0 +1,50 @@
+import { describe, it, expect } from 'vitest'
+import { xuLyTaoHoaDon, ketQuaTaoHoaDon, dongThanhToanTaoHoaDon } from './banTaiQuay'
+
+const quay = { giaoHang: false, hinhThuc: 'Tiền mặt', phaiTra: 500000, khachDua: 500000 }
+const giao = { ...quay, giaoHang: true, nguoiNhan: 'Lan', sdtNhan: '0911000004', diaChi: '1 Hàng Bài', khachDua: 0 }
+
+describe('banTaiQuay — nút Tạo hóa đơn', () => {
+  it('tại quầy tiền mặt đủ → thu tiền; thiếu → chặn', () => {
+    expect(xuLyTaoHoaDon(quay)).toEqual({ buoc: 'thu-tien' })
+    expect(xuLyTaoHoaDon({ ...quay, khachDua: 100000 }).loi).toMatch('còn thiếu 400.000')
+  })
+
+  it('giao hàng: không trả trước vẫn tạo được (COD khi giao)', () => {
+    expect(xuLyTaoHoaDon(giao)).toEqual({ buoc: 'thu-tien' })
+  })
+
+  it('giao hàng thiếu tên / SĐT sai / thiếu địa chỉ → chặn', () => {
+    expect(xuLyTaoHoaDon({ ...giao, nguoiNhan: ' ' }).loi).toMatch('người nhận')
+    expect(xuLyTaoHoaDon({ ...giao, sdtNhan: '12345' }).loi).toMatch('Số điện thoại')
+    expect(xuLyTaoHoaDon({ ...giao, diaChi: '' }).loi).toMatch('địa chỉ')
+  })
+
+  it('tại quầy không cần tên / địa chỉ người nhận', () => {
+    expect(xuLyTaoHoaDon({ ...quay, nguoiNhan: '', diaChi: '' })).toEqual({ buoc: 'thu-tien' })
+  })
+
+  it('chuyển khoản → QR toàn bộ; kết hợp → QR phần còn lại, tiền mặt vượt → chặn', () => {
+    expect(xuLyTaoHoaDon({ ...quay, hinhThuc: 'Chuyển khoản' })).toMatchObject({ buoc: 'qr', soTien: 500000 })
+    expect(xuLyTaoHoaDon({ ...quay, hinhThuc: 'Tiền mặt + Chuyển khoản', khachDua: 200000 })).toMatchObject({ buoc: 'qr', soTien: 300000 })
+    expect(xuLyTaoHoaDon({ ...quay, hinhThuc: 'Tiền mặt + Chuyển khoản', khachDua: 600000 }).loi).toBeTruthy()
+  })
+
+  it('thông báo kết quả trỏ đúng màn', () => {
+    expect(ketQuaTaoHoaDon('HD7', false)).toMatchObject({ link: '/lich-su' })
+    expect(ketQuaTaoHoaDon('HD8', true).text).toMatch('Đơn giao hàng')
+    expect(ketQuaTaoHoaDon('HD8', true).link).toBe('/don-hang')
+  })
+})
+
+describe('banTaiQuay — dòng thanh toán khi tạo hóa đơn', () => {
+  it('giao hàng tiền mặt: chỉ ghi phần trả trước, còn lại thu khi giao', () => {
+    expect(dongThanhToanTaoHoaDon({ giaoHang: true, hinhThuc: 'Tiền mặt', phaiTra: 500000, khachDua: 0 })).toEqual([{ maPhuongThuc: 'CASH', soTien: 0 }])
+    expect(dongThanhToanTaoHoaDon({ giaoHang: true, hinhThuc: 'Tiền mặt', phaiTra: 500000, khachDua: 200000 })).toEqual([{ maPhuongThuc: 'CASH', soTien: 200000 }])
+    expect(dongThanhToanTaoHoaDon({ giaoHang: true, hinhThuc: 'Tiền mặt', phaiTra: 500000, khachDua: 900000 })).toEqual([{ maPhuongThuc: 'CASH', soTien: 500000 }])
+  })
+  it('tại quầy / chuyển khoản: giữ cách tách cũ (thu đủ)', () => {
+    expect(dongThanhToanTaoHoaDon({ giaoHang: false, hinhThuc: 'Tiền mặt', phaiTra: 500000, khachDua: 600000 })).toEqual([{ maPhuongThuc: 'CASH', soTien: 500000 }])
+    expect(dongThanhToanTaoHoaDon({ giaoHang: true, hinhThuc: 'Chuyển khoản', phaiTra: 500000, khachDua: 0 })).toEqual([{ maPhuongThuc: 'BANK', soTien: 500000 }])
+  })
+})

@@ -9,7 +9,7 @@ import { hoaDonApi } from '../api/hoaDon'
 import { khachHangApi } from '../api/khachHang'
 import { useAuth } from './useAuth'
 import { posSanPham, posHinhThuc } from '../mock/data'
-import { tachThanhToan } from '../utils/thanhToan'
+import { dongThanhToanTaoHoaDon } from '../utils/banTaiQuay'
 import { tinhGiamGia } from '../utils/voucher'
 
 const deep = v => JSON.parse(JSON.stringify(v))
@@ -80,7 +80,6 @@ export function useHoaDon() {
   const hinhThucOptions = [...posHinhThuc]
 
   const keyword = ref('')
-  const orderTab = ref('hoadon')     // 'hoadon' | 'dathang'  (right panel tabs)
   const leftTab = ref('chitiet')     // 'chitiet' | 'thuoctinh' (left panel tabs)
 
   // ---- invoice queue (the "Danh sách hóa đơn" table) ----
@@ -105,6 +104,9 @@ export function useHoaDon() {
       sdt: '', diaChi: '', trangThai: 'Đang tạo', trangThaiHang: '-',
       ngayTao: new Date().toLocaleDateString('vi-VN'),
       voucher: 0, hinhThuc: 'Tiền mặt', khachDua: 0, memberCode: '', ghiChu: '',
+      // UC-AD-32: một bảng "Thanh toán"; tích "Giao hàng tận nơi" thì đơn thành đơn giao
+      // (Đã xác nhận, sang màn Đơn giao hàng) và cần người nhận / SĐT / địa chỉ riêng.
+      giaoHang: false, nguoiNhan: '', sdtNhan: '',
       gio: [],
     }
   }
@@ -466,7 +468,7 @@ export function useHoaDon() {
   }
   // NOTE: this only toggles a LABEL on the line. It does not call the backend and
   // does not put stock back — returning goods on a paid invoice goes through
-  // POST /hoa-don/{id}/tra-hang (nút "Hoàn trả" ở tab Đặt hàng / màn Giao Hàng).
+  // POST /hoa-don/{id}/tra-hang (màn Đơn giao hàng / Lịch sử).
   // Tracked as F-POS-07 in docs/checklist/feature-backlog.csv.
   function hoanTra(l) { l.trangThai = l.trangThai === 'Hoàn trả' ? '-' : 'Hoàn trả' }
 
@@ -506,7 +508,7 @@ export function useHoaDon() {
   async function checkout(payment = {}) {
     const lines = active.value.gio
     if (!lines.length) return { ok: false, reason: 'empty' }
-    const giaoHang = orderTab.value === 'dathang'
+    const giaoHang = !!active.value.giaoHang
     const voucher = Number(active.value.voucher) || 0
     const inv = active.value
     try {
@@ -542,15 +544,17 @@ export function useHoaDon() {
       }
       const paid = await hoaDonApi.thanhToan(invId, {
         phuongThucThanhToan: active.value.hinhThuc,
-        tenNguoiNhan: active.value.khachHang,
-        soDienThoai: active.value.sdt,
-        diaChi: active.value.diaChi,
-        ghiChu: active.value.ghiChu,
+        // Giao hàng: thông tin người nhận nhập ở bảng; tại quầy: khách (hoặc Khách lẻ), không địa chỉ.
+        tenNguoiNhan: giaoHang ? active.value.nguoiNhan.trim() : active.value.khachHang,
+        soDienThoai: giaoHang ? active.value.sdtNhan.trim() : active.value.sdt,
+        diaChi: giaoHang ? active.value.diaChi.trim() : null,
+        ghiChu: active.value.ghiChu || null,
         idKhachHang: active.value.idKhachHang || null,
         idNhanVien: nvId(),
         idPhieuGiamGia: voucher > 0 ? voucher : null,
         // UC-AD-09: mỗi phương thức một dòng thanh_toan_hoa_don (kết hợp = 2 dòng).
-        thanhToans: tachThanhToan(active.value.hinhThuc, phaiTra.value, active.value.khachDua),
+        // Đơn giao tiền mặt chỉ ghi phần trả trước; còn lại thu khi giao (UC-AD-32).
+        thanhToans: dongThanhToanTaoHoaDon({ giaoHang, hinhThuc: active.value.hinhThuc, phaiTra: phaiTra.value, khachDua: active.value.khachDua }),
         giaoHang,
         ...payment,
       })
@@ -572,7 +576,7 @@ export function useHoaDon() {
     sanPham, khachHangOptions, voucherOptions, hinhThucOptions, isDemo, load,
     loadKhachHang, chonKhachHang, chonKhachVangLai, chonHoiVien,
     // ui state
-    keyword, ketQua, orderTab, leftTab,
+    keyword, ketQua, leftTab,
     // queue
     hoaDons, activeId, active, createHoaDon, switchHoaDon, removeHoaDon, loadQueue,
     tongHoaDonHomNay, tongTienHomNay,

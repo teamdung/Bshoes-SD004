@@ -9,10 +9,10 @@ import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import { useHoaDon } from '../composables/useHoaDon'
 import { useToast } from '../composables/useToast'
 import { vnd } from '../utils/format'
-import { hoaDonApi } from '../api/hoaDon'
 import { khachHangApi } from '../api/khachHang'
 import { printReceipt as printReceiptDoc } from '../utils/receipt'
 import { downloadJson, stamp } from '../utils/csv'
+import { xuLyTaoHoaDon, ketQuaTaoHoaDon } from '../utils/banTaiQuay'
 
 // The "Thuộc tính sản phẩm" tab has no panel behind it yet — flip to true once one
 // exists (the button is hidden, `leftTab` stays wired up).
@@ -20,8 +20,8 @@ const SHOW_THUOC_TINH_TAB = false
 
 const {
   sanPham, khachHangOptions, voucherOptions, hinhThucOptions, isDemo, load,
-  loadKhachHang, chonKhachHang, chonKhachVangLai, chonHoiVien,
-  keyword, ketQua, orderTab, leftTab,
+  loadKhachHang, chonKhachVangLai,
+  keyword, ketQua, leftTab,
   hoaDons, activeId, active, createHoaDon, switchHoaDon, removeHoaDon,
   tongHoaDonHomNay, tongTienHomNay,
   gio, selectedLineId, selectedLine, selectLine,
@@ -113,23 +113,13 @@ async function timHoiVien() {
     if (!kh) { notify('Không tìm thấy hội viên với SĐT: ' + q, 'warning'); return }
     active.value.khachHang = kh.ten
     active.value.idKhachHang = kh.id
+    active.value.khachType = 'hoivien'
     active.value.sdt = kh.sdt
     notify('Đã gán khách: ' + kh.ten, 'success')
   } catch (e) {
     notify('Không tra cứu được hội viên (backend offline?)', 'warning')
   }
 }
-
-// Customer dropdown — options carry the khach_hang row id, so selecting a name
-// binds id + tên + SĐT together (AppSelect emits the raw string value).
-const khachHangSelectOptions = computed(() => [
-  { value: 0, label: khachHangOptions.value.length ? '— Chọn khách hàng —' : '— Không tải được danh sách —' },
-  ...khachHangOptions.value.map(k => ({ value: k.value, label: k.label })),
-])
-const khachHangModel = computed({
-  get: () => active.value.idKhachHang || 0,
-  set: v => { Number(v) ? chonKhachHang(v) : (active.value.idKhachHang = null) },
-})
 
 const voucherSelectOptions = computed(() =>
   voucherOptions.value.map(v => ({ value: v.value, label: v.label }))
@@ -182,48 +172,49 @@ const qrLabel = ref('')
 const qrUrl = computed(() =>
   `https://img.vietqr.io/image/970436-1234567890-compact2.png?amount=${qrAmount.value}&addInfo=${encodeURIComponent(active.value.ma || 'BShoes')}&accountName=BShoes`)
 
-async function pay() {
-  if (gio.value.length === 0) return
-  const method = active.value.hinhThuc
-  const phai = phaiTra.value
-  const dua = Number(active.value.khachDua) || 0
-  if (method === 'Tiền mặt') {
-    if (dua < phai) { notify(`Khách đưa ${vnd(dua)} chưa đủ — cần ${vnd(phai)}`, 'warning'); return }
-    await doCheckout(); return
-  }
-  if (method === 'Tiền mặt + Chuyển khoản') {
-    if (dua < 0 || dua > phai) { notify(`Tiền mặt phải trong khoảng 0 – ${vnd(phai)}`, 'warning'); return }
-    qrAmount.value = phai - dua
-    qrLabel.value = `Tiền mặt ${vnd(dua)} · CK phần còn lại ${vnd(phai - dua)}`
+// ---- UC-AD-32: một nút "Tạo hóa đơn" cho cả bán tại quầy lẫn giao hàng tận nơi ----
+async function taoHoaDon() {
+  if (gio.value.length === 0) { notify('Giỏ hàng trống', 'warning'); return }
+  const a = active.value
+  const r = xuLyTaoHoaDon({
+    giaoHang: a.giaoHang, nguoiNhan: a.nguoiNhan, sdtNhan: a.sdtNhan, diaChi: a.diaChi,
+    hinhThuc: a.hinhThuc, phaiTra: phaiTra.value, khachDua: a.khachDua,
+  })
+  if (r.loi) { notify(r.loi, 'warning'); return }
+  if (r.buoc === 'qr') {
+    qrAmount.value = r.soTien
+    qrLabel.value = r.nhan
     showQR.value = true
     return
   }
-  // Chuyển khoản / Thẻ — full amount via QR
-  qrAmount.value = phai
-  qrLabel.value = ''
-  showQR.value = true
+  await doCheckout()
 }
 async function confirmQR() { showQR.value = false; await doCheckout() }
 
-// Double-submit guard: disables the pay buttons for the duration of a checkout
-// (see :disabled on "Thanh toán" / "Giao hàng (thanh toán)").
+// Double-submit guard: disables "Tạo hóa đơn" for the duration of a checkout.
 const paying = ref(false)
+// Kết quả lần tạo gần nhất: tại quầy → đã vào Lịch sử; giao hàng → đã sang Đơn giao hàng.
+const vuaTao = ref(null)
 async function doCheckout() {
   if (paying.value) return
   paying.value = true
   try {
     const snapshot = buildReceipt(true)   // capture cart/amounts before checkout can shift `active`
+    const giao = !!active.value.giaoHang
+    vuaTao.value = null
     const r = await checkout()
     if (r.ok) {
       // Success: honest confirmation — paid, printed, and the invoice is gone from
-      // the pending queue (checkout() already refreshed it via loadQueue()).
-      notify(`Đã thanh toán ${snapshot.ma}: ${vnd(snapshot.phaiTra)} — đã lưu DB, ghi lịch sử & trừ kho`, 'success')
+      // the open-order queue (checkout() already refreshed it via loadQueue()).
+      const kq = ketQuaTaoHoaDon(r.invoice?.ma || snapshot.ma, giao)
+      vuaTao.value = kq
+      notify(kq.text, 'success')
       printReceipt(snapshot)
     } else {
       // Failure: no fake success — surface the real error, keep the cart/queue
       // untouched so the cashier can fix the issue (stock/voucher/etc.) and retry.
       const msg = r.error?.response?.data?.message || r.error?.message || 'Không thể thanh toán — vui lòng thử lại'
-      notify(`Thanh toán ${snapshot.ma} thất bại: ${msg}`, 'danger')
+      notify(`Tạo hóa đơn ${snapshot.ma} thất bại: ${msg}`, 'danger')
     }
   } finally {
     paying.value = false
@@ -233,24 +224,19 @@ function huy() {
   if (confirm(`Huỷ hoá đơn ${active.value.ma}?`)) removeHoaDon(active.value.id)
 }
 
-// ---- delivery (Đặt hàng tab) ----
-async function giaoHang() {   // create a delivery order: pay + status "Đã xác nhận"
-  if (gio.value.length === 0) { notify('Giỏ hàng trống', 'warning'); return }
-  await doCheckout()
+// Bật "Giao hàng tận nơi": người nhận / SĐT mặc định lấy của khách đã chọn (nếu có).
+function batGiaoHang(on) {
+  const a = active.value
+  a.giaoHang = on
+  if (on) {
+    if (!a.nguoiNhan && a.idKhachHang) a.nguoiNhan = a.khachHang
+    if (!a.sdtNhan && a.sdt) a.sdtNhan = a.sdt
+  }
 }
-async function daGiaoAction() {
-  const sid = active.value.serverId
-  if (!sid) { notify('Đơn chưa lưu trên hệ thống', 'warning'); return }
-  try { await hoaDonApi.daGiao(sid); active.value.trangThaiHang = 'Hoàn thành'; notify('Đã giao hàng ' + active.value.ma, 'success') }
-  catch (e) { notify(e?.response?.data?.message || 'Đơn phải Đã xác nhận / Đang giao mới đánh dấu Đã giao', 'warning') }
-}
-async function traHangAction() {
-  const sid = active.value.serverId
-  if (!sid) { notify('Đơn chưa lưu trên hệ thống', 'warning'); return }
-  if (!confirm(`Xác nhận trả hàng ${active.value.ma}? Kho sẽ được hoàn lại.`)) return
-  try { await hoaDonApi.traHang(sid); active.value.trangThaiHang = 'Đã hủy'; notify('Đã trả hàng ' + active.value.ma, 'success') }
-  catch (e) { notify(e?.response?.data?.message || 'Không thể trả hàng (chỉ hóa đơn Hoàn thành)', 'warning') }
-}
+function boKhach() { chonKhachVangLai() }
+
+// Xuất / nhập JSON là việc kỹ thuật — gom vào menu "⋯".
+const showMenu = ref(false)
 
 // ---- quick add customer at the counter ----
 const showAddKH = ref(false)
@@ -300,9 +286,11 @@ function printReceipt(data) {
   if (!ok) notify('In hoá đơn thất bại — vui lòng thử lại', 'danger')
 }
 function inTamTinh() { printReceipt(buildReceipt(false)) }
-function taoHoaDon() {
+// "+ Đơn mới": mở thêm một giỏ trống (trước đây nút này tên "Tạo hóa đơn" dễ nhầm là chốt đơn).
+function donMoi() {
   const hd = createHoaDon()
-  notify('Đã tạo hóa đơn mới: ' + hd.ma, 'success')
+  vuaTao.value = null
+  notify('Đã mở đơn mới: ' + hd.ma, 'success')
 }
 </script>
 
@@ -431,7 +419,10 @@ function taoHoaDon() {
 
         <!-- Danh sách hóa đơn (invoice queue) -->
         <section class="card pos-panel">
-          <header class="pos-panel-head"><h6 class="pos-title">DANH SÁCH HÓA ĐƠN</h6></header>
+          <header class="pos-panel-head">
+            <h6 class="pos-title">ĐƠN ĐANG MỞ</h6>
+            <button class="btn btn-sm btn-success" @click="donMoi"><i class="bi bi-plus-lg"></i> Đơn mới</button>
+          </header>
           <div class="table-scroll" style="height: 150px">
             <table class="table table-sm table-hover align-middle pos-table mb-0">
               <thead>
@@ -463,100 +454,76 @@ function taoHoaDon() {
         </section>
       </div>
 
-      <!-- ================= RIGHT COLUMN (section_2 JTabbedPane) ================= -->
+      <!-- ================= RIGHT COLUMN: một bảng Thanh toán (UC-AD-32) ================= -->
       <div class="pos-right">
-        <div class="pos-tabs">
-          <button class="pos-tab" :class="{ active: orderTab === 'hoadon' }" @click="orderTab = 'hoadon'">Hóa đơn</button>
-          <button class="pos-tab" :class="{ active: orderTab === 'dathang' }" @click="orderTab = 'dathang'">Đặt hàng</button>
-        </div>
-
         <div class="pos-panel-green">
-          <!-- ---------- HÓA ĐƠN tab ---------- -->
-          <template v-if="orderTab === 'hoadon'">
-            <h5 class="green-title">Hóa đơn</h5>
-
-            <!-- Loại khách: hội viên (a real khach_hang row) vs khách vãng lai
-                 (anonymous walk-in). Only "Hội viên" needs customer fields. -->
-            <div class="chip-group" role="tablist" aria-label="Loại khách hàng">
-              <button class="chip" role="tab" :aria-selected="active.khachType === 'hoivien'"
-                      :class="{ active: active.khachType === 'hoivien' }" @click="chonHoiVien">Hội viên</button>
-              <button class="chip" role="tab" :aria-selected="active.khachType === 'vanglai'"
-                      :class="{ active: active.khachType === 'vanglai' }" @click="chonKhachVangLai">Khách vãng lai</button>
-            </div>
-
-            <div v-if="active.khachType === 'hoivien'" class="green-box">
-              <div class="input-group input-group-sm mb-2">
-                <span class="input-group-text">Mã hội viên</span>
-                <input class="form-control" v-model="active.memberCode" placeholder="Nhập SĐT hội viên" @keyup.enter="timHoiVien" />
-                <button class="btn btn-white" @click="timHoiVien">Tra cứu</button>
-              </div>
-              <button class="btn btn-white btn-sm w-100" @click="openAddKH">Thêm khách hàng mới</button>
-            </div>
-            <div v-else class="green-note">Bán cho khách vãng lai — không gắn thông tin khách hàng.</div>
-
-            <h6 class="green-sub">Thông tin đơn hàng</h6>
-            <dl class="green-fields">
-              <template v-if="active.khachType === 'hoivien'">
-                <div class="gf"><dt>Tên khách hàng</dt><dd>
-                  <AppSelect v-model="khachHangModel" :options="khachHangSelectOptions" />
-                </dd></div>
-                <div class="gf"><dt>SDT</dt><dd class="val">{{ active.sdt || '—' }}</dd></div>
-              </template>
-              <div class="gf"><dt>Tổng tiền hàng</dt><dd class="val">{{ vnd(tamTinh) }}</dd></div>
-              <div class="gf"><dt>Mã giảm giá</dt><dd><AppSelect v-model="voucherModel" :options="voucherSelectOptions" /></dd></div>
-              <div class="gf"><dt>Thành tiền</dt><dd class="val strong">{{ vnd(phaiTra) }}</dd></div>
-              <div class="gf"><dt>Hình thức thanh toán</dt><dd><AppSelect v-model="active.hinhThuc" :options="hinhThucOptions" /></dd></div>
-              <div class="gf"><dt>Tiền khách đưa</dt><dd>
-                <input type="number" min="0" step="1000" class="form-control form-control-sm text-end" v-model.number="active.khachDua" placeholder="0">
-              </dd></div>
-              <div class="gf"><dt>Tiền thừa</dt><dd class="val">{{ vnd(tienThua) }}</dd></div>
-            </dl>
-
-            <div class="green-actions">
-              <button class="btn btn-success w-100" :disabled="gio.length === 0 || paying" @click="pay">Thanh toán</button>
-              <button class="btn btn-success w-100" @click="taoHoaDon">Tạo hóa đơn</button>
-              <button class="btn btn-success w-100" :disabled="gio.length === 0" @click="inTamTinh">Phiếu tạm tính</button>
-              <button class="btn btn-outline-danger w-100" @click="huy">Hủy</button>
-              <button class="btn btn-light w-100" @click="xuatJsonSanPham">Xuất json thông tin sản phẩm</button>
-              <button class="btn btn-light w-100" @click="triggerNhapJson">Import sản phẩm bằng list json</button>
-            </div>
-          </template>
-
-          <!-- ---------- ĐẶT HÀNG tab ---------- -->
-          <template v-else>
-            <h5 class="green-title">Đặt hàng</h5>
-            <div class="green-box">
-              <button class="btn btn-white btn-sm w-100 mb-2" @click="openAddKH">Thêm khách hàng mới</button>
-              <div class="input-group input-group-sm">
-                <span class="input-group-text">Mã hội viên</span>
-                <input class="form-control" v-model="active.memberCode" placeholder="Nhập SĐT hội viên" @keyup.enter="timHoiVien" />
-                <button class="btn btn-white" @click="timHoiVien">Tra cứu</button>
+          <div class="d-flex align-items-center">
+            <h5 class="green-title mb-0">Thanh toán <span class="small fw-normal">· {{ active.ma }}</span></h5>
+            <div class="ms-auto position-relative">
+              <button class="btn btn-sm btn-white px-2" title="Khác" aria-label="Chức năng khác" @click="showMenu = !showMenu">⋯</button>
+              <div v-if="showMenu" class="pos-menu" @click="showMenu = false">
+                <button class="dropdown-item" @click="xuatJsonSanPham">Xuất JSON sản phẩm</button>
+                <button class="dropdown-item" @click="triggerNhapJson">Nhập sản phẩm từ JSON</button>
               </div>
             </div>
+          </div>
 
-            <h6 class="green-sub">Thông tin đơn hàng</h6>
-            <dl class="green-fields">
-              <div class="gf"><dt>Tên khách hàng</dt><dd><input class="form-control form-control-sm" v-model="active.khachHang"></dd></div>
-              <div class="gf"><dt>SDT</dt><dd><input class="form-control form-control-sm" v-model="active.sdt"></dd></div>
-              <div class="gf"><dt>Địa chỉ</dt><dd><input class="form-control form-control-sm" v-model="active.diaChi"></dd></div>
-              <div class="gf"><dt>Tổng tiền hàng</dt><dd class="val">{{ vnd(tamTinh) }}</dd></div>
-              <div class="gf"><dt>Mã giảm giá</dt><dd><AppSelect v-model="voucherModel" :options="voucherSelectOptions" /></dd></div>
-              <div class="gf"><dt>Thành tiền</dt><dd class="val strong">{{ vnd(phaiTra) }}</dd></div>
-              <div class="gf"><dt>Hình thức thanh toán</dt><dd><AppSelect v-model="active.hinhThuc" :options="hinhThucOptions" /></dd></div>
-              <div class="gf"><dt>Tiền khách đưa</dt><dd><input type="number" min="0" step="1000" class="form-control form-control-sm text-end" v-model.number="active.khachDua"></dd></div>
-              <div class="gf"><dt>Tiền thừa</dt><dd class="val">{{ vnd(tienThua) }}</dd></div>
-              <div class="gf gf-note"><dt>Ghi chú</dt><dd><textarea class="form-control form-control-sm" rows="3" v-model="active.ghiChu"></textarea></dd></div>
-            </dl>
-
-            <div class="green-actions">
-              <button class="btn btn-success w-100" @click="taoHoaDon">Tạo hóa đơn</button>
-              <button class="btn btn-success w-100" :disabled="gio.length === 0 || paying" @click="giaoHang">Giao hàng (thanh toán)</button>
-              <button class="btn btn-success w-100" @click="daGiaoAction">Đã giao</button>
-              <button class="btn btn-outline-danger w-100" @click="traHangAction">Hoàn trả</button>
-              <button class="btn btn-light w-100" @click="xuatJsonSanPham">Xuất json thông tin sản phẩm</button>
-              <button class="btn btn-light w-100" @click="triggerNhapJson">Import sản phẩm bằng list json</button>
+          <!-- Khách: SĐT → tra cứu / thêm mới; để trống = khách lẻ -->
+          <h6 class="green-sub">Khách hàng</h6>
+          <div class="green-box">
+            <div v-if="active.idKhachHang" class="d-flex align-items-center gap-2">
+              <i class="bi bi-person-check"></i>
+              <span class="fw-semibold">{{ active.khachHang }}</span>
+              <span class="small">{{ active.sdt }}</span>
+              <button class="btn btn-sm btn-white ms-auto py-0" title="Bỏ khách, bán cho khách lẻ" @click="boKhach">Bỏ</button>
             </div>
-          </template>
+            <template v-else>
+              <div class="input-group input-group-sm mb-1">
+                <input class="form-control" v-model="active.memberCode" placeholder="SĐT khách (để trống = khách lẻ)" @keyup.enter="timHoiVien" />
+                <button class="btn btn-white" @click="timHoiVien">Tra cứu</button>
+                <button class="btn btn-white" @click="openAddKH" title="Thêm khách hàng mới"><i class="bi bi-person-plus"></i></button>
+              </div>
+              <div class="green-note mb-0">Khách lẻ</div>
+            </template>
+          </div>
+
+          <label class="form-check green-check">
+            <input class="form-check-input" type="checkbox" :checked="active.giaoHang" @change="batGiaoHang($event.target.checked)">
+            <span class="form-check-label">Giao hàng tận nơi</span>
+          </label>
+
+          <dl class="green-fields">
+            <template v-if="active.giaoHang">
+              <div class="gf"><dt>Người nhận</dt><dd><input class="form-control form-control-sm" v-model="active.nguoiNhan" placeholder="Tên người nhận"></dd></div>
+              <div class="gf"><dt>SĐT nhận</dt><dd><input class="form-control form-control-sm" v-model="active.sdtNhan" placeholder="09xxxxxxxx"></dd></div>
+              <div class="gf"><dt>Địa chỉ</dt><dd><input class="form-control form-control-sm" v-model="active.diaChi" placeholder="Số nhà, đường, phường, tỉnh"></dd></div>
+              <div class="gf gf-note"><dt>Ghi chú</dt><dd><textarea class="form-control form-control-sm" rows="2" v-model="active.ghiChu"></textarea></dd></div>
+            </template>
+            <div class="gf"><dt>Tổng tiền hàng</dt><dd class="val">{{ vnd(tamTinh) }}</dd></div>
+            <div class="gf"><dt>Mã giảm giá</dt><dd><AppSelect v-model="voucherModel" :options="voucherSelectOptions" /></dd></div>
+            <div class="gf"><dt>Thành tiền</dt><dd class="val strong">{{ vnd(phaiTra) }}</dd></div>
+            <div class="gf"><dt>Hình thức</dt><dd><AppSelect v-model="active.hinhThuc" :options="hinhThucOptions" /></dd></div>
+            <div class="gf"><dt>{{ active.giaoHang ? 'Khách trả trước' : 'Khách đưa' }}</dt><dd>
+              <input type="number" min="0" step="1000" class="form-control form-control-sm text-end" v-model.number="active.khachDua" placeholder="0">
+            </dd></div>
+            <div v-if="active.giaoHang" class="gf"><dt>Thu khi giao (COD)</dt><dd class="val">{{ vnd(Math.max(0, phaiTra - (Number(active.khachDua) || 0))) }}</dd></div>
+            <div v-else class="gf"><dt>Tiền thừa</dt><dd class="val">{{ vnd(tienThua) }}</dd></div>
+          </dl>
+
+          <div v-if="vuaTao" class="green-done" role="status">
+            <i class="bi bi-check-circle-fill"></i> {{ vuaTao.text }}
+            <router-link :to="vuaTao.link" class="ms-1">{{ vuaTao.linkText }} →</router-link>
+          </div>
+
+          <div class="green-actions">
+            <button class="btn btn-success w-100 btn-lg" :disabled="gio.length === 0 || paying" @click="taoHoaDon">
+              <i class="bi bi-receipt"></i> {{ paying ? 'Đang tạo...' : 'Tạo hóa đơn' }}
+            </button>
+            <div class="d-flex gap-2">
+              <button class="btn btn-white flex-fill" :disabled="gio.length === 0" @click="inTamTinh">Phiếu tạm tính</button>
+              <button class="btn btn-outline-danger flex-fill" @click="huy">Hủy đơn</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -674,7 +641,7 @@ function taoHoaDon() {
 .pos-right { position: sticky; top: 16px; }
 .pos-panel-green {
   background: var(--c-primary);
-  border-radius: 0 var(--radius) var(--radius) var(--radius);
+  border-radius: var(--radius);
   padding: 14px;
   color: #fff;
 }
@@ -699,22 +666,16 @@ function taoHoaDon() {
 
 .green-note { font-size: 12.5px; opacity: .9; padding: 8px 10px; background: rgba(255,255,255,.12); border-radius: var(--radius-sm); }
 
-/* ---- loại khách chips (Hội viên / Khách vãng lai) ---- */
-.chip-group { display: flex; gap: 6px; margin-bottom: 10px; }
-.chip {
-  flex: 1;
-  padding: 5px 10px;
-  border: 1px solid rgba(255,255,255,.6);
-  border-radius: 999px;
-  background: transparent;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
+/* ---- UC-AD-32: ô tích giao hàng, dòng kết quả, menu ⋯ ---- */
+.green-check { display: flex; align-items: center; gap: 8px; margin: 12px 0 8px; font-weight: 600; cursor: pointer; }
+.green-check .form-check-input { margin: 0; width: 18px; height: 18px; border: 2px solid #fff; cursor: pointer; }
+.green-done { margin-top: 12px; padding: 8px 10px; border-radius: var(--radius-sm); background: #fff; color: var(--c-primary); font-weight: 600; font-size: 13px; }
+.green-done a { color: var(--c-primary); }
+.pos-menu {
+  position: absolute; right: 0; top: 110%; z-index: 20; min-width: 210px;
+  background: #fff; border-radius: var(--radius-sm); box-shadow: 0 6px 20px rgba(0,0,0,.15); padding: 4px 0;
 }
-.chip:hover:not(.active) { background: rgba(255,255,255,.15); }
-.chip.active { background: #fff; color: var(--c-primary); border-color: #fff; }
-.chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pos-menu .dropdown-item { font-size: 13px; padding: 6px 12px; }
 
 .green-fields { display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .gf { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 8px; }
