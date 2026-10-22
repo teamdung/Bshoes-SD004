@@ -466,11 +466,27 @@ export function useHoaDon() {
     }
     removeLineLocal(l)
   }
-  // NOTE: this only toggles a LABEL on the line. It does not call the backend and
-  // does not put stock back — returning goods on a paid invoice goes through
-  // POST /hoa-don/{id}/tra-hang (màn Đơn giao hàng / Lịch sử).
-  // Tracked as F-POS-07 in docs/checklist/feature-backlog.csv.
-  function hoanTra(l) { l.trangThai = l.trangThai === 'Hoàn trả' ? '-' : 'Hoàn trả' }
+  // F-POS-07: khách trả lại 1 dòng khi hoá đơn tại quầy CHƯA thanh toán. Tồn kho đã
+  // bị trừ lúc thêm dòng, nên hoàn trả = xoá dòng trên server (DELETE /items/{id} cộng
+  // lại tồn kho). Server từ chối thì báo lỗi, KHÔNG xoá giả trên màn. Trả hàng sau khi
+  // đã thanh toán đi qua POST /hoa-don/{id}/tra-hang (màn Đơn giao hàng / Lịch sử).
+  async function hoanTra(l) {
+    const inv = active.value
+    if (!inv.serverId || typeof l.id !== 'number') {   // dòng chưa lên server: chưa trừ kho
+      removeLineLocal(l)
+      return { ok: true, ten: l.ten, soLuong: l.soLuong }
+    }
+    try {
+      const dto = await hoaDonApi.removeItem(l.id)
+      syncCartFromServer(inv, dto)
+      await load()
+      if (selectedLineId.value === l.id) selectedLineId.value = null
+      return { ok: true, ten: l.ten, soLuong: l.soLuong }
+    } catch (e) {
+      await resyncCartFromServer(inv)
+      return { ok: false, message: e?.response?.data?.message || e?.message || 'Không hoàn trả được dòng hàng' }
+    }
+  }
 
   // ---- money (active invoice) ----
   // Number(...) || 0: a single line with a missing price must not turn the whole

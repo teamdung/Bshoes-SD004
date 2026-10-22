@@ -163,7 +163,14 @@ async function bumpQty(fn, l) {
 function tangSL() { if (needLine()) bumpQty(inc, selectedLine.value) }
 function giamSL() { if (needLine()) bumpQty(dec, selectedLine.value) }
 function boSanPham() { if (needLine()) removeLine(selectedLine.value) }
-function hoanTraLine() { if (needLine()) hoanTra(selectedLine.value) }
+async function hoanTraLine() {
+  if (!needLine()) return
+  const l = selectedLine.value
+  if (!confirm(`Hoàn trả ${l.soLuong} × ${l.ten} về kho?`)) return
+  const r = await hoanTra(l)
+  if (r.ok) notify(`Đã hoàn trả ${r.soLuong} × ${r.ten} về kho`, 'success')
+  else notify(r.message, 'danger')
+}
 
 // ---- payment (cash validation + VietQR for transfer + combined) ----
 const showQR = ref(false)
