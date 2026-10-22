@@ -72,7 +72,7 @@
 "Bán Hàng (POS) — HoaDonView.vue / HoaDonController /{id}/items",F-POS-04,"Thêm dòng hàng vào hoá đơn",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / HoaDonController PUT /items/{id}",F-POS-05,"Tăng / giảm số lượng dòng hàng",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / HoaDonController DELETE /items/{id}",F-POS-06,"Bỏ sản phẩm khỏi hoá đơn",Implemented
-"Bán Hàng (POS) — HoaDonView.vue / useHoaDon.hoanTra()",F-POS-07,"Hoàn trả 1 dòng hàng — MỚI CHỈ đổi nhãn trên màn, không gọi API và không cộng lại tồn kho",Partial
+"Bán Hàng (POS) — HoaDonView.vue / useHoaDon.hoanTra()",F-POS-07,"Hoàn trả 1 dòng hàng của hóa đơn tại quầy chưa thanh toán (xóa dòng trên server, cộng lại tồn kho)",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / HoaDonController /create-empty",F-POS-08,"Mở đơn mới bằng nút ""+ Đơn mới"" ở danh sách Đơn đang mở (nhiều đơn song song)",Implemented
 "Bán Hàng (POS) — HoaDonView.vue",F-POS-09,"Chuyển qua lại giữa các hoá đơn chờ / đóng 1 hoá đơn chờ",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / KhachHangController /search",F-POS-10,"Tìm khách hàng hội viên theo số điện thoại",Implemented
@@ -128,7 +128,7 @@
 "Bảo Hành — BaoHanhView.vue / utils/csv.js",F-BH-08,"Import CSV danh sách bảo hành, báo rõ số dòng thành công và dòng lỗi",Implemented
 "Bảo Hành — BaoHanhView.vue / DemoDataBanner.vue",F-BH-09,"Fallback mock khi API lỗi — hiện banner đỏ; danh sách rỗng thật không còn bị thay bằng mock",Implemented
 "Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController",F-PGG-01,"Danh sách + tìm kiếm phiếu giảm giá",Implemented
-"Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController POST/PUT",F-PGG-02,"Thêm / sửa phiếu giảm giá (loại, giá trị, hạn dùng)",Partial
+"Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController POST/PUT",F-PGG-02,"Thêm / sửa phiếu giảm giá (loại, giá trị, hạn dùng)",Implemented
 "Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController DELETE",F-PGG-03,"Xoá phiếu giảm giá",Implemented
 "Hệ Thống — HeThongView.vue",F-HT-01,"Xem thông tin phiên đăng nhập + phiên bản ứng dụng",Implemented
 "Hệ Thống — HeThongView.vue / utils/logger.js",F-HT-02,"Tải file log JSON của client",Implemented
