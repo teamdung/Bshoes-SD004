@@ -4,6 +4,8 @@
 // Tiền mặt ghi đúng số PHẢI TRẢ chứ không ghi số khách đưa: tiền thừa trả lại khách,
 // không phải tiền cửa hàng thu. Server từ chối nếu tổng các dòng vượt số phải trả.
 
+import { vnd } from './format'
+
 export const MA_PHUONG_THUC = Object.freeze({
   'Tiền mặt': 'CASH',
   'Chuyển khoản': 'BANK',
@@ -46,4 +48,24 @@ export function vietQrUrl(soTien, noiDung) {
 /** Dòng thanh toán chuyển khoản đang chờ nhân viên xác nhận (nếu có). */
 export function dongChoXacNhan(don) {
   return (don?.thanhToans || []).find(t => t.trangThai === 0) || null
+}
+
+/**
+ * Gộp các dòng thanh_toan_hoa_don THÀNH CÔNG theo hình thức (UC-AD-38) — khách trả
+ * 2 lần tiền mặt thì cộng vào một dòng "Tiền mặt". Thứ tự theo lần trả đầu tiên.
+ * @returns {{phuongThuc: string, soTien: number}[]}
+ */
+export function gopTheoHinhThuc(thanhToans) {
+  const gop = new Map()
+  for (const t of thanhToans || []) {
+    if (t?.trangThai !== 1) continue
+    const ten = t.phuongThuc || t.maPhuongThuc || 'Khác'
+    gop.set(ten, (gop.get(ten) || 0) + (Number(t.soTien) || 0))
+  }
+  return [...gop].map(([phuongThuc, soTien]) => ({ phuongThuc, soTien }))
+}
+
+/** "Tiền mặt 300.000 ₫ + Chuyển khoản 200.000 ₫"; rỗng khi chưa thu đồng nào. */
+export function moTaHinhThuc(thanhToans) {
+  return gopTheoHinhThuc(thanhToans).map(g => `${g.phuongThuc} ${vnd(g.soTien)}`).join(' + ')
 }

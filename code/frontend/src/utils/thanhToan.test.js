@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan } from './thanhToan'
+import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan, gopTheoHinhThuc, moTaHinhThuc } from './thanhToan'
 
 describe('tachThanhToan — dòng thanh_toan_hoa_don gửi lên server', () => {
   it('tiền mặt ghi đúng số phải trả, không ghi tiền khách đưa (tiền thừa trả lại)', () => {
@@ -49,5 +49,29 @@ describe('chuyển khoản online (UC-MH-03)', () => {
     expect(dongChoXacNhan({ thanhToans: [{ id: 1, trangThai: 1 }, { id: 2, trangThai: 0 }] })).toEqual({ id: 2, trangThai: 0 })
     expect(dongChoXacNhan({ thanhToans: [{ id: 1, trangThai: 2 }] })).toBeNull()
     expect(dongChoXacNhan(null)).toBeNull()
+  })
+})
+
+describe('gộp thanh toán theo hình thức (UC-AD-38)', () => {
+  const ds = [
+    { phuongThuc: 'Tiền mặt', soTien: 300000, trangThai: 1 },
+    { phuongThuc: 'Chuyển khoản', soTien: 200000, trangThai: 1 },
+    { phuongThuc: 'Tiền mặt', soTien: 50000, trangThai: 1 },
+    { phuongThuc: 'Chuyển khoản', soTien: 999000, trangThai: 0 },   // chờ xác nhận: chưa thu
+    { phuongThuc: 'Thẻ', soTien: 100000, trangThai: 2 },            // thất bại
+  ]
+  it('chỉ cộng dòng thành công, gộp cùng hình thức, giữ thứ tự lần trả đầu', () => {
+    expect(gopTheoHinhThuc(ds)).toEqual([
+      { phuongThuc: 'Tiền mặt', soTien: 350000 },
+      { phuongThuc: 'Chuyển khoản', soTien: 200000 },
+    ])
+  })
+  it('mô tả ghi rõ cả hai hình thức kèm số tiền', () => {
+    const s = moTaHinhThuc(ds)
+    expect(s).toMatch(/^Tiền mặt 350\.000.*₫ \+ Chuyển khoản 200\.000.*₫$/)
+  })
+  it('chưa thu đồng nào thì rỗng', () => {
+    expect(gopTheoHinhThuc(undefined)).toEqual([])
+    expect(moTaHinhThuc([{ phuongThuc: 'Tiền mặt', soTien: 1, trangThai: 0 }])).toBe('')
   })
 })
