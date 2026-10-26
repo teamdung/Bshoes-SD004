@@ -1,11 +1,12 @@
 <script setup>
 // M-19 /tai-khoan: tab Thông tin (UC-TK-03), tab Địa chỉ (UC-TK-04) và tab Đơn hàng
 // (UC-MH-02) của khách đang đăng nhập. Mọi API gửi token khách; server lấy id khách từ token, không từ client.
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { authApi } from '../api/auth'
 import { gioHangApi } from '../api/gioHang'
-import { vnd, ngayGio } from '../utils/format'
+import { vnd } from '../utils/format'
+import DonHangChiTiet from '../components/ui/DonHangChiTiet.vue'
 import { TT, TT_LABEL, trangThaiTone } from '../utils/hoaDonTrangThai'
 import { locDonTheoTrangThai, demTheoTrangThai } from '../utils/gioHang'
 import { dongChoXacNhan } from '../utils/thanhToan'
@@ -21,6 +22,8 @@ const { notify } = useToast()
 const route = useRoute()
 const TABS = ['thong-tin', 'dia-chi', 'don-hang']
 const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'thong-tin')
+// Link "Đơn hàng của tôi" / "Địa chỉ của tôi" ở header đổi ?tab= khi đang đứng ở /tai-khoan (UC-AD-36).
+watch(() => route.query.tab, (t) => { if (TABS.includes(t)) tab.value = t })
 const dangTai = ref(true)
 
 // 401 = token hết hạn / server khởi động lại: xóa phiên và mời đăng nhập lại.
@@ -80,8 +83,11 @@ const blankAddr = () => ({ id: null, diaChiThem: '', phuong: '', thanhPho: '', d
 const addrForm = ref(null)     // null = form đóng
 const loiAddr = ref('')
 
+// Radio "mặc định": một giá trị cho cả danh sách nên chỉ chọn được một địa chỉ (UC-AD-36).
+const idMacDinh = ref(null)
 async function taiDiaChi() {
   diaChis.value = await authApi.khachGetDiaChi(getToken())
+  idMacDinh.value = diaChis.value.find(d => d.diaChiMacDinh)?.id ?? null
 }
 function moThem() { addrForm.value = blankAddr(); loiAddr.value = '' }
 function moSua(a) { addrForm.value = { ...a }; loiAddr.value = '' }
@@ -109,6 +115,8 @@ async function datMacDinh(a) {
     await taiDiaChi()
   } catch (e) {
     xuLyLoi(e, 'Không đặt được địa chỉ mặc định')
+    // radio đã nhảy sang dòng mới — đưa nó về đúng địa chỉ mặc định thật
+    idMacDinh.value = diaChis.value.find(d => d.diaChiMacDinh)?.id ?? null
   }
 }
 
@@ -147,7 +155,6 @@ const donLoc = computed(() => locDonTheoTrangThai(donHangs.value, locDon.value))
 const demDon = computed(() => demTheoTrangThai(donHangs.value))
 const donMo = ref(null)        // id đơn đang mở chi tiết
 const moDon = (o) => { donMo.value = donMo.value === o.id ? null : o.id }
-const TT_THANH_TOAN = { 0: 'Chờ xác nhận', 1: 'Thành công', 2: 'Thất bại', 3: 'Hoàn tiền' }
 const BADGE = { warning: 'text-bg-warning', info: 'text-bg-info', success: 'text-bg-success', danger: 'text-bg-danger' }
 const badgeDon = (code) => BADGE[trangThaiTone(code)] || 'text-bg-secondary'
 const ngay = (s) => (s ? String(s).slice(0, 10) : '')
@@ -188,10 +195,10 @@ onMounted(async () => {
           <i class="bi bi-person"></i> Thông tin
         </button>
         <button class="tk-tab" role="tab" :aria-selected="tab === 'dia-chi'" :class="{ active: tab === 'dia-chi' }" @click="tab = 'dia-chi'">
-          <i class="bi bi-geo-alt"></i> Địa chỉ ({{ diaChis.length }})
+          <i class="bi bi-geo-alt"></i> Địa chỉ của tôi ({{ diaChis.length }})
         </button>
         <button class="tk-tab" role="tab" :aria-selected="tab === 'don-hang'" :class="{ active: tab === 'don-hang' }" @click="tab = 'don-hang'">
-          <i class="bi bi-receipt"></i> Đơn hàng ({{ donHangs.length }})
+          <i class="bi bi-receipt"></i> Đơn hàng của tôi ({{ donHangs.length }})
         </button>
       </div>
 
@@ -276,48 +283,13 @@ onMounted(async () => {
               <i class="bi text-muted" :class="donMo === o.id ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
             </div>
             <div v-if="donMo !== o.id" class="small text-muted mt-1">{{ (o.chiTiet || []).map(c => `${c.ten} ×${c.soLuong}`).join(', ') || '—' }}</div>
-
-            <!-- chi tiết đơn -->
-            <div v-else class="don-ct mt-2">
-              <table class="table table-sm align-middle mb-2">
-                <thead><tr class="small text-muted"><th>Sản phẩm</th><th class="text-end">Đơn giá</th><th class="text-center">SL</th><th class="text-end">Thành tiền</th></tr></thead>
-                <tbody>
-                  <tr v-for="c in o.chiTiet || []" :key="c.id" class="small">
-                    <td>{{ c.ten }}<div v-if="c.sku" class="text-muted">{{ c.sku }}</div></td>
-                    <td class="text-end">{{ vnd(c.donGia) }}</td>
-                    <td class="text-center">{{ c.soLuong }}</td>
-                    <td class="text-end">{{ vnd(c.thanhTien) }}</td>
-                  </tr>
-                  <tr v-if="!(o.chiTiet || []).length"><td colspan="4" class="text-muted small">Không có sản phẩm.</td></tr>
-                </tbody>
-              </table>
-              <div class="row g-3 small">
-                <div class="col-sm-6">
-                  <div class="fw-semibold mb-1">Nhận hàng</div>
-                  <div><i class="bi bi-person"></i> {{ o.khach || '—' }}</div>
-                  <div v-if="o.soDienThoai"><i class="bi bi-telephone"></i> {{ o.soDienThoai }}</div>
-                  <div v-if="o.diaChi"><i class="bi bi-geo-alt"></i> {{ o.diaChi }}</div>
-                  <div v-if="o.ghiChu" class="text-muted"><i class="bi bi-chat-left-text"></i> {{ o.ghiChu }}</div>
-                  <div class="text-muted mt-1">Đặt lúc {{ ngayGio(o.ngayTao) }}</div>
-                </div>
-                <div class="col-sm-6">
-                  <div class="d-flex justify-content-between"><span class="text-muted">Tạm tính</span><span>{{ vnd(o.tongTienBanDau ?? o.tongTien) }}</span></div>
-                  <div v-if="Number(o.tienGiamGia) > 0" class="d-flex justify-content-between"><span class="text-muted">Giảm giá</span><span class="text-danger">−{{ vnd(o.tienGiamGia) }}</span></div>
-                  <div class="d-flex justify-content-between fw-bold"><span>Tổng cộng</span><span class="don-ma">{{ vnd(o.tongTien) }}</span></div>
-                  <div v-if="o.tongTienDaThanhToan != null" class="d-flex justify-content-between"><span class="text-muted">Đã thanh toán</span><span>{{ vnd(o.tongTienDaThanhToan) }}</span></div>
-                  <div v-if="Number(o.tienConThieu) > 0" class="d-flex justify-content-between"><span class="text-muted">Còn phải trả</span><span class="text-warning">{{ vnd(o.tienConThieu) }}</span></div>
-                  <div v-if="(o.thanhToans || []).length" class="mt-2">
-                    <div class="fw-semibold mb-1">Thanh toán</div>
-                    <div v-for="t in o.thanhToans" :key="t.id" class="d-flex justify-content-between">
-                      <span>{{ t.phuongThuc }} <span class="text-muted">· {{ TT_THANH_TOAN[t.trangThai] || '—' }}</span></span>
-                      <span>{{ vnd(t.soTien) }}</span>
-                    </div>
-                  </div>
-                  <div v-else class="text-muted mt-2">Thanh toán khi nhận hàng (COD)</div>
-                </div>
-              </div>
+            <DonHangChiTiet v-else :don="o" class="mt-2" />
+            <div class="d-flex gap-2 mt-2">
+              <button class="btn btn-sm btn-outline-success" @click="moDon(o)">
+                <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> {{ donMo === o.id ? 'Ẩn chi tiết' : 'Xem chi tiết' }}
+              </button>
+              <button v-if="o.trangThaiCode === TT.DANG_GIAO" class="btn btn-sm btn-success" @click="daNhan(o)">Đã nhận hàng</button>
             </div>
-            <button v-if="o.trangThaiCode === TT.DANG_GIAO" class="btn btn-sm btn-success mt-2" @click="daNhan(o)">Đã nhận hàng</button>
           </div>
         </div>
       </div>
@@ -362,13 +334,17 @@ onMounted(async () => {
           <i class="bi bi-geo-alt fs-2 d-block mb-2 opacity-50"></i>
           Chưa có địa chỉ giao hàng nào.
         </div>
+        <div v-if="diaChis.length" class="small text-muted mb-2">Chọn ô tròn để đặt địa chỉ giao hàng mặc định — mỗi tài khoản chỉ có một địa chỉ mặc định.</div>
+        <!-- Server cũng bỏ cờ mặc định ở các địa chỉ còn lại. -->
         <div v-for="a in diaChis" :key="a.id" class="card mb-2 addr" :class="{ md: a.diaChiMacDinh }">
           <div class="card-body py-2 d-flex align-items-center gap-2 flex-wrap">
-            <div class="me-auto">
+            <input :id="`md-${a.id}`" class="form-check-input mt-0" type="radio" name="dia-chi-mac-dinh"
+                   :value="a.id" v-model="idMacDinh" :aria-label="`Đặt ${dongDiaChi(a)} làm mặc định`"
+                   @change="datMacDinh(a)" />
+            <label class="me-auto" :for="`md-${a.id}`" style="cursor:pointer">
               <div>{{ dongDiaChi(a) }}</div>
               <span v-if="a.diaChiMacDinh" class="badge badge-md">Mặc định</span>
-            </div>
-            <button v-if="!a.diaChiMacDinh" class="btn btn-sm btn-link text-decoration-none" @click="datMacDinh(a)">Đặt mặc định</button>
+            </label>
             <button class="btn btn-sm btn-outline-secondary" @click="moSua(a)" title="Sửa"><i class="bi bi-pencil"></i></button>
             <button class="btn btn-sm btn-outline-danger" @click="xoaDiaChi(a)" title="Xóa"><i class="bi bi-trash"></i></button>
           </div>
@@ -387,7 +363,6 @@ onMounted(async () => {
 .tk-tab.active { color: #0B895A; border-bottom-color: #0B895A; }
 .don-ma { color: #0B895A; }
 .don-dau { cursor: pointer; }
-.don-ct { border-top: 1px dashed #e5e7eb; padding-top: 8px; }
 .loc-don { display: flex; flex-wrap: wrap; gap: 6px; }
 .loc-btn { border: 1px solid #e5e9ef; background: #fff; color: #4b5563; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
 .loc-btn .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: #eef1f4; font-size: 11px; }

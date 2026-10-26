@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 import { useCart } from '../composables/useCart'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
+import DonHangChiTiet from '../components/ui/DonHangChiTiet.vue'
 import { gioHangApi } from '../api/gioHang'
 import { datTruocApi } from '../api/datTruoc'
 import { vnd } from '../utils/format'
@@ -148,6 +149,7 @@ async function datHang() {
 // Tra cứu cần SĐT + mã đơn: mã đơn đặt trên máy này được nhớ sẵn, khách nhập thêm mã khác nếu cần.
 const tra = ref({ sdt: localStorage.getItem(PHONE_KEY) || '', ma: '', dons: [], preorders: [], daTra: false, dangTra: false })
 const maDaNho = ref(danhSachMaDon())
+const donMo = ref(null)   // id đơn đang mở chi tiết (UC-AD-36)
 
 async function traCuu() {
   if (!/^0\d{8,10}$/.test(tra.value.sdt.trim())) { notify('Số điện thoại không hợp lệ.', 'warning'); return }
@@ -196,6 +198,10 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
     <header class="shop-head py-3"><div class="container d-flex align-items-center gap-4">
       <router-link to="/home" class="brand text-nowrap"><i class="bi bi-bag-heart-fill"></i> BShoes</router-link>
       <div class="flex-grow-1"></div>
+      <template v-if="isAuthed">
+        <router-link :to="{ path: '/tai-khoan', query: { tab: 'don-hang' } }" class="small text-nowrap text-success d-none d-md-inline"><i class="bi bi-receipt"></i> Đơn hàng của tôi</router-link>
+        <router-link :to="{ path: '/tai-khoan', query: { tab: 'dia-chi' } }" class="small text-nowrap text-success d-none d-md-inline"><i class="bi bi-geo-alt"></i> Địa chỉ của tôi</router-link>
+      </template>
       <router-link to="/home" class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-left"></i> Tiếp tục mua sắm</router-link>
     </div></header>
 
@@ -378,16 +384,24 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <h6 class="fw-bold mb-2">Tất cả đơn ({{ tra.dons.length }})</h6>
             <div v-if="!tra.dons.length" class="text-muted small py-2">Không có đơn nào khớp số điện thoại và mã đơn này.</div>
             <table v-else class="table table-sm align-middle mb-0">
-              <thead><tr class="small text-muted"><th>Mã</th><th>Ngày</th><th>Sản phẩm</th><th class="text-end">Tổng</th><th>Trạng thái</th></tr></thead>
+              <thead><tr class="small text-muted"><th>Mã</th><th>Ngày</th><th>Sản phẩm</th><th class="text-end">Tổng</th><th>Trạng thái</th><th></th></tr></thead>
               <tbody>
-                <tr v-for="o in tra.dons" :key="o.id">
-                  <td class="fw-semibold">{{ o.ma }}</td>
-                  <td class="small">{{ d(o.ngayTao) }}</td>
-                  <td class="small">{{ (o.chiTiet || []).map(c => c.ten).join(', ') || '—' }}</td>
-                  <td class="text-end">{{ vnd(o.tongTien) }}</td>
-                  <td><span class="badge-soft" :class="badge(o.trangThaiCode)">{{ o.trangThai }}</span>
-                    <div v-if="dongChoXacNhan(o)" class="small text-warning">Chờ xác nhận chuyển khoản</div></td>
-                </tr>
+                <template v-for="o in tra.dons" :key="o.id">
+                  <tr>
+                    <td class="fw-semibold">{{ o.ma }}</td>
+                    <td class="small">{{ d(o.ngayTao) }}</td>
+                    <td class="small">{{ (o.chiTiet || []).map(c => c.ten).join(', ') || '—' }}</td>
+                    <td class="text-end">{{ vnd(o.tongTien) }}</td>
+                    <td><span class="badge-soft" :class="badge(o.trangThaiCode)">{{ o.trangThai }}</span>
+                      <div v-if="dongChoXacNhan(o)" class="small text-warning">Chờ xác nhận chuyển khoản</div></td>
+                    <td class="text-end">
+                      <button class="btn btn-sm btn-outline-success py-0 px-2 text-nowrap" :aria-expanded="donMo === o.id" @click="donMo = donMo === o.id ? null : o.id">
+                        <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> Chi tiết
+                      </button>
+                    </td>
+                  </tr>
+                  <tr v-if="donMo === o.id"><td colspan="6" class="bg-light"><DonHangChiTiet :don="o" /></td></tr>
+                </template>
               </tbody>
             </table>
           </div>
