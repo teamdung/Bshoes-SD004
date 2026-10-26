@@ -1,12 +1,14 @@
 <script setup>
 // M-19 /tai-khoan: tab Thông tin (UC-TK-03), tab Địa chỉ (UC-TK-04) và tab Đơn hàng
 // (UC-MH-02) của khách đang đăng nhập. Mọi API gửi token khách; server lấy id khách từ token, không từ client.
-import { ref, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { authApi } from '../api/auth'
 import { gioHangApi } from '../api/gioHang'
 import { vnd } from '../utils/format'
-import { TT, trangThaiTone } from '../utils/hoaDonTrangThai'
+import DonHangChiTiet from '../components/ui/DonHangChiTiet.vue'
+import { TT, TT_LABEL, trangThaiTone } from '../utils/hoaDonTrangThai'
+import { locDonTheoTrangThai, demTheoTrangThai } from '../utils/gioHang'
 import { dongChoXacNhan } from '../utils/thanhToan'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
@@ -20,6 +22,8 @@ const { notify } = useToast()
 const route = useRoute()
 const TABS = ['thong-tin', 'dia-chi', 'don-hang']
 const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'thong-tin')
+// Link "Đơn hàng của tôi" / "Địa chỉ của tôi" ở header đổi ?tab= khi đang đứng ở /tai-khoan (UC-AD-36).
+watch(() => route.query.tab, (t) => { if (TABS.includes(t)) tab.value = t })
 const dangTai = ref(true)
 
 // 401 = token hết hạn / server khởi động lại: xóa phiên và mời đăng nhập lại.
@@ -79,8 +83,11 @@ const blankAddr = () => ({ id: null, diaChiThem: '', phuong: '', thanhPho: '', d
 const addrForm = ref(null)     // null = form đóng
 const loiAddr = ref('')
 
+// Radio "mặc định": một giá trị cho cả danh sách nên chỉ chọn được một địa chỉ (UC-AD-36).
+const idMacDinh = ref(null)
 async function taiDiaChi() {
   diaChis.value = await authApi.khachGetDiaChi(getToken())
+  idMacDinh.value = diaChis.value.find(d => d.diaChiMacDinh)?.id ?? null
 }
 function moThem() { addrForm.value = blankAddr(); loiAddr.value = '' }
 function moSua(a) { addrForm.value = { ...a }; loiAddr.value = '' }
@@ -108,6 +115,8 @@ async function datMacDinh(a) {
     await taiDiaChi()
   } catch (e) {
     xuLyLoi(e, 'Không đặt được địa chỉ mặc định')
+    // radio đã nhảy sang dòng mới — đưa nó về đúng địa chỉ mặc định thật
+    idMacDinh.value = diaChis.value.find(d => d.diaChiMacDinh)?.id ?? null
   }
 }
 
@@ -139,6 +148,13 @@ async function daNhan(o) {
     xuLyLoi(e, 'Không cập nhật được đơn hàng')
   }
 }
+// UC-AD-35: lọc theo trạng thái (null = tất cả) và mở từng đơn xem đủ chi tiết.
+const LOC_DON = [{ code: null, ten: 'Tất cả' }, ...Object.values(TT).map(code => ({ code, ten: TT_LABEL[code] }))]
+const locDon = ref(null)
+const donLoc = computed(() => locDonTheoTrangThai(donHangs.value, locDon.value))
+const demDon = computed(() => demTheoTrangThai(donHangs.value))
+const donMo = ref(null)        // id đơn đang mở chi tiết
+const moDon = (o) => { donMo.value = donMo.value === o.id ? null : o.id }
 const BADGE = { warning: 'text-bg-warning', info: 'text-bg-info', success: 'text-bg-success', danger: 'text-bg-danger' }
 const badgeDon = (code) => BADGE[trangThaiTone(code)] || 'text-bg-secondary'
 const ngay = (s) => (s ? String(s).slice(0, 10) : '')
@@ -179,10 +195,10 @@ onMounted(async () => {
           <i class="bi bi-person"></i> Thông tin
         </button>
         <button class="tk-tab" role="tab" :aria-selected="tab === 'dia-chi'" :class="{ active: tab === 'dia-chi' }" @click="tab = 'dia-chi'">
-          <i class="bi bi-geo-alt"></i> Địa chỉ ({{ diaChis.length }})
+          <i class="bi bi-geo-alt"></i> Địa chỉ của tôi ({{ diaChis.length }})
         </button>
         <button class="tk-tab" role="tab" :aria-selected="tab === 'don-hang'" :class="{ active: tab === 'don-hang' }" @click="tab = 'don-hang'">
-          <i class="bi bi-receipt"></i> Đơn hàng ({{ donHangs.length }})
+          <i class="bi bi-receipt"></i> Đơn hàng của tôi ({{ donHangs.length }})
         </button>
       </div>
 
@@ -247,18 +263,33 @@ onMounted(async () => {
           Bạn chưa có đơn hàng nào.
           <div class="mt-3"><router-link to="/home" class="btn btn-sm btn-success">Mua sắm ngay</router-link></div>
         </div>
-        <div v-for="o in donHangs" :key="o.id" class="card mb-2 don">
+        <template v-else>
+          <div class="loc-don mb-2" role="group" aria-label="Lọc đơn theo trạng thái">
+            <button v-for="l in LOC_DON" :key="String(l.code)" class="loc-btn" :class="{ active: locDon === l.code }"
+                    :aria-pressed="locDon === l.code" @click="locDon = l.code; donMo = null">
+              {{ l.ten }} <span class="n">{{ l.code == null ? demDon.tatCa : (demDon[l.code] || 0) }}</span>
+            </button>
+          </div>
+          <div v-if="!donLoc.length" class="text-center text-muted py-4 card small">Không có đơn nào ở trạng thái này.</div>
+        </template>
+        <div v-for="o in donLoc" :key="o.id" class="card mb-2 don">
           <div class="card-body py-2">
-            <div class="d-flex align-items-center gap-2 flex-wrap">
+            <div class="d-flex align-items-center gap-2 flex-wrap don-dau" role="button" :aria-expanded="donMo === o.id" @click="moDon(o)">
               <b class="don-ma">{{ o.ma }}</b>
               <span class="small text-muted">{{ ngay(o.ngayTao) }}</span>
               <span class="badge" :class="badgeDon(o.trangThaiCode)">{{ o.trangThai }}</span>
               <span v-if="dongChoXacNhan(o)" class="small text-warning">Chờ xác nhận chuyển khoản</span>
               <b class="ms-auto">{{ vnd(o.tongTien) }}</b>
+              <i class="bi text-muted" :class="donMo === o.id ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
             </div>
-            <div class="small text-muted mt-1">{{ (o.chiTiet || []).map(c => `${c.ten} ×${c.soLuong}`).join(', ') || '—' }}</div>
-            <div v-if="o.diaChi" class="small text-muted"><i class="bi bi-geo-alt"></i> {{ o.diaChi }}</div>
-            <button v-if="o.trangThaiCode === TT.DANG_GIAO" class="btn btn-sm btn-success mt-2" @click="daNhan(o)">Đã nhận hàng</button>
+            <div v-if="donMo !== o.id" class="small text-muted mt-1">{{ (o.chiTiet || []).map(c => `${c.ten} ×${c.soLuong}`).join(', ') || '—' }}</div>
+            <DonHangChiTiet v-else :don="o" class="mt-2" />
+            <div class="d-flex gap-2 mt-2">
+              <button class="btn btn-sm btn-outline-success" @click="moDon(o)">
+                <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> {{ donMo === o.id ? 'Ẩn chi tiết' : 'Xem chi tiết' }}
+              </button>
+              <button v-if="o.trangThaiCode === TT.DANG_GIAO" class="btn btn-sm btn-success" @click="daNhan(o)">Đã nhận hàng</button>
+            </div>
           </div>
         </div>
       </div>
@@ -303,13 +334,17 @@ onMounted(async () => {
           <i class="bi bi-geo-alt fs-2 d-block mb-2 opacity-50"></i>
           Chưa có địa chỉ giao hàng nào.
         </div>
+        <div v-if="diaChis.length" class="small text-muted mb-2">Chọn ô tròn để đặt địa chỉ giao hàng mặc định — mỗi tài khoản chỉ có một địa chỉ mặc định.</div>
+        <!-- Server cũng bỏ cờ mặc định ở các địa chỉ còn lại. -->
         <div v-for="a in diaChis" :key="a.id" class="card mb-2 addr" :class="{ md: a.diaChiMacDinh }">
           <div class="card-body py-2 d-flex align-items-center gap-2 flex-wrap">
-            <div class="me-auto">
+            <input :id="`md-${a.id}`" class="form-check-input mt-0" type="radio" name="dia-chi-mac-dinh"
+                   :value="a.id" v-model="idMacDinh" :aria-label="`Đặt ${dongDiaChi(a)} làm mặc định`"
+                   @change="datMacDinh(a)" />
+            <label class="me-auto" :for="`md-${a.id}`" style="cursor:pointer">
               <div>{{ dongDiaChi(a) }}</div>
               <span v-if="a.diaChiMacDinh" class="badge badge-md">Mặc định</span>
-            </div>
-            <button v-if="!a.diaChiMacDinh" class="btn btn-sm btn-link text-decoration-none" @click="datMacDinh(a)">Đặt mặc định</button>
+            </label>
             <button class="btn btn-sm btn-outline-secondary" @click="moSua(a)" title="Sửa"><i class="bi bi-pencil"></i></button>
             <button class="btn btn-sm btn-outline-danger" @click="xoaDiaChi(a)" title="Xóa"><i class="bi bi-trash"></i></button>
           </div>
@@ -327,6 +362,12 @@ onMounted(async () => {
 .tk-tab { padding: 8px 18px; border: none; background: none; color: #6b7280; font-weight: 600; border-bottom: 2px solid transparent; }
 .tk-tab.active { color: #0B895A; border-bottom-color: #0B895A; }
 .don-ma { color: #0B895A; }
+.don-dau { cursor: pointer; }
+.loc-don { display: flex; flex-wrap: wrap; gap: 6px; }
+.loc-btn { border: 1px solid #e5e9ef; background: #fff; color: #4b5563; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
+.loc-btn .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: #eef1f4; font-size: 11px; }
+.loc-btn.active { background: #0B895A; border-color: #0B895A; color: #fff; }
+.loc-btn.active .n { background: #fff; color: #0B895A; }
 .card { border: none; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,.06); }
 .btn-brand { background: #0B895A; color: #fff; font-weight: 600; }
 .btn-brand:hover { background: #0E9F67; color: #fff; }

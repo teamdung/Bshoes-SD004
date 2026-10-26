@@ -2,7 +2,8 @@
 // Faithful to NetBeans Pnl_3_qlSanPham (see frontend/refui): a JTabbedPane with
 // three tabs — "Sản phẩm", "Sản phẩm chi tiết", "Thuộc tính". Each tab is a
 // master-detail screen: a table on the left and a green inspector panel on the
-// right (NOT a modal popup). Selecting a row fills the inspector.
+// right. Riêng tab "Sản phẩm" (UC-AD-37): bảng full chiều rộng, nút mắt ở mỗi dòng
+// mở modal chi tiết / sửa sản phẩm thay cho inspector.
 import { ref, computed } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
@@ -111,9 +112,19 @@ function blankSP() {
 }
 const spForm = ref(blankSP())
 const spSelectedId = ref(null)
+// Tab Sản phẩm không còn inspector bên phải (UC-AD-37): chi tiết / sửa mở trong modal qua nút mắt.
+const spModalOpen = ref(false)
 function selectSP(p) {
   spSelectedId.value = p.id
   spForm.value = { ...blankSP(), ...JSON.parse(JSON.stringify(p)) }
+}
+function xemSP(p) {
+  selectSP(p)
+  spModalOpen.value = true
+}
+function moThemSP() {
+  spLamMoi()
+  spModalOpen.value = true
 }
 // double-click a product → jump to its variants (Sản phẩm chi tiết tab), filtered by product id
 function openBienThe(p) {
@@ -125,6 +136,7 @@ function openBienThe(p) {
 }
 // Từ inspector sản phẩm → sang tab biến thể, form đã điền sẵn sản phẩm cha.
 function themBienTheCho(p) {
+  spModalOpen.value = false
   ctFilterProductId.value = p.id
   ctSearch.value = ''
   ctLamMoi()
@@ -144,6 +156,7 @@ async function spTaoMoi() {
     await add({ ...spForm.value, id: null, ma: '', bienThe: [] })
     notify('Đã thêm sản phẩm', 'success')
     spLamMoi()
+    spModalOpen.value = false
   } catch (e) {
     notify(crudErrorMessage(e), 'warning')
   }
@@ -156,6 +169,7 @@ async function spLuu() {
   try {
     await update({ ...spForm.value })
     notify('Đã cập nhật sản phẩm', 'success')
+    spModalOpen.value = false
   } catch (e) {
     notify(crudErrorMessage(e), 'warning')
   }
@@ -166,6 +180,7 @@ async function spAn() {
   try {
     await remove(spForm.value.ma)
     spLamMoi()
+    spModalOpen.value = false
   } catch (e) {
     notify(crudErrorMessage(e), 'warning')
   }
@@ -407,7 +422,7 @@ async function ctAn() {
     </div>
 
     <!-- ==================== TAB 1: SẢN PHẨM ==================== -->
-    <div v-show="tab === 'sanpham'" class="sp-grid">
+    <div v-show="tab === 'sanpham'">
       <div class="sp-master">
         <div class="card sp-panel">
           <header class="sp-panel-head flex-wrap gap-2">
@@ -428,6 +443,10 @@ async function ctAn() {
                 <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
                 <input class="form-control" v-model="spSearch" placeholder="Tìm kiếm sản phẩm" />
               </div>
+              <button class="btn btn-sm btn-success" @click="moThemSP"><i class="bi bi-plus-lg"></i> Thêm sản phẩm</button>
+              <button class="btn btn-sm btn-outline-secondary" @click="spXuatJson" title="Xuất json thông tin sản phẩm"><i class="bi bi-download"></i> Xuất JSON</button>
+              <button class="btn btn-sm btn-outline-secondary" @click="spTriggerImport" title="Import sản phẩm bằng list json"><i class="bi bi-upload"></i> Import JSON</button>
+              <input ref="spJsonInput" type="file" accept=".json,application/json" class="d-none" @change="spNhapJson">
             </div>
           </header>
           <div class="table-scroll" style="height: 460px">
@@ -438,7 +457,7 @@ async function ctAn() {
                 <th class="text-center">STT</th><th>Mã SP</th><th>Tên sp</th><th>Chất liệu</th>
                 <th>Kiểu dáng</th><th>Thương hiệu</th>
                 <th class="text-end">Giá bán</th><th class="text-center">Biến thể</th>
-                <th class="text-end">Tồn</th><th>Trạng thái</th>
+                <th class="text-end">Tồn</th><th>Trạng thái</th><th class="text-center">Chi tiết</th>
               </tr></thead>
               <tbody>
                 <tr v-for="(p, i) in spRows" :key="p.id" :class="{ 'row-active': p.id === spSelectedId }" @click="selectSP(p)" @dblclick="openBienThe(p)" title="Double-click để xem biến thể">
@@ -448,65 +467,17 @@ async function ctAn() {
                   <td class="text-center">{{ rollup(p).soBienThe }}</td>
                   <td class="text-end">{{ rollup(p).tongTon }}</td>
                   <td>{{ rollup(p).dangBan ? 'Đang bán' : 'Chưa bán' }}</td>
+                  <td class="text-center">
+                    <button class="btn btn-sm btn-eye py-0 px-2" :title="`Xem chi tiết ${p.ma}`" :aria-label="`Xem chi tiết ${p.ma}`" @click.stop="xemSP(p)" @dblclick.stop>
+                      <i class="bi bi-eye"></i>
+                    </button>
+                  </td>
                 </tr>
-                <tr v-if="spRows.length === 0"><td colspan="10" class="text-center text-muted py-3">Không có sản phẩm</td></tr>
+                <tr v-if="spRows.length === 0"><td colspan="11" class="text-center text-muted py-3">Không có sản phẩm</td></tr>
               </tbody>
             </table>
           </div>
           <footer class="sp-master-foot"><button class="btn btn-sm btn-outline-secondary" @click="openRecycle">Xem danh sách bị ẩn</button></footer>
-        </div>
-      </div>
-
-      <div class="sp-detail">
-        <div class="sp-tab-r">Chi tiết</div>
-        <div class="sp-panel-green">
-          <h6 class="green-title">Thông tin sản phẩm</h6>
-          <div class="green-img">
-            <button type="button" class="img-choose" @click="spImgOpen = true" title="Chọn ảnh">
-              <img :src="spForm.imageUrl || PLACEHOLDER" alt="" @error="onImgError">
-              <span class="img-choose-overlay"><i class="bi bi-images"></i> Chọn ảnh</span>
-            </button>
-          </div>
-          <dl class="green-fields">
-            <!-- Mã do server sinh ("SP" + id) khi tạo — hiển thị chữ, không phải ô nhập. -->
-            <div class="gf"><dt>Mã sản phẩm</dt><dd>
-              <p class="ins-static" :class="{ 'chua-co': !spForm.ma }">{{ spForm.ma || 'Tự sinh khi lưu' }}</p>
-            </dd></div>
-            <div class="gf"><dt>Tên sản phẩm</dt><dd><input class="form-control form-control-sm" v-model="spForm.ten"></dd></div>
-            <div class="gf"><dt>Loại sản phẩm</dt><dd><AppSelect v-model="spForm.loaiSP" :options="loaiSanPhamList" /></dd></div>
-            <div class="gf"><dt>Chất liệu</dt><dd><AppSelect v-model="spForm.chatLieu" :options="chatLieuList" /></dd></div>
-            <div class="gf"><dt>Kiểu dáng</dt><dd><AppSelect v-model="spForm.kieuDang" :options="kieuDangList" /></dd></div>
-            <div class="gf"><dt>Kiểu cổ giày</dt><dd><AppSelect v-model="spForm.coGiay" :options="kieuCoGiayList" /></dd></div>
-            <div class="gf"><dt>Kiểu dây giày</dt><dd><AppSelect v-model="spForm.dayGiay" :options="kieuDayGiayList" /></dd></div>
-            <div class="gf"><dt>Thương hiệu</dt><dd><AppSelect v-model="spForm.thuongHieu" :options="thuongHieuList" /></dd></div>
-            <div class="gf"><dt>Xuất xứ</dt><dd><AppSelect v-model="spForm.xuatXu" :options="xuatXuList" /></dd></div>
-            <div class="gf"><dt>Bảo hành (tháng)</dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': Number(spForm.thoiHanBaoHanh) < 0 }" v-model.number="spForm.thoiHanBaoHanh"></dd></div>
-          </dl>
-
-          <!-- Giá / tồn / trạng thái chỉ đọc: chúng thuộc về biến thể, sửa ở tab
-               "Sản phẩm chi tiết". Sản phẩm cha không có ô nhập giá. -->
-          <div class="sp-rollup" v-if="spForm.id">
-            <div class="sp-rollup-row"><span>Giá bán</span><b>{{ khoangGia(spForm) }}</b></div>
-            <div class="sp-rollup-row"><span>Tổng tồn</span><b>{{ rollup(spForm).tongTon }}</b></div>
-            <div class="sp-rollup-row"><span>Số biến thể</span><b>{{ rollup(spForm).soBienThe }}</b></div>
-            <div class="sp-rollup-row"><span>Trạng thái</span><b>{{ rollup(spForm).dangBan ? 'Đang bán' : 'Chưa bán' }}</b></div>
-            <p v-if="!rollup(spForm).soBienThe" class="sp-rollup-warn">
-              Sản phẩm chưa có biến thể nào nên chưa có giá và chưa thể bán.
-              Thêm biến thể (màu, kích cỡ, giá, số lượng) để mở bán.
-            </p>
-            <button class="btn btn-sm btn-light w-100 mt-2" @click="themBienTheCho(spForm)">
-              <i class="bi bi-plus-lg"></i> Thêm biến thể cho sản phẩm này
-            </button>
-          </div>
-        </div>
-        <div class="green-actions">
-          <button class="btn btn-success w-100" @click="spTaoMoi">Tạo mới</button>
-          <button class="btn btn-success w-100" :disabled="!spForm.id" @click="spLuu">Lưu (Sửa)</button>
-          <button class="btn btn-success w-100" @click="spLamMoi">Làm mới</button>
-          <button class="btn btn-outline-danger w-100" :disabled="!spForm.id" @click="spAn">Ẩn (Xóa mềm)</button>
-          <button class="btn btn-light w-100" @click="spXuatJson">Xuất json thông tin sản phẩm</button>
-          <button class="btn btn-light w-100" @click="spTriggerImport">Import sản phẩm bằng list json</button>
-          <input ref="spJsonInput" type="file" accept=".json,application/json" class="d-none" @change="spNhapJson">
         </div>
       </div>
     </div>
@@ -621,6 +592,60 @@ async function ctAn() {
     <div v-if="tab === 'danhmuc'"><DanhMucPanel /></div>
     <div v-if="tab === 'thuoctinh'"><ThuocTinhPanel /></div>
 
+    <!-- Chi tiết sản phẩm (UC-AD-37) — mở bằng nút mắt ở từng dòng hoặc "Thêm sản phẩm".
+         Đặt TRƯỚC ImagePicker để modal chọn ảnh nằm trên modal này. -->
+    <AppModal v-model:open="spModalOpen" size="lg" :title="spForm.id ? `Chi tiết sản phẩm ${spForm.ma}` : 'Thêm sản phẩm'">
+      <div class="row g-3">
+        <div class="col-md-4 text-center">
+          <button type="button" class="img-choose sp-modal-img" @click="spImgOpen = true" title="Chọn ảnh">
+            <img :src="spForm.imageUrl || PLACEHOLDER" alt="" @error="onImgError">
+            <span class="img-choose-overlay"><i class="bi bi-images"></i> Chọn ảnh</span>
+          </button>
+          <!-- Giá / tồn / trạng thái chỉ đọc: chúng thuộc về biến thể, sửa ở tab
+               "Sản phẩm chi tiết". Sản phẩm cha không có ô nhập giá. -->
+          <div class="sp-rollup text-start" v-if="spForm.id">
+            <div class="sp-rollup-row"><span>Giá bán</span><b>{{ khoangGia(spForm) }}</b></div>
+            <div class="sp-rollup-row"><span>Tổng tồn</span><b>{{ rollup(spForm).tongTon }}</b></div>
+            <div class="sp-rollup-row"><span>Số biến thể</span><b>{{ rollup(spForm).soBienThe }}</b></div>
+            <div class="sp-rollup-row"><span>Trạng thái</span><b>{{ rollup(spForm).dangBan ? 'Đang bán' : 'Chưa bán' }}</b></div>
+            <p v-if="!rollup(spForm).soBienThe" class="sp-rollup-warn">
+              Sản phẩm chưa có biến thể nào nên chưa có giá và chưa thể bán.
+              Thêm biến thể (màu, kích cỡ, giá, số lượng) để mở bán.
+            </p>
+            <button class="btn btn-sm btn-outline-success w-100 mt-2" @click="themBienTheCho(spForm)">
+              <i class="bi bi-plus-lg"></i> Thêm biến thể
+            </button>
+            <button class="btn btn-sm btn-outline-secondary w-100 mt-1" @click="spModalOpen = false; openBienThe(spForm)">
+              <i class="bi bi-list-ul"></i> Xem biến thể
+            </button>
+          </div>
+        </div>
+        <div class="col-md-8">
+          <dl class="green-fields">
+            <!-- Mã do server sinh ("SP" + id) khi tạo — hiển thị chữ, không phải ô nhập. -->
+            <div class="gf"><dt>Mã sản phẩm</dt><dd>
+              <p class="ins-static" :class="{ 'chua-co': !spForm.ma }">{{ spForm.ma || 'Tự sinh khi lưu' }}</p>
+            </dd></div>
+            <div class="gf"><dt>Tên sản phẩm</dt><dd><input class="form-control form-control-sm" v-model="spForm.ten"></dd></div>
+            <div class="gf"><dt>Loại sản phẩm</dt><dd><AppSelect v-model="spForm.loaiSP" :options="loaiSanPhamList" /></dd></div>
+            <div class="gf"><dt>Chất liệu</dt><dd><AppSelect v-model="spForm.chatLieu" :options="chatLieuList" /></dd></div>
+            <div class="gf"><dt>Kiểu dáng</dt><dd><AppSelect v-model="spForm.kieuDang" :options="kieuDangList" /></dd></div>
+            <div class="gf"><dt>Kiểu cổ giày</dt><dd><AppSelect v-model="spForm.coGiay" :options="kieuCoGiayList" /></dd></div>
+            <div class="gf"><dt>Kiểu dây giày</dt><dd><AppSelect v-model="spForm.dayGiay" :options="kieuDayGiayList" /></dd></div>
+            <div class="gf"><dt>Thương hiệu</dt><dd><AppSelect v-model="spForm.thuongHieu" :options="thuongHieuList" /></dd></div>
+            <div class="gf"><dt>Xuất xứ</dt><dd><AppSelect v-model="spForm.xuatXu" :options="xuatXuList" /></dd></div>
+            <div class="gf"><dt>Bảo hành (tháng)</dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': Number(spForm.thoiHanBaoHanh) < 0 }" v-model.number="spForm.thoiHanBaoHanh"></dd></div>
+          </dl>
+        </div>
+      </div>
+      <template #footer>
+        <button v-if="spForm.id" class="btn btn-outline-danger me-auto" @click="spAn">Ẩn (Xóa mềm)</button>
+        <button class="btn btn-outline-secondary" @click="spModalOpen = false">Đóng</button>
+        <button v-if="spForm.id" class="btn btn-success" @click="spLuu">Lưu (Sửa)</button>
+        <button v-else class="btn btn-success" @click="spTaoMoi">Tạo mới</button>
+      </template>
+    </AppModal>
+
     <ImagePicker v-model:open="spImgOpen" v-model="spForm.imageUrl" />
     <ImagePicker v-model:open="ctImgOpen" v-model="ctForm.imageUrl" />
 
@@ -702,10 +727,15 @@ async function ctAn() {
 .ins-static.chua-co { font-weight: 400; opacity: .75; font-style: italic; }
 .ct-hint { margin: 10px 0 0; font-size: 12px; line-height: 1.45; opacity: .9; }
 
-/* tóm tắt chỉ đọc trong inspector sản phẩm cha */
-.sp-rollup { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.25); font-size: 13px; }
+/* tóm tắt chỉ đọc trong modal chi tiết sản phẩm cha (nền trắng) */
+.sp-rollup { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c-border); font-size: 13px; }
 .sp-rollup-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
-.sp-rollup-warn { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: #ffe08a; }
+.sp-rollup-warn { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--c-danger); }
+.sp-modal-img { border: 1px solid var(--c-border); }
+.sp-modal-img img { max-height: 180px; }
+.btn-eye { color: var(--c-primary); border: 1px solid var(--c-border); background: #fff; }
+.btn-eye:hover { background: var(--c-primary-subtle); color: var(--c-primary); }
+.row-active .btn-eye { border-color: #fff; }
 
 .ct-nhapkho { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.25); font-size: 13px; }
 

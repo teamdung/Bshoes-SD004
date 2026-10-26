@@ -16,6 +16,7 @@ import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
 import { vnd } from '../utils/format'
+import { kepSoLuong } from '../utils/gioHang'
 import { choPhepDatTruoc, choPhepMua, muaDuocTheo, chonDuocTheo, ngayVN, trangThaiSo, TT_DAT_TRUOC } from '../utils/bienThe'
 
 const route = useRoute()
@@ -68,6 +69,13 @@ const km = computed(() => {
   return d.km ? { ...d.km, giaBan: d.giaBan, phanTram: phanTramGiam(gia.value, d.giaBan) } : null
 })
 const ton = computed(() => chon.value?.ton ?? 0)
+// Khách gõ tay số lượng (UC-AD-35): kẹp về 1…tồn, ghi lại vào ô để thấy giá trị thật sẽ thêm.
+function nhapQty(e) {
+  const r = kepSoLuong(e.target.value, ton.value)
+  qty.value = r.soLuong
+  e.target.value = r.soLuong
+  if (r.message) notify(r.message, 'warning')
+}
 const conHang = computed(() => choPhepMua(chon.value))
 const duocDatTruoc = computed(() => choPhepDatTruoc(chon.value))
 const ngayCoHang = computed(() => ngayVN(chon.value?.ngayDuKienCoHang))
@@ -243,7 +251,8 @@ watch(() => route.params.id, load)
                 <div class="lbl">Số lượng</div>
                 <div class="input-group input-group-sm" style="width:120px">
                   <button class="btn btn-outline-secondary" @click="qty = Math.max(1, qty - 1)">−</button>
-                  <input class="form-control text-center" :value="qty" readonly>
+                  <input type="number" min="1" :max="ton" inputmode="numeric" class="form-control text-center qty-input"
+                         aria-label="Số lượng" :value="qty" @change="nhapQty">
                   <button class="btn btn-outline-secondary" @click="qty = Math.min(ton, qty + 1)">+</button>
                 </div>
                 <span class="text-muted small">còn {{ ton }} sản phẩm</span>
@@ -294,6 +303,9 @@ watch(() => route.params.id, load)
 
 <style scoped>
 .store { background:#f4f6f8; min-height:100vh; }
+/* ô số lượng đã có nút −/+, ẩn mũi tên spinner của trình duyệt */
+.qty-input { -moz-appearance:textfield; }
+.qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
 .store a { text-decoration:none; }
 .shop-head { background:#fff; border-bottom:1px solid #e5e9ef; }
 .brand { color:#0B895A; font-weight:800; font-size:24px; }
