@@ -18,6 +18,7 @@ import { tinhGiamGia, moTaPhieu } from '../utils/voucher'
 import { ngayGio } from '../utils/format'
 import { vietQrUrl, dongChoXacNhan } from '../utils/thanhToan'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
+import { kepSoLuong, xepPhieu, phieuTotNhat } from '../utils/gioHang'
 
 const router = useRouter()
 const { items, soLuong, setQty, remove, clear } = useCart()
@@ -35,6 +36,14 @@ watch(() => items.value.map(i => i.id).join(','), async (ids) => {
   } catch { kmTheoId.value = {} }
 }, { immediate: true })
 const { notify } = useToast()
+
+// Khách gõ tay số lượng (UC-AD-35): kẹp về 1…tồn; bỏ dòng thì dùng nút xóa, không gõ 0.
+function nhapQty(i, e) {
+  const r = kepSoLuong(e.target.value, i.ton)
+  setQty(i.id, r.soLuong)
+  e.target.value = i.soLuong
+  if (r.message) notify(r.message, 'warning')
+}
 
 const tab = ref('gio')
 const PHONE_KEY = 'bshoes_sdt'   // nhớ SĐT để khách khỏi gõ lại mỗi lần tra đơn
@@ -95,10 +104,16 @@ const dsPhieu = ref([])
 onMounted(async () => {
   try { dsPhieu.value = (await gioHangApi.dsPhieu()) || [] } catch { dsPhieu.value = [] }
 })
-function chonPhieu(p) {
+// UC-AD-35: phần mã thu gọn 1 dòng, bấm mới mở; mã giảm nhiều nhất cho giỏ hiện tại đứng đầu.
+const moPhieu = ref(false)
+const dsPhieuXep = computed(() => xepPhieu(dsPhieu.value, tongTien.value))
+const totNhat = computed(() => phieuTotNhat(dsPhieu.value, tongTien.value))
+const soPhieuDung = computed(() => dsPhieu.value.filter(p => p.conHieuLuc).length)
+async function chonPhieu(p) {
   if (!p.conHieuLuc) return
   maGiamGia.value = p.ma
-  apDungMa()
+  await apDungMa()
+  if (phieu.value) moPhieu.value = false
 }
 
 async function datHang() {
@@ -241,7 +256,8 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                   <td>
                     <div class="input-group input-group-sm">
                       <button class="btn btn-outline-secondary" @click="setQty(i.id, i.soLuong - 1)">−</button>
-                      <input class="form-control text-center" :value="i.soLuong" readonly>
+                      <input type="number" min="1" :max="i.ton" inputmode="numeric" class="form-control text-center qty-input"
+                             aria-label="Số lượng" :value="i.soLuong" @change="nhapQty(i, $event)">
                       <button class="btn btn-outline-secondary"
                               @click="() => { const r = setQty(i.id, i.soLuong + 1); if (!r.ok) notify(r.message, 'warning') }">+</button>
                     </div>
@@ -276,23 +292,36 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <textarea rows="2" class="form-control form-control-sm mb-3" v-model="form.ghiChu" placeholder="Giao giờ hành chính..."></textarea>
 
             <label class="lbl">Mã giảm giá</label>
-            <div class="input-group input-group-sm mb-1">
-              <input class="form-control" v-model="maGiamGia" placeholder="VD: SALE10" :disabled="!!phieu" @keyup.enter="apDungMa">
-              <button v-if="!phieu" class="btn btn-outline-success" :disabled="!maGiamGia.trim()" @click="apDungMa">Áp dụng</button>
-              <button v-else class="btn btn-outline-secondary" @click="boMa">Bỏ mã</button>
-            </div>
-            <div v-if="loiPhieu" class="text-danger small mb-2">{{ loiPhieu }}</div>
-            <div v-else-if="phieu" class="text-success small mb-2"><i class="bi bi-ticket-perforated"></i> {{ phieu.ten }}</div>
-            <div v-else class="mb-2"></div>
-            <div v-if="dsPhieu.length && !phieu" class="ds-phieu mb-2">
-              <div v-for="p in dsPhieu" :key="p.id" class="phieu-dong" :class="{ het: !p.conHieuLuc }">
-                <div class="flex-grow-1 small">
-                  <div><b>{{ p.ma }}</b> · {{ p.ten }}</div>
-                  <div class="text-muted">{{ moTaPhieu(p) }}<span v-if="p.ketThuc"> · HSD {{ ngayGio(p.ketThuc) }}</span></div>
-                  <div v-if="!p.conHieuLuc" class="text-danger">{{ p.lyDo }}</div>
+            <button type="button" class="phieu-gon mb-2" :class="{ mo: moPhieu }" :aria-expanded="moPhieu" @click="moPhieu = !moPhieu">
+              <i class="bi bi-ticket-perforated"></i>
+              <span v-if="phieu" class="flex-grow-1 text-truncate"><b>{{ phieu.ma }}</b> <span class="text-danger">−{{ vnd(tienGiam) }}</span></span>
+              <span v-else-if="totNhat" class="flex-grow-1 text-truncate">Tốt nhất: <b>{{ totNhat.ma }}</b> <span class="text-danger">−{{ vnd(totNhat.tienGiam) }}</span></span>
+              <span v-else class="flex-grow-1 text-truncate text-muted">{{ soPhieuDung ? `${soPhieuDung} mã có thể dùng` : 'Nhập hoặc chọn mã' }}</span>
+              <i class="bi" :class="moPhieu ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+            </button>
+            <div v-if="loiPhieu && !moPhieu" class="text-danger small mb-2">{{ loiPhieu }}</div>
+            <div v-if="moPhieu" class="mb-2">
+              <div class="input-group input-group-sm mb-1">
+                <input class="form-control" v-model="maGiamGia" placeholder="VD: SALE10" :disabled="!!phieu" @keyup.enter="apDungMa">
+                <button v-if="!phieu" class="btn btn-outline-success" :disabled="!maGiamGia.trim()" @click="apDungMa">Áp dụng</button>
+                <button v-else class="btn btn-outline-secondary" @click="boMa">Bỏ mã</button>
+              </div>
+              <div v-if="loiPhieu" class="text-danger small mb-1">{{ loiPhieu }}</div>
+              <div v-else-if="phieu" class="text-success small mb-1"><i class="bi bi-ticket-perforated"></i> {{ phieu.ten }}</div>
+              <div v-if="dsPhieuXep.length" class="ds-phieu">
+                <div v-for="p in dsPhieuXep" :key="p.id" class="phieu-dong" :class="{ het: !p.conHieuLuc, chon: phieu && phieu.ma === p.ma }">
+                  <div class="flex-grow-1 small">
+                    <div><b>{{ p.ma }}</b> · {{ p.ten }}
+                      <span v-if="totNhat && totNhat.ma === p.ma" class="badge text-bg-success ms-1">Tốt nhất</span></div>
+                    <div class="text-muted">{{ moTaPhieu(p) }}<span v-if="p.ketThuc"> · HSD {{ ngayGio(p.ketThuc) }}</span></div>
+                    <div v-if="p.tienGiam > 0" class="text-success">Giảm {{ vnd(p.tienGiam) }} cho giỏ này</div>
+                    <div v-else-if="p.thieu > 0" class="text-warning">Mua thêm {{ vnd(p.thieu) }} để dùng</div>
+                    <div v-if="!p.conHieuLuc" class="text-danger">{{ p.lyDo }}</div>
+                  </div>
+                  <span v-if="phieu && phieu.ma === p.ma" class="badge text-bg-success">Đang dùng</span>
+                  <button v-else-if="p.conHieuLuc" class="btn btn-sm btn-outline-success" @click="chonPhieu(p)">Dùng</button>
+                  <span v-else class="badge text-bg-secondary">Hết hiệu lực</span>
                 </div>
-                <button v-if="p.conHieuLuc" class="btn btn-sm btn-outline-success" @click="chonPhieu(p)">Dùng</button>
-                <span v-else class="badge text-bg-secondary">Hết hiệu lực</span>
               </div>
             </div>
 
@@ -402,6 +431,12 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 .phieu-dong { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px dashed #e5e7eb; }
 .phieu-dong:last-child { border-bottom: 0; }
 .phieu-dong.het { opacity: .6; }
+.phieu-dong.chon { background: #E7F4EF; }
+.phieu-gon { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border: 1px dashed #0B895A; border-radius: 8px; background: #F3FAF7; color: #1f2937; font-size: 13px; text-align: left; }
+.phieu-gon:hover, .phieu-gon.mo { background: #E7F4EF; }
+.phieu-gon > .bi-ticket-perforated { color: #0B895A; }
+.qty-input { -moz-appearance: textfield; }
+.qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .btn-cart { background:#0B895A; color:#fff; border-radius:8px; font-size:13px; font-weight:600; }
 .btn-cart:hover { background:#0E9F67; color:#fff; }
 .btn-cart:disabled { background:#7fb9a2; }

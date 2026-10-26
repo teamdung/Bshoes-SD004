@@ -27,7 +27,8 @@ const kwInput = ref('')
 const kw = ref('')
 // True while `products` holds mockProducts because the API call failed.
 const isDemo = ref(false)
-const { soLuong: cartCount, add: addToCart } = useCart()
+// Thẻ sản phẩm không có nút thêm giỏ (UC-AD-35): khách vào trang chi tiết chọn size/màu, số lượng rồi mới thêm.
+const { soLuong: cartCount } = useCart()
 const { customer, isAuthed, logout, canDangNhap } = useCustomerAuth()
 const { notify } = useToast()
 
@@ -167,11 +168,6 @@ const sorted = computed(() => {
 })
 // Giá gạch ngang: có chương trình thật thì là đơn giá gốc; dữ liệu demo thì suy từ % trang trí.
 const oldPrice = p => p.km ? p.gia : Math.round(p.gia / (1 - p.sale / 100))
-function add(p) {
-  if (!canDangNhap(router)) return
-  const r = addToCart(p)
-  notify(r.ok ? `Đã thêm "${p.ten}" vào giỏ` : r.message, r.ok ? 'success' : 'warning')
-}
 
 // ---- đặt trước (pre-order) ----
 const preOrder = ref(null)      // biến thể đang đặt, null = đóng modal
@@ -347,10 +343,7 @@ function xemChiTiet(p) {
                 <div v-if="p.km" class="p-km small text-truncate" :title="p.km.tenChuongTrinh">
                   <i class="bi bi-lightning-charge-fill"></i> {{ p.km.tenChuongTrinh }}
                 </div>
-                <button v-if="choPhepMua(p)" class="btn btn-cart w-100 mt-2" @click="add(p)">
-                  <i class="bi bi-cart-plus"></i> Thêm vào giỏ
-                </button>
-                <button v-else-if="choPhepDatTruoc(p)" class="btn btn-pre w-100 mt-2" @click="openPreOrder(p)">
+                <button v-if="!choPhepMua(p) && choPhepDatTruoc(p)" class="btn btn-pre w-100 mt-2" @click="openPreOrder(p)">
                   <i class="bi bi-bookmark-star"></i> Đặt trước – cọc 15%
                 </button>
                 <div v-if="choPhepDatTruoc(p) && p.ngayDuKienCoHang" class="small text-muted mt-1 text-center">

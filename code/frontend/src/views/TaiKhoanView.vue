@@ -1,12 +1,13 @@
 <script setup>
 // M-19 /tai-khoan: tab Thông tin (UC-TK-03), tab Địa chỉ (UC-TK-04) và tab Đơn hàng
 // (UC-MH-02) của khách đang đăng nhập. Mọi API gửi token khách; server lấy id khách từ token, không từ client.
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { authApi } from '../api/auth'
 import { gioHangApi } from '../api/gioHang'
-import { vnd } from '../utils/format'
-import { TT, trangThaiTone } from '../utils/hoaDonTrangThai'
+import { vnd, ngayGio } from '../utils/format'
+import { TT, TT_LABEL, trangThaiTone } from '../utils/hoaDonTrangThai'
+import { locDonTheoTrangThai, demTheoTrangThai } from '../utils/gioHang'
 import { dongChoXacNhan } from '../utils/thanhToan'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
@@ -139,6 +140,14 @@ async function daNhan(o) {
     xuLyLoi(e, 'Không cập nhật được đơn hàng')
   }
 }
+// UC-AD-35: lọc theo trạng thái (null = tất cả) và mở từng đơn xem đủ chi tiết.
+const LOC_DON = [{ code: null, ten: 'Tất cả' }, ...Object.values(TT).map(code => ({ code, ten: TT_LABEL[code] }))]
+const locDon = ref(null)
+const donLoc = computed(() => locDonTheoTrangThai(donHangs.value, locDon.value))
+const demDon = computed(() => demTheoTrangThai(donHangs.value))
+const donMo = ref(null)        // id đơn đang mở chi tiết
+const moDon = (o) => { donMo.value = donMo.value === o.id ? null : o.id }
+const TT_THANH_TOAN = { 0: 'Chờ xác nhận', 1: 'Thành công', 2: 'Thất bại', 3: 'Hoàn tiền' }
 const BADGE = { warning: 'text-bg-warning', info: 'text-bg-info', success: 'text-bg-success', danger: 'text-bg-danger' }
 const badgeDon = (code) => BADGE[trangThaiTone(code)] || 'text-bg-secondary'
 const ngay = (s) => (s ? String(s).slice(0, 10) : '')
@@ -247,17 +256,67 @@ onMounted(async () => {
           Bạn chưa có đơn hàng nào.
           <div class="mt-3"><router-link to="/home" class="btn btn-sm btn-success">Mua sắm ngay</router-link></div>
         </div>
-        <div v-for="o in donHangs" :key="o.id" class="card mb-2 don">
+        <template v-else>
+          <div class="loc-don mb-2" role="group" aria-label="Lọc đơn theo trạng thái">
+            <button v-for="l in LOC_DON" :key="String(l.code)" class="loc-btn" :class="{ active: locDon === l.code }"
+                    :aria-pressed="locDon === l.code" @click="locDon = l.code; donMo = null">
+              {{ l.ten }} <span class="n">{{ l.code == null ? demDon.tatCa : (demDon[l.code] || 0) }}</span>
+            </button>
+          </div>
+          <div v-if="!donLoc.length" class="text-center text-muted py-4 card small">Không có đơn nào ở trạng thái này.</div>
+        </template>
+        <div v-for="o in donLoc" :key="o.id" class="card mb-2 don">
           <div class="card-body py-2">
-            <div class="d-flex align-items-center gap-2 flex-wrap">
+            <div class="d-flex align-items-center gap-2 flex-wrap don-dau" role="button" :aria-expanded="donMo === o.id" @click="moDon(o)">
               <b class="don-ma">{{ o.ma }}</b>
               <span class="small text-muted">{{ ngay(o.ngayTao) }}</span>
               <span class="badge" :class="badgeDon(o.trangThaiCode)">{{ o.trangThai }}</span>
               <span v-if="dongChoXacNhan(o)" class="small text-warning">Chờ xác nhận chuyển khoản</span>
               <b class="ms-auto">{{ vnd(o.tongTien) }}</b>
+              <i class="bi text-muted" :class="donMo === o.id ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
             </div>
-            <div class="small text-muted mt-1">{{ (o.chiTiet || []).map(c => `${c.ten} ×${c.soLuong}`).join(', ') || '—' }}</div>
-            <div v-if="o.diaChi" class="small text-muted"><i class="bi bi-geo-alt"></i> {{ o.diaChi }}</div>
+            <div v-if="donMo !== o.id" class="small text-muted mt-1">{{ (o.chiTiet || []).map(c => `${c.ten} ×${c.soLuong}`).join(', ') || '—' }}</div>
+
+            <!-- chi tiết đơn -->
+            <div v-else class="don-ct mt-2">
+              <table class="table table-sm align-middle mb-2">
+                <thead><tr class="small text-muted"><th>Sản phẩm</th><th class="text-end">Đơn giá</th><th class="text-center">SL</th><th class="text-end">Thành tiền</th></tr></thead>
+                <tbody>
+                  <tr v-for="c in o.chiTiet || []" :key="c.id" class="small">
+                    <td>{{ c.ten }}<div v-if="c.sku" class="text-muted">{{ c.sku }}</div></td>
+                    <td class="text-end">{{ vnd(c.donGia) }}</td>
+                    <td class="text-center">{{ c.soLuong }}</td>
+                    <td class="text-end">{{ vnd(c.thanhTien) }}</td>
+                  </tr>
+                  <tr v-if="!(o.chiTiet || []).length"><td colspan="4" class="text-muted small">Không có sản phẩm.</td></tr>
+                </tbody>
+              </table>
+              <div class="row g-3 small">
+                <div class="col-sm-6">
+                  <div class="fw-semibold mb-1">Nhận hàng</div>
+                  <div><i class="bi bi-person"></i> {{ o.khach || '—' }}</div>
+                  <div v-if="o.soDienThoai"><i class="bi bi-telephone"></i> {{ o.soDienThoai }}</div>
+                  <div v-if="o.diaChi"><i class="bi bi-geo-alt"></i> {{ o.diaChi }}</div>
+                  <div v-if="o.ghiChu" class="text-muted"><i class="bi bi-chat-left-text"></i> {{ o.ghiChu }}</div>
+                  <div class="text-muted mt-1">Đặt lúc {{ ngayGio(o.ngayTao) }}</div>
+                </div>
+                <div class="col-sm-6">
+                  <div class="d-flex justify-content-between"><span class="text-muted">Tạm tính</span><span>{{ vnd(o.tongTienBanDau ?? o.tongTien) }}</span></div>
+                  <div v-if="Number(o.tienGiamGia) > 0" class="d-flex justify-content-between"><span class="text-muted">Giảm giá</span><span class="text-danger">−{{ vnd(o.tienGiamGia) }}</span></div>
+                  <div class="d-flex justify-content-between fw-bold"><span>Tổng cộng</span><span class="don-ma">{{ vnd(o.tongTien) }}</span></div>
+                  <div v-if="o.tongTienDaThanhToan != null" class="d-flex justify-content-between"><span class="text-muted">Đã thanh toán</span><span>{{ vnd(o.tongTienDaThanhToan) }}</span></div>
+                  <div v-if="Number(o.tienConThieu) > 0" class="d-flex justify-content-between"><span class="text-muted">Còn phải trả</span><span class="text-warning">{{ vnd(o.tienConThieu) }}</span></div>
+                  <div v-if="(o.thanhToans || []).length" class="mt-2">
+                    <div class="fw-semibold mb-1">Thanh toán</div>
+                    <div v-for="t in o.thanhToans" :key="t.id" class="d-flex justify-content-between">
+                      <span>{{ t.phuongThuc }} <span class="text-muted">· {{ TT_THANH_TOAN[t.trangThai] || '—' }}</span></span>
+                      <span>{{ vnd(t.soTien) }}</span>
+                    </div>
+                  </div>
+                  <div v-else class="text-muted mt-2">Thanh toán khi nhận hàng (COD)</div>
+                </div>
+              </div>
+            </div>
             <button v-if="o.trangThaiCode === TT.DANG_GIAO" class="btn btn-sm btn-success mt-2" @click="daNhan(o)">Đã nhận hàng</button>
           </div>
         </div>
@@ -327,6 +386,13 @@ onMounted(async () => {
 .tk-tab { padding: 8px 18px; border: none; background: none; color: #6b7280; font-weight: 600; border-bottom: 2px solid transparent; }
 .tk-tab.active { color: #0B895A; border-bottom-color: #0B895A; }
 .don-ma { color: #0B895A; }
+.don-dau { cursor: pointer; }
+.don-ct { border-top: 1px dashed #e5e7eb; padding-top: 8px; }
+.loc-don { display: flex; flex-wrap: wrap; gap: 6px; }
+.loc-btn { border: 1px solid #e5e9ef; background: #fff; color: #4b5563; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
+.loc-btn .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: #eef1f4; font-size: 11px; }
+.loc-btn.active { background: #0B895A; border-color: #0B895A; color: #fff; }
+.loc-btn.active .n { background: #fff; color: #0B895A; }
 .card { border: none; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,.06); }
 .btn-brand { background: #0B895A; color: #fff; font-weight: 600; }
 .btn-brand:hover { background: #0E9F67; color: #fff; }
