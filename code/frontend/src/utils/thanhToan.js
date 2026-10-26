@@ -69,3 +69,11 @@ export function gopTheoHinhThuc(thanhToans) {
 export function moTaHinhThuc(thanhToans) {
   return gopTheoHinhThuc(thanhToans).map(g => `${g.phuongThuc} ${vnd(g.soTien)}`).join(' + ')
 }
+
+/**
+ * Tổng tiền đã hoàn cho khách (dòng trạng thái 3). Trả cả hóa đơn thì server đổi các dòng
+ * thành công sang 3; trả một phần qua phiếu trả hàng thì thêm dòng 3 mới — cả hai đều cộng ở đây.
+ */
+export function tongHoanTien(thanhToans) {
+  return (thanhToans || []).filter(t => t?.trangThai === 3).reduce((s, t) => s + (Number(t.soTien) || 0), 0)
+}

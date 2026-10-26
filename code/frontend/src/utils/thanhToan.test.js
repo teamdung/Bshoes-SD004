@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan, gopTheoHinhThuc, moTaHinhThuc } from './thanhToan'
+import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan, gopTheoHinhThuc, moTaHinhThuc, tongHoanTien } from './thanhToan'
 
 describe('tachThanhToan — dòng thanh_toan_hoa_don gửi lên server', () => {
   it('tiền mặt ghi đúng số phải trả, không ghi tiền khách đưa (tiền thừa trả lại)', () => {
@@ -73,5 +73,16 @@ describe('gộp thanh toán theo hình thức (UC-AD-38)', () => {
   it('chưa thu đồng nào thì rỗng', () => {
     expect(gopTheoHinhThuc(undefined)).toEqual([])
     expect(moTaHinhThuc([{ phuongThuc: 'Tiền mặt', soTien: 1, trangThai: 0 }])).toBe('')
+  })
+})
+
+describe('tongHoanTien', () => {
+  it('cộng mọi dòng hoàn tiền, bỏ qua dòng khác', () => {
+    expect(tongHoanTien([
+      { soTien: 500000, trangThai: 3 },
+      { soTien: 200000, trangThai: 3 },
+      { soTien: 900000, trangThai: 1 },
+    ])).toBe(700000)
+    expect(tongHoanTien(null)).toBe(0)
   })
 })

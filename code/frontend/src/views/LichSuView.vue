@@ -16,7 +16,7 @@ import { hoaDonApi } from '../api/hoaDon'
 import { vnd, ngayGio } from '../utils/format'
 import { printReceipt } from '../utils/receipt'
 import { TT_LABEL, trangThaiTone, thaoTac } from '../utils/hoaDonTrangThai'
-import { gopTheoHinhThuc, moTaHinhThuc, trangThaiThanhToan } from '../utils/thanhToan'
+import { gopTheoHinhThuc, moTaHinhThuc, trangThaiThanhToan, tongHoanTien } from '../utils/thanhToan'
 
 const { keyword, trangThai, filtered, load, isDemo } = useLichSu()
 const { notify } = useToast()
@@ -112,7 +112,8 @@ function inHoaDon() {
         <div v-for="g in gopTheoHinhThuc(row.thanhToans)" :key="g.phuongThuc" class="small text-nowrap">
           {{ g.phuongThuc }}: <b>{{ vnd(g.soTien) }}</b>
         </div>
-        <span v-if="!gopTheoHinhThuc(row.thanhToans).length" class="small text-muted">Chưa thanh toán</span>
+        <div v-if="tongHoanTien(row.thanhToans)" class="small text-nowrap text-danger">Hoàn tiền: <b>−{{ vnd(tongHoanTien(row.thanhToans)) }}</b></div>
+        <span v-if="!gopTheoHinhThuc(row.thanhToans).length && !tongHoanTien(row.thanhToans)" class="small text-muted">Chưa thanh toán</span>
         <span v-if="ketHop(row)" class="badge text-bg-info">Kết hợp</span>
       </template>
       <template #cell-trangThai="{ row, value }"><StatusBadge :status="statusOf(row)" :label="value" /></template>
@@ -170,6 +171,7 @@ function inHoaDon() {
         <div class="small d-flex flex-column align-items-end">
           <div>Phải trả: <b>{{ vnd(chon.tongTien) }}</b></div>
           <div v-if="chon.tongTienDaThanhToan != null">Đã thanh toán: <b class="text-success">{{ vnd(chon.tongTienDaThanhToan) }}</b></div>
+          <div v-if="tongHoanTien(chon.thanhToans)">Đã hoàn cho khách: <b class="text-danger">−{{ vnd(tongHoanTien(chon.thanhToans)) }}</b></div>
           <div v-if="Number(chon.tienConThieu) > 0">Còn thiếu: <b class="text-danger">{{ vnd(chon.tienConThieu) }}</b></div>
         </div>
       </template>
