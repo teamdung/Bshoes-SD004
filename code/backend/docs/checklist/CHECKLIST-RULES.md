@@ -250,6 +250,44 @@ Xem thêm [../regression-checklist.md](../regression-checklist.md) cho danh sác
 
 ## Lịch sử vòng review
 
+### R8-Ngoc — 2026-10-22 23:00 (#54 UC-AD-15 phiếu giảm giá, #55 UC-AD-08 hoàn trả 1 dòng)
+
+Gộp bản sửa 2 lỗi còn `Fail` vào màn Bán tại quầy mới của #49, rồi chạy lại toàn bộ test giao
+diện màn Bán tại quầy (R10) và màn Khuyến mãi › Phiếu giảm giá; bằng chứng tiền tố
+`R8-Ngoc 2026-10-22 23:00`. Cùng môi trường R7-Ngoc.
+
+- #54 UC-AD-15: thêm phiếu không còn 500 (mã tạm rồi `PGG<id>`; gán `ngay_tao` / `ngay_cap_nhat`
+  vì Hibernate ghi NULL tường minh); service + màn chặn ngày kết thúc không sau ngày bắt đầu
+  (khớp `CK_pgg_thoi_gian`), tên trống, giá trị ≤ 0, % > 100; ô ngày khi Sửa và cột ngày hiện đúng.
+- #55 UC-AD-08: "Hoàn trả" 1 dòng ở hóa đơn tại quầy chưa thanh toán xóa dòng trên server và
+  cộng lại tồn kho (trước chỉ đổi nhãn).
+- Tự động: frontend **247/247** + `vite build` OK; backend `mvnw test` OK (thêm
+  `PhieuGiamGiaServiceTest` 4/4).
+- Kết quả **35** test case: `Pass` 33 · `Not run` 2 (TC-POS-19-01 / 20-01 Legacy). Không còn
+  `Fail` ở phần Ngọc.
+- **Chức năng** (vẫn 185): F-PGG-02 `Partial` → `Implemented`; F-POS-07 `Partial` →
+  `Implemented`, đổi mô tả theo hành vi mới.
+
+### R7-Ngoc — 2026-10-22 22:28 (UC-AD-32 #49: tối giản màn Bán tại quầy)
+
+Màn Bán hàng đổi giao diện nên theo R10 chạy lại toàn bộ test case giao diện của màn này;
+bằng chứng tiền tố `R7-Ngoc 2026-10-22 22:28`. Môi trường: Chrome headless trên CSDL dựng lại
+từ `sqlBshoes.sql`; chuột / bàn phím CDP không tới được trang nên thao tác bấm / nhập qua DOM
+(`element.click()`, gán value + sự kiện `input`), hộp `confirm` coi như bấm OK.
+
+- Tự động: frontend **243/243** (thêm `banTaiQuay.test.js` 8/8) + `vite build` OK. Backend không đổi.
+- Kết quả **31** test case: `Pass` 28 · `Fail` 1 · `Not run` 2.
+  - `Fail` TC-POS-07-01: hoàn trả 1 dòng vẫn chỉ đổi nhãn (bản sửa đã có, chờ issue).
+  - `Not run` TC-POS-19-01 / TC-POS-20-01: chức năng chuyển `Legacy`.
+- Lỗi tìm ra và sửa trong vòng: đơn giao hàng trả tiền mặt luôn bị ghi đã thu đủ lúc tạo
+  (kể cả tab Đặt hàng cũ) → nay chỉ ghi phần trả trước, còn lại là `tien_con_thieu` thu khi giao.
+- **Chức năng**: 184 → **185**.
+  - Mới: F-POS-26 một bảng Thanh toán + một nút Tạo hóa đơn.
+  - Đổi mô tả: F-POS-08 (+ Đơn mới), F-POS-12 (khách lẻ = để trống SĐT), F-POS-18 (ô Giao hàng
+    tận nơi, ghi phần trả trước), F-POS-21 / F-POS-22 (vào menu ⋯).
+  - Chuyển `Legacy`: F-POS-19 (Đã giao), F-POS-20 (Hoàn trả đơn) — bỏ khỏi màn này, làm ở Đơn giao
+    hàng / Lịch sử (F-DH-03, F-DH-04, F-LS-05).
+
 ### R5-Ngoc — 2026-10-10 (hoàn thiện #18 / #19 sau khi UC-TK của Hiếu vào main, chạy lại phần Ngọc)
 
 **Không phải vòng R12 đầy đủ**: chỉ chạy lại test case của màn Ngọc còn `Not run` / `Blocked`

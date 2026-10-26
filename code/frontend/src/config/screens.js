@@ -6,8 +6,8 @@
 export const SCREENS = [
   { key: 'dashboard', label: 'Doanh Thu', icon: 'bi-graph-up', to: '/' },
   { key: 'san-pham', label: 'Sản Phẩm', icon: 'bi-box-seam', to: '/san-pham' },
-  { key: 'hoa-don', label: 'Bán Hàng', icon: 'bi-cart', to: '/hoa-don' },
-  { key: 'don-hang', label: 'Giao Hàng', icon: 'bi-truck', to: '/don-hang' },
+  { key: 'hoa-don', label: 'Bán tại quầy', icon: 'bi-cart', to: '/hoa-don' },
+  { key: 'don-hang', label: 'Đơn giao hàng', icon: 'bi-truck', to: '/don-hang' },
   { key: 'dat-truoc', label: 'Đặt Trước', icon: 'bi-bookmark-star', to: '/dat-truoc' },
   { key: 'nhan-vien', label: 'Nhân Viên', icon: 'bi-people', to: '/nhan-vien' },
   { key: 'khach-hang', label: 'Khách Hàng', icon: 'bi-person-badge', to: '/khach-hang' },

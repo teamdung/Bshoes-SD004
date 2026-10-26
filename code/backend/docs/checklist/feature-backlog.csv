@@ -72,22 +72,22 @@
 "Bán Hàng (POS) — HoaDonView.vue / HoaDonController /{id}/items",F-POS-04,"Thêm dòng hàng vào hoá đơn",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / HoaDonController PUT /items/{id}",F-POS-05,"Tăng / giảm số lượng dòng hàng",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / HoaDonController DELETE /items/{id}",F-POS-06,"Bỏ sản phẩm khỏi hoá đơn",Implemented
-"Bán Hàng (POS) — HoaDonView.vue / useHoaDon.hoanTra()",F-POS-07,"Hoàn trả 1 dòng hàng — MỚI CHỈ đổi nhãn trên màn, không gọi API và không cộng lại tồn kho",Partial
-"Bán Hàng (POS) — HoaDonView.vue / HoaDonController /create-empty",F-POS-08,"Tạo hoá đơn mới (nhiều hoá đơn chờ song song)",Implemented
+"Bán Hàng (POS) — HoaDonView.vue / useHoaDon.hoanTra()",F-POS-07,"Hoàn trả 1 dòng hàng của hóa đơn tại quầy chưa thanh toán (xóa dòng trên server, cộng lại tồn kho)",Implemented
+"Bán Hàng (POS) — HoaDonView.vue / HoaDonController /create-empty",F-POS-08,"Mở đơn mới bằng nút ""+ Đơn mới"" ở danh sách Đơn đang mở (nhiều đơn song song)",Implemented
 "Bán Hàng (POS) — HoaDonView.vue",F-POS-09,"Chuyển qua lại giữa các hoá đơn chờ / đóng 1 hoá đơn chờ",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / KhachHangController /search",F-POS-10,"Tìm khách hàng hội viên theo số điện thoại",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / AddKhachHangModal.vue",F-POS-11,"Thêm nhanh khách hàng mới rồi gán vào hoá đơn",Implemented
-"Bán Hàng (POS) — HoaDonView.vue",F-POS-12,"Chọn khách vãng lai (Khách lẻ)",Implemented
+"Bán Hàng (POS) — HoaDonView.vue",F-POS-12,"Khách lẻ: để trống SĐT khách hoặc bấm ""Bỏ"" khách đã gán",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / HoaDonRepository.getVouchersActive + VoucherActiveView",F-POS-13,"Áp phiếu giảm giá đang hiệu lực (CSDL mới bỏ view: lọc bằng JPQL PhieuGiamGiaRepository.findDangHieuLuc)",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / HoaDonController /{id}/thanh-toan",F-POS-14,"Thanh toán tại quầy ghi từng dòng thanh_toan_hoa_don (trừ tồn, ghi lịch sử, tien_con_thieu = 0 mới Hoàn thành)",Implemented
 "Bán Hàng (POS) — HoaDonView.vue",F-POS-15,"Thanh toán chuyển khoản / kết hợp tiền mặt + chuyển khoản = 2 dòng thanh_toan_hoa_don",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / utils/receipt.js",F-POS-16,"In phiếu tạm tính",Implemented
 "Bán Hàng (POS) — HoaDonView.vue / HoaDonController /{id}/huy",F-POS-17,"Huỷ hoá đơn",Implemented
-"Bán Hàng (POS) — tab Đặt hàng — HoaDonView.vue / HoaDonController /thanh-toan (giao hàng)",F-POS-18,"Tạo đơn giao hàng tại quầy (thanh toán + trạng thái Đã xác nhận)",Implemented
-"Bán Hàng (POS) — tab Đặt hàng — HoaDonView.vue / HoaDonController /{id}/da-giao",F-POS-19,"Đánh dấu giao xong (Đã xác nhận / Đang giao → Hoàn thành, thu nốt tiền COD)",Implemented
-"Bán Hàng (POS) — tab Đặt hàng — HoaDonView.vue / HoaDonController /{id}/tra-hang",F-POS-20,"Trả cả hóa đơn Hoàn thành (hoàn kho, chuyển Đã hủy, dòng thanh toán → Hoàn tiền)",Implemented
-"Bán Hàng (POS) — HoaDonView.vue / utils/csv.js",F-POS-21,"Xuất JSON danh mục sản phẩm bán tại quầy",Implemented
-"Bán Hàng (POS) — HoaDonView.vue",F-POS-22,"Import dòng hàng từ file JSON ({ma, soLuong}, đối chiếu tồn kho thật) — CSV/Excel chưa hỗ trợ",Implemented
+"Bán tại quầy — bảng Thanh toán, ô Giao hàng tận nơi — HoaDonView.vue / HoaDonController /thanh-toan (giao hàng)",F-POS-18,"Tạo đơn giao hàng tại quầy (Đã xác nhận; ghi phần khách trả trước, phần còn lại thu khi giao)",Implemented
+"Bán Hàng (POS) — tab Đặt hàng — HoaDonView.vue / HoaDonController /{id}/da-giao",F-POS-19,"Đánh dấu giao xong ngay trên màn Bán hàng — đã bỏ khỏi màn này (UC-AD-32), làm ở Đơn giao hàng (F-DH-03)",Legacy
+"Bán Hàng (POS) — tab Đặt hàng — HoaDonView.vue / HoaDonController /{id}/tra-hang",F-POS-20,"Trả cả hóa đơn ngay trên màn Bán hàng — đã bỏ khỏi màn này (UC-AD-32), làm ở Đơn giao hàng / Lịch sử (F-DH-04, F-LS-05)",Legacy
+"Bán tại quầy — menu ⋯ — HoaDonView.vue / utils/csv.js",F-POS-21,"Xuất JSON danh mục sản phẩm bán tại quầy",Implemented
+"Bán tại quầy — menu ⋯ — HoaDonView.vue",F-POS-22,"Import dòng hàng từ file JSON ({ma, soLuong}, đối chiếu tồn kho thật) — CSV/Excel chưa hỗ trợ",Implemented
 "Giao Hàng — DonHangView.vue / HoaDonController",F-DH-01,"Danh sách đơn theo tab trạng thái mới: Chờ xác nhận / Đã xác nhận / Đang giao / Hoàn thành / Đã hủy",Implemented
 "Giao Hàng — DonHangView.vue / HoaDonChiTietController /by-hoa-don",F-DH-02,"Xem chi tiết dòng hàng của đơn đang chọn",Implemented
 "Giao Hàng — DonHangView.vue / HoaDonController /{id}/da-giao",F-DH-03,"Hoàn thành đơn (Đã xác nhận / Đang giao → Hoàn thành)",Implemented
@@ -128,7 +128,7 @@
 "Bảo Hành — BaoHanhView.vue / utils/csv.js",F-BH-08,"Import CSV danh sách bảo hành, báo rõ số dòng thành công và dòng lỗi",Implemented
 "Bảo Hành — BaoHanhView.vue / DemoDataBanner.vue",F-BH-09,"Fallback mock khi API lỗi — hiện banner đỏ; danh sách rỗng thật không còn bị thay bằng mock",Implemented
 "Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController",F-PGG-01,"Danh sách + tìm kiếm phiếu giảm giá",Implemented
-"Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController POST/PUT",F-PGG-02,"Thêm / sửa phiếu giảm giá (loại, giá trị, hạn dùng)",Partial
+"Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController POST/PUT",F-PGG-02,"Thêm / sửa phiếu giảm giá (loại, giá trị, hạn dùng)",Implemented
 "Khuyến Mãi — PhieuGiamGiaView.vue / PhieuGiamGiaController DELETE",F-PGG-03,"Xoá phiếu giảm giá",Implemented
 "Hệ Thống — HeThongView.vue",F-HT-01,"Xem thông tin phiên đăng nhập + phiên bản ứng dụng",Implemented
 "Hệ Thống — HeThongView.vue / utils/logger.js",F-HT-02,"Tải file log JSON của client",Implemented
@@ -183,3 +183,4 @@
 "Bán Hàng (POS) + Giỏ hàng — GiaBanService",F-POS-25,"Bán giá sau giảm khi chương trình còn hiệu lực và còn suất; trừ / trả suất khi chốt / hủy",Implemented
 "Giỏ hàng — GioHangView.vue / GioHangController /checkout (token khách)",F-CART-13,"Khách đăng nhập đặt hàng: điền sẵn người nhận / SĐT, chọn địa chỉ đã lưu, đơn gắn id khách của phiên",Implemented
 "Tài khoản — TaiKhoanView.vue / GioHangController /don-cua-toi",F-CART-14,"Tab Đơn hàng trong /tai-khoan: đơn của khách đăng nhập theo token, xác nhận Đã nhận hàng",Implemented
+"Bán tại quầy — HoaDonView.vue / utils/banTaiQuay.js",F-POS-26,"Một bảng Thanh toán + một nút Tạo hóa đơn (bán tại quầy → Lịch sử, giao hàng tận nơi → Đơn giao hàng, báo kết quả kèm link)",Implemented

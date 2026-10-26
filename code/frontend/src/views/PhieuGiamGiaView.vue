@@ -16,6 +16,7 @@ import { usePhieuGiamGia } from '../composables/usePhieuGiamGia'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
 import { vnd } from '../utils/format'
+import { ngayInput, ngayHienThi, loiPhieu } from '../utils/phieuGiamGia'
 
 const { keyword, filtered, add, update, remove, load, isDemo } = usePhieuGiamGia()
 const { notify } = useToast()
@@ -54,11 +55,14 @@ function openCreate() {
 }
 
 function openEdit(row) {
-  form.value = JSON.parse(JSON.stringify(row))
+  const f = JSON.parse(JSON.stringify(row))
+  form.value = { ...f, batDau: ngayInput(f.batDau), ketThuc: ngayInput(f.ketThuc) }
   modalOpen.value = true
 }
 
 async function save() {
+  const loi = loiPhieu(form.value)
+  if (loi) { notify(loi, 'warning'); return }
   try {
     if (form.value.id) {
       await update(form.value)
@@ -111,6 +115,8 @@ async function doDelete() {
       <template #cell-loai="{ value }">{{ value === 0 ? '%' : 'Tiền' }}</template>
       <template #cell-giaTri="{ row }">{{ row.loai === 0 ? row.giaTri + '%' : vnd(row.giaTri) }}</template>
       <template #cell-donToiThieu="{ value }">{{ vnd(value) }}</template>
+      <template #cell-batDau="{ value }">{{ ngayHienThi(value) }}</template>
+      <template #cell-ketThuc="{ value }">{{ ngayHienThi(value) }}</template>
       <template #cell-trangThai="{ value }"><StatusBadge :active="value" /></template>
       <template #actions="{ row }">
         <AppButton size="sm" variant="outline-secondary" icon="pencil" @click="openEdit(row)">Sửa</AppButton>

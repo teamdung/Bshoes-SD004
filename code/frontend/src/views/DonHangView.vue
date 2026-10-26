@@ -122,7 +122,7 @@ onMounted(load)
 <template>
   <AppShell>
     <div class="d-flex justify-content-between align-items-center">
-      <PageHeader title="Theo dõi đơn hàng &amp; giao hàng" />
+      <PageHeader title="Đơn giao hàng" />
       <button class="btn btn-sm btn-success" @click="showAddKH = true"><i class="bi bi-person-plus"></i> Thêm khách hàng</button>
     </div>
     <div class="dh-tabs mb-2">
