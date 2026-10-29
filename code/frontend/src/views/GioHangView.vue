@@ -18,7 +18,7 @@ import { authApi } from '../api/auth'
 import { dongDiaChi } from '../utils/taiKhoan'
 import { tinhGiamGia, moTaPhieu } from '../utils/voucher'
 import { ngayGio } from '../utils/format'
-import { vietQrUrl, dongChoXacNhan, dongChoVnPay, hanConLai } from '../utils/thanhToan'
+import { vietQrUrl, dongChoXacNhan, dongChoVnPay, hanConLai, hanTraHangConLai } from '../utils/thanhToan'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 import { kepSoLuong, xepPhieu, phieuTotNhat } from '../utils/gioHang'
 
@@ -437,6 +437,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                     <td><span class="badge-soft" :class="badge(o.trangThaiCode)">{{ o.trangThai }}</span>
                       <div v-if="dongChoXacNhan(o)" class="small text-warning">Chờ xác nhận chuyển khoản</div>
                       <div v-if="hanConLai(o)" class="small" :class="hanConLai(o).quaHan ? 'text-danger' : 'text-muted'">{{ hanConLai(o).text }}</div>
+                      <div v-if="hanTraHangConLai(o)" class="small" :class="hanTraHangConLai(o).het ? 'text-muted' : 'text-success'">{{ hanTraHangConLai(o).text }}</div>
                       <div v-if="dongChoVnPay(o)" class="mt-1">
                         <button class="btn btn-sm btn-cart py-0 me-1" :disabled="dangVnPay" @click="sangVnPay(o)">Thanh toán VNPay</button>
                         <button class="btn btn-sm btn-outline-secondary py-0" @click="doiCod(o)">Đổi sang COD</button>

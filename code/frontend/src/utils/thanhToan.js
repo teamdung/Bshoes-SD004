@@ -97,3 +97,12 @@ export function hanConLai(don, now = Date.now()) {
   const text = gio > 0 ? `${gio} giờ ${phut % 60} phút` : `${phut} phút`
   return { quaHan: false, text: `Còn ${text} để chuyển khoản, quá hạn đơn tự hủy` }
 }
+
+/** UC-AD-51: số ngày còn được yêu cầu trả hàng (don.hanTraHang là Instant, chỉ có với đơn Hoàn thành). */
+export function hanTraHangConLai(don, now = Date.now()) {
+  const han = don?.hanTraHang ? Date.parse(don.hanTraHang) : NaN
+  if (Number.isNaN(han)) return null
+  const ngay = Math.ceil((han - now) / 86400000)
+  if (ngay <= 0) return { het: true, text: 'Đã hết hạn yêu cầu trả hàng' }
+  return { het: false, text: `Còn ${ngay} ngày để yêu cầu trả hàng` }
+}

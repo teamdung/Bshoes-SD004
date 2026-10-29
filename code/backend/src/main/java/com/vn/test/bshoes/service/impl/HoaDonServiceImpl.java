@@ -137,6 +137,12 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setThanhToans(tts);
         Instant han = hanThanhToan(h, dongTT);
         dto.setHanThanhToan(han != null ? han.toString() : null);
+        // UC-AD-51: hạn yêu cầu trả hàng = ngày hoàn thành + HAN_TRA_HANG_NGAY (đơn Hoàn thành
+        // không còn sửa gì nên ngay_cap_nhat chính là lúc hoàn thành).
+        if (Integer.valueOf(HOAN_THANH).equals(h.getTrangThai()) && h.getNgayCapNhat() != null) {
+            dto.setHanTraHang(h.getNgayCapNhat().plus(java.time.Duration.ofDays(
+                    com.vn.test.bshoes.service.TraHangCodes.HAN_TRA_HANG_NGAY)).toString());
+        }
         // Chuỗi hiển thị cũ (in hóa đơn, danh sách): các phương thức đã thu thành công.
         String pt = tts.stream().filter(t -> Integer.valueOf(ThanhToanHoaDon.THANH_CONG).equals(t.getTrangThai()))
                 .map(ThanhToanDto::getPhuongThuc).distinct().collect(Collectors.joining(" + "));
@@ -444,7 +450,13 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (tt == null || !(tt == DA_XAC_NHAN || tt == DANG_GIAO)) {
             throw new IllegalStateException("Chỉ đơn 'Đã xác nhận' hoặc 'Đang giao' mới hoàn thành được.");
         }
-        // tien_con_thieu phải về 0 thì mới Hoàn thành: phần còn thiếu là tiền COD thu lúc giao.
+        NhanVien nv = idNhanVien != null ? nhanVienRepository.findById(idNhanVien).orElse(null) : null;
+        thuConThieuKhiGiao(h, staffName(nv != null ? nv : h.getIdNhanVien()));
+        return chuyenTrangThai(h, HOAN_THANH, idNhanVien, "Đã giao hàng - " + h.getMaHoaDon());
+    }
+
+    /** tien_con_thieu phải về 0 thì mới Hoàn thành: phần còn thiếu là tiền COD thu lúc giao. */
+    private void thuConThieuKhiGiao(HoaDon h, String nguoiThu) {
         BigDecimal thieu = h.getTienConThieu() == null ? BigDecimal.ZERO : h.getTienConThieu();
         if (thieu.signum() > 0) {
             // Chuyển khoản chưa được xác nhận mà đã giao xong = thu tiền mặt thay: dòng chờ thành thất bại.
@@ -455,13 +467,29 @@ public class HoaDonServiceImpl implements HoaDonService {
                     thanhToanHoaDonRepository.save(t);
                 }
             }
-            NhanVien nv = idNhanVien != null ? nhanVienRepository.findById(idNhanVien).orElse(null) : null;
             ghiThanhToan(h, new ThanhToanDong("CASH", thieu, null), ThanhToanHoaDon.THANH_CONG,
-                    staffName(nv != null ? nv : h.getIdNhanVien()), "Thu tiền khi giao hàng (COD)");
+                    nguoiThu, "Thu tiền khi giao hàng (COD)");
             h.setTongTienDaThanhToan(nz(h.getTongTienDaThanhToan()).add(thieu));
             h.setTienConThieu(BigDecimal.ZERO);
         }
-        return chuyenTrangThai(h, HOAN_THANH, idNhanVien, "Đã giao hàng - " + h.getMaHoaDon());
+    }
+
+    @Override
+    @Transactional
+    public int tuHoanThanhDonDaGiao(Instant moc) {
+        int n = 0;
+        for (HoaDon h : hoaDonRepository.findDangGiaoQuaHan(moc)) {
+            thuConThieuKhiGiao(h, HE_THONG);
+            int cu = h.getTrangThai();
+            h.setTrangThai(HOAN_THANH);
+            h.setNgayCapNhat(Instant.now());
+            h.setNguoiCapNhat(HE_THONG);
+            hoaDonRepository.save(h);
+            ghiLichSu(h, cu, null, "Tự hoàn thành: đã giao, khách không khiếu nại - " + h.getMaHoaDon(), HE_THONG);
+            log.info("Tự hoàn thành đơn {} (Đang giao từ trước {})", h.getMaHoaDon(), moc);
+            n++;
+        }
+        return n;
     }
 
     @Override

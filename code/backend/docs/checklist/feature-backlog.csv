@@ -188,3 +188,5 @@
 "Giỏ hàng / Tài khoản — GioHangView.vue, TaiKhoanView.vue / HoaDonDto.hanThanhToan",F-CART-15,"Hiện hạn chuyển khoản còn lại cho đơn chuyển khoản đang chờ (quá hạn đơn tự hủy)",Implemented
 "Giỏ hàng — GioHangView.vue, VnPayKetQuaView.vue / VnPayController, VnPayService",F-CART-16,"Thanh toán online qua VNPay (sandbox): tạo link, IPN / trang quay về kiểm chữ ký, thanh toán lại, đổi sang COD",Implemented
 "Tài khoản / Giỏ hàng — DongThoiGian.vue / DongThoiGianController, DongThoiGianService",F-CART-17,"Dòng thời gian trạng thái đơn cho khách (đặt hàng, xác nhận, giao, hủy / trả, cọc, thanh toán, đổi trả)",Implemented
+"Giao Hàng — DonTuHoanThanhJob (@Scheduled) / HoaDonServiceImpl.tuHoanThanhDonDaGiao",F-DH-12,"Tự hoàn thành đơn Đang giao quá N ngày (mặc định 7) khi không có yêu cầu đổi trả đang xử lý: thu COD còn thiếu, lịch sử ""Hệ thống""",Implemented
+"Giỏ hàng / Tài khoản / Đổi trả — HoaDonDto.hanTraHang, TraHangHoaDonReader.mocTraHang",F-CART-18,"Hạn yêu cầu trả hàng tính từ ngày hoàn thành; khách thấy ""Còn X ngày để yêu cầu trả hàng""",Implemented

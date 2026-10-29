@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan, gopTheoHinhThuc, moTaHinhThuc, tongHoanTien, hanConLai, dongChoVnPay } from './thanhToan'
+import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan, gopTheoHinhThuc, moTaHinhThuc, tongHoanTien, hanConLai, dongChoVnPay, hanTraHangConLai } from './thanhToan'
 
 describe('tachThanhToan — dòng thanh_toan_hoa_don gửi lên server', () => {
   it('tiền mặt ghi đúng số phải trả, không ghi tiền khách đưa (tiền thừa trả lại)', () => {
@@ -110,5 +110,15 @@ describe('dòng chờ theo loại (UC-AD-49)', () => {
     expect(dongChoXacNhan({ thanhToans: [{ id: 3, trangThai: 0, maPhuongThuc: 'BANK' }] })).toMatchObject({ id: 3 })
     expect(dongChoXacNhan({ thanhToans: [{ id: 4, trangThai: 0 }] })).toMatchObject({ id: 4 })
     expect(dongChoVnPay({ thanhToans: [{ id: 3, trangThai: 0, maPhuongThuc: 'BANK' }] })).toBeNull()
+  })
+})
+
+describe('hanTraHangConLai (UC-AD-51)', () => {
+  const now = Date.parse('2026-10-29T10:00:00Z')
+  it('còn ngày / hết hạn / không áp dụng', () => {
+    expect(hanTraHangConLai({ hanTraHang: '2026-11-28T09:00:00Z' }, now).text).toBe('Còn 30 ngày để yêu cầu trả hàng')
+    expect(hanTraHangConLai({ hanTraHang: '2026-10-29T12:00:00Z' }, now).text).toBe('Còn 1 ngày để yêu cầu trả hàng')
+    expect(hanTraHangConLai({ hanTraHang: '2026-10-28T12:00:00Z' }, now)).toMatchObject({ het: true })
+    expect(hanTraHangConLai({}, now)).toBeNull()
   })
 })
