@@ -18,6 +18,8 @@ import DatTruocModal from '../components/ui/DatTruocModal.vue'
 import AppModal from '../components/ui/AppModal.vue'
 import SizeGuideModal from '../components/ui/SizeGuideModal.vue'
 import { anhTheoMau } from '../utils/anhSanPham'
+import SanPhamCuon from '../components/ui/SanPhamCuon.vue'
+import { themDaXem, docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
 import { vnd } from '../utils/format'
 import { kepSoLuong } from '../utils/gioHang'
 import { choPhepDatTruoc, choPhepMua, muaDuocTheo, chonDuocTheo, ngayVN, trangThaiSo, TT_DAT_TRUOC } from '../utils/bienThe'
@@ -134,6 +136,8 @@ async function load() {
     mauChon.value = first?.mau ?? null
     sizeChon.value = first?.size ?? null
     loadKhuyenMai()
+    ghiNhanDaXem()
+    loadGoiY()
   } catch (e) {
     // Server trả 404/400 nghĩa là id sai, khác hẳn với lỗi mạng / backend tắt.
     const st = e?.response?.status
@@ -182,7 +186,29 @@ function moDatTruoc() {
   }
 }
 
-onMounted(load)
+// ---- gợi ý + đã xem gần đây (UC-AD-59) ----
+const goiY = ref({ tuongTu: [], muaCung: [] })
+async function loadGoiY() {
+  goiY.value = { tuongTu: [], muaCung: [] }
+  try { goiY.value = await sanPhamPublicApi.goiY(sp.value.id) } catch (e) { /* không có gợi ý thì thôi */ }
+}
+const daXemLuu = ref(docDaXem())
+const conBan = ref(null)          // id sản phẩm còn bán → giá / ảnh mới nhất; null = chưa tải được
+function ghiNhanDaXem() {
+  daXemLuu.value = themDaXem(docDaXem(), sp.value)
+  ghiDaXem(daXemLuu.value)
+}
+async function loadConBan() {
+  try {
+    const ds = await sanPhamPublicApi.findAll()
+    conBan.value = new Map((ds || []).filter(p => p.dangBan && (p.tongTon || 0) > 0)
+      .map(p => [p.id, { ten: p.ten, imageUrl: p.imageUrl, giaTu: p.giaTu, giaDen: p.giaDen, thuongHieu: p.thuongHieu }]))
+  } catch (e) { conBan.value = null }
+}
+const daXem = computed(() => locDaXem(daXemLuu.value, conBan.value, sp.value?.id ?? null))
+function xoaDaXem() { daXemLuu.value = []; ghiDaXem([]) }
+
+onMounted(() => { load(); loadConBan() })
 watch(() => route.params.id, load)
 </script>
 
@@ -338,6 +364,13 @@ watch(() => route.params.id, load)
           <h6 class="fw-bold mb-2">Mô tả sản phẩm</h6>
           <p class="text-muted mb-0" style="white-space:pre-line">{{ sp.moTa }}</p>
         </div>
+      </div>
+
+      <!-- gợi ý (UC-AD-59) -->
+      <div v-if="sp" class="d-flex flex-column gap-3 mt-3">
+        <div v-if="goiY.muaCung.length" class="sec p-3 p-md-4"><SanPhamCuon tieu-de="Thường được mua cùng" icon="bi-bag-plus" :ds="goiY.muaCung" /></div>
+        <div v-if="goiY.tuongTu.length" class="sec p-3 p-md-4"><SanPhamCuon tieu-de="Sản phẩm tương tự" icon="bi-grid" :ds="goiY.tuongTu" /></div>
+        <div v-if="daXem.length" class="sec p-3 p-md-4"><SanPhamCuon tieu-de="Đã xem gần đây" icon="bi-clock-history" :ds="daXem" xoa-duoc @xoa="xoaDaXem" /></div>
       </div>
     </div>
 

@@ -18,8 +18,10 @@ public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet, 
     @Query("select s from SanPhamChiTiet s where s.trangThaiXoa = false or s.trangThaiXoa is null")
     List<SanPhamChiTiet> findActive();
 
+    // Sản phẩm cha đã ẩn thì mọi biến thể của nó cũng không được bán / bày (UC-AD-59).
     @Query("select s from SanPhamChiTiet s where s.trangThai = 1 and s.soLuongTon > 0 " +
-           "and (s.trangThaiXoa = false or s.trangThaiXoa is null)")
+           "and (s.trangThaiXoa = false or s.trangThaiXoa is null) " +
+           "and (s.idSanPham.trangThaiXoa = false or s.idSanPham.trangThaiXoa is null)")
     List<SanPhamChiTiet> findAvailable();
 
     /** Thùng rác biến thể — đối xứng với SanPhamRepository.findRecycle() cho sản phẩm. */
@@ -37,9 +39,11 @@ public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet, 
     /**
      * Storefront listing: every variant on sale, including the ones with no stock —
      * those are what customers đặt trước (pre-order). Trạng thái 1 Đang bán, 2 Hết hàng,
-     * 3 Đặt trước đều được bày; chỉ 0 Ngừng bán bị loại.
+     * 3 Đặt trước đều được bày; chỉ 0 Ngừng bán bị loại. Biến thể của sản phẩm cha đã ẩn
+     * (xóa mềm) cũng bị loại — trước đây sản phẩm ẩn rồi vẫn hiện ở trang chủ.
      */
-    @Query("select s from SanPhamChiTiet s where s.trangThai <> 0 and (s.trangThaiXoa = false or s.trangThaiXoa is null)")
+    @Query("select s from SanPhamChiTiet s where s.trangThai <> 0 and (s.trangThaiXoa = false or s.trangThaiXoa is null) " +
+           "and (s.idSanPham.trangThaiXoa = false or s.idSanPham.trangThaiXoa is null)")
     List<SanPhamChiTiet> findForStore();
 
     /**

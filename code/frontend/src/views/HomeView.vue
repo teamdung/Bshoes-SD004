@@ -16,6 +16,8 @@ import { filterByCategory, filterByKeyword, filterByAttrs, uniqueValues, giaHien
 import { gioHangApi } from '../api/gioHang'
 import { sanPhamPublicApi } from '../api/sanPham'
 import FlashSaleBlock from '../components/ui/FlashSaleBlock.vue'
+import SanPhamCuon from '../components/ui/SanPhamCuon.vue'
+import { docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 import { goiY, themLichSu, docLichSu, ghiLichSu, debounce } from '../utils/timKiem'
 
@@ -121,6 +123,21 @@ const flashNoiBat = computed(() => {
 // Chương trình vừa hết giờ / vừa mở bán: tải lại khối và giá khuyến mãi — giá về bình thường
 // hoặc giảm ngay mà không cần tải lại trang.
 function flashDoiGio() { loadFlashSale(); loadKhuyenMai() }
+
+// ---- đã xem gần đây (UC-AD-59): chỉ hiện sản phẩm còn mua được ----
+const daXemLuu = ref(docDaXem())
+const daXem = computed(() => {
+  if (isDemo.value || !products.value.length) return []
+  const conBan = new Map()
+  for (const p of productsKm.value) {
+    if (p.idSanPham == null || !choPhepMua(p)) continue
+    const cu = conBan.get(p.idSanPham)
+    const gia = giaHienThi(p)
+    if (!cu || gia < cu.giaTu) conBan.set(p.idSanPham, { giaTu: gia })
+  }
+  return locDaXem(daXemLuu.value, conBan)
+})
+function xoaDaXem() { daXemLuu.value = []; ghiDaXem([]) }
 
 // ---- giá sau giảm theo chương trình giảm giá (UC-SP-05 / UC-AD-25) ----
 // Cùng API và cùng cách áp giá với giỏ hàng (apGiaKhuyenMai); server tính lại khi đặt hàng.
@@ -387,6 +404,11 @@ function xemChiTiet(p) {
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- đã xem gần đây (UC-AD-59) -->
+      <div v-if="daXem.length" class="sec p-3 p-md-4 mb-3">
+        <SanPhamCuon tieu-de="Đã xem gần đây" icon="bi-clock-history" :ds="daXem" xoa-duoc @xoa="xoaDaXem" />
       </div>
 
       <!-- products -->

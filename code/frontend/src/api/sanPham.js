@@ -6,6 +6,10 @@ export const sanPhamPublicApi = {
   findById: (id) => http.get(`/san-pham/${id}`).then(r => r.data),
   // Khối Flash Sale trang chủ (UC-AD-55)
   flashSale: () => http.get('/san-pham/flash-sale').then(r => r.data),
+  // Trang chi tiết: sản phẩm tương tự + thường được mua cùng (UC-AD-59)
+  goiY: (id) => http.get(`/san-pham/${id}/goi-y`).then(r => r.data),
+  // Danh sách sản phẩm đang bán — để lọc "Đã xem gần đây"
+  findAll: () => http.get('/san-pham').then(r => r.data),
 }
 
 export const sanPhamApi = {

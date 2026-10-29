@@ -1,5 +1,7 @@
 package com.vn.test.bshoes.controller;
 
+import com.vn.test.bshoes.dto.GoiYSanPhamDto;
+import com.vn.test.bshoes.service.GoiYSanPhamService;
 import com.vn.test.bshoes.dto.FlashSaleDto;
 import com.vn.test.bshoes.service.FlashSaleService;
 import com.vn.test.bshoes.dto.SanPhamDto;
@@ -15,11 +17,17 @@ public class SanPhamController {
 
     private final SanPhamService service;
     private final FlashSaleService flashSale;
+    private final GoiYSanPhamService goiY;
 
-    public SanPhamController(SanPhamService service, FlashSaleService flashSale) {
+    public SanPhamController(SanPhamService service, FlashSaleService flashSale, GoiYSanPhamService goiY) {
         this.service = service;
         this.flashSale = flashSale;
+        this.goiY = goiY;
     }
+
+    /** Trang chi tiết (UC-AD-59): sản phẩm tương tự + thường được mua cùng. */
+    @GetMapping("/{id}/goi-y")
+    public GoiYSanPhamDto goiY(@PathVariable int id) { return goiY.goiY(id); }
 
     /** Khối Flash Sale trang chủ (UC-AD-55): chương trình đang / sắp chạy, công khai như /api/san-pham. */
     @GetMapping("/flash-sale")
