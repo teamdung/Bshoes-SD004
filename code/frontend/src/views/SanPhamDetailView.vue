@@ -4,7 +4,7 @@
 //   trạng thái Đặt trước / tồn 0 -> đặt trước (cùng điều kiện với server, xem utils/bienThe)
 // Nút bám theo BIẾN THỂ đang chọn, không phải theo sản phẩm — cùng một mẫu có thể
 // hết size 42 nhưng còn size 40.
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { sanPhamPublicApi } from '../api/sanPham'
 import { gioHangApi } from '../api/gioHang'
@@ -20,6 +20,8 @@ import SizeGuideModal from '../components/ui/SizeGuideModal.vue'
 import { anhTheoMau } from '../utils/anhSanPham'
 import SanPhamCuon from '../components/ui/SanPhamCuon.vue'
 import { themDaXem, docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
+import { docThamSo, duongDanSanPham } from '../utils/slug'
+import { metaSanPham, apDungMeta } from '../utils/seo'
 import { vnd } from '../utils/format'
 import { kepSoLuong } from '../utils/gioHang'
 import { choPhepDatTruoc, choPhepMua, muaDuocTheo, chonDuocTheo, ngayVN, trangThaiSo, TT_DAT_TRUOC } from '../utils/bienThe'
@@ -123,15 +125,21 @@ async function load() {
   dangTai.value = true
   loi.value = ''
   sp.value = null
-  // id không phải số dương thì khỏi gọi API — báo không tìm thấy luôn.
-  if (!/^\d+$/.test(String(route.params.id))) {
+  // Tham số là id (link cũ) hoặc slug "<tên>-<mã>" (UC-AD-63); sai dạng thì khỏi gọi API.
+  const ts = docThamSo(route.params.id)
+  if (!ts) {
     loi.value = 'Không tìm thấy sản phẩm này.'
     dangTai.value = false
+    apDungMeta(null)
     return
   }
   try {
-    sp.value = await sanPhamPublicApi.findById(route.params.id)
+    sp.value = ts.id != null ? await sanPhamPublicApi.findById(ts.id) : await sanPhamPublicApi.findByMa(ts.ma)
     if (!sp.value) { loi.value = 'Không tìm thấy sản phẩm này.'; return }
+    // Link cũ /san-pham/<id> hoặc slug lệch tên: đổi URL về dạng chuẩn, không thêm lịch sử.
+    const chuan = duongDanSanPham(sp.value)
+    if (chuan !== route.path && chuan !== '/san-pham/' + sp.value.id) router.replace({ path: chuan, query: route.query, hash: route.hash })
+    apDungMeta(metaSanPham(sp.value, window.location.origin))
     const first = bienThe.value[0]
     mauChon.value = first?.mau ?? null
     sizeChon.value = first?.size ?? null
@@ -139,6 +147,7 @@ async function load() {
     ghiNhanDaXem()
     loadGoiY()
   } catch (e) {
+    apDungMeta(null)
     // Server trả 404/400 nghĩa là id sai, khác hẳn với lỗi mạng / backend tắt.
     const st = e?.response?.status
     loi.value = st === 404 || st === 400
@@ -209,7 +218,12 @@ const daXem = computed(() => locDaXem(daXemLuu.value, conBan.value, sp.value?.id
 function xoaDaXem() { daXemLuu.value = []; ghiDaXem([]) }
 
 onMounted(() => { load(); loadConBan() })
-watch(() => route.params.id, load)
+onBeforeUnmount(() => apDungMeta(null))   // rời trang chi tiết: tiêu đề / meta về mặc định
+// Đổi sản phẩm thì tải lại — trừ khi chỉ là router.replace sang slug chuẩn của chính sản phẩm đang mở.
+watch(() => route.params.id, moi => {
+  if (sp.value && duongDanSanPham(sp.value) === '/san-pham/' + moi) return
+  load()
+})
 </script>
 
 <template>

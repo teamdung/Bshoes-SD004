@@ -39,7 +39,7 @@ export function goiY(products, keyword, gioiHan = 6) {
     const key = p.idSanPham ?? p.id
     const gia = Number(p.giaBan ?? p.gia) || 0
     const cu = theoSp.get(key)
-    if (!cu) theoSp.set(key, { idSanPham: key, ten: p.ten, brand: p.brand, img: p.img, gia })
+    if (!cu) theoSp.set(key, { idSanPham: key, maSanPham: p.maSanPham, ten: p.ten, brand: p.brand, img: p.img, gia })
     else if (gia > 0 && (cu.gia === 0 || gia < cu.gia)) cu.gia = gia
   }
   const dauTien = r => (boDau(r.ten).startsWith(k) ? 0 : 1)

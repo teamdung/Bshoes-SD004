@@ -4,6 +4,8 @@ import { http } from './http'
 // của màn quản trị) — nó đã trả kèm danh sách biến thể.
 export const sanPhamPublicApi = {
   findById: (id) => http.get(`/san-pham/${id}`).then(r => r.data),
+  // Đường dẫn thân thiện /san-pham/<tên>-<mã> tra theo mã sản phẩm (UC-AD-63)
+  findByMa: (ma) => http.get(`/san-pham/ma/${encodeURIComponent(ma)}`).then(r => r.data),
   // Khối Flash Sale trang chủ (UC-AD-55)
   flashSale: () => http.get('/san-pham/flash-sale').then(r => r.data),
   // Trang chi tiết: sản phẩm tương tự + thường được mua cùng (UC-AD-59)

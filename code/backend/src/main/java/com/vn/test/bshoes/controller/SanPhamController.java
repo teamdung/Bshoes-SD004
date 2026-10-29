@@ -43,6 +43,13 @@ public class SanPhamController {
         return dto == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(dto);
     }
 
+    /** Đường dẫn thân thiện /san-pham/nike-air-force-1-white-sp001 tra theo mã (UC-AD-63); ẩn / sai mã → 404. */
+    @GetMapping("/ma/{ma}")
+    public ResponseEntity<SanPhamDto> findByMa(@PathVariable String ma) {
+        SanPhamDto dto = service.findByMa(ma);
+        return dto == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(dto);
+    }
+
     @GetMapping("/search")
     public List<SanPhamDto> search(@RequestParam String keyword) { return service.search(keyword); }
 }

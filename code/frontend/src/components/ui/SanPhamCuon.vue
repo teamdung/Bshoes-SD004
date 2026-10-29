@@ -3,6 +3,7 @@
 // "Đã xem gần đây". Không có sản phẩm nào thì không hiện.
 import { useRouter } from 'vue-router'
 import { vnd } from '../../utils/format'
+import { duongDanSanPham } from '../../utils/slug'
 
 defineProps({
   tieuDe: { type: String, required: true },
@@ -13,7 +14,7 @@ defineProps({
 const emit = defineEmits(['xoa'])
 const router = useRouter()
 const PLACEHOLDER = '/images/shoes/img_shoe_10001.png'
-function mo(p) { router.push(`/san-pham/${p.id}`) }
+function mo(p) { router.push(duongDanSanPham(p)) }
 function anhLoi(e) { if (!e.target.dataset.duPhong) { e.target.dataset.duPhong = '1'; e.target.src = PLACEHOLDER } }
 </script>
 

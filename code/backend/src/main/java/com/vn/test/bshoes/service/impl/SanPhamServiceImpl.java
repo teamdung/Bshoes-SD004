@@ -136,6 +136,14 @@ public class SanPhamServiceImpl implements SanPhamService {
 
     @Override
     @Transactional(readOnly = true)
+    public SanPhamDto findByMa(String ma) {
+        if (!StringUtils.hasText(ma)) return null;
+        SanPham s = repo.findByMaSanPham(ma.trim().toUpperCase());
+        return s == null || Boolean.TRUE.equals(s.getTrangThaiXoa()) ? null : toDto(s);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<SanPhamDto> search(String keyword) {
         return repo.search(keyword).stream().map(this::toDto).toList();
     }

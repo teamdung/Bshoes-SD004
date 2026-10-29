@@ -6,6 +6,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { vnd } from '../../utils/format'
 import { trangThaiCt, conLaiMs, nhanDemNguoc, lechGio, tienDo, conMuaDuoc } from '../../utils/flashSale'
+import { duongDanSanPham } from '../../utils/slug'
 
 const props = defineProps({
   duLieu: { type: Object, default: null },   // FlashSaleDto: { gioServer, chuongTrinh: [...] }
@@ -37,7 +38,7 @@ function tick() {
 onMounted(() => { tick(); timer = setInterval(tick, 1000) })
 onBeforeUnmount(() => clearInterval(timer))
 
-function moChiTiet(h) { if (h.idSanPham) router.push(`/san-pham/${h.idSanPham}`) }
+function moChiTiet(h) { if (h.idSanPham) router.push(duongDanSanPham(h)) }
 function anhLoi(e) { if (!e.target.dataset.duPhong) { e.target.dataset.duPhong = '1'; e.target.src = PLACEHOLDER } }
 </script>
 

@@ -16,6 +16,7 @@ import { filterByCategory, filterByKeyword, filterByAttrs, uniqueValues, giaHien
 import { gioHangApi } from '../api/gioHang'
 import { sanPhamPublicApi } from '../api/sanPham'
 import FlashSaleBlock from '../components/ui/FlashSaleBlock.vue'
+import { duongDanSanPham } from '../utils/slug'
 import SanPhamCuon from '../components/ui/SanPhamCuon.vue'
 import { docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
@@ -83,7 +84,7 @@ async function loadProducts() {
     const rows = await bienTheApi.store()
     if (rows && rows.length) {
       products.value = rows.map((p, i) => ({
-        id: p.id, idSanPham: p.idSanPham, ma: p.ma, loaiSP: p.loaiSP,
+        id: p.id, idSanPham: p.idSanPham, maSanPham: p.maSanPham, ma: p.ma, loaiSP: p.loaiSP,
         ten: p.ten, brand: p.thuongHieu || brandOf(p.ten), gia: p.gia, ton: p.ton ?? 0,
         mau: p.mau, size: p.size,
         trangThai: p.trangThai, ngayDuKienCoHang: p.ngayDuKienCoHang,
@@ -195,7 +196,7 @@ function chonGoiY(g) {
   lichSu.value = themLichSu(lichSu.value, kwInput.value)
   ghiLichSu(lichSu.value)
   dongGoiY()
-  router.push(`/san-pham/${g.idSanPham}`)
+  router.push(duongDanSanPham(g))
 }
 function xoaLichSu() { lichSu.value = []; ghiLichSu([]) }
 // Không tìm thấy: gợi ý 5 mẫu bán chạy (một thẻ / mẫu).
@@ -268,7 +269,7 @@ function anhDuPhong(e) {
 
 // ---- xem chi tiết ----
 function xemChiTiet(p) {
-  if (p.idSanPham) router.push(`/san-pham/${p.idSanPham}`)
+  if (p.idSanPham) router.push(duongDanSanPham(p))
 }
 </script>
 
@@ -366,7 +367,7 @@ function xemChiTiet(p) {
         <div class="row row-cols-3 row-cols-md-6 g-2">
           <div class="col" v-for="c in categories" :key="c.id">
             <a href="#products" class="cat-tile" @click.prevent="activeCat=c.id">
-              <div class="cat-thumb"><img :src="c.img" :alt="c.name"><span class="sale">SALE -{{ c.sale }}%</span></div>
+              <div class="cat-thumb"><img :src="c.img" :alt="c.name" loading="lazy"><span class="sale">SALE -{{ c.sale }}%</span></div>
               <div class="cat-name">{{ c.name }}</div><div class="text-muted" style="font-size:11px">{{ categoryCount(c.id) }} mẫu</div>
             </a>
           </div>
@@ -385,7 +386,7 @@ function xemChiTiet(p) {
             <div class="p-card">
               <div class="p-thumb" @click="xemChiTiet(p)" style="cursor:pointer">
                 <span class="tag-pre">ĐẶT TRƯỚC</span>
-                <img :src="p.img" :alt="p.ten" @error="anhDuPhong">
+                <img :src="p.img" :alt="p.ten" loading="lazy" @error="anhDuPhong">
               </div>
               <div class="p-body">
                 <div class="p-brand">{{ p.brand }}</div>
@@ -466,7 +467,7 @@ function xemChiTiet(p) {
                 <span class="sale" v-if="p.sale && p.ton > 0">-{{ p.sale }}%</span>
                 <span class="tag-pre" v-if="!choPhepMua(p)">{{ choPhepDatTruoc(p) && p.ton > 0 ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
                 <i class="bi bi-heart wish"></i>
-                <img :src="p.img" :alt="p.ten" @error="anhDuPhong">
+                <img :src="p.img" :alt="p.ten" loading="lazy" @error="anhDuPhong">
               </div>
               <div class="p-body">
                 <div class="p-brand">{{ p.brand }}</div>

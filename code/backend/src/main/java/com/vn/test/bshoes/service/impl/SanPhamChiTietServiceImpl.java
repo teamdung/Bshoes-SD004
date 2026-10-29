@@ -260,6 +260,7 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         dto.setId(v.getId());
         dto.setMa(v.getSku());
         dto.setIdSanPham(v.getIdSanPham() != null ? v.getIdSanPham().getId() : null);
+        dto.setMaSanPham(v.getIdSanPham() != null ? v.getIdSanPham().getMaSanPham() : null);
         dto.setTen(v.getIdSanPham() != null ? v.getIdSanPham().getTenSanPham() : null);
         dto.setMau(v.getIdMauSac() != null ? v.getIdMauSac().getTenMauSac() : null);
         dto.setSize(v.getIdKichCo() != null ? v.getIdKichCo().getTenKichCo() : null);

@@ -47,6 +47,17 @@ class GoiYSanPhamDbIT {
     }
 
     @Test
+    @DisplayName("UC-AD-63: tra theo mã cho đường dẫn thân thiện — không phân biệt hoa thường; sản phẩm ẩn / sai mã → null")
+    void timTheoMa() {
+        assertThat(sanPham.findByMa("sp001").getTen()).isEqualTo("Nike Air Force 1 White");
+        assertThat(sanPham.findByMa("SP001").getId()).isEqualTo(1);
+        assertThat(sanPham.findByMa("SP999999")).isNull();
+        assertThat(sanPham.findByMa(" ")).isNull();
+        sanPham.softDelete("SP001");
+        assertThat(sanPham.findByMa("SP001")).isNull();
+    }
+
+    @Test
     @DisplayName("Sản phẩm không tồn tại: không có gợi ý")
     void khongTonTai() {
         GoiYSanPhamDto r = goiY.goiY(999999);

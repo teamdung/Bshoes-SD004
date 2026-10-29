@@ -7,7 +7,7 @@ describe('đã xem gần đây (UC-AD-59)', () => {
   it('mới xem lên đầu, chỉ lưu trường cần hiển thị', () => {
     const ds = themDaXem(themDaXem([], sp(1)), sp(2))
     expect(ds.map(x => x.id)).toEqual([2, 1])
-    expect(ds[0]).toEqual({ id: 2, ten: 'Giày 2', thuongHieu: 'Nike', imageUrl: '/i/2.png', giaTu: 2000 })
+    expect(ds[0]).toEqual({ id: 2, ma: '', ten: 'Giày 2', thuongHieu: 'Nike', imageUrl: '/i/2.png', giaTu: 2000 })
   })
   it('xem lại thì chuyển lên đầu, không trùng', () => {
     let ds = []

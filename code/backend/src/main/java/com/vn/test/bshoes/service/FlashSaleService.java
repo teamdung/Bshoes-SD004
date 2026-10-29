@@ -77,6 +77,7 @@ public class FlashSaleService {
         return new FlashSaleDto.Hang(
                 v.getId(),
                 v.getIdSanPham() != null ? v.getIdSanPham().getId() : null,
+                v.getIdSanPham() != null ? v.getIdSanPham().getMaSanPham() : null,
                 v.getIdSanPham() != null ? v.getIdSanPham().getTenSanPham() : null,
                 v.getIdMauSac() != null ? v.getIdMauSac().getTenMauSac() : null,
                 v.getIdKichCo() != null ? v.getIdKichCo().getTenKichCo() : null,

@@ -36,6 +36,7 @@ public class FlashSaleDto {
     public static class Hang {
         private Integer idSanPhamChiTiet;
         private Integer idSanPham;
+        private String maSanPham;
         private String ten;
         private String mau;
         private String size;

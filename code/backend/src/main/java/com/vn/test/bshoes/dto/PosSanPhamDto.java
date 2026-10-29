@@ -17,6 +17,7 @@ public class PosSanPhamDto {
     // /san-pham-chi-tiet/by-ma/sp1 và luôn nhận 404.
     private String ma;
     private Integer idSanPham;       // sản phẩm cha — storefront cần để mở trang chi tiết
+    private String maSanPham;        // mã sản phẩm cha — để tạo đường dẫn /san-pham/<slug>-<mã> (UC-AD-63)
     private String ten;
     private String mau;
     private String size;
