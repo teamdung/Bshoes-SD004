@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { bienTheApi } from '../api/bienThe'
 import { loaiSanPhamApi } from '../api/catalog'
@@ -14,7 +14,13 @@ import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import { vnd } from '../utils/format'
 import { filterByCategory, filterByKeyword, filterByAttrs, uniqueValues, giaHienThi, phanTramGiam } from '../utils/catalog'
 import { gioHangApi } from '../api/gioHang'
+import { sanPhamPublicApi } from '../api/sanPham'
+import FlashSaleBlock from '../components/ui/FlashSaleBlock.vue'
+import { duongDanSanPham } from '../utils/slug'
+import SanPhamCuon from '../components/ui/SanPhamCuon.vue'
+import { docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
+import { goiY, themLichSu, docLichSu, ghiLichSu, debounce } from '../utils/timKiem'
 
 const router = useRouter()
 
@@ -78,7 +84,8 @@ async function loadProducts() {
     const rows = await bienTheApi.store()
     if (rows && rows.length) {
       products.value = rows.map((p, i) => ({
-        id: p.id, idSanPham: p.idSanPham, ten: p.ten, brand: p.thuongHieu || brandOf(p.ten), gia: p.gia, ton: p.ton ?? 0,
+        id: p.id, idSanPham: p.idSanPham, maSanPham: p.maSanPham, ma: p.ma, loaiSP: p.loaiSP,
+        ten: p.ten, brand: p.thuongHieu || brandOf(p.ten), gia: p.gia, ton: p.ton ?? 0,
         mau: p.mau, size: p.size,
         trangThai: p.trangThai, ngayDuKienCoHang: p.ngayDuKienCoHang,
         mauSize: [p.mau, p.size].filter(Boolean).join(' / '),
@@ -101,7 +108,37 @@ async function loadProducts() {
     isDemo.value = true
   }
 }
-onMounted(() => { loadProducts(); loadCategories() })
+onMounted(() => { loadProducts(); loadCategories(); loadFlashSale() })
+
+// ---- Flash Sale (UC-AD-55): dữ liệu thật từ chương trình giảm giá đang / sắp chạy ----
+const flashSale = ref(null)
+async function loadFlashSale() {
+  try { flashSale.value = await sanPhamPublicApi.flashSale() }
+  catch (e) { flashSale.value = null }      // không có / lỗi thì ẩn khối, trang vẫn chạy
+}
+// Banner: chương trình đang chạy giảm sâu nhất (để hiện "giảm đến X%"); không có thì banner thường.
+const flashNoiBat = computed(() => {
+  const ds = (flashSale.value?.chuongTrinh || []).filter(c => c.dangChay && c.phanTramToiDa > 0)
+  return ds.sort((a, b) => b.phanTramToiDa - a.phanTramToiDa)[0] || null
+})
+// Chương trình vừa hết giờ / vừa mở bán: tải lại khối và giá khuyến mãi — giá về bình thường
+// hoặc giảm ngay mà không cần tải lại trang.
+function flashDoiGio() { loadFlashSale(); loadKhuyenMai() }
+
+// ---- đã xem gần đây (UC-AD-59): chỉ hiện sản phẩm còn mua được ----
+const daXemLuu = ref(docDaXem())
+const daXem = computed(() => {
+  if (isDemo.value || !products.value.length) return []
+  const conBan = new Map()
+  for (const p of productsKm.value) {
+    if (p.idSanPham == null || !choPhepMua(p)) continue
+    const cu = conBan.get(p.idSanPham)
+    const gia = giaHienThi(p)
+    if (!cu || gia < cu.giaTu) conBan.set(p.idSanPham, { giaTu: gia })
+  }
+  return locDaXem(daXemLuu.value, conBan)
+})
+function xoaDaXem() { daXemLuu.value = []; ghiDaXem([]) }
 
 // ---- giá sau giảm theo chương trình giảm giá (UC-SP-05 / UC-AD-25) ----
 // Cùng API và cùng cách áp giá với giỏ hàng (apGiaKhuyenMai); server tính lại khi đặt hàng.
@@ -119,10 +156,57 @@ async function loadKhuyenMai() {
 const productsKm = computed(() => apGiaKhuyenMai(products.value, kmTheoId.value).dong.map(p =>
   p.km ? { ...p, sale: phanTramGiam(p.gia, p.giaBan) } : { ...p, giaBan: undefined }))
 
-function timKiem() {
+function timKiem(tu) {
+  if (typeof tu === 'string') kwInput.value = tu
   kw.value = kwInput.value.trim()
-  if (kw.value && sorted.value.length === 0) notify(`Không tìm thấy sản phẩm nào cho "${kw.value}"`, 'warning')
+  dongGoiY()
+  if (kw.value) {
+    lichSu.value = themLichSu(lichSu.value, kw.value)
+    ghiLichSu(lichSu.value)
+    document.getElementById('products')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 }
+function xoaTimKiem() { kwInput.value = ''; kw.value = ''; goiYDs.value = [] }
+
+// ---- gợi ý khi gõ + lịch sử tìm kiếm (UC-AD-53) ----
+// Lọc trên danh sách đã tải nên không gọi API; debounce để gõ nhanh không tính lại mỗi phím.
+const lichSu = ref(docLichSu())
+const moGoiY = ref(false)
+const goiYDs = ref([])
+const viTri = ref(-1)          // dòng đang chọn bằng phím lên / xuống
+const tinhGoiY = debounce(v => { goiYDs.value = goiY(productsKm.value, v); viTri.value = -1 }, 250)
+watch(kwInput, v => tinhGoiY(v))
+const dangGoTu = computed(() => kwInput.value.trim().length >= 2)
+const hienLichSu = computed(() => moGoiY.value && !dangGoTu.value && lichSu.value.length > 0)
+const hienGoiY = computed(() => moGoiY.value && dangGoTu.value)
+function dongGoiY() { moGoiY.value = false; viTri.value = -1; tinhGoiY.cancel() }
+function roiO() { setTimeout(dongGoiY, 150) }      // để kịp nhận click vào dòng gợi ý
+function phimTimKiem(e) {
+  const ds = hienGoiY.value ? goiYDs.value : hienLichSu.value ? lichSu.value : []
+  if (e.key === 'ArrowDown' && ds.length) { e.preventDefault(); moGoiY.value = true; viTri.value = (viTri.value + 1) % ds.length }
+  else if (e.key === 'ArrowUp' && ds.length) { e.preventDefault(); viTri.value = (viTri.value - 1 + ds.length) % ds.length }
+  else if (e.key === 'Escape') dongGoiY()
+  else if (e.key === 'Enter') {
+    if (viTri.value >= 0 && hienGoiY.value) { chonGoiY(goiYDs.value[viTri.value]); return }
+    if (viTri.value >= 0 && hienLichSu.value) { timKiem(lichSu.value[viTri.value]); return }
+    timKiem()
+  }
+}
+function chonGoiY(g) {
+  lichSu.value = themLichSu(lichSu.value, kwInput.value)
+  ghiLichSu(lichSu.value)
+  dongGoiY()
+  router.push(duongDanSanPham(g))
+}
+function xoaLichSu() { lichSu.value = []; ghiLichSu([]) }
+// Không tìm thấy: gợi ý 5 mẫu bán chạy (một thẻ / mẫu).
+const banChay = computed(() => {
+  const da = new Set()
+  return productsKm.value.filter(p => !laHangDatTruoc(p) && choPhepMua(p))
+    .sort((a, b) => b.ban - a.ban)
+    .filter(p => { const k = p.idSanPham ?? p.id; if (da.has(k)) return false; da.add(k); return true })
+    .slice(0, 5)
+})
 
 // ---- lọc theo thương hiệu / màu / size / khoảng giá (UC-SP-02) ----
 const loc = ref({ thuongHieu: '', mau: '', size: '', giaMin: '', giaMax: '' })
@@ -185,7 +269,7 @@ function anhDuPhong(e) {
 
 // ---- xem chi tiết ----
 function xemChiTiet(p) {
-  if (p.idSanPham) router.push(`/san-pham/${p.idSanPham}`)
+  if (p.idSanPham) router.push(duongDanSanPham(p))
 }
 </script>
 
@@ -214,12 +298,32 @@ function xemChiTiet(p) {
     </div></div>
 
     <!-- header -->
-    <header class="shop-head py-3"><div class="container d-flex align-items-center gap-4">
+    <header class="shop-head py-3"><div class="container head-row d-flex align-items-center gap-4">
       <router-link to="/home" class="brand text-nowrap"><i class="bi bi-bag-heart-fill"></i> BShoes <small class="d-block">giày chính hãng</small></router-link>
-      <div class="search-wrap input-group flex-grow-1">
-        <input class="form-control" v-model="kwInput" @keyup.enter="timKiem"
-               placeholder="Tìm giày, thương hiệu, mã sản phẩm...">
-        <button class="btn px-4" @click="timKiem"><i class="bi bi-search"></i></button>
+      <div class="search-box flex-grow-1">
+        <div class="search-wrap input-group">
+          <input class="form-control" v-model="kwInput" @keydown="phimTimKiem" @focus="moGoiY = true" @input="moGoiY = true" @blur="roiO"
+                 placeholder="Tìm giày, thương hiệu, mã sản phẩm..." aria-label="Tìm kiếm sản phẩm"
+                 role="combobox" aria-autocomplete="list" :aria-expanded="hienGoiY || hienLichSu" aria-controls="goi-y-tim-kiem">
+          <button class="btn px-4" @click="timKiem()" aria-label="Tìm"><i class="bi bi-search"></i></button>
+        </div>
+        <div v-if="hienGoiY || hienLichSu" id="goi-y-tim-kiem" class="suggest" role="listbox">
+          <template v-if="hienLichSu">
+            <div class="suggest-head"><span>Tìm kiếm gần đây</span><a href="#" @mousedown.prevent="xoaLichSu">Xóa</a></div>
+            <div v-for="(h, i) in lichSu" :key="h" class="suggest-row" :class="{ on: i === viTri }" role="option"
+                 @mousedown.prevent="timKiem(h)"><i class="bi bi-clock-history text-muted"></i> {{ h }}</div>
+          </template>
+          <template v-else>
+            <div v-for="(g, i) in goiYDs" :key="g.idSanPham" class="suggest-row" :class="{ on: i === viTri }" role="option"
+                 @mousedown.prevent="chonGoiY(g)">
+              <img :src="g.img" :alt="g.ten" loading="lazy" @error="anhDuPhong">
+              <span class="flex-grow-1 text-truncate">{{ g.ten }}</span>
+              <b class="text-nowrap" style="color:#0B895A">{{ vnd(g.gia) }}</b>
+            </div>
+            <div v-if="!goiYDs.length" class="suggest-row text-muted">Không có gợi ý cho "{{ kwInput.trim() }}"</div>
+            <div class="suggest-row suggest-all" @mousedown.prevent="timKiem()"><i class="bi bi-search"></i> Tìm "{{ kwInput.trim() }}"</div>
+          </template>
+        </div>
       </div>
       <router-link to="/" class="icon-btn" title="Trang quản trị"><i class="bi bi-speedometer2"></i></router-link>
       <router-link to="/gio-hang" class="icon-btn" title="Giỏ hàng của tôi">
@@ -237,13 +341,22 @@ function xemChiTiet(p) {
       <!-- hero -->
       <div class="hero p-4 p-md-5 mb-4 d-flex align-items-center justify-content-between flex-wrap">
         <div style="max-width:520px">
-          <span class="badge badge-sale mb-2">FLASH SALE CUỐI TUẦN</span>
-          <h1 class="fw-bold mb-2">Giày chính hãng<br>giảm đến <span class="text-warning">50%</span></h1>
+          <template v-if="flashNoiBat">
+            <a href="#flash-sale" class="badge badge-sale mb-2 text-decoration-none"><i class="bi bi-lightning-charge-fill"></i> FLASH SALE · {{ flashNoiBat.ten }}</a>
+            <h1 class="fw-bold mb-2">Giày chính hãng<br>giảm đến <span class="text-warning">{{ flashNoiBat.phanTramToiDa }}%</span></h1>
+          </template>
+          <template v-else>
+            <span class="badge badge-sale mb-2">HÀNG CHÍNH HÃNG</span>
+            <h1 class="fw-bold mb-2">Giày chính hãng<br>giá tốt mỗi ngày</h1>
+          </template>
           <p class="mb-3 opacity-75">Nike · Adidas · Puma · Vans · Reebok · Gucci — freeship đơn từ 500.000₫, bảo hành 6 tháng.</p>
           <a href="#products" class="btn btn-light px-4">Mua ngay <i class="bi bi-arrow-right"></i></a>
         </div>
         <img class="hero-img d-none d-md-block" :src="IMG('10005')" alt="Giày nổi bật">
       </div>
+
+      <!-- flash sale (UC-AD-55) — ẩn khi không có chương trình nào đang / sắp chạy -->
+      <FlashSaleBlock :du-lieu="flashSale" @doi-gio="flashDoiGio" />
 
       <!-- categories -->
       <div class="sec p-3 p-md-4 mb-4">
@@ -254,7 +367,7 @@ function xemChiTiet(p) {
         <div class="row row-cols-3 row-cols-md-6 g-2">
           <div class="col" v-for="c in categories" :key="c.id">
             <a href="#products" class="cat-tile" @click.prevent="activeCat=c.id">
-              <div class="cat-thumb"><img :src="c.img" :alt="c.name"><span class="sale">SALE -{{ c.sale }}%</span></div>
+              <div class="cat-thumb"><img :src="c.img" :alt="c.name" loading="lazy"><span class="sale">SALE -{{ c.sale }}%</span></div>
               <div class="cat-name">{{ c.name }}</div><div class="text-muted" style="font-size:11px">{{ categoryCount(c.id) }} mẫu</div>
             </a>
           </div>
@@ -273,7 +386,7 @@ function xemChiTiet(p) {
             <div class="p-card">
               <div class="p-thumb" @click="xemChiTiet(p)" style="cursor:pointer">
                 <span class="tag-pre">ĐẶT TRƯỚC</span>
-                <img :src="p.img" :alt="p.ten" @error="anhDuPhong">
+                <img :src="p.img" :alt="p.ten" loading="lazy" @error="anhDuPhong">
               </div>
               <div class="p-body">
                 <div class="p-brand">{{ p.brand }}</div>
@@ -294,6 +407,11 @@ function xemChiTiet(p) {
         </div>
       </div>
 
+      <!-- đã xem gần đây (UC-AD-59) -->
+      <div v-if="daXem.length" class="sec p-3 p-md-4 mb-3">
+        <SanPhamCuon tieu-de="Đã xem gần đây" icon="bi-clock-history" :ds="daXem" xoa-duoc @xoa="xoaDaXem" />
+      </div>
+
       <!-- products -->
       <div class="sec p-3 p-md-4" id="products">
         <div class="sortbar d-flex align-items-center gap-2 mb-3 flex-wrap">
@@ -302,6 +420,23 @@ function xemChiTiet(p) {
           <a href="#" :class="{active:sort==='asc'}" @click.prevent="sort='asc'">Giá thấp → cao</a> |
           <a href="#" :class="{active:sort==='desc'}" @click.prevent="sort='desc'">Giá cao → thấp</a>
           <span class="ms-auto text-muted small">{{ sorted.length }} sản phẩm</span>
+        </div>
+        <div v-if="kw" class="d-flex align-items-center gap-2 mb-2 small">
+          <span>Kết quả cho <b>"{{ kw }}"</b></span>
+          <button class="btn btn-sm btn-link p-0" @click="xoaTimKiem">Bỏ tìm kiếm</button>
+        </div>
+        <div v-if="kw && sorted.length === 0" class="not-found text-center py-4">
+          <i class="bi bi-search" style="font-size:32px;color:#c3ccd6"></i>
+          <div class="fw-semibold mt-2">Không tìm thấy sản phẩm nào cho "{{ kw }}"</div>
+          <div class="text-muted small mb-3">Thử từ khóa ngắn hơn, bỏ bớt bộ lọc, hoặc xem các mẫu bán chạy dưới đây.</div>
+          <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 text-start">
+            <div class="col" v-for="p in banChay" :key="p.id">
+              <div class="p-card p-link" @click="xemChiTiet(p)">
+                <div class="p-thumb"><img :src="p.img" :alt="p.ten" loading="lazy" @error="anhDuPhong"></div>
+                <div class="p-body"><div class="p-name">{{ p.ten }}</div><span class="p-price">{{ vnd(giaHienThi(p)) }}</span></div>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="filterbar d-flex align-items-center gap-2 mb-3 flex-wrap">
           <span class="text-muted small"><i class="bi bi-funnel"></i> Lọc:</span>
@@ -332,7 +467,7 @@ function xemChiTiet(p) {
                 <span class="sale" v-if="p.sale && p.ton > 0">-{{ p.sale }}%</span>
                 <span class="tag-pre" v-if="!choPhepMua(p)">{{ choPhepDatTruoc(p) && p.ton > 0 ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
                 <i class="bi bi-heart wish"></i>
-                <img :src="p.img" :alt="p.ten" @error="anhDuPhong">
+                <img :src="p.img" :alt="p.ten" loading="lazy" @error="anhDuPhong">
               </div>
               <div class="p-body">
                 <div class="p-brand">{{ p.brand }}</div>
@@ -389,7 +524,20 @@ function xemChiTiet(p) {
 .shop-head { background:#fff; border-bottom:1px solid #e5e9ef; }
 .brand { color:#0B895A; font-weight:800; font-size:26px; letter-spacing:.3px; }
 .brand small { color:#9aa4b2; font-weight:500; font-size:12px; }
+.search-box { position:relative; }
+@media (max-width: 576px) {
+  .head-row { flex-wrap:wrap; row-gap:10px !important; column-gap:16px !important; }
+  .head-row .brand { margin-right:auto; }
+  .head-row .search-box { order:3; flex-basis:100%; }
+}
 .search-wrap .form-control { border-radius:999px 0 0 999px; }
+.suggest { position:absolute; z-index:30; top:calc(100% + 4px); left:0; right:0; background:#fff; border:1px solid #e5e9ef; border-radius:12px; box-shadow:0 12px 28px rgba(16,24,40,.14); overflow:hidden; }
+.suggest-head { display:flex; justify-content:space-between; padding:8px 14px 4px; font-size:12px; color:#6b7280; }
+.suggest-head a { color:#0B895A; }
+.suggest-row { display:flex; align-items:center; gap:10px; padding:8px 14px; font-size:14px; cursor:pointer; }
+.suggest-row img { width:36px; height:36px; object-fit:contain; background:#f7f9fb; border-radius:6px; }
+.suggest-row:hover, .suggest-row.on { background:#E7F4EF; }
+.suggest-all { border-top:1px solid #eef1f4; color:#0B895A; font-weight:600; }
 .search-wrap .btn { border-radius:0 999px 999px 0; background:#0B895A; color:#fff; }
 .icon-btn { color:#374151; font-size:20px; position:relative; }
 .icon-btn .dot { position:absolute; top:-4px; right:-8px; background:#0B895A; color:#fff; font-size:10px; border-radius:999px; padding:0 5px; }

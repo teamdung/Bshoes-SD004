@@ -103,6 +103,10 @@ public class SanPhamChiTiet {
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
+    /** Tồn <= mức này thì vào danh sách "Sắp hết hàng" (UC-AD-58). Mặc định 5. */
+    @Column(name = "ton_toi_thieu", nullable = false)
+    private Integer tonToiThieu = 5;
+
     @OneToMany(mappedBy = "idSanPhamChiTiet")
     private Set<HoaDonChiTiet> hoaDonChiTiets = new LinkedHashSet<>();
 

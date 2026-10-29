@@ -30,6 +30,8 @@ class SanPhamBatBuocTest {
     @Mock KieuCoGiayRepository coGiayRepo;
     @Mock KieuDayGiayRepository dayGiayRepo;
     @Mock XuatSuRepository xuatSuRepo;
+    @Mock SanPhamAnhRepository anhRepo;
+    @Mock MauSacRepository mauSacRepo;
 
     @InjectMocks SanPhamServiceImpl service;
 

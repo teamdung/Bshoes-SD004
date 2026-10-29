@@ -362,6 +362,12 @@ CREATE TABLE san_pham_chi_tiet
 
     image_url VARCHAR(500),
 
+    /*
+        Tồn tối thiểu (UC-AD-58): tồn <= mức này thì biến thể vào danh sách
+        "Sắp hết hàng" (dashboard, màn sản phẩm).
+    */
+    ton_toi_thieu INT NOT NULL DEFAULT 5,
+
     nguoi_tao NVARCHAR(50),
     nguoi_cap_nhat NVARCHAR(50),
 
@@ -413,8 +419,195 @@ CREATE TABLE san_pham_chi_tiet
         CHECK (gia_nhap IS NULL OR gia_nhap >= 0),
 
     CONSTRAINT CK_spct_trang_thai
-        CHECK (trang_thai IN (0,1,2,3))
+        CHECK (trang_thai IN (0,1,2,3)),
+
+    CONSTRAINT CK_spct_ton_toi_thieu
+        CHECK (ton_toi_thieu >= 0)
 );
+GO
+
+
+/*
+    Ảnh sản phẩm (UC-AD-47): nhiều ảnh / sản phẩm, sắp theo thu_tu.
+    id_mau_sac NULL = ảnh chung cho mọi màu; có giá trị = ảnh riêng của màu đó
+    (trang chi tiết đổi màu thì đổi bộ ảnh).
+*/
+CREATE TABLE san_pham_anh
+(
+    id_san_pham_anh INT IDENTITY(1,1) NOT NULL,
+
+    id_san_pham INT NOT NULL,
+    id_mau_sac INT NULL,
+
+    duong_dan VARCHAR(500) NOT NULL,
+    thu_tu INT NOT NULL DEFAULT 0,
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_san_pham_anh
+        PRIMARY KEY (id_san_pham_anh),
+
+    CONSTRAINT FK_san_pham_anh_san_pham
+        FOREIGN KEY (id_san_pham)
+        REFERENCES san_pham(id_san_pham),
+
+    CONSTRAINT FK_san_pham_anh_mau_sac
+        FOREIGN KEY (id_mau_sac)
+        REFERENCES mau_sac(id_mau_sac),
+
+    CONSTRAINT CK_san_pham_anh_thu_tu
+        CHECK (thu_tu >= 0)
+);
+GO
+
+CREATE INDEX IX_san_pham_anh_san_pham
+    ON san_pham_anh(id_san_pham, thu_tu);
+GO
+
+
+/*
+    Phiếu nhập kho (UC-AD-58): mỗi lần hàng về là một phiếu, gồm nhiều dòng biến thể.
+    Thay cho nút cộng tồn trực tiếp — lần nhập nào cũng có mã, ngày, người nhập.
+*/
+CREATE TABLE phieu_nhap_kho
+(
+    id_phieu_nhap_kho INT IDENTITY(1,1) NOT NULL,
+
+    ma_phieu_nhap VARCHAR(20) NOT NULL,
+    id_nhan_vien INT NULL,
+
+    ngay_nhap DATETIME NOT NULL DEFAULT GETDATE(),
+    ghi_chu NVARCHAR(255),
+
+    tong_so_luong INT NOT NULL DEFAULT 0,
+    tong_tien DECIMAL(19,2) NOT NULL DEFAULT 0,
+
+    nguoi_tao NVARCHAR(100),
+
+    CONSTRAINT PK_phieu_nhap_kho
+        PRIMARY KEY (id_phieu_nhap_kho),
+
+    CONSTRAINT UQ_phieu_nhap_kho_ma
+        UNIQUE (ma_phieu_nhap),
+
+    CONSTRAINT FK_phieu_nhap_kho_nhan_vien
+        FOREIGN KEY (id_nhan_vien)
+        REFERENCES nhan_vien(id_nhan_vien),
+
+    CONSTRAINT CK_phieu_nhap_kho_tong
+        CHECK (tong_so_luong >= 0 AND tong_tien >= 0)
+);
+GO
+
+CREATE TABLE phieu_nhap_kho_chi_tiet
+(
+    id_phieu_nhap_kho_chi_tiet INT IDENTITY(1,1) NOT NULL,
+
+    id_phieu_nhap_kho INT NOT NULL,
+    id_san_pham_chi_tiet INT NOT NULL,
+
+    so_luong INT NOT NULL,
+    gia_nhap DECIMAL(19,2) NULL,
+
+    CONSTRAINT PK_phieu_nhap_kho_chi_tiet
+        PRIMARY KEY (id_phieu_nhap_kho_chi_tiet),
+
+    CONSTRAINT FK_pnkct_phieu
+        FOREIGN KEY (id_phieu_nhap_kho)
+        REFERENCES phieu_nhap_kho(id_phieu_nhap_kho),
+
+    CONSTRAINT FK_pnkct_spct
+        FOREIGN KEY (id_san_pham_chi_tiet)
+        REFERENCES san_pham_chi_tiet(id_san_pham_chi_tiet),
+
+    CONSTRAINT CK_pnkct_so_luong
+        CHECK (so_luong > 0),
+
+    CONSTRAINT CK_pnkct_gia_nhap
+        CHECK (gia_nhap IS NULL OR gia_nhap >= 0)
+);
+GO
+
+/*
+    Biến động tồn kho (UC-AD-58): mỗi lần so_luong_ton của một biến thể đổi là một dòng,
+    do trigger TR_spct_bien_dong_ton ghi nên không lần bán / hủy / trả / nhập nào lọt.
+    loai:
+        KHOI_TAO   tồn ban đầu khi tạo biến thể
+        NHAP       nhập kho theo phiếu (tham_chieu = mã phiếu)
+        DIEU_CHINH sửa tồn trực tiếp ở màn sản phẩm
+        XUAT       tồn giảm: bán tại quầy / online, giữ hàng cho hóa đơn chờ, chuyển đặt trước
+        HOAN       tồn tăng: hủy hóa đơn, bỏ dòng khỏi giỏ tại quầy, trả hàng
+    Tổng so_luong_thay_doi của một biến thể luôn bằng tồn hiện tại.
+*/
+CREATE TABLE bien_dong_ton_kho
+(
+    id_bien_dong_ton_kho INT IDENTITY(1,1) NOT NULL,
+
+    id_san_pham_chi_tiet INT NOT NULL,
+
+    loai VARCHAR(20) NOT NULL,
+    so_luong_thay_doi INT NOT NULL,
+    ton_truoc INT NOT NULL,
+    ton_sau INT NOT NULL,
+
+    tham_chieu NVARCHAR(50),
+    nguoi_thuc_hien NVARCHAR(100),
+
+    -- Giờ UTC, giống các mốc thời gian ứng dụng ghi (Instant); giao diện tự đổi sang giờ VN.
+    thoi_gian DATETIME NOT NULL DEFAULT GETUTCDATE(),
+
+    CONSTRAINT PK_bien_dong_ton_kho
+        PRIMARY KEY (id_bien_dong_ton_kho),
+
+    CONSTRAINT FK_bien_dong_ton_kho_spct
+        FOREIGN KEY (id_san_pham_chi_tiet)
+        REFERENCES san_pham_chi_tiet(id_san_pham_chi_tiet),
+
+    CONSTRAINT CK_bien_dong_ton_kho_loai
+        CHECK (loai IN ('KHOI_TAO','NHAP','DIEU_CHINH','XUAT','HOAN'))
+);
+GO
+
+CREATE INDEX IX_bien_dong_ton_kho_spct
+    ON bien_dong_ton_kho(id_san_pham_chi_tiet, thoi_gian);
+GO
+
+/*
+    Ghi biến động mỗi khi so_luong_ton đổi. Loại / tham chiếu / người thực hiện lấy từ
+    SESSION_CONTEXT do backend đặt (nhập kho, sửa tồn); không có thì suy theo chiều tăng
+    giảm (XUAT / HOAN). SET NOCOUNT ON để không làm sai số dòng các câu UPDATE của JPA
+    (trừ tồn có điều kiện dựa vào số dòng bị ảnh hưởng).
+*/
+CREATE TRIGGER TR_spct_bien_dong_ton
+ON san_pham_chi_tiet
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT INTO bien_dong_ton_kho
+        (id_san_pham_chi_tiet, loai, so_luong_thay_doi, ton_truoc, ton_sau, tham_chieu, nguoi_thuc_hien, thoi_gian)
+    SELECT
+        i.id_san_pham_chi_tiet,
+        CASE
+            WHEN d.id_san_pham_chi_tiet IS NULL THEN 'KHOI_TAO'
+            WHEN CAST(SESSION_CONTEXT(N'bshoes_loai') AS VARCHAR(20)) IN ('NHAP','DIEU_CHINH')
+                THEN CAST(SESSION_CONTEXT(N'bshoes_loai') AS VARCHAR(20))
+            WHEN i.so_luong_ton < d.so_luong_ton THEN 'XUAT'
+            ELSE 'HOAN'
+        END,
+        i.so_luong_ton - ISNULL(d.so_luong_ton, 0),
+        ISNULL(d.so_luong_ton, 0),
+        i.so_luong_ton,
+        CAST(SESSION_CONTEXT(N'bshoes_tham_chieu') AS NVARCHAR(50)),
+        CAST(SESSION_CONTEXT(N'bshoes_nguoi') AS NVARCHAR(100)),
+        GETUTCDATE()
+    FROM inserted i
+    LEFT JOIN deleted d
+        ON d.id_san_pham_chi_tiet = i.id_san_pham_chi_tiet
+    WHERE (d.id_san_pham_chi_tiet IS NULL AND i.so_luong_ton <> 0)
+       OR (d.id_san_pham_chi_tiet IS NOT NULL AND i.so_luong_ton <> d.so_luong_ton);
+END
 GO
 
 
@@ -1982,90 +2175,90 @@ VALUES
 -- Nike Air Force 1
 (1, 5, 2, 'AF1-WHT-40', 20, 2890000,
  '2026-01-01', NULL,
- 'https://example.com/af1-white.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10041.png', N'NV001'),
 
 (1, 6, 2, 'AF1-WHT-41', 25, 2890000,
  '2026-01-01', NULL,
- 'https://example.com/af1-white.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10041.png', N'NV001'),
 
 (1, 7, 2, 'AF1-WHT-42', 18, 2890000,
  '2026-01-01', NULL,
- 'https://example.com/af1-white.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10041.png', N'NV001'),
 
 (1, 8, 2, 'AF1-WHT-43', 12, 2890000,
  '2026-01-01', NULL,
- 'https://example.com/af1-white.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10041.png', N'NV001'),
 
 -- Nike Dunk Panda
 (2, 5, 1, 'DUNK-PANDA-40', 15, 3190000,
  '2026-02-01', NULL,
- 'https://example.com/dunk-panda.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10101.png', N'NV001'),
 
 (2, 6, 1, 'DUNK-PANDA-41', 17, 3190000,
  '2026-02-01', NULL,
- 'https://example.com/dunk-panda.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10101.png', N'NV001'),
 
 (2, 7, 1, 'DUNK-PANDA-42', 10, 3190000,
  '2026-02-01', NULL,
- 'https://example.com/dunk-panda.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10101.png', N'NV001'),
 
 -- Pegasus
 (3, 6, 4, 'PEG-BLU-41', 30, 2790000,
  '2026-01-15', NULL,
- 'https://example.com/pegasus-blue.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10067.png', N'NV001'),
 
 (3, 7, 4, 'PEG-BLU-42', 25, 2790000,
  '2026-01-15', NULL,
- 'https://example.com/pegasus-blue.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10067.png', N'NV001'),
 
 (3, 8, 4, 'PEG-BLU-43', 20, 2790000,
  '2026-01-15', NULL,
- 'https://example.com/pegasus-blue.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10067.png', N'NV001'),
 
 -- Adidas Ultraboost
 (4, 6, 1, 'UB-BLK-41', 15, 3890000,
  '2026-03-01', NULL,
- 'https://example.com/ultraboost.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10045.png', N'NV001'),
 
 (4, 7, 1, 'UB-BLK-42', 18, 3890000,
  '2026-03-01', NULL,
- 'https://example.com/ultraboost.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10045.png', N'NV001'),
 
 -- Mercurial
 (5, 7, 3, 'MER-RED-42', 12, 2490000,
  '2026-02-15', NULL,
- 'https://example.com/mercurial.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10023.png', N'NV001'),
 
 (5, 8, 3, 'MER-RED-43', 10, 2490000,
  '2026-02-15', NULL,
- 'https://example.com/mercurial.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10023.png', N'NV001'),
 
 -- Jordan
 (6, 6, 1, 'AJ1-BLK-41', 8, 4290000,
  '2026-04-01', NULL,
- 'https://example.com/jordan.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10063.png', N'NV001'),
 
 (6, 7, 1, 'AJ1-BLK-42', 10, 4290000,
  '2026-04-01', NULL,
- 'https://example.com/jordan.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10063.png', N'NV001'),
 
 -- Converse
 (7, 5, 2, 'CON-WHT-40', 20, 1590000,
  '2026-01-01', NULL,
- 'https://example.com/converse.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10111.png', N'NV001'),
 
 (7, 6, 2, 'CON-WHT-41', 22, 1590000,
  '2026-01-01', NULL,
- 'https://example.com/converse.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10111.png', N'NV001'),
 
 -- New Balance
 (8, 6, 6, 'NB530-GRY-41', 16, 2990000,
  '2026-05-01', NULL,
- 'https://example.com/nb530.jpg', N'NV001'),
+ '/images/shoes/img_shoe_10021.png', N'NV001'),
 
 (8, 7, 6, 'NB530-GRY-42', 14, 2990000,
  '2026-05-01', NULL,
- 'https://example.com/nb530.jpg', N'NV001');
+ '/images/shoes/img_shoe_10021.png', N'NV001');
 GO
 
 -- Biến thể trạng thái 3 = Đặt trước: chỉ đặt trước (cọc 15%), không mua thẳng (UC-AD-31).
@@ -2416,6 +2609,71 @@ VALUES
 (14, 8, 4, 'DEVIATE3-BLU-43', 0, 3490000,
  '2026-12-20', '2026-12-20',
  '/images/shoes/img_shoe_10056.png', 3, N'NV001');
+GO
+
+
+/* ============================================================
+   14b. ẢNH SẢN PHẨM (UC-AD-47) — ảnh theo màu, thứ tự hiển thị
+   ============================================================ */
+
+INSERT INTO san_pham_anh (id_san_pham, id_mau_sac, duong_dan, thu_tu)
+VALUES
+(1, 2, '/images/shoes/img_shoe_10041.png', 0),
+(1, 2, '/images/shoes/img_shoe_10046.png', 1),
+(1, 2, '/images/shoes/img_shoe_10042.png', 2),
+(2, 1, '/images/shoes/img_shoe_10101.png', 0),
+(2, 1, '/images/shoes/img_shoe_10103.png', 1),
+(2, 1, '/images/shoes/img_shoe_10107.png', 2),
+(3, 4, '/images/shoes/img_shoe_10067.png', 0),
+(3, 4, '/images/shoes/img_shoe_10084.png', 1),
+(3, 4, '/images/shoes/img_shoe_10079.png', 2),
+(4, 1, '/images/shoes/img_shoe_10045.png', 0),
+(4, 1, '/images/shoes/img_shoe_10020.png', 1),
+(4, 1, '/images/shoes/img_shoe_10034.png', 2),
+(5, 3, '/images/shoes/img_shoe_10023.png', 0),
+(5, 3, '/images/shoes/img_shoe_10068.png', 1),
+(6, 1, '/images/shoes/img_shoe_10063.png', 0),
+(6, 1, '/images/shoes/img_shoe_10010.png', 1),
+(6, 1, '/images/shoes/img_shoe_10090.png', 2),
+(7, 2, '/images/shoes/img_shoe_10111.png', 0),
+(7, 2, '/images/shoes/img_shoe_10108.png', 1),
+(8, 6, '/images/shoes/img_shoe_10021.png', 0),
+(8, 6, '/images/shoes/img_shoe_10059.png', 1),
+(8, 6, '/images/shoes/img_shoe_10035.png', 2),
+(9, 9, '/images/shoes/img_shoe_10114.png', 0),
+(9, 9, '/images/shoes/img_shoe_10113.png', 1),
+(9, 10, '/images/shoes/img_shoe_10136.png', 2),
+(9, 10, '/images/shoes/img_shoe_10137.png', 3),
+(9, 1, '/images/shoes/img_shoe_10040.png', 4),
+(9, 1, '/images/shoes/img_shoe_10032.png', 5),
+(10, 4, '/images/shoes/img_shoe_10085.png', 0),
+(10, 4, '/images/shoes/img_shoe_10086.png', 1),
+(10, 2, '/images/shoes/img_shoe_10054.png', 2),
+(10, 2, '/images/shoes/img_shoe_10044.png', 3),
+(10, 6, '/images/shoes/img_shoe_10011.png', 4),
+(10, 6, '/images/shoes/img_shoe_10013.png', 5),
+(11, 1, '/images/shoes/img_shoe_10124.png', 0),
+(11, 1, '/images/shoes/img_shoe_10052.png', 1),
+(11, 2, '/images/shoes/img_shoe_10072.png', 2),
+(11, 2, '/images/shoes/img_shoe_10094.png', 3),
+(11, 6, '/images/shoes/img_shoe_10120.png', 4),
+(11, 6, '/images/shoes/img_shoe_10095.png', 5),
+(12, 2, '/images/shoes/img_shoe_10127.png', 0),
+(12, 2, '/images/shoes/img_shoe_10128.png', 1),
+(12, 6, '/images/shoes/img_shoe_10074.png', 2),
+(12, 6, '/images/shoes/img_shoe_10064.png', 3),
+(12, 7, '/images/shoes/img_shoe_10083.png', 4),
+(12, 7, '/images/shoes/img_shoe_10100.png', 5),
+(13, 3, '/images/shoes/img_shoe_10134.png', 0),
+(13, 3, '/images/shoes/img_shoe_10135.png', 1),
+(13, 4, '/images/shoes/img_shoe_10140.png', 2),
+(13, 4, '/images/shoes/img_shoe_10138.png', 3),
+(13, 8, '/images/shoes/img_shoe_10096.png', 4),
+(13, 8, '/images/shoes/img_shoe_10109.png', 5),
+(14, 11, '/images/shoes/img_shoe_10014.png', 0),
+(14, 11, '/images/shoes/img_shoe_10061.png', 1),
+(14, 4, '/images/shoes/img_shoe_10056.png', 2),
+(14, 4, '/images/shoes/img_shoe_10057.png', 3);
 GO
 
 
