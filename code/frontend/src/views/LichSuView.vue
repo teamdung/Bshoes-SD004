@@ -1,5 +1,6 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
@@ -14,7 +15,9 @@ import { useToast } from '../composables/useToast'
 import { useAuth } from '../composables/useAuth'
 import { hoaDonApi } from '../api/hoaDon'
 import { vnd, ngayGio } from '../utils/format'
-import { printReceipt } from '../utils/receipt'
+import { printReceipt, printHtml } from '../utils/receipt'
+import { hoaDonDienTuApi } from '../api/hoaDonDienTu'
+import { kiemTraNguoiMua, hoaDonDienTuHtml } from '../utils/hoaDonDienTu'
 import { TT_LABEL, trangThaiTone, thaoTac } from '../utils/hoaDonTrangThai'
 import { gopTheoHinhThuc, moTaHinhThuc, trangThaiThanhToan, tongHoanTien } from '../utils/thanhToan'
 
@@ -63,7 +66,41 @@ const chon = ref(null)
 function xem(row) {
   chon.value = row
   modalOpen.value = true
+  taiHddt(row)
 }
+
+// ---- UC-AD-67: hóa đơn điện tử mô phỏng của hóa đơn đang xem ----
+const hddt = ref(null)
+const hddtForm = ref({ tenDonVi: '', maSoThue: '', diaChi: '', email: '' })
+const hddtLoi = ref('')
+const dangLap = ref(false)
+async function taiHddt(row) {
+  hddt.value = null; hddtLoi.value = ''
+  hddtForm.value = { tenDonVi: '', maSoThue: '', diaChi: '', email: '' }
+  try { const d = await hoaDonDienTuApi.theoHoaDon(row.id); if (chon.value?.id === row.id) hddt.value = d }
+  catch { /* chưa có hoặc không tải được: vẫn cho lập */ }
+}
+async function lapHddt() {
+  hddtLoi.value = kiemTraNguoiMua(hddtForm.value)
+  if (hddtLoi.value) return
+  dangLap.value = true
+  try {
+    hddt.value = await hoaDonDienTuApi.lap(chon.value.id, hddtForm.value)
+    notify(`Đã xuất hóa đơn điện tử (mô phỏng) cho ${chon.value.ma} — mã tra cứu ${hddt.value.maTraCuu}`, 'success')
+  } catch (e) { hddtLoi.value = e?.response?.data?.message || 'Không xuất được hóa đơn điện tử.' }
+  finally { dangLap.value = false }
+}
+const inHddt = () => printHtml(hoaDonDienTuHtml(hddt.value))
+
+// Từ màn bán tại quầy: /lich-su?ma=HD7 mở luôn hóa đơn vừa tạo.
+const maMo = String(useRoute().query.ma || '')
+if (maMo) keyword.value = maMo
+let daMoTuLink = false
+watch(filtered, rows => {
+  if (!maMo || daMoTuLink) return
+  const row = (rows || []).find(x => x.ma === maMo)
+  if (row) { daMoTuLink = true; xem(row) }
+}, { immediate: true })
 
 // Reprint an already-recorded invoice. Maps the lịch sử row (`chon`) into the
 // normalized receipt shape shared with the POS (see utils/receipt.js). Fields
@@ -174,6 +211,32 @@ function inHoaDon() {
           <div v-if="chon.tongTienDaThanhToan != null">Đã thanh toán: <b class="text-success">{{ vnd(chon.tongTienDaThanhToan) }}</b></div>
           <div v-if="tongHoanTien(chon.thanhToans)">Đã hoàn cho khách: <b class="text-danger">−{{ vnd(tongHoanTien(chon.thanhToans)) }}</b></div>
           <div v-if="Number(chon.tienConThieu) > 0">Còn thiếu: <b class="text-danger">{{ vnd(chon.tienConThieu) }}</b></div>
+        </div>
+
+        <!-- Hóa đơn điện tử mô phỏng (UC-AD-67) -->
+        <div class="hddt-box border-top mt-3 pt-2">
+          <h6 class="fw-bold mb-2">Hóa đơn điện tử <span class="badge text-bg-warning">Mô phỏng</span></h6>
+          <div v-if="hddt" class="small hddt-co">
+            <div>Ký hiệu <b>{{ hddt.kyHieu }}</b> · số <b>{{ String(hddt.soHoaDon).padStart(7, '0') }}</b> · mã tra cứu <b class="ma-tra-cuu">{{ hddt.maTraCuu }}</b></div>
+            <div>{{ hddt.tenDonVi }} · MST {{ hddt.maSoThue }} · {{ hddt.email }} <span class="text-muted">({{ hddt.trangThaiEmail }})</span></div>
+            <div>Tổng thanh toán {{ vnd(hddt.tongThanhToan) }} (thuế GTGT {{ hddt.thueSuat }}%: {{ vnd(hddt.tienThue) }})</div>
+            <div :class="hddt.trangThai === 'Hợp lệ' ? 'text-success' : 'text-danger fw-semibold'">Trạng thái: {{ hddt.trangThai }}</div>
+            <div class="d-flex gap-2 mt-1">
+              <AppButton size="sm" variant="outline-secondary" @click="inHddt">In / Lưu PDF</AppButton>
+              <router-link class="btn btn-sm btn-outline-success" :to="`/hoa-don-dien-tu/${hddt.maTraCuu}`" target="_blank">Trang tra cứu</router-link>
+            </div>
+          </div>
+          <div v-else-if="chon.trangThaiCode === 3" class="hddt-form">
+            <div class="row g-2 small">
+              <div class="col-md-6"><input class="form-control form-control-sm" v-model="hddtForm.tenDonVi" placeholder="Tên đơn vị" aria-label="Tên đơn vị"></div>
+              <div class="col-md-6"><input class="form-control form-control-sm" v-model="hddtForm.maSoThue" placeholder="Mã số thuế" aria-label="Mã số thuế"></div>
+              <div class="col-md-6"><input class="form-control form-control-sm" v-model="hddtForm.diaChi" placeholder="Địa chỉ đơn vị" aria-label="Địa chỉ đơn vị"></div>
+              <div class="col-md-6"><input class="form-control form-control-sm" v-model="hddtForm.email" placeholder="Email nhận hóa đơn" aria-label="Email nhận hóa đơn"></div>
+            </div>
+            <div v-if="hddtLoi" class="text-danger small mt-1">{{ hddtLoi }}</div>
+            <AppButton size="sm" variant="success" class="mt-2" :disabled="dangLap" @click="lapHddt">Xuất hóa đơn điện tử</AppButton>
+          </div>
+          <p v-else class="small text-muted mb-0">Chỉ hóa đơn Hoàn thành mới xuất được hóa đơn điện tử.</p>
         </div>
       </template>
       <template #footer>

@@ -28,13 +28,15 @@ const routes = [
   { path: '/dang-ky', name: 'dang-ky', component: () => import('../views/DangKyView.vue') },
   { path: '/dang-nhap', name: 'dang-nhap', component: () => import('../views/KhachLoginView.vue') },
   { path: '/tai-khoan', name: 'tai-khoan', component: () => import('../views/TaiKhoanView.vue') },
+  // UC-AD-67: tra cứu hóa đơn điện tử mô phỏng theo mã — công khai
+  { path: '/hoa-don-dien-tu/:ma?', name: 'hoa-don-dien-tu', component: () => import('../views/HoaDonDienTuView.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
 
 const router = createRouter({ history: createWebHistory(), routes })
 
 // Public routes bypass auth; storefront + chi tiết SP + giỏ hàng + login are open to everyone.
-const PUBLIC = ['login', 'home', 'gio-hang', 'thanh-toan-vnpay', 'san-pham-detail', 'doi-tra', 'doi-tra-chi-tiet', 'style-guide', 'dang-ky', 'dang-nhap', 'tai-khoan']
+const PUBLIC = ['login', 'home', 'gio-hang', 'thanh-toan-vnpay', 'san-pham-detail', 'doi-tra', 'doi-tra-chi-tiet', 'style-guide', 'dang-ky', 'dang-nhap', 'tai-khoan', 'hoa-don-dien-tu']
 
 router.beforeEach((to) => {
   const { isAuthed, allowed, landingRoute } = useAuth()

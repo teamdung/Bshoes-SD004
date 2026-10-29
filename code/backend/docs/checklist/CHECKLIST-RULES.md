@@ -282,6 +282,12 @@ Xem thêm [../regression-checklist.md](../regression-checklist.md) cho danh sác
   mới, phiShip.test.js 4/4, frontend 277/277 + build; chạy thật TC-CART-19-01..06, TC-POS-27-01,
   TC-HT-04-01 `Pass`. Vùng xác định trên chuỗi địa chỉ (chưa có địa chỉ chuẩn của UC-AD-40 #66).
   Chức năng 193 → 196 (F-CART-19, F-POS-27, F-HT-04).
+- **#94 UC-AD-67** hóa đơn điện tử mô phỏng: bảng `hoa_don_dien_tu` (`sqlBshoes.sql`), xuất ở chi tiết
+  Lịch sử (từ màn bán tại quầy có link mở đúng hóa đơn), trang tra cứu công khai `/hoa-don-dien-tu/:ma`,
+  in / lưu PDF qua hộp thoại in. HoaDonDienTuTest 4/4, backend 219/219, BanHangDbIT 12/12,
+  hoaDonDienTu.test.js 3/3, frontend 280/280 + build; chạy thật TC-LS-07-01..02, TC-LS-08-01..02 `Pass`.
+  Gửi email chưa làm: chờ dịch vụ email của UC-AD-45 (#72), trạng thái email ghi "Chưa gửi".
+  Chức năng 196 → 198 (F-LS-07, F-LS-08).
 
 ### R8-Ngoc — 2026-10-22 23:00 (#54 UC-AD-15 phiếu giảm giá, #55 UC-AD-08 hoàn trả 1 dòng)
 

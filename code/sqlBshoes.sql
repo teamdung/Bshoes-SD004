@@ -1246,6 +1246,70 @@ CREATE TABLE bang_phi_ship
 );
 GO
 
+/* ============================================================
+   HÓA ĐƠN ĐIỆN TỬ (MÔ PHỎNG) — UC-AD-67
+   Không tích hợp nhà cung cấp hóa đơn điện tử thật. Mỗi hóa đơn Hoàn thành
+   lập tối đa một hóa đơn điện tử; số tiền / thuế chốt lúc lập (giá bán đã gồm
+   thuế GTGT nên tách ngược: tien_thue = tong * thue_suat / (100 + thue_suat)).
+   ============================================================ */
+CREATE TABLE hoa_don_dien_tu
+(
+    id_hoa_don_dien_tu INT IDENTITY(1,1) NOT NULL,
+    id_hoa_don INT NOT NULL,
+    ky_hieu VARCHAR(10) NOT NULL,
+    so_hoa_don INT NOT NULL,
+    ma_tra_cuu VARCHAR(20) NOT NULL,
+
+    ten_don_vi NVARCHAR(200) NOT NULL,
+    ma_so_thue VARCHAR(14) NOT NULL,
+    dia_chi NVARCHAR(255) NOT NULL,
+    email VARCHAR(100) NOT NULL,
+
+    tien_truoc_thue DECIMAL(19,2) NOT NULL,
+    thue_suat INT NOT NULL,
+    tien_thue DECIMAL(19,2) NOT NULL,
+    tong_thanh_toan DECIMAL(19,2) NOT NULL,
+
+    /*
+        0 = Chưa gửi email (chờ dịch vụ email UC-AD-45)
+        1 = Đã gửi
+        2 = Gửi lỗi
+    */
+    trang_thai_email INT NOT NULL DEFAULT 0,
+
+    ngay_lap DATETIME NOT NULL DEFAULT GETDATE(),
+    nguoi_tao NVARCHAR(50),
+
+    CONSTRAINT PK_hoa_don_dien_tu
+        PRIMARY KEY (id_hoa_don_dien_tu),
+
+    CONSTRAINT UQ_hddt_hoa_don
+        UNIQUE (id_hoa_don),
+
+    CONSTRAINT UQ_hddt_ma_tra_cuu
+        UNIQUE (ma_tra_cuu),
+
+    CONSTRAINT UQ_hddt_so
+        UNIQUE (ky_hieu, so_hoa_don),
+
+    CONSTRAINT FK_hddt_hoa_don
+        FOREIGN KEY (id_hoa_don)
+        REFERENCES hoa_don(id_hoa_don),
+
+    CONSTRAINT CK_hddt_tien
+        CHECK
+        (
+            tien_truoc_thue >= 0
+            AND tien_thue >= 0
+            AND tong_thanh_toan = tien_truoc_thue + tien_thue
+            AND thue_suat BETWEEN 0 AND 100
+        ),
+
+    CONSTRAINT CK_hddt_email
+        CHECK (trang_thai_email IN (0,1,2))
+);
+GO
+
 
 /* ============================================================
    L. INDEX
