@@ -567,7 +567,10 @@ public class HoaDonServiceImpl implements HoaDonService {
                     .orElseThrow(() -> new IllegalArgumentException("Sản phẩm chi tiết không tồn tại."));
             // Cùng cách trừ kho atomic như POS: hết hàng thì rollback cả đơn.
             if (sanPhamChiTietRepository.decrementStock(spctId, qty) == 0) {
-                throw new IllegalStateException("Không đủ tồn kho cho " + spct.getSku()
+                // UC-AD-43: khách không hiểu SKU — báo tên, màu, size và số còn lại.
+                int con = spct.getSoLuongTon() == null ? 0 : Math.max(0, spct.getSoLuongTon());
+                throw new IllegalStateException(com.vn.test.bshoes.service.GioHangKiemTraService.moTaBienThe(spct)
+                        + (con == 0 ? " đã hết hàng" : " chỉ còn " + con + " sản phẩm")
                         + " — vui lòng giảm số lượng hoặc đặt trước.");
             }
             HoaDonChiTiet line = hoaDonChiTietRepository.save(newLine(h, spct, qty));

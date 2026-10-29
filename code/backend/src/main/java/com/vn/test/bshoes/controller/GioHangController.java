@@ -22,12 +22,14 @@ public class GioHangController {
     private final HoaDonService hoaDonService;
     private final com.vn.test.bshoes.service.GiaBanService giaBanService;
     private final SessionRegistry sessions;
+    private final com.vn.test.bshoes.service.GioHangKiemTraService gioHangKiemTraService;
 
     public GioHangController(HoaDonService hoaDonService, com.vn.test.bshoes.service.GiaBanService giaBanService,
-                             SessionRegistry sessions) {
+                             SessionRegistry sessions, com.vn.test.bshoes.service.GioHangKiemTraService gioHangKiemTraService) {
         this.hoaDonService = hoaDonService;
         this.giaBanService = giaBanService;
         this.sessions = sessions;
+        this.gioHangKiemTraService = gioHangKiemTraService;
     }
 
     /** Khách đặt hàng → hoá đơn Online "Chờ xác nhận" (COD), nhân viên xử lý ở màn Giao Hàng. */
@@ -63,6 +65,17 @@ public class GioHangController {
     @PutMapping("/nhan-hang/{idHoaDon}")
     public HoaDonDto nhanHang(@PathVariable int idHoaDon, @RequestParam(required = false) String soDienThoai) {
         return hoaDonService.khachNhanHang(idHoaDon, soDienThoai);
+    }
+
+    /**
+     * Tồn kho, giá hiện tại của các biến thể trong giỏ (UC-AD-43): ?ids=1&ids=2 → { "1": {ton, conBan, giaBan, ...} }.
+     * Biến thể không còn trong CSDL thì vắng mặt. Chỉ đọc; đặt hàng vẫn trừ kho atomic ở server.
+     */
+    @GetMapping("/kiem-tra")
+    public Map<Integer, com.vn.test.bshoes.service.GioHangKiemTraService.DongKiemTra> kiemTra(
+            @RequestParam(name = "ids", required = false) List<Integer> ids) {
+        if (ids == null) return Map.of();
+        return gioHangKiemTraService.kiemTra(ids.stream().distinct().limit(100).toList());
     }
 
     /** Lý do hủy chọn sẵn (UC-AD-41). */

@@ -1,5 +1,6 @@
 // Phần tính toán của giỏ hàng / đơn của khách (UC-AD-35), tách khỏi view để test được.
 import { tinhGiamGia } from './voucher'
+import { vnd } from './format'
 
 /**
  * Số lượng khách gõ tay → số nguyên trong khoảng 1…tồn kho.
@@ -75,4 +76,33 @@ export function lyDoHuyGui(chon, ghiThem) {
   if (chon !== 'Khác') return chon
   const them = String(ghiThem || '').trim()
   return them ? `Khác: ${them}`.slice(0, 200) : ''
+}
+
+/**
+ * UC-AD-43: đối chiếu giỏ (tồn / giá chụp lúc thêm) với tình trạng hiện tại từ server
+ * (`GET /gio-hang/kiem-tra`: { [id]: { ton, conBan, donGia, ten, mau, size } }).
+ * Mỗi dòng: 'ok' | 'het' (hết tồn, ngừng bán, bị ẩn, không còn trong CSDL) | 'vuot' (còn ít hơn số trong giỏ).
+ * @returns {{ dong: Object<string, {trangThai: string, ton: number, giaMoi: number|null, doiGia: boolean}>,
+ *            coHet: boolean, canhBao: string[] }}
+ */
+export function doiChieuGio(items, kq) {
+  const dong = {}
+  const canhBao = []
+  for (const i of items || []) {
+    const k = kq?.[i.id]
+    const ten = k ? [k.ten, [k.mau, k.size].filter(Boolean).join(' / ')].filter(Boolean).join(' – ') : i.ten
+    if (!k || !k.conBan || !(Number(k.ton) > 0)) {
+      dong[i.id] = { trangThai: 'het', ton: 0, giaMoi: null, doiGia: false, conBan: !!k?.conBan, idSanPham: k?.idSanPham ?? null }
+      canhBao.push(k && k.conBan ? `${ten} đã hết hàng.` : `${ten} không còn bán.`)
+      continue
+    }
+    const ton = Number(k.ton)
+    const giaMoi = k.donGia != null ? Number(k.donGia) : null
+    const doiGia = giaMoi != null && Number(i.gia) !== giaMoi
+    const vuot = Number(i.soLuong) > ton
+    dong[i.id] = { trangThai: vuot ? 'vuot' : 'ok', ton, giaMoi, doiGia, conBan: true, idSanPham: k.idSanPham ?? null }
+    if (vuot) canhBao.push(`${ten} chỉ còn ${ton} sản phẩm — đã giảm số lượng trong giỏ.`)
+    if (doiGia) canhBao.push(`${ten} đổi giá từ ${vnd(i.gia)} thành ${vnd(giaMoi)}.`)
+  }
+  return { dong, coHet: Object.values(dong).some(d => d.trangThai === 'het'), canhBao }
 }

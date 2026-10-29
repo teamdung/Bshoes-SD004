@@ -96,5 +96,20 @@ export function useCart() {
     persist()
   }
 
-  return { items, soLuong, tongTien, add, setQty, remove, clear }
+  /**
+   * UC-AD-43: ghi tồn / giá mới lấy từ server vào dòng giỏ (bản chụp lúc thêm đã cũ) và kẹp
+   * số lượng về tồn mới. ton = 0 thì giữ nguyên số lượng để khách tự xóa hoặc đặt trước.
+   */
+  function dongBo(id, { ton, gia } = {}) {
+    const line = items.value.find(i => i.id === id)
+    if (!line) return
+    if (ton != null) {
+      line.ton = ton
+      if (ton > 0 && Number(line.soLuong) > ton) line.soLuong = ton
+    }
+    if (gia != null) line.gia = gia
+    persist()
+  }
+
+  return { items, soLuong, tongTien, add, setQty, remove, clear, dongBo }
 }
