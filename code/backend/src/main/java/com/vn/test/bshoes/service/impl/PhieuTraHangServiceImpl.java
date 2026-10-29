@@ -90,7 +90,7 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
             x.setThoiHanBaoHanhThang(l.thoiHanBaoHanhThang());
             if (hd.ngayTao() != null) {
                 x.setHanBaoHanh(ds(hd.ngayTao().plusMonths(l.thoiHanBaoHanhThang())));
-                x.setHanTraHang(ds(hd.ngayTao().plusDays(HAN_TRA_HANG_NGAY)));
+                x.setHanTraHang(ds(hd.mocTraHang().plusDays(HAN_TRA_HANG_NGAY)));
             }
             d.getDong().add(x);
         }
@@ -361,14 +361,14 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
 
     /**
      * Trong hạn tính tại ngày khách gửi yêu cầu (không phải ngày nhân viên kiểm tra):
-     * trả hàng — HAN_TRA_HANG_NGAY ngày từ ngày mua; bảo hành — mọi dòng còn trong
+     * trả hàng — HAN_TRA_HANG_NGAY ngày từ ngày hoàn thành đơn (chưa hoàn thành: ngày mua — UC-AD-51); bảo hành — mọi dòng còn trong
      * thời hạn bảo hành (tháng) của sản phẩm.
      */
     boolean trongHan(PhieuTraHang p, HoaDonInfo hd) {
         if (hd.ngayTao() == null) return false;
         LocalDateTime moc = p.getNgayYeuCau() != null ? p.getNgayYeuCau() : LocalDateTime.now();
         if (p.getLoaiPhieu() == LOAI_TRA_HANG) {
-            return !moc.isAfter(hd.ngayTao().plusDays(HAN_TRA_HANG_NGAY));
+            return !moc.isAfter(hd.mocTraHang().plusDays(HAN_TRA_HANG_NGAY));
         }
         Map<Integer, Integer> baoHanh = new HashMap<>();
         for (DongHoaDon l : hoaDonReader.findDong(hd.id())) {

@@ -7,9 +7,10 @@ import { authApi } from '../api/auth'
 import { gioHangApi } from '../api/gioHang'
 import { vnd } from '../utils/format'
 import DonHangChiTiet from '../components/ui/DonHangChiTiet.vue'
+import DongThoiGian from '../components/DongThoiGian.vue'
 import { TT, TT_LABEL, trangThaiTone } from '../utils/hoaDonTrangThai'
 import { locDonTheoTrangThai, demTheoTrangThai } from '../utils/gioHang'
-import { dongChoXacNhan, hanConLai } from '../utils/thanhToan'
+import { dongChoXacNhan, hanConLai, hanTraHangConLai } from '../utils/thanhToan'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
@@ -283,11 +284,15 @@ onMounted(async () => {
               <span class="badge" :class="badgeDon(o.trangThaiCode)">{{ o.trangThai }}</span>
               <span v-if="dongChoXacNhan(o)" class="small text-warning">Chờ xác nhận chuyển khoản</span>
               <span v-if="hanConLai(o)" class="small" :class="hanConLai(o).quaHan ? 'text-danger' : 'text-muted'"><i class="bi bi-clock"></i> {{ hanConLai(o).text }}</span>
+              <span v-if="hanTraHangConLai(o)" class="small" :class="hanTraHangConLai(o).het ? 'text-muted' : 'text-success'"><i class="bi bi-arrow-return-left"></i> {{ hanTraHangConLai(o).text }}</span>
               <b class="ms-auto">{{ vnd(o.tongTien) }}</b>
               <i class="bi text-muted" :class="donMo === o.id ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
             </div>
             <div v-if="donMo !== o.id" class="small text-muted mt-1">{{ (o.chiTiet || []).map(c => `${c.ten} ×${c.soLuong}`).join(', ') || '—' }}</div>
-            <DonHangChiTiet v-else :don="o" class="mt-2" />
+            <template v-else>
+              <DonHangChiTiet :don="o" class="mt-2" />
+              <DongThoiGian :id-hoa-don="o.id" :token="getToken()" />
+            </template>
             <div class="d-flex gap-2 mt-2">
               <button class="btn btn-sm btn-outline-success" @click="moDon(o)">
                 <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> {{ donMo === o.id ? 'Ẩn chi tiết' : 'Xem chi tiết' }}

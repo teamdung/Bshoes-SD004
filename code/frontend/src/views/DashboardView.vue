@@ -3,6 +3,8 @@ import { ref, computed, onMounted, nextTick } from 'vue'
 import Chart from 'chart.js/auto'
 import AppShell from '../components/layout/AppShell.vue'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
+import SapHetCard from '../components/panels/SapHetCard.vue'
+import BaoCaoKinhDoanh from '../components/BaoCaoKinhDoanh.vue'
 import { thongKeApi } from '../api/thongKe'
 import { vnd } from '../utils/format'
 import { locTonKho, tonKhoXlsHtml } from '../utils/tonKho'
@@ -329,6 +331,12 @@ function onYearChange() { reload() }
           </tbody></table></div>
         </div></div>
       </div>
+
+      <!-- báo cáo kinh doanh (UC-AD-65) -->
+      <BaoCaoKinhDoanh />
+
+      <!-- sắp hết hàng theo tồn tối thiểu của từng biến thể (UC-AD-58) -->
+      <SapHetCard />
 
       <!-- tồn kho (UC-AD-23) -->
       <div class="card-x mb-3">

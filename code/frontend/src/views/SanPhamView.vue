@@ -22,6 +22,10 @@ import { downloadJson, stamp } from '../utils/csv'
 import { bienTheApi } from '../api/bienThe'
 import { sanPhamApi } from '../api/sanPham'
 import { uploadApi } from '../api/upload'
+import { doiCho, TOI_DA_ANH } from '../utils/anhSanPham'
+import NhapKhoPanel from '../components/panels/NhapKhoPanel.vue'
+import LichSuTonModal from '../components/panels/LichSuTonModal.vue'
+import { useRoute } from 'vue-router'
 import {
   TRANG_THAI_BIEN_THE, TT_DANG_BAN, trangThaiSo, nhanTrangThai, conBayBan, ngayInput,
 } from '../utils/bienThe'
@@ -33,7 +37,10 @@ const {
 } = useSanPham()
 const { notify } = useToast()
 
-const tab = ref('sanpham') // 'sanpham' | 'chitiet' | 'danhmuc' | 'thuoctinh'
+// 'sanpham' | 'chitiet' | 'nhapkho' | 'danhmuc' | 'thuoctinh'. Mở thẳng tab bằng ?tab=nhapkho (link từ dashboard).
+const route = useRoute()
+const TABS = ['sanpham', 'chitiet', 'nhapkho', 'danhmuc', 'thuoctinh']
+const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'sanpham')
 
 const PLACEHOLDER = '/images/shoes/img_shoe_10001.png'
 function onImgError(e) { e.target.style.visibility = 'hidden' }
@@ -107,7 +114,7 @@ function blankSP() {
   return {
     id: null, ma: '', ten: '', loaiSP: '', chatLieu: chatLieuList[0] || '',
     kieuDang: '', coGiay: '', dayGiay: '', thuongHieu: thuongHieuList[0] || '',
-    xuatXu: '', moTa: '', imageUrl: '', thoiHanBaoHanh: 12, bienThe: [],
+    xuatXu: '', moTa: '', imageUrl: '', thoiHanBaoHanh: 12, bienThe: [], anh: [],
   }
 }
 const spForm = ref(blankSP())
@@ -117,6 +124,40 @@ const spModalOpen = ref(false)
 function selectSP(p) {
   spSelectedId.value = p.id
   spForm.value = { ...blankSP(), ...JSON.parse(JSON.stringify(p)) }
+  // Ảnh chung đến từ server với mau = null; ô chọn màu dùng '' cho "Chung".
+  spForm.value.anh = (Array.isArray(spForm.value.anh) ? spForm.value.anh : []).map(x => ({ url: x.url, mau: x.mau || '' }))
+}
+
+// ---- thư viện ảnh sản phẩm (UC-AD-47) ----
+// Ảnh đầu tiên là ảnh đại diện. Mỗi ảnh gắn một màu (ảnh của màu đó ở trang chi tiết) hoặc
+// để "Chung". Lưu cùng nút Tạo mới / Lưu (Sửa).
+const spAnhFile = ref(null)
+const spAnhDay = computed(() => (spForm.value.anh || []).length >= TOI_DA_ANH)
+// Màu gợi ý trước: màu của các biến thể sản phẩm này, rồi các màu còn lại.
+const spMauAnh = computed(() => {
+  const cuaSp = [...new Set((spForm.value.bienThe || []).map(b => b.mau).filter(Boolean))]
+  return [...cuaSp, ...mauSacList.filter(m => !cuaSp.includes(m))]
+})
+function spThemAnh(url) {
+  if (!url) return
+  if (spAnhDay.value) { notify(`Tối đa ${TOI_DA_ANH} ảnh cho một sản phẩm`, 'warning'); return }
+  if ((spForm.value.anh || []).some(a => a.url === url)) { notify('Ảnh này đã có trong danh sách', 'warning'); return }
+  spForm.value.anh = [...(spForm.value.anh || []), { url, mau: '' }]
+}
+function spXoaAnh(i) { spForm.value.anh = spForm.value.anh.filter((_, j) => j !== i) }
+function spDoiAnh(i, buoc) { spForm.value.anh = doiCho(spForm.value.anh, i, buoc) }
+async function spTaiAnh(ev) {
+  const file = ev.target.files && ev.target.files[0]
+  ev.target.value = ''
+  if (!file) return
+  const { ok, error } = validateImageFile(file)
+  if (!ok) { notify(error, 'warning'); return }
+  try {
+    const res = await uploadApi.image(file)
+    spThemAnh(res.url)
+  } catch (e) {
+    notify(crudErrorMessage(e) || 'Tải ảnh thất bại', 'warning')
+  }
 }
 function xemSP(p) {
   selectSP(p)
@@ -279,18 +320,21 @@ const ctFilterProductLabel = computed(() => {
 })
 function ctClearProductFilter() { ctFilterProductId.value = null }
 // flatten every product's variants; each row carries the server variant id (idSpct)
-const ctRows = computed(() => {
-  const k = ctSearch.value.trim().toLowerCase()
+const ctTatCa = computed(() => {
   const rows = []
   filtered.value.forEach(p => (p.bienThe || []).forEach(v => {
     rows.push({
       key: v.id != null ? 'v' + v.id : (p.id + '-' + v.ma), idSpct: v.id, idSanPham: p.id,
       ma: v.ma, tenSP: p.ten, mau: v.mau, size: v.size, gia: v.gia, giaNhap: v.giaNhap ?? '',
-      ton: v.ton, trangThai: trangThaiSo(v.trangThai), imageUrl: v.imageUrl || p.imageUrl,
+      ton: v.ton, tonToiThieu: v.tonToiThieu ?? 5, trangThai: trangThaiSo(v.trangThai), imageUrl: v.imageUrl || p.imageUrl,
       ngayDuKienRaMat: ngayInput(v.ngayDuKienRaMat), ngayDuKienCoHang: ngayInput(v.ngayDuKienCoHang),
     })
   }))
   return rows
+})
+const ctRows = computed(() => {
+  const k = ctSearch.value.trim().toLowerCase()
+  return ctTatCa.value
     .filter(r => ctFilterProductId.value == null || r.idSanPham === ctFilterProductId.value)
     .filter(r => !k || (r.ma || '').toLowerCase().includes(k) || (r.tenSP || '').toLowerCase().includes(k))
 })
@@ -299,7 +343,7 @@ const ctNhap = ref(0)
 function blankCT() {
   return {
     idSpct: null, idSanPham: '', ma: '', tenSP: '', mau: mauSacList[0] || '', size: kichThuocList[0] || '',
-    gia: 0, giaNhap: '', ton: 0, trangThai: TT_DANG_BAN, imageUrl: '', ngayDuKienRaMat: '', ngayDuKienCoHang: '',
+    gia: 0, giaNhap: '', ton: 0, tonToiThieu: 5, trangThai: TT_DANG_BAN, imageUrl: '', ngayDuKienRaMat: '', ngayDuKienCoHang: '',
   }
 }
 const ctForm = ref(blankCT())
@@ -315,6 +359,7 @@ function ctLoi(f, { batBuocTon }) {
   if (!(Number(f.gia) > 0)) return 'Đơn giá bán phải lớn hơn 0'
   if (f.giaNhap !== '' && f.giaNhap != null && Number(f.giaNhap) < 0) return 'Giá nhập không được âm'
   if (Number(f.ton) < 0) return 'Số lượng tồn không được âm'
+  if (!(Number(f.tonToiThieu) >= 0)) return 'Tồn tối thiểu phải là số không âm'
   // Chỉ "Đang bán" mới bắt buộc có hàng; Hết hàng / Đặt trước / Ngừng bán được phép tồn 0.
   if (batBuocTon && f.trangThai === TT_DANG_BAN && !(Number(f.ton) > 0)) {
     return 'Biến thể Đang bán phải có số lượng > 0 (chọn Đặt trước nếu chưa có hàng)'
@@ -328,7 +373,7 @@ function ctLoi(f, { batBuocTon }) {
 // gia_nhap không bắt buộc (NULL = chưa khai báo, không tính vào ROI). Ô trống gửi null.
 function ctDto(f) {
   return {
-    mau: f.mau, size: f.size, gia: f.gia, ton: f.ton,
+    mau: f.mau, size: f.size, gia: f.gia, ton: f.ton, tonToiThieu: Number(f.tonToiThieu),
     giaNhap: f.giaNhap === '' || f.giaNhap == null ? null : Number(f.giaNhap), trangThai: f.trangThai, imageUrl: f.imageUrl,
     ngayDuKienRaMat: f.ngayDuKienRaMat || null, ngayDuKienCoHang: f.ngayDuKienCoHang || null,
   }
@@ -393,13 +438,16 @@ async function restoreCT(row) {
   }
 }
 
-async function ctNhapKho() {
+// Nhập kho đi qua phiếu nhập (UC-AD-58): mở tab "Nhập kho" với biến thể này đã thêm sẵn.
+const nkThemTruoc = ref(null)
+function ctTaoPhieuNhap() {
   if (!ctForm.value.idSpct) { notify('Chọn biến thể để nhập kho', 'warning'); return }
-  const sl = Number(ctNhap.value) || 0
-  if (sl <= 0) { notify('Nhập số lượng > 0', 'warning'); return }
-  try { await bienTheApi.nhapKho(ctForm.value.idSpct, sl); notify(`Đã nhập ${sl} vào kho`, 'success'); ctNhap.value = 0; await load(); ctLamMoi() }
-  catch (e) { notify('Nhập kho thất bại', 'warning') }
+  nkThemTruoc.value = { ...ctForm.value }
+  tab.value = 'nhapkho'
 }
+const ctLsOpen = ref(false)
+// Biến thể dưới mức tồn tối thiểu (bỏ Ngừng bán / Đặt trước) — tô cảnh báo ở cột Tồn.
+function ctSapHet(r) { return (r.trangThai === 1 || r.trangThai === 2) && Number(r.ton) <= Number(r.tonToiThieu) }
 async function ctAn() {
   if (!ctForm.value.idSpct) { notify('Chọn biến thể để ẩn', 'warning'); return }
   if (!confirm('Ẩn (xóa mềm) biến thể ' + ctForm.value.ma + '?')) return
@@ -417,6 +465,7 @@ async function ctAn() {
     <div class="sp-tabs">
       <button class="sp-tab" :class="{ active: tab === 'sanpham' }" @click="tab = 'sanpham'">Sản phẩm</button>
       <button class="sp-tab" :class="{ active: tab === 'chitiet' }" @click="tab = 'chitiet'">Sản phẩm chi tiết</button>
+      <button class="sp-tab" :class="{ active: tab === 'nhapkho' }" @click="nkThemTruoc = null; tab = 'nhapkho'">Nhập kho</button>
       <button class="sp-tab" :class="{ active: tab === 'danhmuc' }" @click="tab = 'danhmuc'">Danh mục</button>
       <button class="sp-tab" :class="{ active: tab === 'thuoctinh' }" @click="tab = 'thuoctinh'">Thuộc tính</button>
     </div>
@@ -513,7 +562,7 @@ async function ctAn() {
                 <tr v-for="(r, i) in ctRows" :key="r.key" :class="{ 'row-active': r.key === ctSelectedKey }" @click="selectCT(r)">
                   <td class="text-center">{{ i + 1 }}</td><td class="fw-medium">{{ r.ma }}</td><td>{{ r.tenSP }}</td>
                   <td>{{ r.mau }}</td><td>{{ r.size }}</td><td class="text-end">{{ vnd(r.gia) }}</td>
-                  <td class="text-end">{{ r.giaNhap === '' ? '—' : vnd(r.giaNhap) }}</td><td class="text-end">{{ r.ton }}</td><td>{{ nhanTrangThai(r.trangThai) }}</td>
+                  <td class="text-end">{{ r.giaNhap === '' ? '—' : vnd(r.giaNhap) }}</td><td class="text-end">{{ r.ton }}<i v-if="ctSapHet(r)" class="bi bi-exclamation-triangle-fill text-warning ms-1" :title="`Dưới mức tối thiểu ${r.tonToiThieu}`"></i></td><td>{{ nhanTrangThai(r.trangThai) }}</td>
                 </tr>
                 <tr v-if="ctRows.length === 0"><td colspan="9" class="text-center text-muted py-3">Không có biến thể</td></tr>
               </tbody>
@@ -560,6 +609,7 @@ async function ctAn() {
             <div class="gf"><dt>Đơn giá (bán) <span class="req">*</span></dt><dd><input type="number" min="1" class="form-control form-control-sm text-end" :class="{ 'is-invalid': !(Number(ctForm.gia) > 0) }" v-model.number="ctForm.gia"></dd></div>
             <div class="gf"><dt>Giá nhập (vốn)</dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': ctForm.giaNhap !== '' && Number(ctForm.giaNhap) < 0 }" v-model="ctForm.giaNhap" placeholder="Bỏ trống nếu chưa có"></dd></div>
             <div class="gf"><dt>Số lượng tồn <span class="req">*</span></dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': !ctForm.idSpct && !(Number(ctForm.ton) > 0) }" v-model.number="ctForm.ton"></dd></div>
+            <div class="gf"><dt>Tồn tối thiểu</dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': !(Number(ctForm.tonToiThieu) >= 0) }" v-model.number="ctForm.tonToiThieu" title="Tồn bằng hoặc dưới mức này thì báo sắp hết hàng"></dd></div>
             <div class="gf"><dt>Trạng thái</dt><dd>
               <select class="form-select form-select-sm" v-model.number="ctForm.trangThai">
                 <option v-for="t in TRANG_THAI_BIEN_THE" :key="t.value" :value="t.value">{{ t.label }}</option>
@@ -573,9 +623,8 @@ async function ctAn() {
             chưa có hàng thì chọn Đặt trước và nhập ngày dự kiến có hàng để khách đặt trước.
           </p>
           <div class="ct-nhapkho" v-if="ctForm.idSpct">
-            <span>Nhập kho:</span>
-            <input type="number" min="1" class="form-control form-control-sm text-end" style="width:90px" v-model.number="ctNhap" placeholder="SL">
-            <button class="btn btn-sm btn-light" @click="ctNhapKho"><i class="bi bi-box-arrow-in-down"></i> Nhập</button>
+            <button class="btn btn-sm btn-light" @click="ctTaoPhieuNhap"><i class="bi bi-box-arrow-in-down"></i> Tạo phiếu nhập</button>
+            <button class="btn btn-sm btn-light" @click="ctLsOpen = true"><i class="bi bi-clock-history"></i> Lịch sử tồn</button>
           </div>
         </div>
         <div class="green-actions">
@@ -589,6 +638,8 @@ async function ctAn() {
 
     <!-- Danh mục / Thuộc tính: gộp vào đây thay vì màn riêng. Lazy bằng v-if để
          panel chỉ gọi API khi người dùng thực sự mở tab. -->
+    <div v-if="tab === 'nhapkho'"><NhapKhoPanel :key="nkThemTruoc?.idSpct ?? 'nk'" :bien-the="ctTatCa" :them-truoc="nkThemTruoc" @changed="load" /></div>
+    <LichSuTonModal v-model:open="ctLsOpen" :id-spct="ctForm.idSpct" :nhan="ctForm.ma" />
     <div v-if="tab === 'danhmuc'"><DanhMucPanel /></div>
     <div v-if="tab === 'thuoctinh'"><ThuocTinhPanel /></div>
 
@@ -597,10 +648,11 @@ async function ctAn() {
     <AppModal v-model:open="spModalOpen" size="lg" :title="spForm.id ? `Chi tiết sản phẩm ${spForm.ma}` : 'Thêm sản phẩm'">
       <div class="row g-3">
         <div class="col-md-4 text-center">
-          <button type="button" class="img-choose sp-modal-img" @click="spImgOpen = true" title="Chọn ảnh">
-            <img :src="spForm.imageUrl || PLACEHOLDER" alt="" @error="onImgError">
-            <span class="img-choose-overlay"><i class="bi bi-images"></i> Chọn ảnh</span>
+          <button type="button" class="img-choose sp-modal-img" @click="spAnhDay || (spImgOpen = true)" :title="spAnhDay ? 'Đã đủ ảnh' : 'Thêm ảnh'">
+            <img :src="spForm.anh?.[0]?.url || spForm.imageUrl || PLACEHOLDER" :alt="spForm.ten ? `Ảnh đại diện ${spForm.ten}` : 'Ảnh đại diện'" @error="onImgError">
+            <span class="img-choose-overlay"><i class="bi bi-images"></i> Thêm ảnh</span>
           </button>
+          <div class="small text-muted mt-1">Ảnh đại diện = ảnh đầu tiên</div>
           <!-- Giá / tồn / trạng thái chỉ đọc: chúng thuộc về biến thể, sửa ở tab
                "Sản phẩm chi tiết". Sản phẩm cha không có ô nhập giá. -->
           <div class="sp-rollup text-start" v-if="spForm.id">
@@ -638,6 +690,35 @@ async function ctAn() {
           </dl>
         </div>
       </div>
+
+      <!-- Thư viện ảnh (UC-AD-47) -->
+      <div class="sp-anh mt-3 pt-3">
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+          <b>Ảnh sản phẩm</b>
+          <span class="text-muted small">{{ (spForm.anh || []).length }}/{{ TOI_DA_ANH }} · ảnh đầu tiên là ảnh đại diện · gắn màu để trang chi tiết đổi ảnh theo màu</span>
+          <span class="ms-auto d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-success" :disabled="spAnhDay" @click="spImgOpen = true"><i class="bi bi-images"></i> Thêm từ thư viện</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="spAnhDay" @click="spAnhFile?.click()"><i class="bi bi-upload"></i> Tải từ máy</button>
+            <input ref="spAnhFile" type="file" accept="image/jpeg,image/png" class="d-none" @change="spTaiAnh">
+          </span>
+        </div>
+        <div v-if="!(spForm.anh || []).length" class="text-muted small py-2">Chưa có ảnh. Trang chi tiết sẽ dùng ảnh của biến thể.</div>
+        <div v-else class="sp-anh-grid">
+          <div v-for="(a, i) in spForm.anh" :key="a.url" class="sp-anh-item" :class="{ dau: i === 0 }">
+            <img :src="a.url" :alt="`Ảnh ${i + 1}`" loading="lazy" @error="onImgError">
+            <span v-if="i === 0" class="sp-anh-tag">Đại diện</span>
+            <select class="form-select form-select-sm mt-1" v-model="a.mau" :aria-label="`Màu của ảnh ${i + 1}`">
+              <option value="">Chung</option>
+              <option v-for="m in spMauAnh" :key="m" :value="m">{{ m }}</option>
+            </select>
+            <div class="d-flex justify-content-between mt-1">
+              <button type="button" class="btn btn-sm btn-light py-0 px-2" :disabled="i === 0" :aria-label="`Đưa ảnh ${i + 1} lên trước`" @click="spDoiAnh(i, -1)"><i class="bi bi-arrow-left"></i></button>
+              <button type="button" class="btn btn-sm btn-light py-0 px-2 text-danger" :aria-label="`Xóa ảnh ${i + 1}`" @click="spXoaAnh(i)"><i class="bi bi-trash"></i></button>
+              <button type="button" class="btn btn-sm btn-light py-0 px-2" :disabled="i === spForm.anh.length - 1" :aria-label="`Đưa ảnh ${i + 1} ra sau`" @click="spDoiAnh(i, 1)"><i class="bi bi-arrow-right"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
       <template #footer>
         <button v-if="spForm.id" class="btn btn-outline-danger me-auto" @click="spAn">Ẩn (Xóa mềm)</button>
         <button class="btn btn-outline-secondary" @click="spModalOpen = false">Đóng</button>
@@ -646,7 +727,7 @@ async function ctAn() {
       </template>
     </AppModal>
 
-    <ImagePicker v-model:open="spImgOpen" v-model="spForm.imageUrl" />
+    <ImagePicker v-model:open="spImgOpen" model-value="" @update:model-value="spThemAnh" />
     <ImagePicker v-model:open="ctImgOpen" v-model="ctForm.imageUrl" />
 
     <!-- Thùng rác: biến thể đã ẩn (xóa mềm) -->
@@ -732,6 +813,12 @@ async function ctAn() {
 .sp-rollup-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .sp-rollup-warn { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--c-danger); }
 .sp-modal-img { border: 1px solid var(--c-border); }
+.sp-anh { border-top: 1px solid var(--c-border); }
+.sp-anh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.sp-anh-item { position: relative; border: 1px solid var(--c-border); border-radius: 8px; padding: 6px; background: #fff; }
+.sp-anh-item.dau { border-color: var(--c-primary); }
+.sp-anh-item img { width: 100%; height: 90px; object-fit: contain; background: #f7f9fb; border-radius: 6px; }
+.sp-anh-tag { position: absolute; top: 8px; left: 8px; background: var(--c-primary); color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 4px; }
 .sp-modal-img img { max-height: 180px; }
 .btn-eye { color: var(--c-primary); border: 1px solid var(--c-border); background: #fff; }
 .btn-eye:hover { background: var(--c-primary-subtle); color: var(--c-primary); }

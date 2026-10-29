@@ -257,6 +257,37 @@ Xem thêm [../regression-checklist.md](../regression-checklist.md) cho danh sác
   Test: TuHuyDonQuaHanTest 5/5 (đồng hồ giả lập), backend 210 OK, frontend 264/264 + build;
   chạy thật backend quét 5 giây: TC-DH-11-01..04, TC-CART-15-01 `Pass`. Chức năng 185 → 187
   (mới F-DH-11, F-CART-15).
+- **#76 UC-AD-49** VNPay sandbox: VnPayServiceTest 6/6, backend OK, frontend 266/266 + build;
+  chạy thật với khóa thử qua biến môi trường, cổng sandbox giả lập: TC-CART-16-01..05 `Pass`,
+  TC-CART-16-06 (thẻ test trên sandbox thật) `Blocked` — chưa có tài khoản sandbox. Chức năng
+  187 → 188 (mới F-CART-16).
+- **#77 UC-AD-50** dòng thời gian đơn cho khách: DongThoiGianServiceTest 7/7, backend OK,
+  frontend 266/266 + build; chạy thật TC-CART-17-01..05 `Pass`. Chức năng 188 → 189 (F-CART-17).
+- **#78 UC-AD-51** tự hoàn thành đơn sau 7 ngày giao: TuHoanThanhDonTest 4/4 (đồng hồ giả lập),
+  backend OK (test đổi trả của Trường vẫn đạt), frontend 267/267 + build; chạy thật TC-DH-12-01..04,
+  TC-CART-18-01 `Pass`. Hạn trả hàng ở module đổi trả nay tính từ ngày hoàn thành. Chức năng
+  189 → 191 (F-DH-12, F-CART-18). Phát hiện ngoài phạm vi: TraHangHoaDonReader đọc
+  `rs.wasNull()` sai cột nên đơn khách vãng lai gửi yêu cầu trả hàng lỗi FK (báo Trường).
+- **#91 UC-AD-64** in phiếu giao + xử lý nhiều đơn: donGiao.test.js 3/3, frontend 270/270 + build,
+  backend OK; chạy thật TC-DH-13-01..04 `Pass`. Chức năng 191 → 192 (F-DH-13).
+- **#92 UC-AD-65** báo cáo kinh doanh (`/api/thong-ke/bao-cao`, khối "Báo cáo kinh doanh" ở
+  dashboard): BaoCaoKinhDoanhTest 6/6, ThongKeRoiTest 4/4, BanHangDbIT 12/12 trên CSDL mới,
+  baoCao.test.js 3/3, frontend 273/273 + build; chạy thật TC-DASH-13-01..08 `Pass`. Phát hiện
+  "Tổng doanh thu" vẫn cộng HD001 dù PT001 đã hoàn đủ tiền → tổng quan nay trừ tiền hoàn của phiếu
+  trả hàng Hoàn tất (chỉ đơn còn Hoàn thành, trả cả đơn đã thành Đã hủy nên không trừ hai lần);
+  TC-DASH-02-01 chạy lại `Pass`. Chức năng 192 → 193 (F-DASH-13), sửa mô tả F-DASH-02.
+- **#65 UC-AD-39** phí vận chuyển + ngày giao dự kiến: thêm `hoa_don.phi_ship`, `ngay_giao_du_kien`
+  và bảng `bang_phi_ship` (3 vùng) vào `sqlBshoes.sql`; server tính phí theo địa chỉ + tạm tính lúc
+  đặt online và tạo đơn giao tại quầy. PhiShipTest 5/5, backend 215/215, BanHangDbIT 12/12 trên CSDL
+  mới, phiShip.test.js 4/4, frontend 277/277 + build; chạy thật TC-CART-19-01..06, TC-POS-27-01,
+  TC-HT-04-01 `Pass`. Vùng xác định trên chuỗi địa chỉ (chưa có địa chỉ chuẩn của UC-AD-40 #66).
+  Chức năng 193 → 196 (F-CART-19, F-POS-27, F-HT-04).
+- **#94 UC-AD-67** hóa đơn điện tử mô phỏng: bảng `hoa_don_dien_tu` (`sqlBshoes.sql`), xuất ở chi tiết
+  Lịch sử (từ màn bán tại quầy có link mở đúng hóa đơn), trang tra cứu công khai `/hoa-don-dien-tu/:ma`,
+  in / lưu PDF qua hộp thoại in. HoaDonDienTuTest 4/4, backend 219/219, BanHangDbIT 12/12,
+  hoaDonDienTu.test.js 3/3, frontend 280/280 + build; chạy thật TC-LS-07-01..02, TC-LS-08-01..02 `Pass`.
+  Gửi email chưa làm: chờ dịch vụ email của UC-AD-45 (#72), trạng thái email ghi "Chưa gửi".
+  Chức năng 196 → 198 (F-LS-07, F-LS-08).
 
 ### R8-Ngoc — 2026-10-22 23:00 (#54 UC-AD-15 phiếu giảm giá, #55 UC-AD-08 hoàn trả 1 dòng)
 

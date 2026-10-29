@@ -1,5 +1,11 @@
 package com.vn.test.bshoes.service.impl;
 
+import java.util.stream.Collectors;
+import java.util.Set;
+import java.util.Objects;
+import java.util.Map;
+import com.vn.test.bshoes.repository.SanPhamAnhRepository;
+import com.vn.test.bshoes.entity.SanPhamAnh;
 import com.vn.test.bshoes.dto.BienTheDto;
 import com.vn.test.bshoes.dto.PosSanPhamDto;
 import com.vn.test.bshoes.entity.SanPhamChiTiet;
@@ -21,14 +27,20 @@ import java.util.UUID;
 @Service
 public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
 
+    private final SanPhamAnhRepository sanPhamAnhRepository;
+    private final NguCanhTonKho nguCanh;
     private final SanPhamChiTietRepository repo;
     private final SanPhamRepository sanPhamRepository;
     private final MauSacRepository mauSacRepository;
     private final KichCoRepository kichCoRepository;
 
     public SanPhamChiTietServiceImpl(SanPhamChiTietRepository repo, SanPhamRepository sanPhamRepository,
-                                     MauSacRepository mauSacRepository, KichCoRepository kichCoRepository) {
+                                     MauSacRepository mauSacRepository, KichCoRepository kichCoRepository,
+                                     SanPhamAnhRepository sanPhamAnhRepository,
+                                     NguCanhTonKho nguCanh) {
         this.repo = repo;
+        this.nguCanh = nguCanh;
+        this.sanPhamAnhRepository = sanPhamAnhRepository;
         this.sanPhamRepository = sanPhamRepository;
         this.mauSacRepository = mauSacRepository;
         this.kichCoRepository = kichCoRepository;
@@ -41,6 +53,7 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         dto.setMau(v.getIdMauSac() != null ? v.getIdMauSac().getTenMauSac() : null);
         dto.setSize(v.getIdKichCo() != null ? v.getIdKichCo().getTenKichCo() : null);
         dto.setTon(v.getSoLuongTon());
+        dto.setTonToiThieu(v.getTonToiThieu());
         dto.setGia(v.getDonGia());
         dto.setGiaNhap(v.getGiaNhap());
         dto.setImageUrl(v.getImageUrl());
@@ -109,6 +122,7 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         v.setSoLuongTon(dto.getTon());
         v.setDonGia(dto.getGia());
         v.setGiaNhap(dto.getGiaNhap());
+        v.setTonToiThieu(tonToiThieuHopLe(dto.getTonToiThieu(), 5));
         if (StringUtils.hasText(dto.getMau())) v.setIdMauSac(mauSacRepository.findByTenMauSac(dto.getMau()));
         if (StringUtils.hasText(dto.getSize())) v.setIdKichCo(kichCoRepository.findByTenKichCo(dto.getSize()));
         if (StringUtils.hasText(dto.getImageUrl())) v.setImageUrl(dto.getImageUrl());
@@ -149,8 +163,40 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
     @Override
     @Transactional
     public BienTheDto update(int id, BienTheDto dto) {
+        return update(id, dto, null);
+    }
+
+    /** Tồn tối thiểu phải ≥ 0; null thì giữ mặc định / giá trị cũ. */
+    static int tonToiThieuHopLe(Integer moi, int macDinh) {
+        if (moi == null) return macDinh;
+        if (moi < 0) throw new IllegalArgumentException("Tồn tối thiểu không được âm");
+        return moi;
+    }
+
+    @Override
+    @Transactional
+    public BienTheDto update(int id, BienTheDto dto, String nguoi) {
         SanPhamChiTiet v = repo.findById(id).orElseThrow();
-        if (dto.getTon() != null) v.setSoLuongTon(dto.getTon());
+        // Sửa tồn trực tiếp: báo cho trigger đây là "Điều chỉnh", không phải bán / hoàn
+        // (UC-AD-58). Đặt TRƯỚC khi sửa entity, xem NguCanhTonKho.
+        boolean doiTon = dto.getTon() != null && !dto.getTon().equals(v.getSoLuongTon());
+        if (doiTon) nguCanh.dat("DIEU_CHINH", v.getSku(), nguoi);
+        try {
+            BienTheDto kq = capNhat(v, dto);
+            if (doiTon) nguCanh.xoa();
+            return kq;
+        } catch (RuntimeException e) {
+            if (doiTon) nguCanh.huy();
+            throw e;
+        }
+    }
+
+    private BienTheDto capNhat(SanPhamChiTiet v, BienTheDto dto) {
+        if (dto.getTon() != null) {
+            if (dto.getTon() < 0) throw new IllegalArgumentException("Tồn kho không được âm");
+            v.setSoLuongTon(dto.getTon());
+        }
+        v.setTonToiThieu(tonToiThieuHopLe(dto.getTonToiThieu(), v.getTonToiThieu() == null ? 5 : v.getTonToiThieu()));
         if (dto.getGia() != null) v.setDonGia(dto.getGia());
         if (dto.getTrangThai() != null) v.setTrangThai(trangThaiHopLe(dto.getTrangThai()));
         // Giá nhập không bắt buộc: form gửi null khi bỏ trống = xóa giá nhập.
@@ -214,6 +260,7 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         dto.setId(v.getId());
         dto.setMa(v.getSku());
         dto.setIdSanPham(v.getIdSanPham() != null ? v.getIdSanPham().getId() : null);
+        dto.setMaSanPham(v.getIdSanPham() != null ? v.getIdSanPham().getMaSanPham() : null);
         dto.setTen(v.getIdSanPham() != null ? v.getIdSanPham().getTenSanPham() : null);
         dto.setMau(v.getIdMauSac() != null ? v.getIdMauSac().getTenMauSac() : null);
         dto.setSize(v.getIdKichCo() != null ? v.getIdKichCo().getTenKichCo() : null);
@@ -237,7 +284,25 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
     @Override
     @Transactional(readOnly = true)
     public List<PosSanPhamDto> storeProducts() {
-        return repo.findForStore().stream().map(this::toPos).toList();
+        List<SanPhamChiTiet> ds = repo.findForStore();
+        List<PosSanPhamDto> kq = ds.stream().map(this::toPos).toList();
+        // Biến thể chưa có ảnh riêng: lấy ảnh đúng màu trong thư viện sản phẩm, không có thì
+        // ảnh đầu tiên (UC-AD-47). Nạp ảnh của mọi sản phẩm một lần, không truy vấn từng dòng.
+        Set<Integer> canAnh = kq.stream().filter(d -> !StringUtils.hasText(d.getImageUrl()))
+                .map(PosSanPhamDto::getIdSanPham).filter(Objects::nonNull).collect(Collectors.toSet());
+        if (!canAnh.isEmpty()) {
+            Map<Integer, List<SanPhamAnh>> theoSp = sanPhamAnhRepository.findByProducts(canAnh).stream()
+                    .collect(Collectors.groupingBy(a -> a.getIdSanPham().getId()));
+            for (PosSanPhamDto d : kq) {
+                if (StringUtils.hasText(d.getImageUrl())) continue;
+                List<SanPhamAnh> anh = theoSp.getOrDefault(d.getIdSanPham(), List.of());
+                d.setImageUrl(anh.stream()
+                        .filter(a -> a.getIdMauSac() != null && Objects.equals(a.getIdMauSac().getTenMauSac(), d.getMau()))
+                        .findFirst().or(() -> anh.stream().findFirst())
+                        .map(SanPhamAnh::getDuongDan).orElse(null));
+            }
+        }
+        return kq;
     }
 
     @Override

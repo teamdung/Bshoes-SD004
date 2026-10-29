@@ -42,7 +42,9 @@ public final class ScreenPermissions {
             "* /api/gio-hang/",
             "POST /api/dat-truoc",
             // customer return / warranty requests (xác thực bằng mã HĐ + SĐT)
-            "* /api/tra-hang/khach/"
+            "* /api/tra-hang/khach/",
+            // tra cứu hóa đơn điện tử mô phỏng theo mã (UC-AD-67)
+            "GET /api/hoa-don-dien-tu/tra-cuu/"
     );
 
     /**
@@ -65,7 +67,9 @@ public final class ScreenPermissions {
             Map.entry("/api/bao-hanh", "bao-hanh"),
             Map.entry("/api/phieu-giam-gia", "phieu-giam-gia"),
             Map.entry("/api/chuong-trinh-giam-gia", "phieu-giam-gia"),
-            Map.entry("/api/tra-hang", "tra-hang")
+            Map.entry("/api/tra-hang", "tra-hang"),
+            Map.entry("/api/phi-ship", "he-thong"),
+            Map.entry("/api/hoa-don-dien-tu", "lich-su")
     );
 
     /** Mọi mã màn hình đang canh API — để test đối chiếu với HardcodedPermissions.SCREENS. */

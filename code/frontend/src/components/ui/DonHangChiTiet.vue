@@ -2,6 +2,7 @@
 // Chi tiết một đơn của khách (UC-AD-36) — dùng chung cho /tai-khoan (tab Đơn hàng) và /gio-hang (tab Đơn của tôi).
 // `don` là HoaDonDto: chiTiet, tongTienBanDau, tienGiamGia, thanhToans, ...
 import { vnd, ngayGio } from '../../utils/format'
+import { moTaNgayGiao } from '../../utils/phiShip'
 
 defineProps({ don: { type: Object, required: true } })
 
@@ -31,10 +32,12 @@ const TT_THANH_TOAN = { 0: 'Chờ xác nhận', 1: 'Thành công', 2: 'Thất b�
         <div v-if="don.diaChi"><i class="bi bi-geo-alt"></i> {{ don.diaChi }}</div>
         <div v-if="don.ghiChu" class="text-muted"><i class="bi bi-chat-left-text"></i> {{ don.ghiChu }}</div>
         <div class="text-muted mt-1">Đặt lúc {{ ngayGio(don.ngayTao) }}</div>
+        <div v-if="don.ngayGiaoDuKien" class="text-muted"><i class="bi bi-truck"></i> Giao dự kiến {{ moTaNgayGiao(don.ngayGiaoDuKien) }}</div>
       </div>
       <div class="col-sm-6">
         <div class="d-flex justify-content-between"><span class="text-muted">Tạm tính</span><span>{{ vnd(don.tongTienBanDau ?? don.tongTien) }}</span></div>
         <div v-if="Number(don.tienGiamGia) > 0" class="d-flex justify-content-between"><span class="text-muted">Giảm giá</span><span class="text-danger">−{{ vnd(don.tienGiamGia) }}</span></div>
+        <div v-if="Number(don.phiShip) > 0 || don.ngayGiaoDuKien" class="d-flex justify-content-between"><span class="text-muted">Phí vận chuyển</span><span>{{ vnd(don.phiShip) }}</span></div>
         <div class="d-flex justify-content-between fw-bold"><span>Tổng cộng</span><span class="tong">{{ vnd(don.tongTien) }}</span></div>
         <div v-if="don.tongTienDaThanhToan != null" class="d-flex justify-content-between"><span class="text-muted">Đã thanh toán</span><span>{{ vnd(don.tongTienDaThanhToan) }}</span></div>
         <div v-if="Number(don.tienConThieu) > 0" class="d-flex justify-content-between"><span class="text-muted">Còn phải trả</span><span class="text-warning">{{ vnd(don.tienConThieu) }}</span></div>

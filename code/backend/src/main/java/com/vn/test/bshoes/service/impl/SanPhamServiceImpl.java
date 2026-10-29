@@ -1,8 +1,10 @@
 package com.vn.test.bshoes.service.impl;
 
+import com.vn.test.bshoes.dto.AnhSanPhamDto;
 import com.vn.test.bshoes.dto.BienTheDto;
 import com.vn.test.bshoes.dto.SanPhamDto;
 import com.vn.test.bshoes.entity.SanPham;
+import com.vn.test.bshoes.entity.SanPhamAnh;
 import com.vn.test.bshoes.entity.TrangThaiBienThe;
 import com.vn.test.bshoes.repository.ChatLieuRepository;
 import com.vn.test.bshoes.repository.KieuCoGiayRepository;
@@ -10,6 +12,8 @@ import com.vn.test.bshoes.repository.KieuDangRepository;
 import com.vn.test.bshoes.repository.KieuDayGiayRepository;
 import com.vn.test.bshoes.repository.XuatSuRepository;
 import com.vn.test.bshoes.repository.LoaiSanPhamRepository;
+import com.vn.test.bshoes.repository.MauSacRepository;
+import com.vn.test.bshoes.repository.SanPhamAnhRepository;
 import com.vn.test.bshoes.repository.SanPhamChiTietRepository;
 import com.vn.test.bshoes.repository.SanPhamRepository;
 import com.vn.test.bshoes.repository.ThuongHieuRepository;
@@ -19,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -39,6 +44,12 @@ public class SanPhamServiceImpl implements SanPhamService {
     private final KieuCoGiayRepository kieuCoGiayRepository;
     private final KieuDayGiayRepository kieuDayGiayRepository;
     private final XuatSuRepository xuatSuRepository;
+    private final SanPhamAnhRepository sanPhamAnhRepository;
+    private final MauSacRepository mauSacRepository;
+
+    /** Giới hạn ảnh / sản phẩm và độ dài đường dẫn (cột duong_dan VARCHAR(500)). */
+    static final int TOI_DA_ANH = 12;
+    static final int DO_DAI_URL = 500;
 
     public SanPhamServiceImpl(SanPhamRepository repo,
                                SanPhamChiTietRepository sanPhamChiTietRepository,
@@ -48,7 +59,9 @@ public class SanPhamServiceImpl implements SanPhamService {
                                KieuDangRepository kieuDangRepository,
                                KieuCoGiayRepository kieuCoGiayRepository,
                                KieuDayGiayRepository kieuDayGiayRepository,
-                               XuatSuRepository xuatSuRepository) {
+                               XuatSuRepository xuatSuRepository,
+                               SanPhamAnhRepository sanPhamAnhRepository,
+                               MauSacRepository mauSacRepository) {
         this.repo = repo;
         this.sanPhamChiTietRepository = sanPhamChiTietRepository;
         this.thuongHieuRepository = thuongHieuRepository;
@@ -58,6 +71,8 @@ public class SanPhamServiceImpl implements SanPhamService {
         this.kieuCoGiayRepository = kieuCoGiayRepository;
         this.kieuDayGiayRepository = kieuDayGiayRepository;
         this.xuatSuRepository = xuatSuRepository;
+        this.sanPhamAnhRepository = sanPhamAnhRepository;
+        this.mauSacRepository = mauSacRepository;
     }
 
     private SanPhamDto toDto(SanPham s) {
@@ -78,10 +93,13 @@ public class SanPhamServiceImpl implements SanPhamService {
         dto.setDayGiay(s.getIdKieuDayGiay() != null ? s.getIdKieuDayGiay().getTenDayGiay() : null);
         dto.setXuatXu(s.getIdXuatSu() != null ? s.getIdXuatSu().getTenXuatSu() : null);
         dto.setThoiHanBaoHanh(s.getThoiHanBaoHanh());
-        dto.setImageUrl(bienThe.stream()
-                .map(BienTheDto::getImageUrl)
-                .filter(StringUtils::hasText)
-                .findFirst().orElse(null));
+        List<AnhSanPhamDto> anh = sanPhamAnhRepository.findByProduct(s.getId()).stream()
+                .map(SanPhamServiceImpl::toAnhDto).toList();
+        dto.setAnh(anh);
+        // Ảnh đại diện: ảnh đầu của thư viện; sản phẩm cũ chưa có thư viện thì lấy ảnh biến thể.
+        dto.setImageUrl(anh.isEmpty()
+                ? bienThe.stream().map(BienTheDto::getImageUrl).filter(StringUtils::hasText).findFirst().orElse(null)
+                : anh.get(0).getUrl());
         dto.setMoTa(s.getMoTa());
 
         // Số liệu tổng hợp từ biến thể — sản phẩm cha không tự có giá / tồn / màu / size.
@@ -118,6 +136,14 @@ public class SanPhamServiceImpl implements SanPhamService {
 
     @Override
     @Transactional(readOnly = true)
+    public SanPhamDto findByMa(String ma) {
+        if (!StringUtils.hasText(ma)) return null;
+        SanPham s = repo.findByMaSanPham(ma.trim().toUpperCase());
+        return s == null || Boolean.TRUE.equals(s.getTrangThaiXoa()) ? null : toDto(s);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<SanPhamDto> search(String keyword) {
         return repo.search(keyword).stream().map(this::toDto).toList();
     }
@@ -135,7 +161,9 @@ public class SanPhamServiceImpl implements SanPhamService {
         s.setMaSanPham(("T" + UUID.randomUUID().toString().replace("-", "")).substring(0, 20));
         s = repo.save(s);
         s.setMaSanPham("SP" + s.getId());
-        return toDto(repo.save(s));
+        s = repo.save(s);
+        luuAnh(s, dto.getAnh());
+        return toDto(s);
     }
 
     @Override
@@ -144,7 +172,52 @@ public class SanPhamServiceImpl implements SanPhamService {
         SanPham s = repo.findById(dto.getId()).orElseThrow();
         ganThongTin(s, dto);
         kiemTraBatBuoc(s);
-        return toDto(repo.save(s));
+        s = repo.save(s);
+        luuAnh(s, dto.getAnh());
+        return toDto(s);
+    }
+
+    static AnhSanPhamDto toAnhDto(SanPhamAnh a) {
+        return new AnhSanPhamDto(a.getId(), a.getDuongDan(),
+                a.getIdMauSac() != null ? a.getIdMauSac().getTenMauSac() : null, a.getThuTu());
+    }
+
+    /**
+     * Thay toàn bộ thư viện ảnh theo danh sách gửi lên (UC-AD-47). null = không đụng tới
+     * (form cũ / import JSON không gửi ảnh). Thứ tự lưu đúng thứ tự trong danh sách.
+     */
+    private void luuAnh(SanPham s, List<AnhSanPhamDto> anh) {
+        if (anh == null) return;
+        kiemTraAnh(anh);
+        sanPhamAnhRepository.deleteByProduct(s.getId());
+        Instant now = Instant.now();
+        int thuTu = 0;
+        for (AnhSanPhamDto a : anh) {
+            SanPhamAnh e = new SanPhamAnh();
+            e.setIdSanPham(s);
+            e.setIdMauSac(StringUtils.hasText(a.getMau())
+                    ? tim(mauSacRepository.findByTenMauSac(a.getMau().trim()), "Màu sắc", a.getMau())
+                    : null);
+            e.setDuongDan(a.getUrl().trim());
+            e.setThuTu(thuTu++);
+            e.setNgayTao(now);
+            sanPhamAnhRepository.save(e);
+        }
+    }
+
+    /** Tối đa 12 ảnh; đường dẫn không rỗng, ≤ 500 ký tự, là đường dẫn nội bộ hoặc http(s). */
+    public static void kiemTraAnh(List<AnhSanPhamDto> anh) {
+        if (anh.size() > TOI_DA_ANH) {
+            throw new IllegalArgumentException("Tối đa " + TOI_DA_ANH + " ảnh cho một sản phẩm");
+        }
+        for (AnhSanPhamDto a : anh) {
+            String url = a == null || a.getUrl() == null ? "" : a.getUrl().trim();
+            if (url.isEmpty()) throw new IllegalArgumentException("Ảnh thiếu đường dẫn");
+            if (url.length() > DO_DAI_URL) throw new IllegalArgumentException("Đường dẫn ảnh quá dài (tối đa " + DO_DAI_URL + " ký tự)");
+            if (!(url.startsWith("/") || url.startsWith("http://") || url.startsWith("https://"))) {
+                throw new IllegalArgumentException("Đường dẫn ảnh không hợp lệ: " + url);
+            }
+        }
     }
 
     /**

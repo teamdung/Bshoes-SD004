@@ -20,7 +20,16 @@ import java.util.Optional;
 public class TraHangHoaDonReader {
 
     public record HoaDonInfo(Integer id, String ma, Integer idKhachHang, String soDienThoai,
-                             String tenKhach, int trangThai, LocalDateTime ngayTao) {
+                             String tenKhach, int trangThai, LocalDateTime ngayTao, LocalDateTime ngayHoanThanh) {
+        public HoaDonInfo(Integer id, String ma, Integer idKhachHang, String soDienThoai,
+                          String tenKhach, int trangThai, LocalDateTime ngayTao) {
+            this(id, ma, idKhachHang, soDienThoai, tenKhach, trangThai, ngayTao, null);
+        }
+
+        /** UC-AD-51: hạn trả hàng tính từ ngày hoàn thành đơn; chưa có thì từ ngày mua như trước. */
+        public LocalDateTime mocTraHang() {
+            return ngayHoanThanh != null ? ngayHoanThanh : ngayTao;
+        }
     }
 
     /**
@@ -39,7 +48,9 @@ public class TraHangHoaDonReader {
             SELECT hd.id_hoa_don, hd.ma_hoa_don, hd.id_khach_hang,
                    COALESCE(NULLIF(hd.so_dien_thoai, ''), kh.so_dien_thoai) AS sdt,
                    COALESCE(NULLIF(hd.ten_nguoi_nhan, ''), kh.ten_khach_hang) AS ten,
-                   hd.trang_thai, hd.ngay_tao
+                   hd.trang_thai, hd.ngay_tao,
+                   (SELECT MAX(ls.thoi_gian_thay_doi) FROM lich_su_hoa_don ls
+                    WHERE ls.id_hoa_don = hd.id_hoa_don AND ls.trang_thai_moi = 3) AS ngay_hoan_thanh
             FROM hoa_don hd LEFT JOIN khach_hang kh ON kh.id_khach_hang = hd.id_khach_hang
             """;
 
@@ -94,6 +105,7 @@ public class TraHangHoaDonReader {
 
     private static HoaDonInfo hoaDon(java.sql.ResultSet rs) throws java.sql.SQLException {
         Timestamp ngay = rs.getTimestamp("ngay_tao");
+        Timestamp hoanThanh = rs.getTimestamp("ngay_hoan_thanh");
         int idKh = rs.getInt("id_khach_hang");
         return new HoaDonInfo(
                 rs.getInt("id_hoa_don"),
@@ -102,6 +114,7 @@ public class TraHangHoaDonReader {
                 rs.getString("sdt"),
                 rs.getString("ten"),
                 rs.getInt("trang_thai"),
-                ngay != null ? ngay.toLocalDateTime() : null);
+                ngay != null ? ngay.toLocalDateTime() : null,
+                hoanThanh != null ? hoanThanh.toLocalDateTime() : null);
     }
 }

@@ -1,4 +1,5 @@
 // Pure helpers for storefront category filtering (HomeView.vue).
+import { boDau, khopTuKhoa } from './timKiem'
 
 /**
  * Filter products by category id.
@@ -13,21 +14,16 @@ export function filterByCategory(products, catId) {
 
 /**
  * Filter products by a free-text keyword typed in the storefront search box.
- * Matches the product name, the brand, and the màu/size label — the three things
- * the placeholder promises ("Tìm giày, thương hiệu, mã sản phẩm...").
- * Accent- and case-insensitive, so "giay" finds "Giày".
- * @param {Array<{ten?: string, brand?: string, mauSize?: string}>} products
+ * Mọi từ trong từ khóa phải có trong tên / thương hiệu / mã / màu / size / danh mục
+ * (UC-AD-53, xem utils/timKiem). Không dấu, không phân biệt hoa thường: "giay nike"
+ * tìm ra "Giày thể thao Nike".
+ * @param {Array<{ten?: string, brand?: string, ma?: string, mauSize?: string}>} products
  * @param {string} keyword blank/whitespace => no filter, return all
  * @returns {Array} filtered products
  */
 export function filterByKeyword(products, keyword) {
-  const k = normalize(keyword)
-  if (!k) return products
-  return products.filter(p =>
-    normalize(p.ten).includes(k) ||
-    normalize(p.brand).includes(k) ||
-    normalize(p.mauSize).includes(k)
-  )
+  if (!boDau(keyword)) return products
+  return products.filter(p => khopTuKhoa(p, keyword))
 }
 
 /**
@@ -78,15 +74,4 @@ function soHopLe(v) {
   if (v === '' || v == null) return null
   const n = Number(v)
   return Number.isFinite(n) && n >= 0 ? n : null
-}
-
-// Lowercases and strips Vietnamese diacritics so "giay the thao" matches
-// "Giày thể thao". đ/Đ has no combining form, so it is replaced explicitly.
-function normalize(value) {
-  return String(value ?? '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .replace(/đ/g, 'd')
-    .trim()
 }

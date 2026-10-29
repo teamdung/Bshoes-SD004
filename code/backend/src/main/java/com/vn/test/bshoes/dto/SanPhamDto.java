@@ -24,7 +24,9 @@ public class SanPhamDto {
     private String xuatXu;           // xuất xứ (xuat_su.ten_xuat_su)
     private Integer thoiHanBaoHanh;  // số THÁNG bảo hành (san_pham.thoi_han_bao_hanh)
     private String moTa;
-    private String imageUrl;
+    private String imageUrl;      // ảnh đại diện = ảnh đầu tiên trong `anh`, không có thì ảnh của biến thể
+    /** Thư viện ảnh (UC-AD-47), theo thứ tự hiển thị. Gửi lên khi lưu: null = giữ nguyên, [] = xóa hết. */
+    private List<AnhSanPhamDto> anh;
 
     /*
      * Giá, tồn và trạng thái là thuộc tính của BIẾN THỂ. Trước đây DTO này có một

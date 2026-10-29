@@ -16,6 +16,7 @@ public class BienTheDto {
     private String mau;
     private String size;
     private Integer ton;
+    private Integer tonToiThieu;  // ngưỡng "sắp hết" của biến thể (UC-AD-58)
     private BigDecimal gia;       // giá bán (don_gia)
     private BigDecimal giaNhap;   // giá vốn (gia_nhap, có thể null) — cho báo cáo ROI
     private String imageUrl;

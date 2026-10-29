@@ -4,7 +4,7 @@
 //   trạng thái Đặt trước / tồn 0 -> đặt trước (cùng điều kiện với server, xem utils/bienThe)
 // Nút bám theo BIẾN THỂ đang chọn, không phải theo sản phẩm — cùng một mẫu có thể
 // hết size 42 nhưng còn size 40.
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { sanPhamPublicApi } from '../api/sanPham'
 import { gioHangApi } from '../api/gioHang'
@@ -15,6 +15,13 @@ import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
+import AppModal from '../components/ui/AppModal.vue'
+import SizeGuideModal from '../components/ui/SizeGuideModal.vue'
+import { anhTheoMau } from '../utils/anhSanPham'
+import SanPhamCuon from '../components/ui/SanPhamCuon.vue'
+import { themDaXem, docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
+import { docThamSo, duongDanSanPham } from '../utils/slug'
+import { metaSanPham, apDungMeta } from '../utils/seo'
 import { vnd } from '../utils/format'
 import { kepSoLuong } from '../utils/gioHang'
 import { choPhepDatTruoc, choPhepMua, muaDuocTheo, chonDuocTheo, ngayVN, trangThaiSo, TT_DAT_TRUOC } from '../utils/bienThe'
@@ -50,6 +57,27 @@ watch([mauChon, sizeChon, bienThe], () => {
 })
 
 const anh = computed(() => chon.value?.imageUrl || sp.value?.imageUrl || PLACEHOLDER)
+
+// ---- thư viện ảnh (UC-AD-47) ----
+// Ảnh riêng của màu đang chọn trước, rồi ảnh chung; sản phẩm cũ chưa có thư viện thì dùng
+// ảnh biến thể / ảnh đại diện như trước.
+const dsAnh = computed(() => {
+  const ds = anhTheoMau(sp.value?.anh, mauChon.value, [chon.value?.imageUrl, sp.value?.imageUrl])
+  return ds.length ? ds : [PLACEHOLDER]
+})
+const anhSo = ref(0)
+watch(dsAnh, () => { anhSo.value = 0 })          // đổi màu thì về ảnh đầu của màu đó
+const anhChinh = computed(() => dsAnh.value[anhSo.value] || dsAnh.value[0])
+function chuyenAnh(buoc) {
+  const n = dsAnh.value.length
+  anhSo.value = (anhSo.value + buoc + n) % n
+}
+const phongTo = ref(false)
+function phimAnh(e) {
+  if (e.key === 'ArrowLeft') { e.preventDefault(); chuyenAnh(-1) }
+  if (e.key === 'ArrowRight') { e.preventDefault(); chuyenAnh(1) }
+}
+const moBangSize = ref(false)
 // Giá luôn thuộc về biến thể. Chưa chọn biến thể thì lấy giá thấp nhất (giaTu) do
 // backend tổng hợp — sản phẩm cha không còn trường `gia` của riêng nó.
 const gia = computed(() => chon.value?.gia ?? sp.value?.giaTu ?? 0)
@@ -97,20 +125,29 @@ async function load() {
   dangTai.value = true
   loi.value = ''
   sp.value = null
-  // id không phải số dương thì khỏi gọi API — báo không tìm thấy luôn.
-  if (!/^\d+$/.test(String(route.params.id))) {
+  // Tham số là id (link cũ) hoặc slug "<tên>-<mã>" (UC-AD-63); sai dạng thì khỏi gọi API.
+  const ts = docThamSo(route.params.id)
+  if (!ts) {
     loi.value = 'Không tìm thấy sản phẩm này.'
     dangTai.value = false
+    apDungMeta(null)
     return
   }
   try {
-    sp.value = await sanPhamPublicApi.findById(route.params.id)
+    sp.value = ts.id != null ? await sanPhamPublicApi.findById(ts.id) : await sanPhamPublicApi.findByMa(ts.ma)
     if (!sp.value) { loi.value = 'Không tìm thấy sản phẩm này.'; return }
+    // Link cũ /san-pham/<id> hoặc slug lệch tên: đổi URL về dạng chuẩn, không thêm lịch sử.
+    const chuan = duongDanSanPham(sp.value)
+    if (chuan !== route.path && chuan !== '/san-pham/' + sp.value.id) router.replace({ path: chuan, query: route.query, hash: route.hash })
+    apDungMeta(metaSanPham(sp.value, window.location.origin))
     const first = bienThe.value[0]
     mauChon.value = first?.mau ?? null
     sizeChon.value = first?.size ?? null
     loadKhuyenMai()
+    ghiNhanDaXem()
+    loadGoiY()
   } catch (e) {
+    apDungMeta(null)
     // Server trả 404/400 nghĩa là id sai, khác hẳn với lỗi mạng / backend tắt.
     const st = e?.response?.status
     loi.value = st === 404 || st === 400
@@ -126,7 +163,7 @@ function cartItem() {
     id: chon.value.id,
     ten: sp.value.ten,
     gia: gia.value,
-    img: anh.value,
+    img: anhChinh.value || anh.value,
     mauSize: [chon.value.mau, chon.value.size].filter(Boolean).join(' / '),
     ton: ton.value,
     trangThai: chon.value.trangThai,
@@ -158,8 +195,35 @@ function moDatTruoc() {
   }
 }
 
-onMounted(load)
-watch(() => route.params.id, load)
+// ---- gợi ý + đã xem gần đây (UC-AD-59) ----
+const goiY = ref({ tuongTu: [], muaCung: [] })
+async function loadGoiY() {
+  goiY.value = { tuongTu: [], muaCung: [] }
+  try { goiY.value = await sanPhamPublicApi.goiY(sp.value.id) } catch (e) { /* không có gợi ý thì thôi */ }
+}
+const daXemLuu = ref(docDaXem())
+const conBan = ref(null)          // id sản phẩm còn bán → giá / ảnh mới nhất; null = chưa tải được
+function ghiNhanDaXem() {
+  daXemLuu.value = themDaXem(docDaXem(), sp.value)
+  ghiDaXem(daXemLuu.value)
+}
+async function loadConBan() {
+  try {
+    const ds = await sanPhamPublicApi.findAll()
+    conBan.value = new Map((ds || []).filter(p => p.dangBan && (p.tongTon || 0) > 0)
+      .map(p => [p.id, { ten: p.ten, imageUrl: p.imageUrl, giaTu: p.giaTu, giaDen: p.giaDen, thuongHieu: p.thuongHieu }]))
+  } catch (e) { conBan.value = null }
+}
+const daXem = computed(() => locDaXem(daXemLuu.value, conBan.value, sp.value?.id ?? null))
+function xoaDaXem() { daXemLuu.value = []; ghiDaXem([]) }
+
+onMounted(() => { load(); loadConBan() })
+onBeforeUnmount(() => apDungMeta(null))   // rời trang chi tiết: tiêu đề / meta về mặc định
+// Đổi sản phẩm thì tải lại — trừ khi chỉ là router.replace sang slug chuẩn của chính sản phẩm đang mở.
+watch(() => route.params.id, moi => {
+  if (sp.value && duongDanSanPham(sp.value) === '/san-pham/' + moi) return
+  load()
+})
 </script>
 
 <template>
@@ -191,9 +255,24 @@ watch(() => route.params.id, load)
 
         <div class="d-grid gap-4" style="grid-template-columns:minmax(0,420px) minmax(0,1fr)">
           <!-- ảnh -->
-          <div class="detail-img">
-            <img :src="anh" :alt="sp.ten" @error="e => e.target.src = PLACEHOLDER">
-            <span class="tag-out" v-if="chon && !conHang">{{ duocDatTruoc && (ton > 0 || trangThaiSo(chon.trangThai) === TT_DAT_TRUOC) ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
+          <div class="gallery" @keydown="phimAnh">
+            <div class="detail-img">
+              <button type="button" class="zoom-btn" :aria-label="`Phóng to ảnh ${anhSo + 1} của ${sp.ten}`" @click="phongTo = true">
+                <img :src="anhChinh" :alt="`${sp.ten}${mauChon ? ' màu ' + mauChon : ''} – ảnh ${anhSo + 1}`" @error="e => e.target.src = PLACEHOLDER">
+              </button>
+              <span class="tag-out" v-if="chon && !conHang">{{ duocDatTruoc && (ton > 0 || trangThaiSo(chon.trangThai) === TT_DAT_TRUOC) ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
+              <template v-if="dsAnh.length > 1">
+                <button type="button" class="nav-anh trai" aria-label="Ảnh trước" @click="chuyenAnh(-1)"><i class="bi bi-chevron-left"></i></button>
+                <button type="button" class="nav-anh phai" aria-label="Ảnh sau" @click="chuyenAnh(1)"><i class="bi bi-chevron-right"></i></button>
+                <span class="dem-anh">{{ anhSo + 1 }}/{{ dsAnh.length }}</span>
+              </template>
+            </div>
+            <div v-if="dsAnh.length > 1" class="thumbs" role="tablist" aria-label="Ảnh sản phẩm">
+              <button v-for="(u, i) in dsAnh" :key="u" type="button" class="thumb" :class="{ on: i === anhSo }"
+                      role="tab" :aria-selected="i === anhSo" :aria-label="`Ảnh ${i + 1}`" @click="anhSo = i">
+                <img :src="u" :alt="`${sp.ten} – ảnh nhỏ ${i + 1}`" loading="lazy" @error="e => e.target.src = PLACEHOLDER">
+              </button>
+            </div>
           </div>
 
           <!-- thông tin -->
@@ -235,7 +314,12 @@ watch(() => route.params.id, load)
             </div>
             <!-- chọn size -->
             <div class="mb-3" v-if="sizeList.length">
-              <div class="lbl mb-1">Kích cỡ</div>
+              <div class="d-flex align-items-center mb-1">
+                <div class="lbl">Kích cỡ</div>
+                <button type="button" class="btn btn-link btn-sm p-0 ms-auto size-link" @click="moBangSize = true">
+                  <i class="bi bi-rulers"></i> Hướng dẫn chọn size
+                </button>
+              </div>
               <div class="d-flex flex-wrap gap-1">
                 <button v-for="s in sizeList" :key="s" class="opt" :class="{ on: sizeChon === s, out: khongChonSize(s), pre: chiDatTruocSize(s) }"
                         :title="khongChonSize(s) ? 'Ngừng bán' : chiDatTruocSize(s) ? 'Chỉ nhận đặt trước' : ''"
@@ -295,9 +379,26 @@ watch(() => route.params.id, load)
           <p class="text-muted mb-0" style="white-space:pre-line">{{ sp.moTa }}</p>
         </div>
       </div>
+
+      <!-- gợi ý (UC-AD-59) -->
+      <div v-if="sp" class="d-flex flex-column gap-3 mt-3">
+        <div v-if="goiY.muaCung.length" class="sec p-3 p-md-4"><SanPhamCuon tieu-de="Thường được mua cùng" icon="bi-bag-plus" :ds="goiY.muaCung" /></div>
+        <div v-if="goiY.tuongTu.length" class="sec p-3 p-md-4"><SanPhamCuon tieu-de="Sản phẩm tương tự" icon="bi-grid" :ds="goiY.tuongTu" /></div>
+        <div v-if="daXem.length" class="sec p-3 p-md-4"><SanPhamCuon tieu-de="Đã xem gần đây" icon="bi-clock-history" :ds="daXem" xoa-duoc @xoa="xoaDaXem" /></div>
+      </div>
     </div>
 
     <DatTruocModal :product="preOrder" @close="preOrder = null" @done="load" />
+    <SizeGuideModal v-if="sp" v-model:open="moBangSize" :thuong-hieu="sp.thuongHieu || ''" :sizes="sizeList" />
+    <AppModal v-model:open="phongTo" size="xl" :title="sp ? `${sp.ten} (${anhSo + 1}/${dsAnh.length})` : ''">
+      <div class="lightbox" tabindex="0" @keydown="phimAnh">
+        <img :src="anhChinh" :alt="sp ? `${sp.ten} – ảnh phóng to ${anhSo + 1}` : ''" @error="e => e.target.src = PLACEHOLDER">
+        <template v-if="dsAnh.length > 1">
+          <button type="button" class="nav-anh trai" aria-label="Ảnh trước" @click="chuyenAnh(-1)"><i class="bi bi-chevron-left"></i></button>
+          <button type="button" class="nav-anh phai" aria-label="Ảnh sau" @click="chuyenAnh(1)"><i class="bi bi-chevron-right"></i></button>
+        </template>
+      </div>
+    </AppModal>
   </div>
 </template>
 
@@ -314,6 +415,18 @@ watch(() => route.params.id, load)
 .sec { background:#fff; border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
 .detail-img { position:relative; background:#f7f9fb; border-radius:12px; aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; }
 .detail-img img { width:86%; height:86%; object-fit:contain; }
+.zoom-btn { border:0; background:none; padding:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; cursor:zoom-in; }
+.nav-anh { position:absolute; top:50%; transform:translateY(-50%); width:36px; height:36px; border-radius:50%; border:1px solid #e5e9ef; background:rgba(255,255,255,.92); color:#374151; display:flex; align-items:center; justify-content:center; }
+.nav-anh:hover { color:#0B895A; border-color:#0B895A; }
+.nav-anh.trai { left:10px; } .nav-anh.phai { right:10px; }
+.dem-anh { position:absolute; bottom:10px; right:12px; background:rgba(0,0,0,.55); color:#fff; font-size:11px; padding:2px 8px; border-radius:999px; }
+.thumbs { display:flex; gap:8px; margin-top:10px; overflow-x:auto; padding-bottom:4px; }
+.thumb { flex:0 0 64px; height:64px; border:2px solid transparent; border-radius:8px; background:#f7f9fb; padding:2px; }
+.thumb img { width:100%; height:100%; object-fit:contain; }
+.thumb.on { border-color:#0B895A; }
+.size-link { color:#0B895A; font-size:12px; text-decoration:none; }
+.lightbox { position:relative; display:flex; align-items:center; justify-content:center; background:#f7f9fb; border-radius:10px; min-height:60vh; outline:none; }
+.lightbox img { max-width:100%; max-height:75vh; object-fit:contain; }
 .tag-out { position:absolute; top:12px; left:12px; background:#556; color:#fff; font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; }
 .price-box { color:#0B895A; font-weight:800; font-size:26px; }
 .price-old { color:#aab; text-decoration:line-through; font-size:16px; }

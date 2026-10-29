@@ -24,14 +24,21 @@ public class HoaDonDto {
     private Integer trangThaiCode;      // 0 Chờ xác nhận, 1 Đã xác nhận, 2 Đang giao, 3 Hoàn thành, 4 Đã hủy
     private Boolean online;             // loai_hoa_don: false = POS, true = Online
     private String soDienThoai;
+    /** Người nhận hàng (đơn giao) — in trên phiếu giao (UC-AD-64). */
+    private String tenNguoiNhan;
     private String diaChi;
     private String phuongThucThanhToan;
     private String ghiChu;
     private BigDecimal tongTienBanDau;   // sum of line thanhTien before voucher
     private BigDecimal tienGiamGia;      // voucher discount amount
+    /** UC-AD-39: phí vận chuyển (đã cộng trong tongTien) và ngày giao dự kiến yyyy-MM-dd. */
+    private BigDecimal phiShip;
+    private String ngayGiaoDuKien;
     private BigDecimal tongTienDaThanhToan;
     private BigDecimal tienConThieu;
     private List<ThanhToanDto> thanhToans;
     /** UC-AD-42: hạn chuyển khoản (Instant ISO) — quá hạn đơn tự hủy; null nếu không áp dụng. */
     private String hanThanhToan;
+    /** UC-AD-51: hạn khách được yêu cầu trả hàng (Instant ISO) — chỉ có với đơn Hoàn thành. */
+    private String hanTraHang;
 }
