@@ -1,5 +1,7 @@
 package com.vn.test.bshoes.controller;
 
+import com.vn.test.bshoes.dto.FlashSaleDto;
+import com.vn.test.bshoes.service.FlashSaleService;
 import com.vn.test.bshoes.dto.SanPhamDto;
 import com.vn.test.bshoes.service.SanPhamService;
 import org.springframework.http.ResponseEntity;
@@ -12,10 +14,16 @@ import java.util.List;
 public class SanPhamController {
 
     private final SanPhamService service;
+    private final FlashSaleService flashSale;
 
-    public SanPhamController(SanPhamService service) {
+    public SanPhamController(SanPhamService service, FlashSaleService flashSale) {
         this.service = service;
+        this.flashSale = flashSale;
     }
+
+    /** Khối Flash Sale trang chủ (UC-AD-55): chương trình đang / sắp chạy, công khai như /api/san-pham. */
+    @GetMapping("/flash-sale")
+    public FlashSaleDto flashSale() { return flashSale.lay(); }
 
     @GetMapping
     public List<SanPhamDto> findAll() { return service.findAllActive(); }

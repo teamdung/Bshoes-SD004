@@ -14,6 +14,8 @@ import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import { vnd } from '../utils/format'
 import { filterByCategory, filterByKeyword, filterByAttrs, uniqueValues, giaHienThi, phanTramGiam } from '../utils/catalog'
 import { gioHangApi } from '../api/gioHang'
+import { sanPhamPublicApi } from '../api/sanPham'
+import FlashSaleBlock from '../components/ui/FlashSaleBlock.vue'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 import { goiY, themLichSu, docLichSu, ghiLichSu, debounce } from '../utils/timKiem'
 
@@ -103,7 +105,22 @@ async function loadProducts() {
     isDemo.value = true
   }
 }
-onMounted(() => { loadProducts(); loadCategories() })
+onMounted(() => { loadProducts(); loadCategories(); loadFlashSale() })
+
+// ---- Flash Sale (UC-AD-55): dữ liệu thật từ chương trình giảm giá đang / sắp chạy ----
+const flashSale = ref(null)
+async function loadFlashSale() {
+  try { flashSale.value = await sanPhamPublicApi.flashSale() }
+  catch (e) { flashSale.value = null }      // không có / lỗi thì ẩn khối, trang vẫn chạy
+}
+// Banner: chương trình đang chạy giảm sâu nhất (để hiện "giảm đến X%"); không có thì banner thường.
+const flashNoiBat = computed(() => {
+  const ds = (flashSale.value?.chuongTrinh || []).filter(c => c.dangChay && c.phanTramToiDa > 0)
+  return ds.sort((a, b) => b.phanTramToiDa - a.phanTramToiDa)[0] || null
+})
+// Chương trình vừa hết giờ / vừa mở bán: tải lại khối và giá khuyến mãi — giá về bình thường
+// hoặc giảm ngay mà không cần tải lại trang.
+function flashDoiGio() { loadFlashSale(); loadKhuyenMai() }
 
 // ---- giá sau giảm theo chương trình giảm giá (UC-SP-05 / UC-AD-25) ----
 // Cùng API và cùng cách áp giá với giỏ hàng (apGiaKhuyenMai); server tính lại khi đặt hàng.
@@ -306,13 +323,22 @@ function xemChiTiet(p) {
       <!-- hero -->
       <div class="hero p-4 p-md-5 mb-4 d-flex align-items-center justify-content-between flex-wrap">
         <div style="max-width:520px">
-          <span class="badge badge-sale mb-2">FLASH SALE CUỐI TUẦN</span>
-          <h1 class="fw-bold mb-2">Giày chính hãng<br>giảm đến <span class="text-warning">50%</span></h1>
+          <template v-if="flashNoiBat">
+            <a href="#flash-sale" class="badge badge-sale mb-2 text-decoration-none"><i class="bi bi-lightning-charge-fill"></i> FLASH SALE · {{ flashNoiBat.ten }}</a>
+            <h1 class="fw-bold mb-2">Giày chính hãng<br>giảm đến <span class="text-warning">{{ flashNoiBat.phanTramToiDa }}%</span></h1>
+          </template>
+          <template v-else>
+            <span class="badge badge-sale mb-2">HÀNG CHÍNH HÃNG</span>
+            <h1 class="fw-bold mb-2">Giày chính hãng<br>giá tốt mỗi ngày</h1>
+          </template>
           <p class="mb-3 opacity-75">Nike · Adidas · Puma · Vans · Reebok · Gucci — freeship đơn từ 500.000₫, bảo hành 6 tháng.</p>
           <a href="#products" class="btn btn-light px-4">Mua ngay <i class="bi bi-arrow-right"></i></a>
         </div>
         <img class="hero-img d-none d-md-block" :src="IMG('10005')" alt="Giày nổi bật">
       </div>
+
+      <!-- flash sale (UC-AD-55) — ẩn khi không có chương trình nào đang / sắp chạy -->
+      <FlashSaleBlock :du-lieu="flashSale" @doi-gio="flashDoiGio" />
 
       <!-- categories -->
       <div class="sec p-3 p-md-4 mb-4">
