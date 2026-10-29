@@ -276,6 +276,12 @@ Xem thêm [../regression-checklist.md](../regression-checklist.md) cho danh sác
   "Tổng doanh thu" vẫn cộng HD001 dù PT001 đã hoàn đủ tiền → tổng quan nay trừ tiền hoàn của phiếu
   trả hàng Hoàn tất (chỉ đơn còn Hoàn thành, trả cả đơn đã thành Đã hủy nên không trừ hai lần);
   TC-DASH-02-01 chạy lại `Pass`. Chức năng 192 → 193 (F-DASH-13), sửa mô tả F-DASH-02.
+- **#65 UC-AD-39** phí vận chuyển + ngày giao dự kiến: thêm `hoa_don.phi_ship`, `ngay_giao_du_kien`
+  và bảng `bang_phi_ship` (3 vùng) vào `sqlBshoes.sql`; server tính phí theo địa chỉ + tạm tính lúc
+  đặt online và tạo đơn giao tại quầy. PhiShipTest 5/5, backend 215/215, BanHangDbIT 12/12 trên CSDL
+  mới, phiShip.test.js 4/4, frontend 277/277 + build; chạy thật TC-CART-19-01..06, TC-POS-27-01,
+  TC-HT-04-01 `Pass`. Vùng xác định trên chuỗi địa chỉ (chưa có địa chỉ chuẩn của UC-AD-40 #66).
+  Chức năng 193 → 196 (F-CART-19, F-POS-27, F-HT-04).
 
 ### R8-Ngoc — 2026-10-22 23:00 (#54 UC-AD-15 phiếu giảm giá, #55 UC-AD-08 hoàn trả 1 dòng)
 

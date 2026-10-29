@@ -103,14 +103,14 @@ function inHoaDon() {
   }))
   const giamGia = Number(s.tienGiamGia) || 0
   const tongTien = Number(s.tongTien) || 0
-  const tamTinh = s.tongTienBanDau != null ? Number(s.tongTienBanDau) : tongTien + giamGia
+  const tamTinh = s.tongTienBanDau != null ? Number(s.tongTienBanDau) : tongTien + giamGia - (Number(s.phiShip) || 0)
   const ok = printReceipt({
     ma: s.ma,
     ngay: ngayGio(s.ngayTao),
     khach: s.khach || 'Khách lẻ',
     hinhThuc: s.phuongThucThanhToan || '',
     items,
-    tamTinh, giamGia,
+    tamTinh, giamGia, phiShip: Number(s.phiShip) || 0,
     phaiTra: tongTien,
     paid: Number(s.tienConThieu) === 0,
   })
@@ -237,6 +237,7 @@ onMounted(load)
             <li v-if="sel.diaChi"><b>Địa chỉ:</b> {{ sel.diaChi }}</li>
             <li v-if="sel.phuongThucThanhToan"><b>Thanh toán:</b> {{ sel.phuongThucThanhToan }}</li>
             <li><b>Kênh:</b> {{ sel.online ? 'Online' : 'Tại quầy' }}</li>
+            <li v-if="Number(sel.phiShip) > 0 || sel.ngayGiaoDuKien" class="phi-ship"><b>Phí vận chuyển:</b> {{ vnd(sel.phiShip) }}<span v-if="sel.ngayGiaoDuKien"> · giao dự kiến {{ sel.ngayGiaoDuKien.split('-').reverse().join('/') }}</span></li>
             <li v-if="Number(sel.tienConThieu) > 0" class="text-danger"><b>Còn thiếu:</b> {{ vnd(sel.tienConThieu) }}</li>
             <li v-for="t in (sel.thanhToans || [])" :key="t.id" class="ps-2">
               · {{ t.phuongThuc }} {{ vnd(t.soTien) }}

@@ -31,6 +31,9 @@ public class HoaDonDto {
     private String ghiChu;
     private BigDecimal tongTienBanDau;   // sum of line thanhTien before voucher
     private BigDecimal tienGiamGia;      // voucher discount amount
+    /** UC-AD-39: phí vận chuyển (đã cộng trong tongTien) và ngày giao dự kiến yyyy-MM-dd. */
+    private BigDecimal phiShip;
+    private String ngayGiaoDuKien;
     private BigDecimal tongTienDaThanhToan;
     private BigDecimal tienConThieu;
     private List<ThanhToanDto> thanhToans;

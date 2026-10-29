@@ -676,6 +676,13 @@ CREATE TABLE hoa_don
     tong_tien_da_thanh_toan DECIMAL(19,2) NOT NULL DEFAULT 0,
     tien_con_thieu DECIMAL(19,2) NOT NULL DEFAULT 0,
 
+    /*
+        UC-AD-39: phí vận chuyển server tính theo bang_phi_ship lúc đặt / tạo đơn giao.
+        tong_tien_phai_tra = tong_tien_ban_dau - tien_giam_gia + phi_ship
+    */
+    phi_ship DECIMAL(19,2) NOT NULL DEFAULT 0,
+    ngay_giao_du_kien DATE NULL,
+
     ten_nguoi_nhan NVARCHAR(100),
     so_dien_thoai VARCHAR(20),
     dia_chi NVARCHAR(255),
@@ -729,6 +736,7 @@ CREATE TABLE hoa_don
             AND tong_tien_phai_tra >= 0
             AND tong_tien_da_thanh_toan >= 0
             AND tien_con_thieu >= 0
+            AND phi_ship >= 0
         ),
 
     CONSTRAINT CK_hoa_don_trang_thai
@@ -1194,6 +1202,50 @@ CREATE TABLE dat_truoc
 );
 GO
 
+/* ============================================================
+   BẢNG PHÍ VẬN CHUYỂN (UC-AD-39)
+   Mỗi dòng một vùng. Xác định vùng của địa chỉ theo thu_tu tăng dần:
+   dòng đầu tiên có tinh_thanh khớp (và phuong_xa khớp nếu có) được chọn;
+   dòng tinh_thanh NULL là vùng mặc định (tỉnh khác).
+   ============================================================ */
+CREATE TABLE bang_phi_ship
+(
+    id_bang_phi_ship INT IDENTITY(1,1) NOT NULL,
+    ma_vung VARCHAR(20) NOT NULL,
+    ten_vung NVARCHAR(100) NOT NULL,
+    thu_tu INT NOT NULL DEFAULT 0,
+
+    /* NULL = mọi tỉnh / thành còn lại */
+    tinh_thanh NVARCHAR(100) NULL,
+
+    /* Danh sách phường / quận cách nhau dấu phẩy; NULL = cả tỉnh / thành */
+    phuong_xa NVARCHAR(1000) NULL,
+
+    phi_ship DECIMAL(19,2) NOT NULL DEFAULT 0,
+
+    /* Tạm tính đơn từ mức này trở lên thì miễn phí ship; NULL = không miễn phí */
+    mien_phi_tu DECIMAL(19,2) NULL,
+
+    so_ngay_giao INT NOT NULL DEFAULT 3,
+    nguoi_cap_nhat NVARCHAR(50),
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_bang_phi_ship
+        PRIMARY KEY (id_bang_phi_ship),
+
+    CONSTRAINT UQ_bang_phi_ship_ma
+        UNIQUE (ma_vung),
+
+    CONSTRAINT CK_bang_phi_ship
+        CHECK
+        (
+            phi_ship >= 0
+            AND (mien_phi_tu IS NULL OR mien_phi_tu >= 0)
+            AND so_ngay_giao BETWEEN 0 AND 60
+        )
+);
+GO
+
 
 /* ============================================================
    L. INDEX
@@ -1325,6 +1377,26 @@ VALUES
 ('QR', N'QR Code'),
 ('CARD', N'Thẻ ngân hàng'),
 ('VNPAY', N'VNPay');
+GO
+
+
+INSERT INTO bang_phi_ship
+(
+    ma_vung,
+    ten_vung,
+    thu_tu,
+    tinh_thanh,
+    phuong_xa,
+    phi_ship,
+    mien_phi_tu,
+    so_ngay_giao
+)
+VALUES
+('NOI_THANH', N'Nội thành Hà Nội', 1, N'Hà Nội',
+ N'Ba Đình, Hoàn Kiếm, Hai Bà Trưng, Đống Đa, Tây Hồ, Cầu Giấy, Thanh Xuân, Hoàng Mai, Long Biên, Nam Từ Liêm, Bắc Từ Liêm, Hà Đông',
+ 20000, 3000000, 1),
+('NGOAI_THANH', N'Ngoại thành Hà Nội', 2, N'Hà Nội', NULL, 30000, 3000000, 2),
+('TINH_KHAC', N'Tỉnh / thành khác', 3, NULL, NULL, 40000, 3000000, 4);
 GO
 
 

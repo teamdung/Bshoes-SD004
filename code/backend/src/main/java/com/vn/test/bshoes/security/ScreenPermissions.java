@@ -63,7 +63,8 @@ public final class ScreenPermissions {
             Map.entry("/api/bao-hanh", "bao-hanh"),
             Map.entry("/api/phieu-giam-gia", "phieu-giam-gia"),
             Map.entry("/api/chuong-trinh-giam-gia", "phieu-giam-gia"),
-            Map.entry("/api/tra-hang", "tra-hang")
+            Map.entry("/api/tra-hang", "tra-hang"),
+            Map.entry("/api/phi-ship", "he-thong")
     );
 
     /** Mọi mã màn hình đang canh API — để test đối chiếu với HardcodedPermissions.SCREENS. */

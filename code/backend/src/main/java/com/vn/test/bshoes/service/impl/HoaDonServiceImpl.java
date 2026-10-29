@@ -61,6 +61,10 @@ public class HoaDonServiceImpl implements HoaDonService {
     @org.springframework.beans.factory.annotation.Value("${bshoes.don.han-chuyen-khoan-gio:24}")
     private long hanChuyenKhoanGio = 24;
 
+    /** UC-AD-39: tính phí ship. Không có (test dựng service bằng tay) thì đơn không có phí ship. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.vn.test.bshoes.service.PhiShipService phiShipService;
+
     private final HoaDonRepository hoaDonRepository;
     private final HoaDonChiTietRepository hoaDonChiTietRepository;
     private final SanPhamChiTietRepository sanPhamChiTietRepository;
@@ -131,6 +135,8 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setGhiChu(h.getGhiChu());
         dto.setTongTienBanDau(h.getTongTienBanDau());
         dto.setTienGiamGia(h.getTienGiamGia());
+        dto.setPhiShip(phiShip(h));
+        dto.setNgayGiaoDuKien(h.getNgayGiaoDuKien() != null ? h.getNgayGiaoDuKien().toString() : null);
         dto.setTongTienDaThanhToan(h.getTongTienDaThanhToan());
         dto.setTienConThieu(h.getTienConThieu());
         List<ThanhToanHoaDon> dongTT = h.getId() == null ? List.of() : thanhToanHoaDonRepository.findByHoaDon(h.getId());
@@ -385,14 +391,16 @@ public class HoaDonServiceImpl implements HoaDonService {
         }
         h.setTongTienBanDau(banDau);
         h.setTienGiamGia(giam);
-        BigDecimal phaiTra = banDau.subtract(giam).max(BigDecimal.ZERO);
+        // UC-AD-39: đơn giao tạo tại quầy cộng phí ship server tính theo địa chỉ nhận.
+        boolean giao = Boolean.TRUE.equals(req.getGiaoHang());
+        datPhiShip(h, giao);
+        BigDecimal phaiTra = banDau.subtract(giam).max(BigDecimal.ZERO).add(phiShip(h));
         h.setTongTienPhaiTra(phaiTra);
 
         // Chương trình giảm giá (UC-AD-25): chốt đơn mới trừ suất. Hết suất thì dừng cả giao dịch.
         giuSuatKhuyenMai(lines);
 
         // Thanh toán nhiều dòng (UC-AD-09): mỗi phương thức là một dòng thanh_toan_hoa_don.
-        boolean giao = Boolean.TRUE.equals(req.getGiaoHang());
         List<ThanhToanDong> dongs = dongThanhToan(req, phaiTra);
         BigDecimal daTra = dongs.stream().map(ThanhToanDong::getSoTien).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (daTra.compareTo(phaiTra) > 0) {
@@ -578,6 +586,9 @@ public class HoaDonServiceImpl implements HoaDonService {
             h.setTienGiamGia(giam);
             h.setTongTienPhaiTra(h.getTongTienBanDau().subtract(giam).max(BigDecimal.ZERO));
         }
+        // UC-AD-39: server tự tính phí ship theo địa chỉ + tạm tính, không nhận số từ client.
+        datPhiShip(h, true);
+        h.setTongTienPhaiTra(h.getTongTienBanDau().subtract(h.getTienGiamGia()).max(BigDecimal.ZERO).add(phiShip(h)));
         h.setTienConThieu(h.getTongTienPhaiTra());
         hoaDonRepository.save(h);
 
@@ -984,9 +995,25 @@ public class HoaDonServiceImpl implements HoaDonService {
         BigDecimal banDau = sumLines(activeLines(h.getId()));
         BigDecimal giam = h.getTienGiamGia() != null ? h.getTienGiamGia() : BigDecimal.ZERO;
         h.setTongTienBanDau(banDau);
-        h.setTongTienPhaiTra(banDau.subtract(giam).max(BigDecimal.ZERO));
+        h.setTongTienPhaiTra(banDau.subtract(giam).max(BigDecimal.ZERO).add(phiShip(h)));
         h.setNgayCapNhat(Instant.now());
         hoaDonRepository.save(h);
+    }
+
+    /** UC-AD-39: phí ship + ngày giao dự kiến cho đơn giao; đơn tại quầy không có. */
+    private void datPhiShip(HoaDon h, boolean giao) {
+        if (!giao || phiShipService == null) {
+            h.setPhiShip(BigDecimal.ZERO);
+            h.setNgayGiaoDuKien(null);
+            return;
+        }
+        com.vn.test.bshoes.service.PhiShipService.BaoGia bg = phiShipService.baoGia(h.getDiaChi(), h.getTongTienBanDau());
+        h.setPhiShip(bg.phiShip());
+        h.setNgayGiaoDuKien(bg.ngayGiaoDuKien());
+    }
+
+    private static BigDecimal phiShip(HoaDon h) {
+        return h.getPhiShip() == null ? BigDecimal.ZERO : h.getPhiShip();
     }
 
     private String staffName(NhanVien nv) {

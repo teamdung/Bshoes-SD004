@@ -9,6 +9,7 @@ import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import { useHoaDon } from '../composables/useHoaDon'
 import { useToast } from '../composables/useToast'
 import { vnd } from '../utils/format'
+import { moTaNgayGiao } from '../utils/phiShip'
 import { khachHangApi } from '../api/khachHang'
 import { printReceipt as printReceiptDoc } from '../utils/receipt'
 import { downloadJson, stamp } from '../utils/csv'
@@ -27,7 +28,7 @@ const {
   gio, selectedLineId, selectedLine, selectLine,
   addLine, removeLine, inc, dec, clampLine, hoanTra, scanAdd,
   bienTheOptions, doiBienThe, locTheoTen, xoaLoc,
-  soLuong, tamTinh, giamGia, phaiTra, tienThua,
+  soLuong, tamTinh, giamGia, phiShip, baoGiaShip, phaiTra, tienThua,
   thanhToan, checkout,
 } = useHoaDon()
 const { notify } = useToast()
@@ -283,7 +284,7 @@ function buildReceipt(paid) {
       donGia: l.gia,
       thanhTien: l.gia * l.soLuong,
     })),
-    tamTinh: tamTinh.value, giamGia: giamGia.value,
+    tamTinh: tamTinh.value, giamGia: giamGia.value, phiShip: phiShip.value,
     phaiTra: phaiTra.value, khachDua: Number(active.value.khachDua) || 0, tienThua: tienThua.value,
   }
 }
@@ -508,6 +509,8 @@ function donMoi() {
             </template>
             <div class="gf"><dt>Tổng tiền hàng</dt><dd class="val">{{ vnd(tamTinh) }}</dd></div>
             <div class="gf"><dt>Mã giảm giá</dt><dd><AppSelect v-model="voucherModel" :options="voucherSelectOptions" /></dd></div>
+            <div v-if="active.giaoHang" class="gf phi-ship"><dt>Phí vận chuyển</dt><dd class="val">{{ baoGiaShip ? vnd(phiShip) : 'Nhập địa chỉ' }}
+              <div v-if="baoGiaShip" class="small text-muted fw-normal">{{ baoGiaShip.tenVung }} · giao {{ moTaNgayGiao(baoGiaShip.ngayGiaoDuKien) }}</div></dd></div>
             <div class="gf"><dt>Thành tiền</dt><dd class="val strong">{{ vnd(phaiTra) }}</dd></div>
             <div class="gf"><dt>Hình thức</dt><dd><AppSelect v-model="active.hinhThuc" :options="hinhThucOptions" /></dd></div>
             <div class="gf"><dt>{{ active.giaoHang ? 'Khách trả trước' : 'Khách đưa' }}</dt><dd>

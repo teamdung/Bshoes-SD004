@@ -5,6 +5,7 @@ import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import ConfirmDialog from '../components/ui/ConfirmDialog.vue'
+import BangPhiShip from '../components/BangPhiShip.vue'
 import { getLogs, downloadLogs, clearLogs } from '../utils/logger'
 import { useAuth } from '../composables/useAuth'
 
@@ -82,6 +83,9 @@ function doClear() {
         </div>
       </div>
     </div>
+
+    <!-- UC-AD-39: bảng phí vận chuyển -->
+    <BangPhiShip />
 
     <div class="card mt-4">
       <div class="card-body">

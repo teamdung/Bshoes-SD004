@@ -80,14 +80,14 @@ function inHoaDon() {
   }))
   const giamGia = Number(c.tienGiamGia) || 0
   const tongTien = Number(c.tongTien) || 0
-  const tamTinh = c.tongTienBanDau != null ? Number(c.tongTienBanDau) : tongTien + giamGia
+  const tamTinh = c.tongTienBanDau != null ? Number(c.tongTienBanDau) : tongTien + giamGia - (Number(c.phiShip) || 0)
   const ok = printReceipt({
     ma: c.ma,
     ngay: ngayGio(c.ngayTao),
     khach: c.khach || 'Khách lẻ',
     hinhThuc: moTaHinhThuc(c.thanhToans) || c.phuongThucThanhToan || '',
     items,
-    tamTinh, giamGia,
+    tamTinh, giamGia, phiShip: Number(c.phiShip) || 0,
     phaiTra: tongTien,
     paid: Number(c.tienConThieu) === 0,
   })
@@ -169,6 +169,7 @@ function inHoaDon() {
         </table>
         <p v-else class="small text-muted mb-2">Chưa có lần thanh toán nào.</p>
         <div class="small d-flex flex-column align-items-end">
+          <div v-if="Number(chon.phiShip) > 0" class="phi-ship">Phí vận chuyển: <b>{{ vnd(chon.phiShip) }}</b></div>
           <div>Phải trả: <b>{{ vnd(chon.tongTien) }}</b></div>
           <div v-if="chon.tongTienDaThanhToan != null">Đã thanh toán: <b class="text-success">{{ vnd(chon.tongTienDaThanhToan) }}</b></div>
           <div v-if="tongHoanTien(chon.thanhToans)">Đã hoàn cho khách: <b class="text-danger">−{{ vnd(tongHoanTien(chon.thanhToans)) }}</b></div>

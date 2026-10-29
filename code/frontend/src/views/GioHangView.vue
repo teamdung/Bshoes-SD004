@@ -17,6 +17,7 @@ import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { authApi } from '../api/auth'
 import { dongDiaChi } from '../utils/taiKhoan'
 import { tinhGiamGia, moTaPhieu } from '../utils/voucher'
+import { phaiTraCoShip, moTaNgayGiao, goiYMienPhi, taoBaoGiaShip } from '../utils/phiShip'
 import { ngayGio } from '../utils/format'
 import { vietQrUrl, dongChoXacNhan, dongChoVnPay, hanConLai, hanTraHangConLai } from '../utils/thanhToan'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
@@ -90,7 +91,11 @@ const maGiamGia = ref('')
 const phieu = ref(null)
 const loiPhieu = ref('')
 const tienGiam = computed(() => tinhGiamGia(tongTien.value, phieu.value))
-const tongCong = computed(() => Math.max(0, tongTien.value - tienGiam.value))
+// UC-AD-39: phí ship theo địa chỉ + tạm tính, đổi địa chỉ là báo giá lại.
+const baoGia = ref(null)
+const baoGiaShip = taoBaoGiaShip(gioHangApi.phiShip, v => { baoGia.value = v })
+watch(() => [form.value.diaChi, tongTien.value], ([dc, tt]) => baoGiaShip(dc, tt), { immediate: true })
+const tongCong = computed(() => phaiTraCoShip(tongTien.value, tienGiam.value, baoGia.value?.phiShip))
 async function apDungMa() {
   loiPhieu.value = ''
   phieu.value = null
@@ -372,6 +377,9 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 
             <div class="d-flex justify-content-between mb-1 small"><span class="text-muted">Tạm tính ({{ soLuong }} sp)</span><span>{{ vnd(tongTien) }}</span></div>
             <div v-if="phieu" class="d-flex justify-content-between mb-1 small"><span class="text-muted">Giảm giá ({{ phieu.ma }})</span><span class="text-danger">−{{ vnd(tienGiam) }}</span></div>
+            <div class="d-flex justify-content-between mb-1 small phi-ship"><span class="text-muted">Phí vận chuyển<span v-if="baoGia?.tenVung"> ({{ baoGia.tenVung }})</span></span><span>{{ baoGia ? vnd(baoGia.phiShip) : 'Nhập địa chỉ để tính' }}</span></div>
+            <div v-if="goiYMienPhi(baoGia, tongTien)" class="small text-success mb-1 goi-y-ship">{{ goiYMienPhi(baoGia, tongTien) }}</div>
+            <div v-if="baoGia" class="small text-muted mb-1 ngay-giao"><i class="bi bi-truck"></i> Giao dự kiến: {{ moTaNgayGiao(baoGia.ngayGiaoDuKien) }}</div>
             <div class="d-flex justify-content-between fw-bold mb-3" style="font-size:16px">
               <span>Tổng cộng</span><span style="color:#0B895A">{{ vnd(tongCong) }}</span>
             </div>
