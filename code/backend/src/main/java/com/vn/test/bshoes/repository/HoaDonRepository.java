@@ -35,7 +35,7 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
      */
     @Query("select distinct h from HoaDon h, ThanhToanHoaDon t where t.idHoaDon = h "
             + "and h.loaiHoaDon = true and h.trangThai = 0 "
-            + "and t.trangThai = 0 and t.idPhuongThucThanhToan.maPhuongThuc = 'BANK' and t.ngayTao < ?1 "
+            + "and t.trangThai = 0 and t.idPhuongThucThanhToan.maPhuongThuc in ('BANK', 'VNPAY') and t.ngayTao < ?1 "
             + "and not exists (select t2 from ThanhToanHoaDon t2 where t2.idHoaDon = h and t2.trangThai = 1)")
     List<HoaDon> findChuyenKhoanQuaHan(java.time.Instant moc);
 

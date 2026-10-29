@@ -186,3 +186,4 @@
 "Bán tại quầy — HoaDonView.vue / utils/banTaiQuay.js",F-POS-26,"Một bảng Thanh toán + một nút Tạo hóa đơn (bán tại quầy → Lịch sử, giao hàng tận nơi → Đơn giao hàng, báo kết quả kèm link)",Implemented
 "Giao Hàng — DonQuaHanJob (@Scheduled) / HoaDonServiceImpl.tuHuyChuyenKhoanQuaHan",F-DH-11,"Tự hủy đơn chuyển khoản còn Chờ quá N giờ (mặc định 24): hoàn kho, trả suất KM, dòng chờ → Thất bại, lịch sử ""Hệ thống""",Implemented
 "Giỏ hàng / Tài khoản — GioHangView.vue, TaiKhoanView.vue / HoaDonDto.hanThanhToan",F-CART-15,"Hiện hạn chuyển khoản còn lại cho đơn chuyển khoản đang chờ (quá hạn đơn tự hủy)",Implemented
+"Giỏ hàng — GioHangView.vue, VnPayKetQuaView.vue / VnPayController, VnPayService",F-CART-16,"Thanh toán online qua VNPay (sandbox): tạo link, IPN / trang quay về kiểm chữ ký, thanh toán lại, đổi sang COD",Implemented

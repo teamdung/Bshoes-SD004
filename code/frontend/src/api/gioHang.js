@@ -8,6 +8,10 @@ export const gioHangApi = {
   // Khách đã đăng nhập: server gắn đơn vào id khách lấy từ token (UC-MH-01).
   checkout: (req, token) => http.post('/gio-hang/checkout', req, asKhach(token)).then(r => r.data),
   // Đơn của khách đang đăng nhập — tab Đơn hàng ở /tai-khoan (UC-MH-02).
+  // UC-AD-49 VNPay: link sang cổng (lần đầu / thanh toán lại), đổi sang COD, kết quả trang quay về.
+  vnpayThanhToan: (idHoaDon, soDienThoai) => http.post(`/gio-hang/vnpay/thanh-toan/${idHoaDon}`, null, { params: { soDienThoai } }).then(r => r.data),
+  vnpayDoiCod: (idHoaDon, soDienThoai) => http.post(`/gio-hang/vnpay/doi-cod/${idHoaDon}`, null, { params: { soDienThoai } }).then(r => r.data),
+  vnpayKetQua: (query) => http.get('/gio-hang/vnpay/ket-qua', { params: query }).then(r => r.data),
   donCuaToi: (token) => http.get('/gio-hang/don-cua-toi', asKhach(token)).then(r => r.data),
   // Kiểm tra mã giảm giá trước khi đặt; lỗi 400 kèm lý do (hết hạn, chưa đủ đơn tối thiểu...).
   // Giá chương trình giảm giá cho các biến thể trong giỏ (UC-AD-25): ?ids=5&ids=9

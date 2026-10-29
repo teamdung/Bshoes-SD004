@@ -45,9 +45,14 @@ export function vietQrUrl(soTien, noiDung) {
     + `&addInfo=${encodeURIComponent(noiDung || 'BShoes')}&accountName=BShoes`
 }
 
-/** Dòng thanh toán chuyển khoản đang chờ nhân viên xác nhận (nếu có). */
+/** Dòng thanh toán chuyển khoản đang chờ nhân viên xác nhận (nếu có). VNPay không tính — xem dongChoVnPay. */
 export function dongChoXacNhan(don) {
-  return (don?.thanhToans || []).find(t => t.trangThai === 0) || null
+  return (don?.thanhToans || []).find(t => t.trangThai === 0 && (t.maPhuongThuc ?? 'BANK') === 'BANK') || null
+}
+
+/** UC-AD-49: khoản VNPay khách chưa thanh toán xong (thanh toán lại / đổi sang COD). */
+export function dongChoVnPay(don) {
+  return (don?.thanhToans || []).find(t => t.trangThai === 0 && t.maPhuongThuc === 'VNPAY') || null
 }
 
 /**

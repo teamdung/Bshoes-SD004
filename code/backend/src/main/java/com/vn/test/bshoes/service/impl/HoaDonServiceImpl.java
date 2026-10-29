@@ -54,6 +54,8 @@ public class HoaDonServiceImpl implements HoaDonService {
     /** Tên người thao tác ghi vào lịch sử khi không phải nhân viên. */
     public static final String HE_THONG = "Hệ thống";
     public static final String KHACH_HANG = "Khách hàng";
+    /** Hình thức khách phải trả trước khi giao (quá hạn thì đơn tự hủy — UC-AD-42). */
+    private static final java.util.Set<String> THANH_TOAN_TRUOC = java.util.Set.of("BANK", "VNPAY");
 
     /** UC-AD-42: số giờ khách có để chuyển khoản trước khi đơn tự hủy (bshoes.don.han-chuyen-khoan-gio). */
     @org.springframework.beans.factory.annotation.Value("${bshoes.don.han-chuyen-khoan-gio:24}")
@@ -553,12 +555,17 @@ public class HoaDonServiceImpl implements HoaDonService {
         // Chuyển khoản: ghi dòng CHỜ thanh toán, nội dung CK = mã đơn. Chưa cộng vào
         // tong_tien_da_thanh_toan cho tới khi nhân viên xác nhận đã nhận tiền.
         String ht = req.getHinhThucThanhToan() == null ? "COD" : req.getHinhThucThanhToan().trim().toUpperCase();
-        if (!ht.equals("COD") && !ht.equals("BANK")) {
+        if (!ht.equals("COD") && !ht.equals("BANK") && !ht.equals("VNPAY")) {
             throw new IllegalArgumentException("Hình thức thanh toán không hợp lệ: " + req.getHinhThucThanhToan());
         }
         if (ht.equals("BANK") && h.getTongTienPhaiTra().signum() > 0) {
             ghiThanhToan(h, new ThanhToanDong("BANK", h.getTongTienPhaiTra(), null), ThanhToanHoaDon.CHO_THANH_TOAN,
                     h.getTenNguoiNhan(), "Chờ xác nhận chuyển khoản, nội dung: " + h.getMaHoaDon());
+        }
+        // UC-AD-49: VNPay ghi dòng CHỜ; IPN / trang quay về của VNPay xác nhận, không cần nhân viên.
+        if (ht.equals("VNPAY") && h.getTongTienPhaiTra().signum() > 0) {
+            ghiThanhToan(h, new ThanhToanDong("VNPAY", h.getTongTienPhaiTra(), null), ThanhToanHoaDon.CHO_THANH_TOAN,
+                    h.getTenNguoiNhan(), "Chờ thanh toán VNPay");
         }
         return toDto(h);
     }
@@ -702,6 +709,32 @@ public class HoaDonServiceImpl implements HoaDonService {
         return n;
     }
 
+    @Override
+    @Transactional
+    public HoaDonDto doiSangCod(int idHoaDon, String soDienThoai) {
+        HoaDon h = requireHoaDon(idHoaDon);
+        if (soDienThoai == null || h.getSoDienThoai() == null || !h.getSoDienThoai().equals(soDienThoai.trim())) {
+            throw new IllegalArgumentException("Không tìm thấy đơn hàng của bạn.");
+        }
+        if (!Boolean.TRUE.equals(h.getLoaiHoaDon()) || !Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai())) {
+            throw new IllegalStateException("Chỉ đổi hình thức thanh toán khi đơn còn Chờ xác nhận.");
+        }
+        boolean coDong = false;
+        for (ThanhToanHoaDon t : thanhToanHoaDonRepository.findByHoaDon(idHoaDon)) {
+            if (Integer.valueOf(ThanhToanHoaDon.CHO_THANH_TOAN).equals(t.getTrangThai())
+                    && t.getIdPhuongThucThanhToan() != null && "VNPAY".equals(t.getIdPhuongThucThanhToan().getMaPhuongThuc())) {
+                t.setTrangThai(ThanhToanHoaDon.THAT_BAI);
+                t.setGhiChu("Khách đổi sang thanh toán khi nhận hàng (COD)");
+                thanhToanHoaDonRepository.save(t);
+                coDong = true;
+            }
+        }
+        if (!coDong) throw new IllegalStateException("Đơn không có khoản VNPay nào đang chờ.");
+        h.setNgayCapNhat(Instant.now());
+        hoaDonRepository.save(h);
+        return toDto(h);
+    }
+
     /**
      * UC-AD-42: hạn khách phải chuyển khoản = lúc tạo dòng chuyển khoản đang chờ + N giờ. Chỉ có
      * khi đơn online còn Chờ xác nhận và chưa thu được đồng nào; còn lại trả null.
@@ -711,7 +744,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (dong.stream().anyMatch(t -> Integer.valueOf(ThanhToanHoaDon.THANH_CONG).equals(t.getTrangThai()))) return null;
         return dong.stream()
                 .filter(t -> Integer.valueOf(ThanhToanHoaDon.CHO_THANH_TOAN).equals(t.getTrangThai())
-                        && t.getIdPhuongThucThanhToan() != null && "BANK".equals(t.getIdPhuongThucThanhToan().getMaPhuongThuc())
+                        && t.getIdPhuongThucThanhToan() != null && THANH_TOAN_TRUOC.contains(t.getIdPhuongThucThanhToan().getMaPhuongThuc())
                         && t.getNgayTao() != null)
                 .map(t -> t.getNgayTao().plus(java.time.Duration.ofHours(hanChuyenKhoanGio)))
                 .min(Instant::compareTo).orElse(null);

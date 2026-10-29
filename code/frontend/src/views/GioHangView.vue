@@ -17,7 +17,7 @@ import { authApi } from '../api/auth'
 import { dongDiaChi } from '../utils/taiKhoan'
 import { tinhGiamGia, moTaPhieu } from '../utils/voucher'
 import { ngayGio } from '../utils/format'
-import { vietQrUrl, dongChoXacNhan, hanConLai } from '../utils/thanhToan'
+import { vietQrUrl, dongChoXacNhan, dongChoVnPay, hanConLai } from '../utils/thanhToan'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 import { kepSoLuong, xepPhieu, phieuTotNhat } from '../utils/gioHang'
 
@@ -52,7 +52,7 @@ const PHONE_KEY = 'bshoes_sdt'   // nhớ SĐT để khách khỏi gõ lại m�
 // ---- đặt hàng ----
 const form = ref({
   tenNguoiNhan: '', soDienThoai: localStorage.getItem(PHONE_KEY) || '', diaChi: '', ghiChu: '',
-  hinhThucThanhToan: 'COD',   // 'COD' | 'BANK' (chuyển khoản VietQR, nhân viên xác nhận)
+  hinhThucThanhToan: 'COD',   // 'COD' | 'BANK' (chuyển khoản VietQR, nhân viên xác nhận) | 'VNPAY' (UC-AD-49)
 })
 // ---- khách đã đăng nhập (UC-MH-01): điền sẵn từ hồ sơ + chọn địa chỉ đã lưu ----
 const { isAuthed, getToken, hetPhien, canDangNhap } = useCustomerAuth()
@@ -117,6 +117,33 @@ async function chonPhieu(p) {
   if (phieu.value) moPhieu.value = false
 }
 
+// ---- VNPay (UC-AD-49): sang cổng thanh toán / thanh toán lại / đổi sang COD ----
+const dangVnPay = ref(false)
+function sdtCuaDon(don) { return don?.soDienThoai || tra.value.sdt.trim() || localStorage.getItem(PHONE_KEY) || '' }
+async function sangVnPay(don) {
+  dangVnPay.value = true
+  try {
+    const { url } = await gioHangApi.vnpayThanhToan(don.id, sdtCuaDon(don))
+    window.location.assign(url)
+  } catch (e) {
+    notify(e?.response?.data?.message || 'Không mở được cổng VNPay, vui lòng thử lại hoặc đổi sang COD.', 'warning')
+  } finally {
+    dangVnPay.value = false
+  }
+}
+async function doiCod(don) {
+  if (!confirm(`Đổi ${don.ma} sang thanh toán khi nhận hàng (COD)?`)) return
+  try {
+    const moi = await gioHangApi.vnpayDoiCod(don.id, sdtCuaDon(don))
+    if (donVuaTao.value?.id === moi.id) donVuaTao.value = moi
+    const i = tra.value.dons.findIndex(x => x.id === moi.id)
+    if (i >= 0) tra.value.dons[i] = moi
+    notify(`${moi.ma}: đã đổi sang thanh toán khi nhận hàng`, 'success')
+  } catch (e) {
+    notify(e?.response?.data?.message || 'Không đổi được hình thức thanh toán.', 'warning')
+  }
+}
+
 async function datHang() {
   loi.value = ''
   if (!items.value.length) { loi.value = 'Giỏ hàng đang trống.'; return }
@@ -138,6 +165,7 @@ async function datHang() {
     clear()
     boMa()
     notify(`Đặt hàng thành công — ${don.ma}`, 'success')
+    if (dongChoVnPay(don)) await sangVnPay(don)        // UC-AD-49: sang cổng VNPay ngay
   } catch (e) {
     loi.value = e?.response?.data?.message || 'Đặt hàng thất bại, vui lòng thử lại.'
   } finally {
@@ -227,6 +255,14 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <img :src="vietQrUrl(dongChoXacNhan(donVuaTao).soTien, donVuaTao.ma)" alt="Mã VietQR chuyển khoản" style="width:220px;max-width:100%" class="mb-3">
             <p v-if="hanConLai(donVuaTao)" class="small fw-semibold mb-3" :class="hanConLai(donVuaTao).quaHan ? 'text-danger' : 'text-warning'">
               <i class="bi bi-clock"></i> {{ hanConLai(donVuaTao).text }}</p>
+          </template>
+          <template v-else-if="dongChoVnPay(donVuaTao)">
+            <p class="small mb-2">Chưa thanh toán VNPay <b>{{ vnd(dongChoVnPay(donVuaTao).soTien) }}</b>.</p>
+            <p v-if="hanConLai(donVuaTao)" class="small text-warning mb-2"><i class="bi bi-clock"></i> {{ hanConLai(donVuaTao).text.replace('chuyển khoản', 'thanh toán') }}</p>
+            <div class="mb-3">
+              <button class="btn btn-sm btn-cart me-2" :disabled="dangVnPay" @click="sangVnPay(donVuaTao)">Thanh toán VNPay</button>
+              <button class="btn btn-sm btn-outline-secondary" @click="doiCod(donVuaTao)">Đổi sang COD</button>
+            </div>
           </template>
           <p v-else class="text-muted small mb-3">Thanh toán khi nhận hàng (COD). Cửa hàng sẽ liên hệ số {{ donVuaTao.soDienThoai }} để giao.</p>
           <button class="btn btn-cart px-4 me-2" @click="xemDonCuaToi">Xem đơn của tôi</button>
@@ -342,13 +378,16 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <div class="d-flex gap-3 mb-3 small">
               <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="COD" v-model="form.hinhThucThanhToan"> Khi nhận hàng (COD)</label>
               <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="BANK" v-model="form.hinhThucThanhToan"> Chuyển khoản (VietQR)</label>
+              <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="VNPAY" v-model="form.hinhThucThanhToan"> VNPay</label>
             </div>
             <div class="alert alert-danger py-1 px-2 small" v-if="loi">{{ loi }}</div>
             <button class="btn btn-cart w-100" :disabled="dangGui" @click="datHang">
-              <i class="bi bi-bag-check"></i> {{ dangGui ? 'Đang gửi...' : (form.hinhThucThanhToan === 'BANK' ? 'Đặt hàng & chuyển khoản' : 'Đặt hàng (COD)') }}
+              <i class="bi bi-bag-check"></i> {{ dangGui ? 'Đang gửi...' : ({ BANK: 'Đặt hàng & chuyển khoản', VNPAY: 'Đặt hàng & thanh toán VNPay' }[form.hinhThucThanhToan] || 'Đặt hàng (COD)') }}
             </button>
-            <div class="text-muted small mt-2 text-center">{{ form.hinhThucThanhToan === 'BANK'
-              ? 'Mã QR hiện sau khi đặt; cửa hàng xác nhận khi nhận được tiền.' : 'Thanh toán khi nhận hàng — chưa cần trả trước.' }}</div>
+            <div class="text-muted small mt-2 text-center">{{ {
+              BANK: 'Mã QR hiện sau khi đặt; cửa hàng xác nhận khi nhận được tiền.',
+              VNPAY: 'Chuyển sang cổng VNPay sau khi đặt; thanh toán xong đơn tự xác nhận.',
+            }[form.hinhThucThanhToan] || 'Thanh toán khi nhận hàng — chưa cần trả trước.' }}</div>
           </div>
         </div>
       </div>
@@ -396,7 +435,11 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                     <td class="text-end">{{ vnd(o.tongTien) }}</td>
                     <td><span class="badge-soft" :class="badge(o.trangThaiCode)">{{ o.trangThai }}</span>
                       <div v-if="dongChoXacNhan(o)" class="small text-warning">Chờ xác nhận chuyển khoản</div>
-                      <div v-if="hanConLai(o)" class="small" :class="hanConLai(o).quaHan ? 'text-danger' : 'text-muted'">{{ hanConLai(o).text }}</div></td>
+                      <div v-if="hanConLai(o)" class="small" :class="hanConLai(o).quaHan ? 'text-danger' : 'text-muted'">{{ hanConLai(o).text }}</div>
+                      <div v-if="dongChoVnPay(o)" class="mt-1">
+                        <button class="btn btn-sm btn-cart py-0 me-1" :disabled="dangVnPay" @click="sangVnPay(o)">Thanh toán VNPay</button>
+                        <button class="btn btn-sm btn-outline-secondary py-0" @click="doiCod(o)">Đổi sang COD</button>
+                      </div></td>
                     <td class="text-end">
                       <button class="btn btn-sm btn-outline-success py-0 px-2 text-nowrap" :aria-expanded="donMo === o.id" @click="donMo = donMo === o.id ? null : o.id">
                         <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> Chi tiết

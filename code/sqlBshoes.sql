@@ -1323,7 +1323,8 @@ VALUES
 ('CASH', N'Tiền mặt'),
 ('BANK', N'Chuyển khoản'),
 ('QR', N'QR Code'),
-('CARD', N'Thẻ ngân hàng');
+('CARD', N'Thẻ ngân hàng'),
+('VNPAY', N'VNPay');
 GO
 
 

@@ -257,6 +257,10 @@ Xem thêm [../regression-checklist.md](../regression-checklist.md) cho danh sác
   Test: TuHuyDonQuaHanTest 5/5 (đồng hồ giả lập), backend 210 OK, frontend 264/264 + build;
   chạy thật backend quét 5 giây: TC-DH-11-01..04, TC-CART-15-01 `Pass`. Chức năng 185 → 187
   (mới F-DH-11, F-CART-15).
+- **#76 UC-AD-49** VNPay sandbox: VnPayServiceTest 6/6, backend OK, frontend 266/266 + build;
+  chạy thật với khóa thử qua biến môi trường, cổng sandbox giả lập: TC-CART-16-01..05 `Pass`,
+  TC-CART-16-06 (thẻ test trên sandbox thật) `Blocked` — chưa có tài khoản sandbox. Chức năng
+  187 → 188 (mới F-CART-16).
 
 ### R8-Ngoc — 2026-10-22 23:00 (#54 UC-AD-15 phiếu giảm giá, #55 UC-AD-08 hoàn trả 1 dòng)
 

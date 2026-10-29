@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan, gopTheoHinhThuc, moTaHinhThuc, tongHoanTien, hanConLai } from './thanhToan'
+import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan, gopTheoHinhThuc, moTaHinhThuc, tongHoanTien, hanConLai, dongChoVnPay } from './thanhToan'
 
 describe('tachThanhToan — dòng thanh_toan_hoa_don gửi lên server', () => {
   it('tiền mặt ghi đúng số phải trả, không ghi tiền khách đưa (tiền thừa trả lại)', () => {
@@ -97,5 +97,18 @@ describe('hanConLai — hạn chuyển khoản (UC-AD-42)', () => {
     expect(hanConLai({ hanThanhToan: '2026-10-29T09:00:00Z' }, now)).toMatchObject({ quaHan: true })
     expect(hanConLai({ hanThanhToan: null }, now)).toBeNull()
     expect(hanConLai(null, now)).toBeNull()
+  })
+})
+
+describe('dòng chờ theo loại (UC-AD-49)', () => {
+  const don = { thanhToans: [{ id: 1, trangThai: 0, maPhuongThuc: 'VNPAY' }, { id: 2, trangThai: 2, maPhuongThuc: 'BANK' }] }
+  it('VNPay đang chờ không bị coi là chuyển khoản chờ xác nhận', () => {
+    expect(dongChoXacNhan(don)).toBeNull()
+    expect(dongChoVnPay(don)).toMatchObject({ id: 1 })
+  })
+  it('chuyển khoản chờ vẫn nhận ra như cũ (kể cả dữ liệu cũ thiếu maPhuongThuc)', () => {
+    expect(dongChoXacNhan({ thanhToans: [{ id: 3, trangThai: 0, maPhuongThuc: 'BANK' }] })).toMatchObject({ id: 3 })
+    expect(dongChoXacNhan({ thanhToans: [{ id: 4, trangThai: 0 }] })).toMatchObject({ id: 4 })
+    expect(dongChoVnPay({ thanhToans: [{ id: 3, trangThai: 0, maPhuongThuc: 'BANK' }] })).toBeNull()
   })
 })
