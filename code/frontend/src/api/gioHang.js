@@ -27,6 +27,8 @@ export const gioHangApi = {
   // Tra cứu cần SĐT + mã đơn (UC-MH-02). indexes:null → ?ma=HD7&ma=HD9 (Spring đọc được List).
   donHang: (soDienThoai, ma) => http.get('/gio-hang/don-hang', { params: { soDienThoai, ma }, paramsSerializer: { indexes: null } }).then(r => r.data),
   nhanHang: (idHoaDon, soDienThoai) => http.put(`/gio-hang/nhan-hang/${idHoaDon}`, null, { params: { soDienThoai } }).then(r => r.data),
+  // UC-AD-48: số liệu trang chính sách (hạn trả hàng, cọc, phí ship...) lấy từ luật đang chạy ở server.
+  chinhSach: () => http.get('/gio-hang/chinh-sach').then(r => r.data),
   // UC-AD-43: tồn kho, giá hiện tại của các biến thể trong giỏ: { [id]: { ton, conBan, donGia, giaBan, ten, mau, size, idSanPham } }.
   kiemTra: (ids) => http.get('/gio-hang/kiem-tra', { params: { ids }, paramsSerializer: { indexes: null } }).then(r => r.data),
   // UC-AD-41: khách tự hủy đơn Chờ xác nhận. Có token thì server xét chủ đơn theo phiên, không thì theo SĐT.

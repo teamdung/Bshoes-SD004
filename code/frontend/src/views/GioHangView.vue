@@ -1,6 +1,7 @@
 <script setup>
 // Giỏ hàng + đơn của khách. Trang công khai (khách chưa có đăng nhập) nên
 // không dùng AppShell — tự gắn ToastHost như HomeView.
+import StoreFooter from '../components/StoreFooter.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCart } from '../composables/useCart'
@@ -440,6 +441,11 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
               BANK: 'Mã QR hiện sau khi đặt; cửa hàng xác nhận khi nhận được tiền.',
               VNPAY: 'Chuyển sang cổng VNPay sau khi đặt; thanh toán xong đơn tự xác nhận.',
             }[form.hinhThucThanhToan] || 'Thanh toán khi nhận hàng — chưa cần trả trước.' }}</div>
+            <!-- UC-AD-48 -->
+            <div class="small text-muted mt-2 text-center dong-y">
+              Bấm Đặt hàng là bạn đồng ý với <router-link to="/chinh-sach/dieu-khoan">Điều khoản sử dụng</router-link>
+              và <router-link to="/chinh-sach/doi-tra">Chính sách đổi trả</router-link>.
+            </div>
           </div>
         </div>
       </div>
@@ -529,6 +535,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
         </div>
       </div>
     </div>
+    <StoreFooter />
   </div>
 </template>
 
@@ -558,6 +565,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 .phieu-gon > .bi-ticket-perforated { color: #0B895A; }
 .qty-input { -moz-appearance: textfield; }
 .qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.dong-y a { color:#0B895A; }
 .btn-cart { background:#0B895A; color:#fff; border-radius:8px; font-size:13px; font-weight:600; }
 .btn-cart:hover { background:#0E9F67; color:#fff; }
 .btn-cart:disabled { background:#7fb9a2; }

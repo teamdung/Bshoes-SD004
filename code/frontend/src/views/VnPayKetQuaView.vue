@@ -1,6 +1,7 @@
 <script setup>
 // UC-AD-49: VNPay chuyển khách về đây kèm query vnp_*. Server kiểm chữ ký và xác nhận đơn
 // (cùng xử lý với IPN, gọi lại nhiều lần không cộng tiền 2 lần), màn chỉ hiện kết quả.
+import StoreFooter from '../components/StoreFooter.vue'
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { gioHangApi } from '../api/gioHang'
@@ -82,6 +83,7 @@ async function doiCod() {
         </template>
       </div>
     </div>
+    <StoreFooter />
   </div>
 </template>
 

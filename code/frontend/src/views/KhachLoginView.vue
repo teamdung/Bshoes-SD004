@@ -25,10 +25,12 @@
         <div class="mt-1 small text-center"><router-link to="/home" class="text-muted">← Về cửa hàng</router-link></div>
       </div>
     </div>
+    <StoreFooter />
   </div>
 </template>
 
 <script setup>
+import StoreFooter from '../components/StoreFooter.vue'
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
@@ -66,7 +68,7 @@ async function submit() {
 </script>
 
 <style scoped>
-.auth-page { min-height: 100vh; background: #f4f6f8; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.auth-page { min-height: 100vh; background: #f4f6f8; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; }
 .auth-card { width: 100%; max-width: 400px; border: none; border-radius: 14px; }
 .brand { color: #0B895A; font-weight: 800; font-size: 22px; text-decoration: none; }
 .btn-brand { background: #0B895A; color: #fff; font-weight: 600; }

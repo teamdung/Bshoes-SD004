@@ -1,5 +1,6 @@
 <script setup>
 // Tra cứu hóa đơn điện tử mô phỏng theo mã (UC-AD-67) — trang công khai, không cần đăng nhập.
+import StoreFooter from '../components/StoreFooter.vue'
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { hoaDonDienTuApi } from '../api/hoaDonDienTu'
@@ -76,6 +77,7 @@ if (ma.value) traCuu()
         </div>
       </div>
     </div>
+    <StoreFooter />
   </div>
 </template>
 

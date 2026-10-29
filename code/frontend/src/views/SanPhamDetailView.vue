@@ -4,6 +4,7 @@
 //   trạng thái Đặt trước / tồn 0 -> đặt trước (cùng điều kiện với server, xem utils/bienThe)
 // Nút bám theo BIẾN THỂ đang chọn, không phải theo sản phẩm — cùng một mẫu có thể
 // hết size 42 nhưng còn size 40.
+import StoreFooter from '../components/StoreFooter.vue'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { sanPhamPublicApi } from '../api/sanPham'
@@ -399,6 +400,7 @@ watch(() => route.params.id, moi => {
         </template>
       </div>
     </AppModal>
+    <StoreFooter />
   </div>
 </template>
 

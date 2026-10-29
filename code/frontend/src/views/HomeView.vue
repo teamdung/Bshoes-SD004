@@ -1,4 +1,5 @@
 <script setup>
+import StoreFooter from '../components/StoreFooter.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { bienTheApi } from '../api/bienThe'
@@ -496,23 +497,7 @@ function xemChiTiet(p) {
     <!-- modal đặt trước (dùng chung với trang chi tiết) -->
     <DatTruocModal :product="preOrder" @close="closePreOrder" @done="loadProducts" />
     <!-- footer -->
-    <footer class="shop-foot pt-4"><div class="container">
-      <div class="row g-4 pb-4">
-        <div class="col-6 col-md-3">
-          <div class="brand mb-2" style="font-size:20px">BShoes</div>
-          <p class="text-muted small mb-2">Hệ thống cửa hàng giày chính hãng — thể thao, da, sandal, giày tây.</p>
-          <div class="d-flex gap-3 fs-5">
-            <a href="#" style="color:#1877f2"><i class="bi bi-facebook"></i></a><a href="#" style="color:#e1306c"><i class="bi bi-instagram"></i></a><a href="#" style="color:#1da1f2"><i class="bi bi-twitter-x"></i></a>
-          </div>
-        </div>
-        <div class="col-6 col-md-2"><h6>Về BShoes</h6><a href="#">Giới thiệu</a><a href="#">Tuyển dụng</a><a href="#">Tin tức</a></div>
-        <div class="col-6 col-md-2"><h6>Hỗ trợ</h6><router-link to="/doi-tra">Chính sách bảo hành</router-link><router-link to="/doi-tra">Đổi trả 30 ngày</router-link><a href="#">Hướng dẫn chọn size</a></div>
-        <div class="col-6 col-md-2"><h6>Thanh toán</h6><a href="#">Tiền mặt (COD)</a><a href="#">Chuyển khoản</a><a href="#">Thẻ / Ví</a></div>
-        <div class="col-6 col-md-3"><h6>Vận chuyển</h6><a href="#">Giao hàng nhanh</a><router-link to="/gio-hang">Theo dõi đơn hàng</router-link><a href="#">Freeship đơn từ 500K</a></div>
-      </div>
-    </div>
-      <div class="foot-bar text-center py-2">© 2026 BShoes — Cửa hàng giày chính hãng</div>
-    </footer>
+    <StoreFooter />
   </div>
 </template>
 
@@ -583,9 +568,4 @@ function xemChiTiet(p) {
 /* CSS của modal đặt trước đã chuyển sang components/ui/DatTruocModal.vue */
 .p-link { cursor:pointer; }
 .p-link:hover { color:#0B895A; }
-.shop-foot { background:#fff; border-top:1px solid #e5e9ef; }
-.shop-foot h6 { font-weight:700; font-size:14px; }
-.shop-foot a { color:#6b7280; font-size:13px; display:block; padding:3px 0; }
-.shop-foot a:hover { color:#0B895A; }
-.foot-bar { background:#0f1c17; color:#9fb4a9; font-size:12px; }
 </style>
