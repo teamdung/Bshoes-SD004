@@ -71,8 +71,13 @@ public class ThongKeServiceImpl implements ThongKeService {
     public ThongKeTongQuanDto tongQuan() {
         List<Object[]> rows = repo.tongQuanRaw();
         Object[] r = rows.isEmpty() ? new Object[6] : rows.get(0);
-        BigDecimal doanhThu = bd(r[0]) == null ? BigDecimal.ZERO : bd(r[0]);
-        BigDecimal doanhThuThang = bd(r[1]) == null ? BigDecimal.ZERO : bd(r[1]);
+        // UC-AD-65: doanh thu = tiền đơn Hoàn thành trừ tiền đã hoàn qua phiếu trả hàng
+        List<Object[]> hoanRows = repo.tienHoanTra();
+        Object[] hoan = hoanRows == null || hoanRows.isEmpty() ? new Object[2] : hoanRows.get(0);
+        BigDecimal doanhThu = (bd(r[0]) == null ? BigDecimal.ZERO : bd(r[0]))
+                .subtract(bd(hoan[0]) == null ? BigDecimal.ZERO : bd(hoan[0]));
+        BigDecimal doanhThuThang = (bd(r[1]) == null ? BigDecimal.ZERO : bd(r[1]))
+                .subtract(bd(hoan[1]) == null ? BigDecimal.ZERO : bd(hoan[1]));
         Integer soDon = i(r[2]) == null ? 0 : i(r[2]);
         Integer thanhCong = i(r[3]) == null ? 0 : i(r[3]);
         Integer cho = i(r[4]) == null ? 0 : i(r[4]);

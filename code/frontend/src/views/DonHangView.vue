@@ -9,7 +9,9 @@ import { hoaDonApi } from '../api/hoaDon'
 import { useToast } from '../composables/useToast'
 import { useAuth } from '../composables/useAuth'
 import { vnd, ngayGio } from '../utils/format'
-import { printReceipt } from '../utils/receipt'
+import { printReceipt, printHtml } from '../utils/receipt'
+import { chayHangLoat, moTaKetQua, phieuGiaoHtml } from '../utils/donGiao'
+import { BrowserQRCodeSvgWriter } from '@zxing/browser'
 import { TT, trangThaiTone, thaoTac, laHoaDonChoQuay } from '../utils/hoaDonTrangThai'
 import { trangThaiThanhToan } from '../utils/thanhToan'
 
@@ -101,19 +103,62 @@ function inHoaDon() {
   }))
   const giamGia = Number(s.tienGiamGia) || 0
   const tongTien = Number(s.tongTien) || 0
-  const tamTinh = s.tongTienBanDau != null ? Number(s.tongTienBanDau) : tongTien + giamGia
+  const tamTinh = s.tongTienBanDau != null ? Number(s.tongTienBanDau) : tongTien + giamGia - (Number(s.phiShip) || 0)
   const ok = printReceipt({
     ma: s.ma,
     ngay: ngayGio(s.ngayTao),
     khach: s.khach || 'Khách lẻ',
     hinhThuc: s.phuongThucThanhToan || '',
     items,
-    tamTinh, giamGia,
+    tamTinh, giamGia, phiShip: Number(s.phiShip) || 0,
     phaiTra: tongTien,
     paid: Number(s.tienConThieu) === 0,
   })
   if (!ok) notify('In hoá đơn thất bại — vui lòng thử lại', 'danger')
 }
+// ---- UC-AD-64: chọn nhiều đơn → xác nhận / bắt đầu giao / in phiếu giao hàng loạt ----
+const chon = ref(new Set())
+const daChon = computed(() => rows.value.filter(r => chon.value.has(r.id)))
+const tatCaDangLocDaChon = computed(() => filtered.value.length > 0 && filtered.value.every(r => chon.value.has(r.id)))
+function doiChon(r) {
+  const s = new Set(chon.value)
+  s.has(r.id) ? s.delete(r.id) : s.add(r.id)
+  chon.value = s
+}
+function chonTatCa() {
+  const s = new Set(chon.value)
+  if (tatCaDangLocDaChon.value) filtered.value.forEach(r => s.delete(r.id))
+  else filtered.value.forEach(r => s.add(r.id))
+  chon.value = s
+}
+const dangChay = ref(false)
+const ketQuaLo = ref(null)
+async function hangLoat(tenViec, thaoTac) {
+  if (!daChon.value.length || dangChay.value) return
+  dangChay.value = true
+  try {
+    const kq = await chayHangLoat(daChon.value, thaoTac)
+    ketQuaLo.value = { text: moTaKetQua(tenViec, kq), loi: kq.loi.length > 0 }
+    notify(ketQuaLo.value.text, kq.loi.length ? 'warning' : 'success')
+    chon.value = new Set(kq.loi.map(l => rows.value.find(r => r.ma === l.ma)?.id).filter(Boolean))   // giữ lại đơn lỗi để xử lý tiếp
+    await load()
+  } finally {
+    dangChay.value = false
+  }
+}
+const xacNhanLo = () => hangLoat('Xác nhận', r => hoaDonApi.xacNhan(r.id))
+const giaoLo = () => hangLoat('Bắt đầu giao', r => hoaDonApi.dangGiao(r.id))
+async function inPhieuGiao() {
+  if (!daChon.value.length) return
+  // Lấy bản đầy đủ (dòng hàng, còn thiếu) của từng đơn; đơn lỗi không chặn các đơn khác.
+  const dons = []
+  const kq = await chayHangLoat(daChon.value, async r => dons.push(await hoaDonApi.findById(r.id)))
+  const qr = new BrowserQRCodeSvgWriter()
+  const ok = printHtml(phieuGiaoHtml(dons, ma => qr.write(ma, 96, 96).outerHTML))
+  if (!ok) notify('In phiếu giao thất bại — vui lòng thử lại', 'danger')
+  else notify(moTaKetQua('In phiếu giao', kq), kq.loi.length ? 'warning' : 'success')
+}
+
 const showAddKH = ref(false)
 function onCustomerCreated(kh) { notify('Đã thêm khách hàng: ' + (kh?.ten || ''), 'success') }
 onMounted(load)
@@ -133,14 +178,26 @@ onMounted(load)
 
     <div class="dh-grid">
       <div class="card"><div class="card-body">
-        <input class="form-control form-control-sm mb-3" style="max-width:260px" v-model="kw" placeholder="Tìm mã HĐ / khách...">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <input class="form-control form-control-sm" style="max-width:260px" v-model="kw" placeholder="Tìm mã HĐ / khách...">
+          <template v-if="daChon.length">
+            <span class="small fw-semibold">Đã chọn {{ daChon.length }} đơn</span>
+            <button class="btn btn-sm btn-primary" :disabled="dangChay" @click="xacNhanLo"><i class="bi bi-clipboard-check"></i> Xác nhận</button>
+            <button class="btn btn-sm btn-outline-primary" :disabled="dangChay" @click="giaoLo"><i class="bi bi-truck"></i> Bắt đầu giao</button>
+            <button class="btn btn-sm btn-outline-secondary" :disabled="dangChay" @click="inPhieuGiao"><i class="bi bi-printer"></i> In phiếu giao</button>
+            <button class="btn btn-sm btn-link" @click="chon = new Set()">Bỏ chọn</button>
+          </template>
+        </div>
+        <div v-if="ketQuaLo" class="alert py-1 px-2 small mb-2" :class="ketQuaLo.loi ? 'alert-warning' : 'alert-success'">{{ ketQuaLo.text }}</div>
         <div style="max-height:560px;overflow:auto;border:1px solid #e5e9ef;border-radius:8px">
           <table class="table table-sm table-hover align-middle mb-0 dh-table">
             <thead><tr>
+              <th style="width:28px"><input type="checkbox" class="form-check-input" aria-label="Chọn tất cả đơn đang lọc" :checked="tatCaDangLocDaChon" @change="chonTatCa"></th>
               <th>Mã HĐ</th><th>Khách</th><th>NV</th><th>Ngày</th><th class="text-end">Tổng tiền</th><th>Trạng thái</th><th class="text-end">Thao tác</th>
             </tr></thead>
             <tbody>
               <tr v-for="r in filtered" :key="r.id" @click="selectRow(r)" style="cursor:pointer" :class="{ sel: sel && sel.id === r.id }">
+                <td @click.stop><input type="checkbox" class="form-check-input" :aria-label="'Chọn ' + r.ma" :checked="chon.has(r.id)" @change="doiChon(r)"></td>
                 <td class="fw-semibold">{{ r.ma }}</td><td>{{ r.khach || '—' }}</td><td>{{ r.nhanVien || '—' }}</td>
                 <td class="small">{{ (r.ngayTao || '').slice(0, 10) }}</td>
                 <td class="text-end">{{ vnd(r.tongTien) }}</td>
@@ -153,7 +210,7 @@ onMounted(load)
                   <button v-if="tt(r).traHang" class="btn btn-sm btn-outline-danger py-0 px-2" @click.stop="traHang(r)" title="Trả hàng"><i class="bi bi-arrow-return-left"></i></button>
                 </td>
               </tr>
-              <tr v-if="filtered.length === 0"><td colspan="7" class="text-center text-muted py-4">Không có đơn</td></tr>
+              <tr v-if="filtered.length === 0"><td colspan="8" class="text-center text-muted py-4">Không có đơn</td></tr>
             </tbody>
           </table>
         </div>
@@ -180,6 +237,7 @@ onMounted(load)
             <li v-if="sel.diaChi"><b>Địa chỉ:</b> {{ sel.diaChi }}</li>
             <li v-if="sel.phuongThucThanhToan"><b>Thanh toán:</b> {{ sel.phuongThucThanhToan }}</li>
             <li><b>Kênh:</b> {{ sel.online ? 'Online' : 'Tại quầy' }}</li>
+            <li v-if="Number(sel.phiShip) > 0 || sel.ngayGiaoDuKien" class="phi-ship"><b>Phí vận chuyển:</b> {{ vnd(sel.phiShip) }}<span v-if="sel.ngayGiaoDuKien"> · giao dự kiến {{ sel.ngayGiaoDuKien.split('-').reverse().join('/') }}</span></li>
             <li v-if="Number(sel.tienConThieu) > 0" class="text-danger"><b>Còn thiếu:</b> {{ vnd(sel.tienConThieu) }}</li>
             <li v-for="t in (sel.thanhToans || [])" :key="t.id" class="ps-2">
               · {{ t.phuongThuc }} {{ vnd(t.soTien) }}

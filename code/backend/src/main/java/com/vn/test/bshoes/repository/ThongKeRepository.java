@@ -92,6 +92,16 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, Integer> {
             + "FROM hoa_don hd WHERE " + DON, nativeQuery = true)
     List<Object[]> tongQuanRaw();
 
+    /**
+     * UC-AD-65: tiền đã hoàn qua phiếu trả hàng Hoàn tất của hóa đơn còn Hoàn thành — [tổng, tháng
+     * này theo ngày tạo hóa đơn]. Trả cả đơn đã chuyển Đã hủy nên không bị trừ hai lần.
+     */
+    @Query(value = "SELECT ISNULL(SUM(pt.so_tien_hoan), 0), "
+            + "ISNULL(SUM(CASE WHEN MONTH(hd.ngay_tao) = MONTH(GETDATE()) AND YEAR(hd.ngay_tao) = YEAR(GETDATE()) THEN pt.so_tien_hoan ELSE 0 END), 0) "
+            + "FROM phieu_tra_hang pt JOIN hoa_don hd ON hd.id_hoa_don = pt.id_hoa_don "
+            + "WHERE pt.trang_thai = 4 AND pt.trang_thai_xoa = 0 AND hd.trang_thai = 3", nativeQuery = true)
+    List<Object[]> tienHoanTra();
+
     /** Total units sold across completed invoices. */
     @Query(value = "SELECT ISNULL(SUM(hdct.so_luong), 0) FROM hoa_don_chi_tiet hdct "
             + "JOIN hoa_don hd ON hd.id_hoa_don = hdct.id_hoa_don WHERE hd.trang_thai = 3", nativeQuery = true)

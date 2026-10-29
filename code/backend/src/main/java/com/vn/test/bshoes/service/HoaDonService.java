@@ -98,6 +98,15 @@ public interface HoaDonService {
      */
     int tuHuyChuyenKhoanQuaHan(java.time.Instant moc);
 
+    /** UC-AD-49: khách bỏ VNPay, trả khi nhận hàng — dòng VNPay đang chờ → Thất bại; phải đúng SĐT chủ đơn. */
+    HoaDonDto doiSangCod(int idHoaDon, String soDienThoai);
+
+    /**
+     * UC-AD-51: chuyển Hoàn thành các đơn Đang giao từ trước {@code moc} mà khách không khiếu nại:
+     * thu COD còn thiếu như daGiao, ghi lịch sử "Hệ thống". Trả về số đơn đã hoàn thành.
+     */
+    int tuHoanThanhDonDaGiao(java.time.Instant moc);
+
     /**
      * Trả cả hóa đơn đã Hoàn thành: hoàn kho, chuyển Đã hủy (4) để rút khỏi doanh thu,
      * ghi lịch sử. CSDL mới không còn trạng thái "Trả hàng"; đổi trả từng sản phẩm đi
