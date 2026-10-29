@@ -12,6 +12,9 @@ public interface SanPhamChiTietService {
     BienTheDto findById(int id);
     BienTheDto create(int idSanPham, BienTheDto dto);
     BienTheDto update(int id, BienTheDto dto);
+
+    /** Như update; nguoi = nhân viên sửa, ghi vào lịch sử tồn khi tồn bị sửa trực tiếp. */
+    default BienTheDto update(int id, BienTheDto dto, String nguoi) { return update(id, dto); }
     /** Stock-in: add {@code soLuong} units to a variant's on-hand quantity. */
     BienTheDto nhapKho(int id, int soLuong);
     void softDelete(int id);

@@ -23,6 +23,9 @@ import { bienTheApi } from '../api/bienThe'
 import { sanPhamApi } from '../api/sanPham'
 import { uploadApi } from '../api/upload'
 import { doiCho, TOI_DA_ANH } from '../utils/anhSanPham'
+import NhapKhoPanel from '../components/panels/NhapKhoPanel.vue'
+import LichSuTonModal from '../components/panels/LichSuTonModal.vue'
+import { useRoute } from 'vue-router'
 import {
   TRANG_THAI_BIEN_THE, TT_DANG_BAN, trangThaiSo, nhanTrangThai, conBayBan, ngayInput,
 } from '../utils/bienThe'
@@ -34,7 +37,10 @@ const {
 } = useSanPham()
 const { notify } = useToast()
 
-const tab = ref('sanpham') // 'sanpham' | 'chitiet' | 'danhmuc' | 'thuoctinh'
+// 'sanpham' | 'chitiet' | 'nhapkho' | 'danhmuc' | 'thuoctinh'. Mở thẳng tab bằng ?tab=nhapkho (link từ dashboard).
+const route = useRoute()
+const TABS = ['sanpham', 'chitiet', 'nhapkho', 'danhmuc', 'thuoctinh']
+const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'sanpham')
 
 const PLACEHOLDER = '/images/shoes/img_shoe_10001.png'
 function onImgError(e) { e.target.style.visibility = 'hidden' }
@@ -314,18 +320,21 @@ const ctFilterProductLabel = computed(() => {
 })
 function ctClearProductFilter() { ctFilterProductId.value = null }
 // flatten every product's variants; each row carries the server variant id (idSpct)
-const ctRows = computed(() => {
-  const k = ctSearch.value.trim().toLowerCase()
+const ctTatCa = computed(() => {
   const rows = []
   filtered.value.forEach(p => (p.bienThe || []).forEach(v => {
     rows.push({
       key: v.id != null ? 'v' + v.id : (p.id + '-' + v.ma), idSpct: v.id, idSanPham: p.id,
       ma: v.ma, tenSP: p.ten, mau: v.mau, size: v.size, gia: v.gia, giaNhap: v.giaNhap ?? '',
-      ton: v.ton, trangThai: trangThaiSo(v.trangThai), imageUrl: v.imageUrl || p.imageUrl,
+      ton: v.ton, tonToiThieu: v.tonToiThieu ?? 5, trangThai: trangThaiSo(v.trangThai), imageUrl: v.imageUrl || p.imageUrl,
       ngayDuKienRaMat: ngayInput(v.ngayDuKienRaMat), ngayDuKienCoHang: ngayInput(v.ngayDuKienCoHang),
     })
   }))
   return rows
+})
+const ctRows = computed(() => {
+  const k = ctSearch.value.trim().toLowerCase()
+  return ctTatCa.value
     .filter(r => ctFilterProductId.value == null || r.idSanPham === ctFilterProductId.value)
     .filter(r => !k || (r.ma || '').toLowerCase().includes(k) || (r.tenSP || '').toLowerCase().includes(k))
 })
@@ -334,7 +343,7 @@ const ctNhap = ref(0)
 function blankCT() {
   return {
     idSpct: null, idSanPham: '', ma: '', tenSP: '', mau: mauSacList[0] || '', size: kichThuocList[0] || '',
-    gia: 0, giaNhap: '', ton: 0, trangThai: TT_DANG_BAN, imageUrl: '', ngayDuKienRaMat: '', ngayDuKienCoHang: '',
+    gia: 0, giaNhap: '', ton: 0, tonToiThieu: 5, trangThai: TT_DANG_BAN, imageUrl: '', ngayDuKienRaMat: '', ngayDuKienCoHang: '',
   }
 }
 const ctForm = ref(blankCT())
@@ -350,6 +359,7 @@ function ctLoi(f, { batBuocTon }) {
   if (!(Number(f.gia) > 0)) return 'Đơn giá bán phải lớn hơn 0'
   if (f.giaNhap !== '' && f.giaNhap != null && Number(f.giaNhap) < 0) return 'Giá nhập không được âm'
   if (Number(f.ton) < 0) return 'Số lượng tồn không được âm'
+  if (!(Number(f.tonToiThieu) >= 0)) return 'Tồn tối thiểu phải là số không âm'
   // Chỉ "Đang bán" mới bắt buộc có hàng; Hết hàng / Đặt trước / Ngừng bán được phép tồn 0.
   if (batBuocTon && f.trangThai === TT_DANG_BAN && !(Number(f.ton) > 0)) {
     return 'Biến thể Đang bán phải có số lượng > 0 (chọn Đặt trước nếu chưa có hàng)'
@@ -363,7 +373,7 @@ function ctLoi(f, { batBuocTon }) {
 // gia_nhap không bắt buộc (NULL = chưa khai báo, không tính vào ROI). Ô trống gửi null.
 function ctDto(f) {
   return {
-    mau: f.mau, size: f.size, gia: f.gia, ton: f.ton,
+    mau: f.mau, size: f.size, gia: f.gia, ton: f.ton, tonToiThieu: Number(f.tonToiThieu),
     giaNhap: f.giaNhap === '' || f.giaNhap == null ? null : Number(f.giaNhap), trangThai: f.trangThai, imageUrl: f.imageUrl,
     ngayDuKienRaMat: f.ngayDuKienRaMat || null, ngayDuKienCoHang: f.ngayDuKienCoHang || null,
   }
@@ -428,13 +438,16 @@ async function restoreCT(row) {
   }
 }
 
-async function ctNhapKho() {
+// Nhập kho đi qua phiếu nhập (UC-AD-58): mở tab "Nhập kho" với biến thể này đã thêm sẵn.
+const nkThemTruoc = ref(null)
+function ctTaoPhieuNhap() {
   if (!ctForm.value.idSpct) { notify('Chọn biến thể để nhập kho', 'warning'); return }
-  const sl = Number(ctNhap.value) || 0
-  if (sl <= 0) { notify('Nhập số lượng > 0', 'warning'); return }
-  try { await bienTheApi.nhapKho(ctForm.value.idSpct, sl); notify(`Đã nhập ${sl} vào kho`, 'success'); ctNhap.value = 0; await load(); ctLamMoi() }
-  catch (e) { notify('Nhập kho thất bại', 'warning') }
+  nkThemTruoc.value = { ...ctForm.value }
+  tab.value = 'nhapkho'
 }
+const ctLsOpen = ref(false)
+// Biến thể dưới mức tồn tối thiểu (bỏ Ngừng bán / Đặt trước) — tô cảnh báo ở cột Tồn.
+function ctSapHet(r) { return (r.trangThai === 1 || r.trangThai === 2) && Number(r.ton) <= Number(r.tonToiThieu) }
 async function ctAn() {
   if (!ctForm.value.idSpct) { notify('Chọn biến thể để ẩn', 'warning'); return }
   if (!confirm('Ẩn (xóa mềm) biến thể ' + ctForm.value.ma + '?')) return
@@ -452,6 +465,7 @@ async function ctAn() {
     <div class="sp-tabs">
       <button class="sp-tab" :class="{ active: tab === 'sanpham' }" @click="tab = 'sanpham'">Sản phẩm</button>
       <button class="sp-tab" :class="{ active: tab === 'chitiet' }" @click="tab = 'chitiet'">Sản phẩm chi tiết</button>
+      <button class="sp-tab" :class="{ active: tab === 'nhapkho' }" @click="nkThemTruoc = null; tab = 'nhapkho'">Nhập kho</button>
       <button class="sp-tab" :class="{ active: tab === 'danhmuc' }" @click="tab = 'danhmuc'">Danh mục</button>
       <button class="sp-tab" :class="{ active: tab === 'thuoctinh' }" @click="tab = 'thuoctinh'">Thuộc tính</button>
     </div>
@@ -548,7 +562,7 @@ async function ctAn() {
                 <tr v-for="(r, i) in ctRows" :key="r.key" :class="{ 'row-active': r.key === ctSelectedKey }" @click="selectCT(r)">
                   <td class="text-center">{{ i + 1 }}</td><td class="fw-medium">{{ r.ma }}</td><td>{{ r.tenSP }}</td>
                   <td>{{ r.mau }}</td><td>{{ r.size }}</td><td class="text-end">{{ vnd(r.gia) }}</td>
-                  <td class="text-end">{{ r.giaNhap === '' ? '—' : vnd(r.giaNhap) }}</td><td class="text-end">{{ r.ton }}</td><td>{{ nhanTrangThai(r.trangThai) }}</td>
+                  <td class="text-end">{{ r.giaNhap === '' ? '—' : vnd(r.giaNhap) }}</td><td class="text-end">{{ r.ton }}<i v-if="ctSapHet(r)" class="bi bi-exclamation-triangle-fill text-warning ms-1" :title="`Dưới mức tối thiểu ${r.tonToiThieu}`"></i></td><td>{{ nhanTrangThai(r.trangThai) }}</td>
                 </tr>
                 <tr v-if="ctRows.length === 0"><td colspan="9" class="text-center text-muted py-3">Không có biến thể</td></tr>
               </tbody>
@@ -595,6 +609,7 @@ async function ctAn() {
             <div class="gf"><dt>Đơn giá (bán) <span class="req">*</span></dt><dd><input type="number" min="1" class="form-control form-control-sm text-end" :class="{ 'is-invalid': !(Number(ctForm.gia) > 0) }" v-model.number="ctForm.gia"></dd></div>
             <div class="gf"><dt>Giá nhập (vốn)</dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': ctForm.giaNhap !== '' && Number(ctForm.giaNhap) < 0 }" v-model="ctForm.giaNhap" placeholder="Bỏ trống nếu chưa có"></dd></div>
             <div class="gf"><dt>Số lượng tồn <span class="req">*</span></dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': !ctForm.idSpct && !(Number(ctForm.ton) > 0) }" v-model.number="ctForm.ton"></dd></div>
+            <div class="gf"><dt>Tồn tối thiểu</dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': !(Number(ctForm.tonToiThieu) >= 0) }" v-model.number="ctForm.tonToiThieu" title="Tồn bằng hoặc dưới mức này thì báo sắp hết hàng"></dd></div>
             <div class="gf"><dt>Trạng thái</dt><dd>
               <select class="form-select form-select-sm" v-model.number="ctForm.trangThai">
                 <option v-for="t in TRANG_THAI_BIEN_THE" :key="t.value" :value="t.value">{{ t.label }}</option>
@@ -608,9 +623,8 @@ async function ctAn() {
             chưa có hàng thì chọn Đặt trước và nhập ngày dự kiến có hàng để khách đặt trước.
           </p>
           <div class="ct-nhapkho" v-if="ctForm.idSpct">
-            <span>Nhập kho:</span>
-            <input type="number" min="1" class="form-control form-control-sm text-end" style="width:90px" v-model.number="ctNhap" placeholder="SL">
-            <button class="btn btn-sm btn-light" @click="ctNhapKho"><i class="bi bi-box-arrow-in-down"></i> Nhập</button>
+            <button class="btn btn-sm btn-light" @click="ctTaoPhieuNhap"><i class="bi bi-box-arrow-in-down"></i> Tạo phiếu nhập</button>
+            <button class="btn btn-sm btn-light" @click="ctLsOpen = true"><i class="bi bi-clock-history"></i> Lịch sử tồn</button>
           </div>
         </div>
         <div class="green-actions">
@@ -624,6 +638,8 @@ async function ctAn() {
 
     <!-- Danh mục / Thuộc tính: gộp vào đây thay vì màn riêng. Lazy bằng v-if để
          panel chỉ gọi API khi người dùng thực sự mở tab. -->
+    <div v-if="tab === 'nhapkho'"><NhapKhoPanel :key="nkThemTruoc?.idSpct ?? 'nk'" :bien-the="ctTatCa" :them-truoc="nkThemTruoc" @changed="load" /></div>
+    <LichSuTonModal v-model:open="ctLsOpen" :id-spct="ctForm.idSpct" :nhan="ctForm.ma" />
     <div v-if="tab === 'danhmuc'"><DanhMucPanel /></div>
     <div v-if="tab === 'thuoctinh'"><ThuocTinhPanel /></div>
 

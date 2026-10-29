@@ -88,4 +88,32 @@ public interface SanPhamChiTietRepository extends JpaRepository<SanPhamChiTiet, 
     @Query("update SanPhamChiTiet s set s.soLuongTon = s.soLuongTon + :n, s.ngayCapNhat = CURRENT_TIMESTAMP " +
            "where s.id = :id")
     int incrementStock(@Param("id") int id, @Param("n") int n);
+
+    /** Tồn đọc thẳng từ CSDL (không lấy từ entity đang nằm trong persistence context). */
+    @Query("select s.soLuongTon from SanPhamChiTiet s where s.id = :id")
+    Integer tonHienTai(@Param("id") int id);
+
+    /** Giá nhập mới theo phiếu nhập kho (UC-AD-58). */
+    @Modifying
+    @Query("update SanPhamChiTiet s set s.giaNhap = :gia, s.ngayCapNhat = CURRENT_TIMESTAMP where s.id = :id")
+    int datGiaNhap(@Param("id") int id, @Param("gia") java.math.BigDecimal gia);
+
+    /**
+     * Hàng về: Hết hàng (2) / Đặt trước (3) chuyển sang Đang bán (1) khi tồn đã > 0.
+     * Ngừng bán (0) là quyết định của người quản lý nên giữ nguyên.
+     */
+    @Modifying
+    @Query("update SanPhamChiTiet s set s.trangThai = 1, s.ngayCapNhat = CURRENT_TIMESTAMP " +
+           "where s.id = :id and s.soLuongTon > 0 and (s.trangThai is null or s.trangThai in (2, 3))")
+    int moBanKhiCoHang(@Param("id") int id);
+
+    /**
+     * Sắp hết hàng (UC-AD-58): biến thể đang bán / hết hàng có tồn <= tồn tối thiểu của nó.
+     * Bỏ Ngừng bán (0) và Đặt trước (3, tồn 0 có chủ ý). Thiếu nhiều nhất xếp trước.
+     */
+    @Query("select s from SanPhamChiTiet s join fetch s.idSanPham p left join fetch s.idMauSac left join fetch s.idKichCo " +
+           "where (s.trangThaiXoa = false or s.trangThaiXoa is null) and (p.trangThaiXoa = false or p.trangThaiXoa is null) " +
+           "and s.trangThai in (1, 2) and s.soLuongTon <= s.tonToiThieu " +
+           "order by (s.soLuongTon - s.tonToiThieu), p.tenSanPham, s.sku")
+    List<SanPhamChiTiet> findSapHet();
 }

@@ -28,6 +28,7 @@ import java.util.UUID;
 public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
 
     private final SanPhamAnhRepository sanPhamAnhRepository;
+    private final NguCanhTonKho nguCanh;
     private final SanPhamChiTietRepository repo;
     private final SanPhamRepository sanPhamRepository;
     private final MauSacRepository mauSacRepository;
@@ -35,8 +36,10 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
 
     public SanPhamChiTietServiceImpl(SanPhamChiTietRepository repo, SanPhamRepository sanPhamRepository,
                                      MauSacRepository mauSacRepository, KichCoRepository kichCoRepository,
-                                     SanPhamAnhRepository sanPhamAnhRepository) {
+                                     SanPhamAnhRepository sanPhamAnhRepository,
+                                     NguCanhTonKho nguCanh) {
         this.repo = repo;
+        this.nguCanh = nguCanh;
         this.sanPhamAnhRepository = sanPhamAnhRepository;
         this.sanPhamRepository = sanPhamRepository;
         this.mauSacRepository = mauSacRepository;
@@ -50,6 +53,7 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         dto.setMau(v.getIdMauSac() != null ? v.getIdMauSac().getTenMauSac() : null);
         dto.setSize(v.getIdKichCo() != null ? v.getIdKichCo().getTenKichCo() : null);
         dto.setTon(v.getSoLuongTon());
+        dto.setTonToiThieu(v.getTonToiThieu());
         dto.setGia(v.getDonGia());
         dto.setGiaNhap(v.getGiaNhap());
         dto.setImageUrl(v.getImageUrl());
@@ -118,6 +122,7 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         v.setSoLuongTon(dto.getTon());
         v.setDonGia(dto.getGia());
         v.setGiaNhap(dto.getGiaNhap());
+        v.setTonToiThieu(tonToiThieuHopLe(dto.getTonToiThieu(), 5));
         if (StringUtils.hasText(dto.getMau())) v.setIdMauSac(mauSacRepository.findByTenMauSac(dto.getMau()));
         if (StringUtils.hasText(dto.getSize())) v.setIdKichCo(kichCoRepository.findByTenKichCo(dto.getSize()));
         if (StringUtils.hasText(dto.getImageUrl())) v.setImageUrl(dto.getImageUrl());
@@ -158,8 +163,40 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
     @Override
     @Transactional
     public BienTheDto update(int id, BienTheDto dto) {
+        return update(id, dto, null);
+    }
+
+    /** Tồn tối thiểu phải ≥ 0; null thì giữ mặc định / giá trị cũ. */
+    static int tonToiThieuHopLe(Integer moi, int macDinh) {
+        if (moi == null) return macDinh;
+        if (moi < 0) throw new IllegalArgumentException("Tồn tối thiểu không được âm");
+        return moi;
+    }
+
+    @Override
+    @Transactional
+    public BienTheDto update(int id, BienTheDto dto, String nguoi) {
         SanPhamChiTiet v = repo.findById(id).orElseThrow();
-        if (dto.getTon() != null) v.setSoLuongTon(dto.getTon());
+        // Sửa tồn trực tiếp: báo cho trigger đây là "Điều chỉnh", không phải bán / hoàn
+        // (UC-AD-58). Đặt TRƯỚC khi sửa entity, xem NguCanhTonKho.
+        boolean doiTon = dto.getTon() != null && !dto.getTon().equals(v.getSoLuongTon());
+        if (doiTon) nguCanh.dat("DIEU_CHINH", v.getSku(), nguoi);
+        try {
+            BienTheDto kq = capNhat(v, dto);
+            if (doiTon) nguCanh.xoa();
+            return kq;
+        } catch (RuntimeException e) {
+            if (doiTon) nguCanh.huy();
+            throw e;
+        }
+    }
+
+    private BienTheDto capNhat(SanPhamChiTiet v, BienTheDto dto) {
+        if (dto.getTon() != null) {
+            if (dto.getTon() < 0) throw new IllegalArgumentException("Tồn kho không được âm");
+            v.setSoLuongTon(dto.getTon());
+        }
+        v.setTonToiThieu(tonToiThieuHopLe(dto.getTonToiThieu(), v.getTonToiThieu() == null ? 5 : v.getTonToiThieu()));
         if (dto.getGia() != null) v.setDonGia(dto.getGia());
         if (dto.getTrangThai() != null) v.setTrangThai(trangThaiHopLe(dto.getTrangThai()));
         // Giá nhập không bắt buộc: form gửi null khi bỏ trống = xóa giá nhập.

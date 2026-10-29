@@ -362,6 +362,12 @@ CREATE TABLE san_pham_chi_tiet
 
     image_url VARCHAR(500),
 
+    /*
+        Tồn tối thiểu (UC-AD-58): tồn <= mức này thì biến thể vào danh sách
+        "Sắp hết hàng" (dashboard, màn sản phẩm).
+    */
+    ton_toi_thieu INT NOT NULL DEFAULT 5,
+
     nguoi_tao NVARCHAR(50),
     nguoi_cap_nhat NVARCHAR(50),
 
@@ -413,7 +419,10 @@ CREATE TABLE san_pham_chi_tiet
         CHECK (gia_nhap IS NULL OR gia_nhap >= 0),
 
     CONSTRAINT CK_spct_trang_thai
-        CHECK (trang_thai IN (0,1,2,3))
+        CHECK (trang_thai IN (0,1,2,3)),
+
+    CONSTRAINT CK_spct_ton_toi_thieu
+        CHECK (ton_toi_thieu >= 0)
 );
 GO
 
@@ -453,6 +462,152 @@ GO
 
 CREATE INDEX IX_san_pham_anh_san_pham
     ON san_pham_anh(id_san_pham, thu_tu);
+GO
+
+
+/*
+    Phiếu nhập kho (UC-AD-58): mỗi lần hàng về là một phiếu, gồm nhiều dòng biến thể.
+    Thay cho nút cộng tồn trực tiếp — lần nhập nào cũng có mã, ngày, người nhập.
+*/
+CREATE TABLE phieu_nhap_kho
+(
+    id_phieu_nhap_kho INT IDENTITY(1,1) NOT NULL,
+
+    ma_phieu_nhap VARCHAR(20) NOT NULL,
+    id_nhan_vien INT NULL,
+
+    ngay_nhap DATETIME NOT NULL DEFAULT GETDATE(),
+    ghi_chu NVARCHAR(255),
+
+    tong_so_luong INT NOT NULL DEFAULT 0,
+    tong_tien DECIMAL(19,2) NOT NULL DEFAULT 0,
+
+    nguoi_tao NVARCHAR(100),
+
+    CONSTRAINT PK_phieu_nhap_kho
+        PRIMARY KEY (id_phieu_nhap_kho),
+
+    CONSTRAINT UQ_phieu_nhap_kho_ma
+        UNIQUE (ma_phieu_nhap),
+
+    CONSTRAINT FK_phieu_nhap_kho_nhan_vien
+        FOREIGN KEY (id_nhan_vien)
+        REFERENCES nhan_vien(id_nhan_vien),
+
+    CONSTRAINT CK_phieu_nhap_kho_tong
+        CHECK (tong_so_luong >= 0 AND tong_tien >= 0)
+);
+GO
+
+CREATE TABLE phieu_nhap_kho_chi_tiet
+(
+    id_phieu_nhap_kho_chi_tiet INT IDENTITY(1,1) NOT NULL,
+
+    id_phieu_nhap_kho INT NOT NULL,
+    id_san_pham_chi_tiet INT NOT NULL,
+
+    so_luong INT NOT NULL,
+    gia_nhap DECIMAL(19,2) NULL,
+
+    CONSTRAINT PK_phieu_nhap_kho_chi_tiet
+        PRIMARY KEY (id_phieu_nhap_kho_chi_tiet),
+
+    CONSTRAINT FK_pnkct_phieu
+        FOREIGN KEY (id_phieu_nhap_kho)
+        REFERENCES phieu_nhap_kho(id_phieu_nhap_kho),
+
+    CONSTRAINT FK_pnkct_spct
+        FOREIGN KEY (id_san_pham_chi_tiet)
+        REFERENCES san_pham_chi_tiet(id_san_pham_chi_tiet),
+
+    CONSTRAINT CK_pnkct_so_luong
+        CHECK (so_luong > 0),
+
+    CONSTRAINT CK_pnkct_gia_nhap
+        CHECK (gia_nhap IS NULL OR gia_nhap >= 0)
+);
+GO
+
+/*
+    Biến động tồn kho (UC-AD-58): mỗi lần so_luong_ton của một biến thể đổi là một dòng,
+    do trigger TR_spct_bien_dong_ton ghi nên không lần bán / hủy / trả / nhập nào lọt.
+    loai:
+        KHOI_TAO   tồn ban đầu khi tạo biến thể
+        NHAP       nhập kho theo phiếu (tham_chieu = mã phiếu)
+        DIEU_CHINH sửa tồn trực tiếp ở màn sản phẩm
+        XUAT       tồn giảm: bán tại quầy / online, giữ hàng cho hóa đơn chờ, chuyển đặt trước
+        HOAN       tồn tăng: hủy hóa đơn, bỏ dòng khỏi giỏ tại quầy, trả hàng
+    Tổng so_luong_thay_doi của một biến thể luôn bằng tồn hiện tại.
+*/
+CREATE TABLE bien_dong_ton_kho
+(
+    id_bien_dong_ton_kho INT IDENTITY(1,1) NOT NULL,
+
+    id_san_pham_chi_tiet INT NOT NULL,
+
+    loai VARCHAR(20) NOT NULL,
+    so_luong_thay_doi INT NOT NULL,
+    ton_truoc INT NOT NULL,
+    ton_sau INT NOT NULL,
+
+    tham_chieu NVARCHAR(50),
+    nguoi_thuc_hien NVARCHAR(100),
+
+    -- Giờ UTC, giống các mốc thời gian ứng dụng ghi (Instant); giao diện tự đổi sang giờ VN.
+    thoi_gian DATETIME NOT NULL DEFAULT GETUTCDATE(),
+
+    CONSTRAINT PK_bien_dong_ton_kho
+        PRIMARY KEY (id_bien_dong_ton_kho),
+
+    CONSTRAINT FK_bien_dong_ton_kho_spct
+        FOREIGN KEY (id_san_pham_chi_tiet)
+        REFERENCES san_pham_chi_tiet(id_san_pham_chi_tiet),
+
+    CONSTRAINT CK_bien_dong_ton_kho_loai
+        CHECK (loai IN ('KHOI_TAO','NHAP','DIEU_CHINH','XUAT','HOAN'))
+);
+GO
+
+CREATE INDEX IX_bien_dong_ton_kho_spct
+    ON bien_dong_ton_kho(id_san_pham_chi_tiet, thoi_gian);
+GO
+
+/*
+    Ghi biến động mỗi khi so_luong_ton đổi. Loại / tham chiếu / người thực hiện lấy từ
+    SESSION_CONTEXT do backend đặt (nhập kho, sửa tồn); không có thì suy theo chiều tăng
+    giảm (XUAT / HOAN). SET NOCOUNT ON để không làm sai số dòng các câu UPDATE của JPA
+    (trừ tồn có điều kiện dựa vào số dòng bị ảnh hưởng).
+*/
+CREATE TRIGGER TR_spct_bien_dong_ton
+ON san_pham_chi_tiet
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT INTO bien_dong_ton_kho
+        (id_san_pham_chi_tiet, loai, so_luong_thay_doi, ton_truoc, ton_sau, tham_chieu, nguoi_thuc_hien, thoi_gian)
+    SELECT
+        i.id_san_pham_chi_tiet,
+        CASE
+            WHEN d.id_san_pham_chi_tiet IS NULL THEN 'KHOI_TAO'
+            WHEN CAST(SESSION_CONTEXT(N'bshoes_loai') AS VARCHAR(20)) IN ('NHAP','DIEU_CHINH')
+                THEN CAST(SESSION_CONTEXT(N'bshoes_loai') AS VARCHAR(20))
+            WHEN i.so_luong_ton < d.so_luong_ton THEN 'XUAT'
+            ELSE 'HOAN'
+        END,
+        i.so_luong_ton - ISNULL(d.so_luong_ton, 0),
+        ISNULL(d.so_luong_ton, 0),
+        i.so_luong_ton,
+        CAST(SESSION_CONTEXT(N'bshoes_tham_chieu') AS NVARCHAR(50)),
+        CAST(SESSION_CONTEXT(N'bshoes_nguoi') AS NVARCHAR(100)),
+        GETUTCDATE()
+    FROM inserted i
+    LEFT JOIN deleted d
+        ON d.id_san_pham_chi_tiet = i.id_san_pham_chi_tiet
+    WHERE (d.id_san_pham_chi_tiet IS NULL AND i.so_luong_ton <> 0)
+       OR (d.id_san_pham_chi_tiet IS NOT NULL AND i.so_luong_ton <> d.so_luong_ton);
+END
 GO
 
 
