@@ -1547,6 +1547,33 @@ CREATE TABLE hoa_don_dien_tu
 );
 GO
 
+/* ============================================================
+   NHẬT KÝ THAO TÁC NHÂN VIÊN — UC-AD-66
+   Ghi lại các thao tác quan trọng: sửa giá, nhập kho, hủy đơn,
+   xác nhận thanh toán, hoàn tiền, đổi quyền.
+   Tuyệt đối KHÔNG ghi mật khẩu, mã OTP hay token vào nhật ký.
+   ============================================================ */
+CREATE TABLE nhat_ky_thao_tac
+(
+    id_nhat_ky INT IDENTITY(1,1) NOT NULL,
+    nguoi_thao_tac NVARCHAR(100) NOT NULL,
+    hanh_dong NVARCHAR(50) NOT NULL,
+    doi_tuong NVARCHAR(50) NOT NULL,
+    doi_tuong_id VARCHAR(50) NULL,
+    gia_tri_cu NVARCHAR(500) NULL,
+    gia_tri_moi NVARCHAR(500) NULL,
+    mo_ta NVARCHAR(500) NULL,
+    thoi_gian DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_nhat_ky_thao_tac PRIMARY KEY (id_nhat_ky)
+);
+GO
+
+CREATE INDEX idx_nktt_thoi_gian ON nhat_ky_thao_tac (thoi_gian DESC);
+CREATE INDEX idx_nktt_hanh_dong ON nhat_ky_thao_tac (hanh_dong);
+CREATE INDEX idx_nktt_nguoi ON nhat_ky_thao_tac (nguoi_thao_tac);
+GO
+
 
 /* ============================================================
    L. INDEX
@@ -3466,3 +3493,5 @@ UNION ALL
 SELECT 'phieu_tra_hang', COUNT(*) FROM phieu_tra_hang
 UNION ALL
 SELECT 'phieu_tra_hang_chi_tiet', COUNT(*) FROM phieu_tra_hang_chi_tiet
+UNION ALL
+SELECT 'nhat_ky_thao_tac', COUNT(*) FROM nhat_ky_thao_tac

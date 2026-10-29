@@ -21,6 +21,13 @@ public class NhanVienServiceImpl implements NhanVienService {
     private final NhanVienRepository repo;
     private final VaiTroRepository vaiTroRepository;
 
+    private com.vn.test.bshoes.service.NhatKyThaoTacService nhatKyThaoTacService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setNhatKyThaoTacService(com.vn.test.bshoes.service.NhatKyThaoTacService nhatKyThaoTacService) {
+        this.nhatKyThaoTacService = nhatKyThaoTacService;
+    }
+
     public NhanVienServiceImpl(NhanVienRepository repo, VaiTroRepository vaiTroRepository) {
         this.repo = repo;
         this.vaiTroRepository = vaiTroRepository;
@@ -143,7 +150,16 @@ public class NhanVienServiceImpl implements NhanVienService {
         if (StringUtils.hasText(dto.getMatKhau())) e.setMatKhau(PasswordHasher.hash(dto.getMatKhau()));
         if (dto.getTrangThai() != null) e.setTrangThai(dto.getTrangThai());
         e.setNgayCapNhat(Instant.now());
+        Integer oldVtId = e.getIdVaiTro() != null ? e.getIdVaiTro().getId() : null;
+        String oldVtTen = e.getIdVaiTro() != null ? e.getIdVaiTro().getTenVaiTro() : "(chưa có)";
         applyVaiTro(dto, e);
+        Integer newVtId = e.getIdVaiTro() != null ? e.getIdVaiTro().getId() : null;
+        String newVtTen = e.getIdVaiTro() != null ? e.getIdVaiTro().getTenVaiTro() : "(không có)";
+        if (!java.util.Objects.equals(oldVtId, newVtId)) {
+            if (nhatKyThaoTacService != null) {
+                nhatKyThaoTacService.ghiLog(null, "DOI_QUYEN", "NHAN_VIEN", e.getMaNhanVien(), oldVtTen, newVtTen, "Đổi vai trò nhân viên " + e.getTenNhanVien() + " (" + e.getMaNhanVien() + ")");
+            }
+        }
         // Quyền suy ra từ vai trò (HardcodedPermissions), nên đổi vai trò là đổi quyền luôn.
         return toDto(repo.save(e));
     }

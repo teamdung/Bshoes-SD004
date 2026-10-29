@@ -40,7 +40,9 @@ async function login() {
     await doLogin(username.value.trim(), password.value)
     go()
   } catch (e) {
-    if (e?.response?.status === 401) err.value = 'Sai tài khoản hoặc mật khẩu'
+    if (e?.response?.data?.message) err.value = e.response.data.message
+    else if (e?.response?.status === 401) err.value = 'Sai tài khoản hoặc mật khẩu'
+    else if (e?.response?.status === 423) err.value = 'Tài khoản đang bị tạm khóa'
     else err.value = 'Không kết nối được máy chủ, vui lòng thử lại'
   } finally { busy.value = false }
 }

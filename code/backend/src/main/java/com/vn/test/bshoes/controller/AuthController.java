@@ -7,6 +7,8 @@ import com.vn.test.bshoes.security.ApiAuthFilter;
 import com.vn.test.bshoes.security.SessionRegistry;
 import com.vn.test.bshoes.service.AuthService;
 import com.vn.test.bshoes.service.KhachHangService;
+import com.vn.test.bshoes.service.LoginLockService;
+import com.vn.test.bshoes.service.NhatKyThaoTacService;
 import com.vn.test.bshoes.service.QuenMatKhauService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,20 +24,57 @@ public class AuthController {
     private final KhachHangService khachService;
     private final SessionRegistry sessions;
     private final QuenMatKhauService quenMatKhauService;
+    private final LoginLockService loginLockService;
+    private final NhatKyThaoTacService nhatKyThaoTacService;
 
-    public AuthController(AuthService service, KhachHangService khachService, SessionRegistry sessions, QuenMatKhauService quenMatKhauService) {
+    public AuthController(AuthService service,
+                          KhachHangService khachService,
+                          SessionRegistry sessions,
+                          QuenMatKhauService quenMatKhauService,
+                          LoginLockService loginLockService,
+                          NhatKyThaoTacService nhatKyThaoTacService) {
         this.service = service;
         this.khachService = khachService;
         this.sessions = sessions;
         this.quenMatKhauService = quenMatKhauService;
+        this.loginLockService = loginLockService;
+        this.nhatKyThaoTacService = nhatKyThaoTacService;
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest req) {
-        LoginResponse r = service.login(req.getTaiKhoan(), req.getMatKhau());
-        if (r == null) {
-            return ResponseEntity.status(401).build();
+    public ResponseEntity<?> login(@RequestBody LoginRequest req) {
+        if (req == null || req.getTaiKhoan() == null) {
+            return ResponseEntity.status(401).body(Map.of("error", true, "message", "Nhập tài khoản và mật khẩu"));
         }
+        String taiKhoan = req.getTaiKhoan().trim();
+        if (loginLockService.isLocked(taiKhoan)) {
+            long remaining = loginLockService.getRemainingLockMinutes(taiKhoan);
+            return ResponseEntity.status(423).body(Map.of(
+                    "error", true,
+                    "locked", true,
+                    "message", "Tài khoản bị tạm khóa do nhập sai mật khẩu 5 lần. Vui lòng thử lại sau " + remaining + " phút."
+            ));
+        }
+
+        LoginResponse r = service.login(taiKhoan, req.getMatKhau());
+        if (r == null) {
+            int failed = loginLockService.recordFailure(taiKhoan);
+            int remaining = Math.max(0, LoginLockService.MAX_FAILED_ATTEMPTS - failed);
+            if (remaining == 0) {
+                nhatKyThaoTacService.ghiLog("Hệ thống", "KHOA_TAI_KHOAN", "NHAN_VIEN", taiKhoan,
+                        null, "Khóa 15 phút", "Tài khoản nhân viên '" + taiKhoan + "' bị tạm khóa 15 phút do nhập sai mật khẩu 5 lần liên tiếp");
+                return ResponseEntity.status(423).body(Map.of(
+                        "error", true,
+                        "locked", true,
+                        "message", "Tài khoản bị tạm khóa 15 phút do nhập sai mật khẩu 5 lần liên tiếp."
+                ));
+            }
+            return ResponseEntity.status(401).body(Map.of(
+                    "error", true,
+                    "message", "Sai tài khoản hoặc mật khẩu. Còn " + remaining + " lần thử trước khi bị khóa tạm thời."
+            ));
+        }
+        loginLockService.recordSuccess(taiKhoan);
         r.setToken(sessions.create(r.getId(), r.getMa(), r.getTen(), r.getVaiTro(), r.getQuyen()));
         return ResponseEntity.ok(r);
     }
@@ -88,10 +127,38 @@ public class AuthController {
 
     @PostMapping("/khach/login")
     public ResponseEntity<?> loginKhach(@RequestBody LoginRequest req) {
-        KhachHangDto k = khachService.login(req.getTaiKhoan(), req.getMatKhau());
-        if (k == null) {
-            return ResponseEntity.status(401).body(Map.of("error", true, "message", "Sai tài khoản hoặc mật khẩu"));
+        if (req == null || req.getTaiKhoan() == null) {
+            return ResponseEntity.status(401).body(Map.of("error", true, "message", "Nhập email hoặc số điện thoại và mật khẩu"));
         }
+        String taiKhoan = req.getTaiKhoan().trim();
+        if (loginLockService.isLocked(taiKhoan)) {
+            long remaining = loginLockService.getRemainingLockMinutes(taiKhoan);
+            return ResponseEntity.status(423).body(Map.of(
+                    "error", true,
+                    "locked", true,
+                    "message", "Tài khoản bị tạm khóa do nhập sai mật khẩu 5 lần. Vui lòng thử lại sau " + remaining + " phút."
+            ));
+        }
+
+        KhachHangDto k = khachService.login(taiKhoan, req.getMatKhau());
+        if (k == null) {
+            int failed = loginLockService.recordFailure(taiKhoan);
+            int remaining = Math.max(0, LoginLockService.MAX_FAILED_ATTEMPTS - failed);
+            if (remaining == 0) {
+                nhatKyThaoTacService.ghiLog("Hệ thống", "KHOA_TAI_KHOAN", "KHACH_HANG", taiKhoan,
+                        null, "Khóa 15 phút", "Tài khoản khách hàng '" + taiKhoan + "' bị tạm khóa 15 phút do nhập sai mật khẩu 5 lần liên tiếp");
+                return ResponseEntity.status(423).body(Map.of(
+                        "error", true,
+                        "locked", true,
+                        "message", "Tài khoản bị tạm khóa 15 phút do nhập sai mật khẩu 5 lần liên tiếp."
+                ));
+            }
+            return ResponseEntity.status(401).body(Map.of(
+                    "error", true,
+                    "message", "Sai tài khoản hoặc mật khẩu. Còn " + remaining + " lần thử trước khi bị khóa tạm thời."
+            ));
+        }
+        loginLockService.recordSuccess(taiKhoan);
         String t = sessions.createKhach(k.getId(), k.getMa(), k.getTen());
         return ResponseEntity.ok(Map.of("token", t, "id", k.getId(), "ten", k.getTen(), "ma", k.getMa()));
     }

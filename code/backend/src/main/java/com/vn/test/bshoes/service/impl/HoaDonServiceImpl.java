@@ -107,6 +107,13 @@ public class HoaDonServiceImpl implements HoaDonService {
 
     // UC-AD-45: tiêm qua setter (không bắt buộc) để các test dựng service bằng constructor
     // không phải đổi; null = không gửi thông báo.
+    private com.vn.test.bshoes.service.NhatKyThaoTacService nhatKyThaoTacService;
+
+    @Autowired(required = false)
+    public void setNhatKyThaoTacService(com.vn.test.bshoes.service.NhatKyThaoTacService nhatKyThaoTacService) {
+        this.nhatKyThaoTacService = nhatKyThaoTacService;
+    }
+
     private ThongBaoService thongBaoService;
 
     @Autowired(required = false)
@@ -652,6 +659,9 @@ public class HoaDonServiceImpl implements HoaDonService {
         h.setNgayCapNhat(Instant.now());
         hoaDonRepository.save(h);
         thongBao(tb -> tb.daNhanChuyenKhoan(h, t.getSoTien()));
+        if (nhatKyThaoTacService != null) {
+            nhatKyThaoTacService.ghiLog(staffName(nv != null ? nv : h.getIdNhanVien()), "XAC_NHAN_THANH_TOAN", "HOA_DON", h.getMaHoaDon(), "Chờ xác nhận CK", "Đã thanh toán " + t.getSoTien() + " đ", "Xác nhận chuyển khoản cho hóa đơn " + h.getMaHoaDon());
+        }
         return toDto(h);
     }
 
@@ -738,6 +748,9 @@ public class HoaDonServiceImpl implements HoaDonService {
         hoanKho(idHoaDon);
         hoanTien(h);
         traSuatKhuyenMai(activeLines(idHoaDon));
+        if (nhatKyThaoTacService != null) {
+            nhatKyThaoTacService.ghiLog(null, "HOAN_TIEN", "HOA_DON", h.getMaHoaDon(), "Hoàn thành", "Đã hoàn tiền", "Trả hàng, hoàn tiền hóa đơn " + h.getMaHoaDon());
+        }
         // Chuyển Đã hủy để rút khỏi doanh thu (doanh thu chỉ cộng Hoàn thành).
         return chuyenTrangThai(h, DA_HUY, idNhanVien, "Trả hàng, hoàn tiền - " + h.getMaHoaDon());
     }
@@ -763,6 +776,9 @@ public class HoaDonServiceImpl implements HoaDonService {
             hoaDonRepository.save(h);
             ghiLichSu(h, cu, null, "Tự hủy: quá hạn chuyển khoản - " + h.getMaHoaDon(), HE_THONG);
             log.info("Tự hủy đơn {} vì quá hạn chuyển khoản (tạo trước {})", h.getMaHoaDon(), moc);
+            if (nhatKyThaoTacService != null) {
+                nhatKyThaoTacService.ghiLog("Hệ thống", "HUY_DON", "HOA_DON", h.getMaHoaDon(), "Chờ thanh toán", "Đã hủy", "Tự hủy đơn quá hạn chuyển khoản: " + h.getMaHoaDon());
+            }
             n++;
         }
         return n;
@@ -825,6 +841,9 @@ public class HoaDonServiceImpl implements HoaDonService {
         // để còn biết khách đã đặt gì.
         if (tt == CHO_XAC_NHAN && !Boolean.TRUE.equals(h.getLoaiHoaDon())) {
             activeLines(idHoaDon).forEach(hoaDonChiTietRepository::delete);
+        }
+        if (nhatKyThaoTacService != null) {
+            nhatKyThaoTacService.ghiLog(null, "HUY_DON", "HOA_DON", h.getMaHoaDon(), "Chờ xác nhận", "Đã hủy", "Hủy hóa đơn: " + h.getMaHoaDon());
         }
         return chuyenTrangThai(h, DA_HUY, idNhanVien, "Huỷ hóa đơn: " + h.getMaHoaDon());
     }
