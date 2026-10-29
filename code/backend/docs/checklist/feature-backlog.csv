@@ -190,3 +190,4 @@
 "Tài khoản / Giỏ hàng — DongThoiGian.vue / DongThoiGianController, DongThoiGianService",F-CART-17,"Dòng thời gian trạng thái đơn cho khách (đặt hàng, xác nhận, giao, hủy / trả, cọc, thanh toán, đổi trả)",Implemented
 "Giao Hàng — DonTuHoanThanhJob (@Scheduled) / HoaDonServiceImpl.tuHoanThanhDonDaGiao",F-DH-12,"Tự hoàn thành đơn Đang giao quá N ngày (mặc định 7) khi không có yêu cầu đổi trả đang xử lý: thu COD còn thiếu, lịch sử ""Hệ thống""",Implemented
 "Giỏ hàng / Tài khoản / Đổi trả — HoaDonDto.hanTraHang, TraHangHoaDonReader.mocTraHang",F-CART-18,"Hạn yêu cầu trả hàng tính từ ngày hoàn thành; khách thấy ""Còn X ngày để yêu cầu trả hàng""",Implemented
+"Đơn giao hàng — DonHangView.vue / utils/donGiao.js",F-DH-13,"Chọn nhiều đơn: xác nhận / bắt đầu giao / in phiếu giao (mã QR, người nhận, SĐT, địa chỉ, tiền thu hộ COD, sản phẩm) hàng loạt",Implemented

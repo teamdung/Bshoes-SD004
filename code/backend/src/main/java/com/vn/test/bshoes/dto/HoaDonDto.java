@@ -24,6 +24,8 @@ public class HoaDonDto {
     private Integer trangThaiCode;      // 0 Chờ xác nhận, 1 Đã xác nhận, 2 Đang giao, 3 Hoàn thành, 4 Đã hủy
     private Boolean online;             // loai_hoa_don: false = POS, true = Online
     private String soDienThoai;
+    /** Người nhận hàng (đơn giao) — in trên phiếu giao (UC-AD-64). */
+    private String tenNguoiNhan;
     private String diaChi;
     private String phuongThucThanhToan;
     private String ghiChu;

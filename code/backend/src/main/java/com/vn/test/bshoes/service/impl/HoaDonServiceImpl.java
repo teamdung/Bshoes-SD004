@@ -126,6 +126,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setTrangThaiCode(h.getTrangThai());
         dto.setOnline(Boolean.TRUE.equals(h.getLoaiHoaDon()));
         dto.setSoDienThoai(h.getSoDienThoai());
+        dto.setTenNguoiNhan(h.getTenNguoiNhan());
         dto.setDiaChi(h.getDiaChi());
         dto.setGhiChu(h.getGhiChu());
         dto.setTongTienBanDau(h.getTongTienBanDau());

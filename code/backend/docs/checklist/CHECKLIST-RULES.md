@@ -268,6 +268,8 @@ Xem thêm [../regression-checklist.md](../regression-checklist.md) cho danh sác
   TC-CART-18-01 `Pass`. Hạn trả hàng ở module đổi trả nay tính từ ngày hoàn thành. Chức năng
   189 → 191 (F-DH-12, F-CART-18). Phát hiện ngoài phạm vi: TraHangHoaDonReader đọc
   `rs.wasNull()` sai cột nên đơn khách vãng lai gửi yêu cầu trả hàng lỗi FK (báo Trường).
+- **#91 UC-AD-64** in phiếu giao + xử lý nhiều đơn: donGiao.test.js 3/3, frontend 270/270 + build,
+  backend OK; chạy thật TC-DH-13-01..04 `Pass`. Chức năng 191 → 192 (F-DH-13).
 
 ### R8-Ngoc — 2026-10-22 23:00 (#54 UC-AD-15 phiếu giảm giá, #55 UC-AD-08 hoàn trả 1 dòng)
 
