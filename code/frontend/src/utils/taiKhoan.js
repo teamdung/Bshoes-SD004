@@ -65,11 +65,15 @@ export function loiDoiMatKhau({ matKhauCu, matKhauMoi, nhapLai }) {
   return ''
 }
 
-/** Form địa chỉ (tab Địa chỉ của /tai-khoan và tab Địa chỉ ở M-11). */
+/**
+ * Form địa chỉ (tab Địa chỉ của /tai-khoan và tab Địa chỉ ở M-11). UC-AD-40: tỉnh và phường / xã
+ * phải chọn từ danh mục (có mã), không nhận chữ gõ tay.
+ */
 export function loiDiaChi(a) {
   if (!t(a.diaChiThem)) return 'Nhập số nhà, tên đường'
-  if (!t(a.phuong)) return 'Nhập phường / xã'
-  if (!t(a.thanhPho)) return 'Nhập tỉnh / thành phố'
+  if (t(a.diaChiThem).length > 255) return 'Số nhà, tên đường tối đa 255 ký tự'
+  if (a.maTinh == null) return 'Chọn tỉnh / thành phố'
+  if (a.maPhuong == null) return 'Chọn phường / xã'
   return ''
 }
 

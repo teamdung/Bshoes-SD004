@@ -100,13 +100,15 @@ describe('loiDoiMatKhau (UC-TK-03)', () => {
 })
 
 describe('loiDiaChi / dongDiaChi (UC-TK-04)', () => {
-  const a = { diaChiThem: '12 Trần Thái Tông', phuong: 'Cầu Giấy', thanhPho: 'Hà Nội' }
+  const a = { diaChiThem: '12 Trần Thái Tông', phuong: 'Cầu Giấy', thanhPho: 'Hà Nội', maTinh: 1, maPhuong: 166 }
 
-  it('needs street, ward and city', () => {
+  it('needs street, and province + ward picked from the list (UC-AD-40)', () => {
     expect(loiDiaChi(a)).toBe('')
     expect(loiDiaChi({ ...a, diaChiThem: ' ' })).toBe('Nhập số nhà, tên đường')
-    expect(loiDiaChi({ ...a, phuong: '' })).toBe('Nhập phường / xã')
-    expect(loiDiaChi({ ...a, thanhPho: null })).toBe('Nhập tỉnh / thành phố')
+    expect(loiDiaChi({ ...a, maTinh: null })).toBe('Chọn tỉnh / thành phố')
+    expect(loiDiaChi({ ...a, maPhuong: null })).toBe('Chọn phường / xã')
+    // địa chỉ cũ có tên nhưng chưa có mã: phải chọn lại
+    expect(loiDiaChi({ diaChiThem: 'A', phuong: 'Cầu Giấy', thanhPho: 'Hà Nội' })).toBe('Chọn tỉnh / thành phố')
   })
 
   it('formats one line and skips blanks', () => {

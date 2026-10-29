@@ -7,6 +7,7 @@ import { useCart } from '../composables/useCart'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
 import DonHangChiTiet from '../components/ui/DonHangChiTiet.vue'
+import ChonDiaChi from '../components/ui/ChonDiaChi.vue'
 import { gioHangApi } from '../api/gioHang'
 import { datTruocApi } from '../api/datTruoc'
 import { vnd } from '../utils/format'
@@ -57,12 +58,21 @@ const form = ref({
 // ---- khách đã đăng nhập (UC-MH-01): điền sẵn từ hồ sơ + chọn địa chỉ đã lưu ----
 const { isAuthed, getToken, hetPhien, canDangNhap } = useCustomerAuth()
 const diaChiDaLuu = ref([])
-const idDiaChiChon = ref('')
+const idDiaChiChon = ref('')   // '' = tự nhập địa chỉ mới
 function chonDiaChi(id) {
   idDiaChiChon.value = id
   const a = diaChiDaLuu.value.find(x => String(x.id) === String(id))
   if (a) form.value.diaChi = dongDiaChi(a)
+  else ghepDiaChi()
 }
+// UC-AD-40: tự nhập thì chọn tỉnh → phường / xã từ danh mục + số nhà, ghép thành một dòng địa chỉ.
+const nhapDc = ref({ maTinh: null, maPhuong: null, tinh: '', phuong: '', duong: '' })
+const tuNhapDiaChi = computed(() => !diaChiDaLuu.value.some(a => String(a.id) === String(idDiaChiChon.value)))
+function ghepDiaChi() {
+  const d = nhapDc.value
+  form.value.diaChi = [d.duong.trim(), d.phuong, d.tinh].filter(Boolean).join(', ')
+}
+function doiDvhc({ tinh, phuong }) { nhapDc.value.tinh = tinh; nhapDc.value.phuong = phuong; ghepDiaChi() }
 onMounted(async () => {
   if (!isAuthed.value) return
   try {
@@ -123,6 +133,11 @@ async function datHang() {
   if (!canDangNhap(router)) return
   if (!form.value.tenNguoiNhan.trim()) { loi.value = 'Nhập tên người nhận.'; return }
   if (!/^0\d{8,10}$/.test(form.value.soDienThoai.trim())) { loi.value = 'Số điện thoại không hợp lệ.'; return }
+  if (tuNhapDiaChi.value) {
+    if (nhapDc.value.maTinh == null) { loi.value = 'Chọn tỉnh / thành phố nhận hàng.'; return }
+    if (nhapDc.value.maPhuong == null) { loi.value = 'Chọn phường / xã nhận hàng.'; return }
+    if (!nhapDc.value.duong.trim()) { loi.value = 'Nhập số nhà, tên đường.'; return }
+  }
   if (!form.value.diaChi.trim()) { loi.value = 'Nhập địa chỉ nhận hàng.'; return }
   dangGui.value = true
   try {
@@ -292,10 +307,15 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <label class="lbl">Địa chỉ <span class="text-danger">*</span></label>
             <select v-if="diaChiDaLuu.length" class="form-select form-select-sm mb-1" :value="idDiaChiChon"
                     aria-label="Chọn địa chỉ đã lưu" @change="chonDiaChi($event.target.value)">
-              <option value="" disabled>— Chọn địa chỉ đã lưu —</option>
               <option v-for="a in diaChiDaLuu" :key="a.id" :value="a.id">{{ dongDiaChi(a) }}{{ a.diaChiMacDinh ? ' (mặc định)' : '' }}</option>
+              <option value="">+ Nhập địa chỉ khác</option>
             </select>
-            <textarea rows="2" class="form-control form-control-sm mb-2" v-model="form.diaChi" placeholder="Số nhà, đường, phường, quận, tỉnh"></textarea>
+            <div v-if="tuNhapDiaChi" class="mb-2">
+              <ChonDiaChi id-prefix="gh-dc" size="sm" v-model:ma-tinh="nhapDc.maTinh" v-model:ma-phuong="nhapDc.maPhuong" @doi="doiDvhc" />
+              <input id="gh-dc-duong" class="form-control form-control-sm mt-2" v-model="nhapDc.duong" @input="ghepDiaChi"
+                     placeholder="Số nhà, tên đường" aria-label="Số nhà, tên đường">
+            </div>
+            <div v-else class="small text-muted mb-2">{{ form.diaChi }}</div>
             <label class="lbl">Ghi chú</label>
             <textarea rows="2" class="form-control form-control-sm mb-3" v-model="form.ghiChu" placeholder="Giao giờ hành chính..."></textarea>
 

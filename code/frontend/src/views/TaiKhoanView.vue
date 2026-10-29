@@ -14,6 +14,7 @@ import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
 import PasswordInput from '../components/ui/PasswordInput.vue'
+import ChonDiaChi from '../components/ui/ChonDiaChi.vue'
 import { loiHoSo, loiDoiMatKhau, loiDiaChi, dongDiaChi, loiServer, MAT_KHAU_TOI_THIEU } from '../utils/taiKhoan'
 
 const router = useRouter()
@@ -80,7 +81,7 @@ async function doiMatKhau() {
 
 // ---------- Địa chỉ ----------
 const diaChis = ref([])
-const blankAddr = () => ({ id: null, diaChiThem: '', phuong: '', thanhPho: '', diaChiMacDinh: false })
+const blankAddr = () => ({ id: null, diaChiThem: '', maTinh: null, maPhuong: null, diaChiMacDinh: false })
 const addrForm = ref(null)     // null = form đóng
 const loiAddr = ref('')
 
@@ -97,8 +98,9 @@ function dongForm() { addrForm.value = null }
 async function luuDiaChi() {
   loiAddr.value = loiDiaChi(addrForm.value)
   if (loiAddr.value) return
-  const { id, diaChiThem, phuong, thanhPho, diaChiMacDinh } = addrForm.value
-  const body = { diaChiThem, phuong, thanhPho, diaChiMacDinh }
+  // Server điền tên tỉnh / phường theo mã (UC-AD-40), nên chỉ gửi mã.
+  const { id, diaChiThem, maTinh, maPhuong, diaChiMacDinh } = addrForm.value
+  const body = { diaChiThem, maTinh, maPhuong, diaChiMacDinh }
   try {
     if (id) await authApi.khachUpdateDiaChi(getToken(), id, body)
     else await authApi.khachAddDiaChi(getToken(), body)
@@ -305,19 +307,15 @@ onMounted(async () => {
         <div v-if="addrForm" class="card mb-3"><div class="card-body">
           <h6 class="fw-bold mb-3">{{ addrForm.id ? 'Sửa địa chỉ' : 'Thêm địa chỉ' }}</h6>
           <form @submit.prevent="luuDiaChi" novalidate>
-            <div class="mb-2">
-              <label class="form-label small mb-1" for="dc-duong">Số nhà, tên đường</label>
-              <input id="dc-duong" class="form-control" v-model="addrForm.diaChiThem" />
+            <div v-if="addrForm.id && addrForm.maTinh == null" class="alert alert-warning py-2 small">
+              Địa chỉ cũ "{{ dongDiaChi(addrForm) }}" nhập tay theo đơn vị hành chính trước 2025 — chọn lại tỉnh và phường / xã.
             </div>
-            <div class="row g-2 mb-2">
-              <div class="col-sm-6">
-                <label class="form-label small mb-1" for="dc-phuong">Phường / xã</label>
-                <input id="dc-phuong" class="form-control" v-model="addrForm.phuong" />
-              </div>
-              <div class="col-sm-6">
-                <label class="form-label small mb-1" for="dc-tp">Tỉnh / thành phố</label>
-                <input id="dc-tp" class="form-control" v-model="addrForm.thanhPho" />
-              </div>
+            <div class="mb-2">
+              <ChonDiaChi id-prefix="dc" v-model:ma-tinh="addrForm.maTinh" v-model:ma-phuong="addrForm.maPhuong" />
+            </div>
+            <div class="mb-2">
+              <label class="form-label small mb-1" for="dc-duong">Số nhà, tên đường <span class="text-danger">*</span></label>
+              <input id="dc-duong" class="form-control" v-model="addrForm.diaChiThem" placeholder="vd: 12 Trần Thái Tông" />
             </div>
             <div class="form-check mb-3">
               <input id="dc-md" class="form-check-input" type="checkbox" v-model="addrForm.diaChiMacDinh"

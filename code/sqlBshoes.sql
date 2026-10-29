@@ -471,6 +471,14 @@ CREATE TABLE dia_chi
     phuong NVARCHAR(100),
     dia_chi_them NVARCHAR(255),
 
+    /*
+        UC-AD-40: mã tỉnh / mã phường-xã theo đơn vị hành chính hai cấp từ 01/07/2025
+        (code/backend/src/main/resources/dvhc). thanh_pho / phuong giữ tên để hiển thị.
+        NULL = địa chỉ cũ nhập tay (trước UC-AD-40), vẫn hiển thị bình thường.
+    */
+    ma_tinh INT NULL,
+    ma_phuong INT NULL,
+
     nguoi_tao NVARCHAR(50),
     nguoi_cap_nhat NVARCHAR(50),
 

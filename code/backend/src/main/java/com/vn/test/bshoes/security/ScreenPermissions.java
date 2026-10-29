@@ -36,6 +36,8 @@ public final class ScreenPermissions {
             "GET /api/san-pham-chi-tiet/by-product/",
             "GET /api/san-pham-chi-tiet/by-ma/",
             "GET /api/loai-san-pham",
+            // danh mục tỉnh → phường / xã cho ô chọn địa chỉ (UC-AD-40)
+            "GET /api/dvhc",
             // customer cart / orders / pre-order
             "* /api/gio-hang/",
             "POST /api/dat-truoc",
