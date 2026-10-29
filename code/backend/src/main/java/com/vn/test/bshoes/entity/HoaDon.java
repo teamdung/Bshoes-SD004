@@ -10,13 +10,14 @@ import org.hibernate.annotations.Nationalized;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
  * Bảng hoa_don theo CSDL mới. trang_thai / loai_hoa_don: xem
- * {@link com.vn.test.bshoes.service.HoaDonTrangThai}. CSDL mới bỏ phi_ship và
- * phuong_thuc_thanh_toan (thanh toán nằm ở thanh_toan_hoa_don).
+ * {@link com.vn.test.bshoes.service.HoaDonTrangThai}. Thanh toán nằm ở thanh_toan_hoa_don;
+ * phi_ship / ngay_giao_du_kien thêm lại cho đơn giao (UC-AD-39).
  */
 @Getter
 @Setter
@@ -59,6 +60,13 @@ public class HoaDon {
 
     @Column(name = "tien_con_thieu", nullable = false)
     private BigDecimal tienConThieu = BigDecimal.ZERO;
+
+    /** UC-AD-39: phí vận chuyển server tính, đã cộng trong tong_tien_phai_tra. */
+    @Column(name = "phi_ship", nullable = false)
+    private BigDecimal phiShip = BigDecimal.ZERO;
+
+    @Column(name = "ngay_giao_du_kien")
+    private LocalDate ngayGiaoDuKien;
 
     @Nationalized
     @Column(name = "ten_nguoi_nhan", length = 100)

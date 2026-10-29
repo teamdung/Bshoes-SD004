@@ -48,6 +48,21 @@ class ThongKeRoiTest {
     }
 
     @Test
+    @DisplayName("UC-AD-65: doanh thu tổng / tháng trừ tiền đã hoàn qua phiếu trả hàng")
+    void truTienHoan() {
+        List<Object[]> hoan = new ArrayList<>();
+        hoan.add(new Object[]{new BigDecimal("2790000"), new BigDecimal("1590000")});
+        when(repo.tienHoanTra()).thenReturn(hoan);
+        when(repo.giaVonTong()).thenReturn(BigDecimal.ZERO);
+
+        ThongKeTongQuanDto dto = service.tongQuan();
+
+        assertThat(dto.getDoanhThu()).isEqualByComparingTo("14022000");
+        assertThat(dto.getDoanhThuThang()).isEqualByComparingTo("15222000");
+        assertThat(dto.getLoiNhuan()).isEqualByComparingTo("14022000");
+    }
+
+    @Test
     @DisplayName("Mọi dòng đã bán đều có giá nhập: giaVonDayDu = true")
     void duGiaNhap() {
         when(repo.giaVonTong()).thenReturn(new BigDecimal("10000000"));

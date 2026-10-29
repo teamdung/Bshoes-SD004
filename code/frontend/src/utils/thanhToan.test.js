@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan, gopTheoHinhThuc, moTaHinhThuc, tongHoanTien } from './thanhToan'
+import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan, gopTheoHinhThuc, moTaHinhThuc, tongHoanTien, hanConLai, dongChoVnPay, hanTraHangConLai } from './thanhToan'
 
 describe('tachThanhToan — dòng thanh_toan_hoa_don gửi lên server', () => {
   it('tiền mặt ghi đúng số phải trả, không ghi tiền khách đưa (tiền thừa trả lại)', () => {
@@ -84,5 +84,41 @@ describe('tongHoanTien', () => {
       { soTien: 900000, trangThai: 1 },
     ])).toBe(700000)
     expect(tongHoanTien(null)).toBe(0)
+  })
+})
+
+describe('hanConLai — hạn chuyển khoản (UC-AD-42)', () => {
+  const now = Date.parse('2026-10-29T10:00:00Z')
+  it('còn giờ / phút', () => {
+    expect(hanConLai({ hanThanhToan: '2026-10-30T09:30:00Z' }, now).text).toBe('Còn 23 giờ 30 phút để chuyển khoản, quá hạn đơn tự hủy')
+    expect(hanConLai({ hanThanhToan: '2026-10-29T10:05:00Z' }, now).text).toMatch('Còn 5 phút')
+  })
+  it('quá hạn / không có hạn', () => {
+    expect(hanConLai({ hanThanhToan: '2026-10-29T09:00:00Z' }, now)).toMatchObject({ quaHan: true })
+    expect(hanConLai({ hanThanhToan: null }, now)).toBeNull()
+    expect(hanConLai(null, now)).toBeNull()
+  })
+})
+
+describe('dòng chờ theo loại (UC-AD-49)', () => {
+  const don = { thanhToans: [{ id: 1, trangThai: 0, maPhuongThuc: 'VNPAY' }, { id: 2, trangThai: 2, maPhuongThuc: 'BANK' }] }
+  it('VNPay đang chờ không bị coi là chuyển khoản chờ xác nhận', () => {
+    expect(dongChoXacNhan(don)).toBeNull()
+    expect(dongChoVnPay(don)).toMatchObject({ id: 1 })
+  })
+  it('chuyển khoản chờ vẫn nhận ra như cũ (kể cả dữ liệu cũ thiếu maPhuongThuc)', () => {
+    expect(dongChoXacNhan({ thanhToans: [{ id: 3, trangThai: 0, maPhuongThuc: 'BANK' }] })).toMatchObject({ id: 3 })
+    expect(dongChoXacNhan({ thanhToans: [{ id: 4, trangThai: 0 }] })).toMatchObject({ id: 4 })
+    expect(dongChoVnPay({ thanhToans: [{ id: 3, trangThai: 0, maPhuongThuc: 'BANK' }] })).toBeNull()
+  })
+})
+
+describe('hanTraHangConLai (UC-AD-51)', () => {
+  const now = Date.parse('2026-10-29T10:00:00Z')
+  it('còn ngày / hết hạn / không áp dụng', () => {
+    expect(hanTraHangConLai({ hanTraHang: '2026-11-28T09:00:00Z' }, now).text).toBe('Còn 30 ngày để yêu cầu trả hàng')
+    expect(hanTraHangConLai({ hanTraHang: '2026-10-29T12:00:00Z' }, now).text).toBe('Còn 1 ngày để yêu cầu trả hàng')
+    expect(hanTraHangConLai({ hanTraHang: '2026-10-28T12:00:00Z' }, now)).toMatchObject({ het: true })
+    expect(hanTraHangConLai({}, now)).toBeNull()
   })
 })

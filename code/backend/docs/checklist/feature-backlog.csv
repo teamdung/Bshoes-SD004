@@ -32,7 +32,7 @@
 "Giỏ hàng — GioHangView.vue / GioHangController /nhan-hang",F-CART-07,"Khách xác nhận ""Đã nhận hàng"" — phải đúng SĐT chủ đơn, đơn Đang giao",Implemented
 "Giỏ hàng — GioHangView.vue",F-CART-08,"Màn hình xác nhận sau khi đặt hàng thành công (mã đơn + mua tiếp)",Implemented
 "Doanh Thu — DashboardView.vue / ThongKeController /hom-nay",F-DASH-01,"KPI hôm nay (doanh thu, số đơn, …)",Implemented
-"Doanh Thu — DashboardView.vue / ThongKeController /tong-quan",F-DASH-02,"Tổng quan doanh thu — chỉ cộng hóa đơn Hoàn thành (trang_thai = 3); cờ giaVonDayDu",Implemented
+"Doanh Thu — DashboardView.vue / ThongKeController /tong-quan",F-DASH-02,"Tổng quan doanh thu — hóa đơn Hoàn thành (trang_thai = 3) trừ tiền đã hoàn qua phiếu trả hàng Hoàn tất; cờ giaVonDayDu",Implemented
 "Doanh Thu — DashboardView.vue / ThongKeController /theo-ngay|/theo-thang|/theo-nam",F-DASH-03,"Biểu đồ doanh thu theo ngày / tháng / năm",Implemented
 "Doanh Thu — DashboardView.vue / ThongKeController /nam",F-DASH-04,"Bộ lọc chọn năm (danh sách năm lấy từ dữ liệu thật)",Implemented
 "Doanh Thu — DashboardView.vue / ThongKeController /san-pham",F-DASH-05,"Top sản phẩm bán chạy",Implemented
@@ -184,3 +184,16 @@
 "Giỏ hàng — GioHangView.vue / GioHangController /checkout (token khách)",F-CART-13,"Khách đăng nhập đặt hàng: điền sẵn người nhận / SĐT, chọn địa chỉ đã lưu, đơn gắn id khách của phiên",Implemented
 "Tài khoản — TaiKhoanView.vue / GioHangController /don-cua-toi",F-CART-14,"Tab Đơn hàng trong /tai-khoan: đơn của khách đăng nhập theo token, xác nhận Đã nhận hàng",Implemented
 "Bán tại quầy — HoaDonView.vue / utils/banTaiQuay.js",F-POS-26,"Một bảng Thanh toán + một nút Tạo hóa đơn (bán tại quầy → Lịch sử, giao hàng tận nơi → Đơn giao hàng, báo kết quả kèm link)",Implemented
+"Giao Hàng — DonQuaHanJob (@Scheduled) / HoaDonServiceImpl.tuHuyChuyenKhoanQuaHan",F-DH-11,"Tự hủy đơn chuyển khoản còn Chờ quá N giờ (mặc định 24): hoàn kho, trả suất KM, dòng chờ → Thất bại, lịch sử ""Hệ thống""",Implemented
+"Giỏ hàng / Tài khoản — GioHangView.vue, TaiKhoanView.vue / HoaDonDto.hanThanhToan",F-CART-15,"Hiện hạn chuyển khoản còn lại cho đơn chuyển khoản đang chờ (quá hạn đơn tự hủy)",Implemented
+"Giỏ hàng — GioHangView.vue, VnPayKetQuaView.vue / VnPayController, VnPayService",F-CART-16,"Thanh toán online qua VNPay (sandbox): tạo link, IPN / trang quay về kiểm chữ ký, thanh toán lại, đổi sang COD",Implemented
+"Tài khoản / Giỏ hàng — DongThoiGian.vue / DongThoiGianController, DongThoiGianService",F-CART-17,"Dòng thời gian trạng thái đơn cho khách (đặt hàng, xác nhận, giao, hủy / trả, cọc, thanh toán, đổi trả)",Implemented
+"Giao Hàng — DonTuHoanThanhJob (@Scheduled) / HoaDonServiceImpl.tuHoanThanhDonDaGiao",F-DH-12,"Tự hoàn thành đơn Đang giao quá N ngày (mặc định 7) khi không có yêu cầu đổi trả đang xử lý: thu COD còn thiếu, lịch sử ""Hệ thống""",Implemented
+"Giỏ hàng / Tài khoản / Đổi trả — HoaDonDto.hanTraHang, TraHangHoaDonReader.mocTraHang",F-CART-18,"Hạn yêu cầu trả hàng tính từ ngày hoàn thành; khách thấy ""Còn X ngày để yêu cầu trả hàng""",Implemented
+"Đơn giao hàng — DonHangView.vue / utils/donGiao.js",F-DH-13,"Chọn nhiều đơn: xác nhận / bắt đầu giao / in phiếu giao (mã QR, người nhận, SĐT, địa chỉ, tiền thu hộ COD, sản phẩm) hàng loạt",Implemented
+"Doanh Thu — DashboardView.vue / BaoCaoKinhDoanh.vue / BaoCaoKinhDoanhController /bao-cao",F-DASH-13,"Báo cáo kinh doanh: doanh thu tách kênh Tại quầy / Online theo ngày / tháng (trừ tiền hoàn), tỉ lệ hủy, tỉ lệ trả hàng theo sản phẩm và lý do, sản phẩm bán chậm, giá trị tồn kho, xuất Excel / CSV",Implemented
+"Giỏ hàng — GioHangView.vue / PhiShipController /gio-hang/phi-ship / HoaDonServiceImpl.datHangOnline",F-CART-19,"Phí vận chuyển + ngày giao dự kiến khi đặt online: server tính theo vùng địa chỉ (nội / ngoại thành / tỉnh khác), miễn phí khi đạt ngưỡng; giỏ hàng báo giá lại khi đổi địa chỉ",Implemented
+"Bán Hàng (POS) — HoaDonView.vue / useHoaDon.js / HoaDonServiceImpl.thanhToan",F-POS-27,"Đơn giao tạo tại quầy cộng phí vận chuyển theo địa chỉ nhận (server tính lại), phiếu in có phí ship",Implemented
+"Hệ Thống — HeThongView.vue / BangPhiShip.vue / PhiShipController /phi-ship",F-HT-04,"Bảng phí vận chuyển theo vùng (phí, ngưỡng miễn phí, số ngày giao, tỉnh / phường) sửa ở màn Hệ thống",Implemented
+"Lịch Sử — LichSuView.vue / HoaDonDienTuController /hoa-don-dien-tu/hoa-don/{id}",F-LS-07,"Xuất hóa đơn điện tử MÔ PHỎNG cho hóa đơn Hoàn thành (tên đơn vị, MST, địa chỉ, email); số tiền / thuế GTGT tách từ giá đã gồm thuế, khớp hóa đơn gốc",Implemented
+"Tra cứu HĐĐT — HoaDonDienTuView.vue / HoaDonDienTuController /hoa-don-dien-tu/tra-cuu/{ma}",F-LS-08,"Tra cứu hóa đơn điện tử mô phỏng theo mã (công khai), in / lưu PDF, ghi rõ trạng thái khi hóa đơn gốc đã trả hàng",Implemented

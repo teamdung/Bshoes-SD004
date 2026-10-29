@@ -116,13 +116,18 @@ class HoaDonDoanhThuTest {
     }
 
     @Test
-    @DisplayName("Không có nhân viên (khách tự xác nhận nhận hàng) thì không ghi lịch sử vì id_nhan_vien NOT NULL")
-    void khongNhanVienKhongGhiLichSu() {
+    @DisplayName("Không có nhân viên (khách tự xác nhận nhận hàng) vẫn ghi lịch sử: id_nhan_vien trống, người tạo 'Khách hàng'")
+    void khongNhanVienVanGhiLichSu() {
         hoaDon(12, DANG_GIAO, ONLINE);
 
         service.daGiao(12, null);
 
-        verify(lichSuRepo, never()).save(any());
+        org.mockito.ArgumentCaptor<com.vn.test.bshoes.entity.LichSuHoaDon> ls =
+                org.mockito.ArgumentCaptor.forClass(com.vn.test.bshoes.entity.LichSuHoaDon.class);
+        verify(lichSuRepo).save(ls.capture());
+        assertThat(ls.getValue().getIdNhanVien()).isNull();
+        assertThat(ls.getValue().getNguoiTao()).isEqualTo("Khách hàng");
+        assertThat(ls.getValue().getTrangThaiMoi()).isEqualTo(HOAN_THANH);
     }
 
     @Test

@@ -4,13 +4,15 @@
 // Several invoices sit on the queue at once; selecting a row in the queue table
 // loads that invoice into the editor. Cart math stays client-side; products load
 // from /api/hoa-don/pos-products with a mock fallback when the backend is offline.
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { hoaDonApi } from '../api/hoaDon'
 import { khachHangApi } from '../api/khachHang'
 import { useAuth } from './useAuth'
 import { posSanPham, posHinhThuc } from '../mock/data'
 import { dongThanhToanTaoHoaDon } from '../utils/banTaiQuay'
 import { tinhGiamGia } from '../utils/voucher'
+import { gioHangApi } from '../api/gioHang'
+import { phaiTraCoShip, taoBaoGiaShip } from '../utils/phiShip'
 
 const deep = v => JSON.parse(JSON.stringify(v))
 
@@ -502,8 +504,13 @@ export function useHoaDon() {
     if (id === 0) return 0
     return tinhGiamGia(tamTinh.value, voucherOptions.value.find(o => o.value === id))
   })
-  // CSDL mới không còn phi_ship: phải trả = tạm tính − giảm giá.
-  const phaiTra = computed(() => Math.max(0, tamTinh.value - giamGia.value))
+  // UC-AD-39: đơn giao cộng phí ship server báo giá theo địa chỉ (tạo đơn server tính lại).
+  const baoGiaShip = ref(null)
+  const goiBaoGia = taoBaoGiaShip(gioHangApi.phiShip, v => { baoGiaShip.value = v })
+  watch(() => [active.value?.giaoHang, active.value?.diaChi, tamTinh.value],
+    ([giao, dc, tt]) => goiBaoGia(giao ? dc : '', tt), { immediate: true })
+  const phiShip = computed(() => (active.value?.giaoHang ? Number(baoGiaShip.value?.phiShip) || 0 : 0))
+  const phaiTra = computed(() => phaiTraCoShip(tamTinh.value, giamGia.value, phiShip.value))
   const tienThua = computed(() => Math.max(0, (Number(active.value.khachDua) || 0) - phaiTra.value))
 
   // ---- queue footer: totals for today ----
@@ -601,7 +608,7 @@ export function useHoaDon() {
     addLine, removeLine, inc, dec, clampLine, hoanTra, scanAdd,
     bienTheOptions, doiBienThe, locTheoTen, xoaLoc,
     // money
-    soLuong, tamTinh, giamGia, phaiTra, tienThua,
+    soLuong, tamTinh, giamGia, phiShip, baoGiaShip, phaiTra, tienThua,
     // actions
     thanhToan, checkout,
   }

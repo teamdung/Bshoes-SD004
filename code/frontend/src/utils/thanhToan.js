@@ -45,9 +45,14 @@ export function vietQrUrl(soTien, noiDung) {
     + `&addInfo=${encodeURIComponent(noiDung || 'BShoes')}&accountName=BShoes`
 }
 
-/** Dòng thanh toán chuyển khoản đang chờ nhân viên xác nhận (nếu có). */
+/** Dòng thanh toán chuyển khoản đang chờ nhân viên xác nhận (nếu có). VNPay không tính — xem dongChoVnPay. */
 export function dongChoXacNhan(don) {
-  return (don?.thanhToans || []).find(t => t.trangThai === 0) || null
+  return (don?.thanhToans || []).find(t => t.trangThai === 0 && (t.maPhuongThuc ?? 'BANK') === 'BANK') || null
+}
+
+/** UC-AD-49: khoản VNPay khách chưa thanh toán xong (thanh toán lại / đổi sang COD). */
+export function dongChoVnPay(don) {
+  return (don?.thanhToans || []).find(t => t.trangThai === 0 && t.maPhuongThuc === 'VNPAY') || null
 }
 
 /**
@@ -76,4 +81,28 @@ export function moTaHinhThuc(thanhToans) {
  */
 export function tongHoanTien(thanhToans) {
   return (thanhToans || []).filter(t => t?.trangThai === 3).reduce((s, t) => s + (Number(t.soTien) || 0), 0)
+}
+
+/**
+ * UC-AD-42: thời gian còn lại để chuyển khoản trước khi đơn tự hủy (don.hanThanhToan là Instant).
+ * null nếu đơn không có hạn; { quaHan: true } khi đã quá hạn.
+ */
+export function hanConLai(don, now = Date.now()) {
+  const han = don?.hanThanhToan ? Date.parse(don.hanThanhToan) : NaN
+  if (Number.isNaN(han)) return null
+  const ms = han - now
+  if (ms <= 0) return { quaHan: true, text: 'Đã quá hạn chuyển khoản — đơn sẽ tự hủy' }
+  const phut = Math.ceil(ms / 60000)
+  const gio = Math.floor(phut / 60)
+  const text = gio > 0 ? `${gio} giờ ${phut % 60} phút` : `${phut} phút`
+  return { quaHan: false, text: `Còn ${text} để chuyển khoản, quá hạn đơn tự hủy` }
+}
+
+/** UC-AD-51: số ngày còn được yêu cầu trả hàng (don.hanTraHang là Instant, chỉ có với đơn Hoàn thành). */
+export function hanTraHangConLai(don, now = Date.now()) {
+  const han = don?.hanTraHang ? Date.parse(don.hanTraHang) : NaN
+  if (Number.isNaN(han)) return null
+  const ngay = Math.ceil((han - now) / 86400000)
+  if (ngay <= 0) return { het: true, text: 'Đã hết hạn yêu cầu trả hàng' }
+  return { het: false, text: `Còn ${ngay} ngày để yêu cầu trả hàng` }
 }
