@@ -31,7 +31,7 @@ public class LichSuHoaDon {
     private HoaDon idHoaDon;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_nhan_vien", nullable = false)
+    @JoinColumn(name = "id_nhan_vien")
     private com.vn.test.bshoes.entity.NhanVien idNhanVien;
 
     @Column(name = "trang_thai_cu")

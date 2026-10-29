@@ -93,6 +93,12 @@ public interface HoaDonService {
     List<HoaDonDto> donCuaKhach(int idKhachHang);
 
     /**
+     * UC-AD-42: hủy các đơn chuyển khoản tạo trước {@code moc} mà khách chưa trả: hoàn kho, trả
+     * suất khuyến mãi, dòng chờ → Thất bại, ghi lịch sử "Hệ thống". Trả về số đơn đã hủy.
+     */
+    int tuHuyChuyenKhoanQuaHan(java.time.Instant moc);
+
+    /**
      * Trả cả hóa đơn đã Hoàn thành: hoàn kho, chuyển Đã hủy (4) để rút khỏi doanh thu,
      * ghi lịch sử. CSDL mới không còn trạng thái "Trả hàng"; đổi trả từng sản phẩm đi
      * qua phieu_tra_hang (UC-AD-24).

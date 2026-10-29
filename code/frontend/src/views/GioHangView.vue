@@ -17,7 +17,7 @@ import { authApi } from '../api/auth'
 import { dongDiaChi } from '../utils/taiKhoan'
 import { tinhGiamGia, moTaPhieu } from '../utils/voucher'
 import { ngayGio } from '../utils/format'
-import { vietQrUrl, dongChoXacNhan } from '../utils/thanhToan'
+import { vietQrUrl, dongChoXacNhan, hanConLai } from '../utils/thanhToan'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 import { kepSoLuong, xepPhieu, phieuTotNhat } from '../utils/gioHang'
 
@@ -225,6 +225,8 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <p class="small mb-2">Quét mã để chuyển khoản <b>{{ vnd(dongChoXacNhan(donVuaTao).soTien) }}</b>, nội dung <b>{{ donVuaTao.ma }}</b>.
               Cửa hàng xác nhận khi nhận được tiền.</p>
             <img :src="vietQrUrl(dongChoXacNhan(donVuaTao).soTien, donVuaTao.ma)" alt="Mã VietQR chuyển khoản" style="width:220px;max-width:100%" class="mb-3">
+            <p v-if="hanConLai(donVuaTao)" class="small fw-semibold mb-3" :class="hanConLai(donVuaTao).quaHan ? 'text-danger' : 'text-warning'">
+              <i class="bi bi-clock"></i> {{ hanConLai(donVuaTao).text }}</p>
           </template>
           <p v-else class="text-muted small mb-3">Thanh toán khi nhận hàng (COD). Cửa hàng sẽ liên hệ số {{ donVuaTao.soDienThoai }} để giao.</p>
           <button class="btn btn-cart px-4 me-2" @click="xemDonCuaToi">Xem đơn của tôi</button>
@@ -393,7 +395,8 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                     <td class="small">{{ (o.chiTiet || []).map(c => c.ten).join(', ') || '—' }}</td>
                     <td class="text-end">{{ vnd(o.tongTien) }}</td>
                     <td><span class="badge-soft" :class="badge(o.trangThaiCode)">{{ o.trangThai }}</span>
-                      <div v-if="dongChoXacNhan(o)" class="small text-warning">Chờ xác nhận chuyển khoản</div></td>
+                      <div v-if="dongChoXacNhan(o)" class="small text-warning">Chờ xác nhận chuyển khoản</div>
+                      <div v-if="hanConLai(o)" class="small" :class="hanConLai(o).quaHan ? 'text-danger' : 'text-muted'">{{ hanConLai(o).text }}</div></td>
                     <td class="text-end">
                       <button class="btn btn-sm btn-outline-success py-0 px-2 text-nowrap" :aria-expanded="donMo === o.id" @click="donMo = donMo === o.id ? null : o.id">
                         <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> Chi tiết

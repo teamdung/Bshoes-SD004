@@ -32,4 +32,6 @@ public class HoaDonDto {
     private BigDecimal tongTienDaThanhToan;
     private BigDecimal tienConThieu;
     private List<ThanhToanDto> thanhToans;
+    /** UC-AD-42: hạn chuyển khoản (Instant ISO) — quá hạn đơn tự hủy; null nếu không áp dụng. */
+    private String hanThanhToan;
 }

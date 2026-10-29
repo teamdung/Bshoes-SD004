@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan, gopTheoHinhThuc, moTaHinhThuc, tongHoanTien } from './thanhToan'
+import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan, gopTheoHinhThuc, moTaHinhThuc, tongHoanTien, hanConLai } from './thanhToan'
 
 describe('tachThanhToan — dòng thanh_toan_hoa_don gửi lên server', () => {
   it('tiền mặt ghi đúng số phải trả, không ghi tiền khách đưa (tiền thừa trả lại)', () => {
@@ -84,5 +84,18 @@ describe('tongHoanTien', () => {
       { soTien: 900000, trangThai: 1 },
     ])).toBe(700000)
     expect(tongHoanTien(null)).toBe(0)
+  })
+})
+
+describe('hanConLai — hạn chuyển khoản (UC-AD-42)', () => {
+  const now = Date.parse('2026-10-29T10:00:00Z')
+  it('còn giờ / phút', () => {
+    expect(hanConLai({ hanThanhToan: '2026-10-30T09:30:00Z' }, now).text).toBe('Còn 23 giờ 30 phút để chuyển khoản, quá hạn đơn tự hủy')
+    expect(hanConLai({ hanThanhToan: '2026-10-29T10:05:00Z' }, now).text).toMatch('Còn 5 phút')
+  })
+  it('quá hạn / không có hạn', () => {
+    expect(hanConLai({ hanThanhToan: '2026-10-29T09:00:00Z' }, now)).toMatchObject({ quaHan: true })
+    expect(hanConLai({ hanThanhToan: null }, now)).toBeNull()
+    expect(hanConLai(null, now)).toBeNull()
   })
 })
