@@ -7,6 +7,7 @@ import { authApi } from '../api/auth'
 import { gioHangApi } from '../api/gioHang'
 import { vnd } from '../utils/format'
 import DonHangChiTiet from '../components/ui/DonHangChiTiet.vue'
+import DongThoiGian from '../components/DongThoiGian.vue'
 import { TT, TT_LABEL, trangThaiTone } from '../utils/hoaDonTrangThai'
 import { locDonTheoTrangThai, demTheoTrangThai } from '../utils/gioHang'
 import { dongChoXacNhan, hanConLai } from '../utils/thanhToan'
@@ -284,7 +285,10 @@ onMounted(async () => {
               <i class="bi text-muted" :class="donMo === o.id ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
             </div>
             <div v-if="donMo !== o.id" class="small text-muted mt-1">{{ (o.chiTiet || []).map(c => `${c.ten} ×${c.soLuong}`).join(', ') || '—' }}</div>
-            <DonHangChiTiet v-else :don="o" class="mt-2" />
+            <template v-else>
+              <DonHangChiTiet :don="o" class="mt-2" />
+              <DongThoiGian :id-hoa-don="o.id" :token="getToken()" />
+            </template>
             <div class="d-flex gap-2 mt-2">
               <button class="btn btn-sm btn-outline-success" @click="moDon(o)">
                 <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> {{ donMo === o.id ? 'Ẩn chi tiết' : 'Xem chi tiết' }}

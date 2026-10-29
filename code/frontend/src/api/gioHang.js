@@ -12,6 +12,9 @@ export const gioHangApi = {
   vnpayThanhToan: (idHoaDon, soDienThoai) => http.post(`/gio-hang/vnpay/thanh-toan/${idHoaDon}`, null, { params: { soDienThoai } }).then(r => r.data),
   vnpayDoiCod: (idHoaDon, soDienThoai) => http.post(`/gio-hang/vnpay/doi-cod/${idHoaDon}`, null, { params: { soDienThoai } }).then(r => r.data),
   vnpayKetQua: (query) => http.get('/gio-hang/vnpay/ket-qua', { params: query }).then(r => r.data),
+  // UC-AD-50 dòng thời gian đơn: theo SĐT (tra cứu) hoặc token khách (tab Đơn hàng).
+  dongThoiGian: (idHoaDon, soDienThoai) => http.get(`/gio-hang/don-hang/${idHoaDon}/dong-thoi-gian`, { params: { soDienThoai } }).then(r => r.data),
+  dongThoiGianCuaToi: (idHoaDon, token) => http.get(`/gio-hang/don-cua-toi/${idHoaDon}/dong-thoi-gian`, asKhach(token)).then(r => r.data),
   donCuaToi: (token) => http.get('/gio-hang/don-cua-toi', asKhach(token)).then(r => r.data),
   // Kiểm tra mã giảm giá trước khi đặt; lỗi 400 kèm lý do (hết hạn, chưa đủ đơn tối thiểu...).
   // Giá chương trình giảm giá cho các biến thể trong giỏ (UC-AD-25): ?ids=5&ids=9

@@ -261,6 +261,8 @@ Xem thêm [../regression-checklist.md](../regression-checklist.md) cho danh sác
   chạy thật với khóa thử qua biến môi trường, cổng sandbox giả lập: TC-CART-16-01..05 `Pass`,
   TC-CART-16-06 (thẻ test trên sandbox thật) `Blocked` — chưa có tài khoản sandbox. Chức năng
   187 → 188 (mới F-CART-16).
+- **#77 UC-AD-50** dòng thời gian đơn cho khách: DongThoiGianServiceTest 7/7, backend OK,
+  frontend 266/266 + build; chạy thật TC-CART-17-01..05 `Pass`. Chức năng 188 → 189 (F-CART-17).
 
 ### R8-Ngoc — 2026-10-22 23:00 (#54 UC-AD-15 phiếu giảm giá, #55 UC-AD-08 hoàn trả 1 dòng)
 

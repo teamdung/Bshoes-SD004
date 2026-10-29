@@ -187,3 +187,4 @@
 "Giao Hàng — DonQuaHanJob (@Scheduled) / HoaDonServiceImpl.tuHuyChuyenKhoanQuaHan",F-DH-11,"Tự hủy đơn chuyển khoản còn Chờ quá N giờ (mặc định 24): hoàn kho, trả suất KM, dòng chờ → Thất bại, lịch sử ""Hệ thống""",Implemented
 "Giỏ hàng / Tài khoản — GioHangView.vue, TaiKhoanView.vue / HoaDonDto.hanThanhToan",F-CART-15,"Hiện hạn chuyển khoản còn lại cho đơn chuyển khoản đang chờ (quá hạn đơn tự hủy)",Implemented
 "Giỏ hàng — GioHangView.vue, VnPayKetQuaView.vue / VnPayController, VnPayService",F-CART-16,"Thanh toán online qua VNPay (sandbox): tạo link, IPN / trang quay về kiểm chữ ký, thanh toán lại, đổi sang COD",Implemented
+"Tài khoản / Giỏ hàng — DongThoiGian.vue / DongThoiGianController, DongThoiGianService",F-CART-17,"Dòng thời gian trạng thái đơn cho khách (đặt hàng, xác nhận, giao, hủy / trả, cọc, thanh toán, đổi trả)",Implemented

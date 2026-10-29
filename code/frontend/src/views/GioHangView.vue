@@ -7,6 +7,7 @@ import { useCart } from '../composables/useCart'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
 import DonHangChiTiet from '../components/ui/DonHangChiTiet.vue'
+import DongThoiGian from '../components/DongThoiGian.vue'
 import { gioHangApi } from '../api/gioHang'
 import { datTruocApi } from '../api/datTruoc'
 import { vnd } from '../utils/format'
@@ -446,7 +447,8 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                       </button>
                     </td>
                   </tr>
-                  <tr v-if="donMo === o.id"><td colspan="6" class="bg-light"><DonHangChiTiet :don="o" /></td></tr>
+                  <tr v-if="donMo === o.id"><td colspan="6" class="bg-light"><DonHangChiTiet :don="o" />
+                    <DongThoiGian :id-hoa-don="o.id" :so-dien-thoai="tra.sdt.trim()" /></td></tr>
                 </template>
               </tbody>
             </table>
