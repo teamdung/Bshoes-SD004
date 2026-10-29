@@ -22,6 +22,7 @@ import { downloadJson, stamp } from '../utils/csv'
 import { bienTheApi } from '../api/bienThe'
 import { sanPhamApi } from '../api/sanPham'
 import { uploadApi } from '../api/upload'
+import { doiCho, TOI_DA_ANH } from '../utils/anhSanPham'
 import {
   TRANG_THAI_BIEN_THE, TT_DANG_BAN, trangThaiSo, nhanTrangThai, conBayBan, ngayInput,
 } from '../utils/bienThe'
@@ -107,7 +108,7 @@ function blankSP() {
   return {
     id: null, ma: '', ten: '', loaiSP: '', chatLieu: chatLieuList[0] || '',
     kieuDang: '', coGiay: '', dayGiay: '', thuongHieu: thuongHieuList[0] || '',
-    xuatXu: '', moTa: '', imageUrl: '', thoiHanBaoHanh: 12, bienThe: [],
+    xuatXu: '', moTa: '', imageUrl: '', thoiHanBaoHanh: 12, bienThe: [], anh: [],
   }
 }
 const spForm = ref(blankSP())
@@ -117,6 +118,40 @@ const spModalOpen = ref(false)
 function selectSP(p) {
   spSelectedId.value = p.id
   spForm.value = { ...blankSP(), ...JSON.parse(JSON.stringify(p)) }
+  // Ảnh chung đến từ server với mau = null; ô chọn màu dùng '' cho "Chung".
+  spForm.value.anh = (Array.isArray(spForm.value.anh) ? spForm.value.anh : []).map(x => ({ url: x.url, mau: x.mau || '' }))
+}
+
+// ---- thư viện ảnh sản phẩm (UC-AD-47) ----
+// Ảnh đầu tiên là ảnh đại diện. Mỗi ảnh gắn một màu (ảnh của màu đó ở trang chi tiết) hoặc
+// để "Chung". Lưu cùng nút Tạo mới / Lưu (Sửa).
+const spAnhFile = ref(null)
+const spAnhDay = computed(() => (spForm.value.anh || []).length >= TOI_DA_ANH)
+// Màu gợi ý trước: màu của các biến thể sản phẩm này, rồi các màu còn lại.
+const spMauAnh = computed(() => {
+  const cuaSp = [...new Set((spForm.value.bienThe || []).map(b => b.mau).filter(Boolean))]
+  return [...cuaSp, ...mauSacList.filter(m => !cuaSp.includes(m))]
+})
+function spThemAnh(url) {
+  if (!url) return
+  if (spAnhDay.value) { notify(`Tối đa ${TOI_DA_ANH} ảnh cho một sản phẩm`, 'warning'); return }
+  if ((spForm.value.anh || []).some(a => a.url === url)) { notify('Ảnh này đã có trong danh sách', 'warning'); return }
+  spForm.value.anh = [...(spForm.value.anh || []), { url, mau: '' }]
+}
+function spXoaAnh(i) { spForm.value.anh = spForm.value.anh.filter((_, j) => j !== i) }
+function spDoiAnh(i, buoc) { spForm.value.anh = doiCho(spForm.value.anh, i, buoc) }
+async function spTaiAnh(ev) {
+  const file = ev.target.files && ev.target.files[0]
+  ev.target.value = ''
+  if (!file) return
+  const { ok, error } = validateImageFile(file)
+  if (!ok) { notify(error, 'warning'); return }
+  try {
+    const res = await uploadApi.image(file)
+    spThemAnh(res.url)
+  } catch (e) {
+    notify(crudErrorMessage(e) || 'Tải ảnh thất bại', 'warning')
+  }
 }
 function xemSP(p) {
   selectSP(p)
@@ -597,10 +632,11 @@ async function ctAn() {
     <AppModal v-model:open="spModalOpen" size="lg" :title="spForm.id ? `Chi tiết sản phẩm ${spForm.ma}` : 'Thêm sản phẩm'">
       <div class="row g-3">
         <div class="col-md-4 text-center">
-          <button type="button" class="img-choose sp-modal-img" @click="spImgOpen = true" title="Chọn ảnh">
-            <img :src="spForm.imageUrl || PLACEHOLDER" alt="" @error="onImgError">
-            <span class="img-choose-overlay"><i class="bi bi-images"></i> Chọn ảnh</span>
+          <button type="button" class="img-choose sp-modal-img" @click="spAnhDay || (spImgOpen = true)" :title="spAnhDay ? 'Đã đủ ảnh' : 'Thêm ảnh'">
+            <img :src="spForm.anh?.[0]?.url || spForm.imageUrl || PLACEHOLDER" :alt="spForm.ten ? `Ảnh đại diện ${spForm.ten}` : 'Ảnh đại diện'" @error="onImgError">
+            <span class="img-choose-overlay"><i class="bi bi-images"></i> Thêm ảnh</span>
           </button>
+          <div class="small text-muted mt-1">Ảnh đại diện = ảnh đầu tiên</div>
           <!-- Giá / tồn / trạng thái chỉ đọc: chúng thuộc về biến thể, sửa ở tab
                "Sản phẩm chi tiết". Sản phẩm cha không có ô nhập giá. -->
           <div class="sp-rollup text-start" v-if="spForm.id">
@@ -638,6 +674,35 @@ async function ctAn() {
           </dl>
         </div>
       </div>
+
+      <!-- Thư viện ảnh (UC-AD-47) -->
+      <div class="sp-anh mt-3 pt-3">
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+          <b>Ảnh sản phẩm</b>
+          <span class="text-muted small">{{ (spForm.anh || []).length }}/{{ TOI_DA_ANH }} · ảnh đầu tiên là ảnh đại diện · gắn màu để trang chi tiết đổi ảnh theo màu</span>
+          <span class="ms-auto d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-success" :disabled="spAnhDay" @click="spImgOpen = true"><i class="bi bi-images"></i> Thêm từ thư viện</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="spAnhDay" @click="spAnhFile?.click()"><i class="bi bi-upload"></i> Tải từ máy</button>
+            <input ref="spAnhFile" type="file" accept="image/jpeg,image/png" class="d-none" @change="spTaiAnh">
+          </span>
+        </div>
+        <div v-if="!(spForm.anh || []).length" class="text-muted small py-2">Chưa có ảnh. Trang chi tiết sẽ dùng ảnh của biến thể.</div>
+        <div v-else class="sp-anh-grid">
+          <div v-for="(a, i) in spForm.anh" :key="a.url" class="sp-anh-item" :class="{ dau: i === 0 }">
+            <img :src="a.url" :alt="`Ảnh ${i + 1}`" loading="lazy" @error="onImgError">
+            <span v-if="i === 0" class="sp-anh-tag">Đại diện</span>
+            <select class="form-select form-select-sm mt-1" v-model="a.mau" :aria-label="`Màu của ảnh ${i + 1}`">
+              <option value="">Chung</option>
+              <option v-for="m in spMauAnh" :key="m" :value="m">{{ m }}</option>
+            </select>
+            <div class="d-flex justify-content-between mt-1">
+              <button type="button" class="btn btn-sm btn-light py-0 px-2" :disabled="i === 0" :aria-label="`Đưa ảnh ${i + 1} lên trước`" @click="spDoiAnh(i, -1)"><i class="bi bi-arrow-left"></i></button>
+              <button type="button" class="btn btn-sm btn-light py-0 px-2 text-danger" :aria-label="`Xóa ảnh ${i + 1}`" @click="spXoaAnh(i)"><i class="bi bi-trash"></i></button>
+              <button type="button" class="btn btn-sm btn-light py-0 px-2" :disabled="i === spForm.anh.length - 1" :aria-label="`Đưa ảnh ${i + 1} ra sau`" @click="spDoiAnh(i, 1)"><i class="bi bi-arrow-right"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
       <template #footer>
         <button v-if="spForm.id" class="btn btn-outline-danger me-auto" @click="spAn">Ẩn (Xóa mềm)</button>
         <button class="btn btn-outline-secondary" @click="spModalOpen = false">Đóng</button>
@@ -646,7 +711,7 @@ async function ctAn() {
       </template>
     </AppModal>
 
-    <ImagePicker v-model:open="spImgOpen" v-model="spForm.imageUrl" />
+    <ImagePicker v-model:open="spImgOpen" model-value="" @update:model-value="spThemAnh" />
     <ImagePicker v-model:open="ctImgOpen" v-model="ctForm.imageUrl" />
 
     <!-- Thùng rác: biến thể đã ẩn (xóa mềm) -->
@@ -732,6 +797,12 @@ async function ctAn() {
 .sp-rollup-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .sp-rollup-warn { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--c-danger); }
 .sp-modal-img { border: 1px solid var(--c-border); }
+.sp-anh { border-top: 1px solid var(--c-border); }
+.sp-anh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.sp-anh-item { position: relative; border: 1px solid var(--c-border); border-radius: 8px; padding: 6px; background: #fff; }
+.sp-anh-item.dau { border-color: var(--c-primary); }
+.sp-anh-item img { width: 100%; height: 90px; object-fit: contain; background: #f7f9fb; border-radius: 6px; }
+.sp-anh-tag { position: absolute; top: 8px; left: 8px; background: var(--c-primary); color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 4px; }
 .sp-modal-img img { max-height: 180px; }
 .btn-eye { color: var(--c-primary); border: 1px solid var(--c-border); background: #fff; }
 .btn-eye:hover { background: var(--c-primary-subtle); color: var(--c-primary); }

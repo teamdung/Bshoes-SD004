@@ -15,6 +15,9 @@ import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
+import AppModal from '../components/ui/AppModal.vue'
+import SizeGuideModal from '../components/ui/SizeGuideModal.vue'
+import { anhTheoMau } from '../utils/anhSanPham'
 import { vnd } from '../utils/format'
 import { kepSoLuong } from '../utils/gioHang'
 import { choPhepDatTruoc, choPhepMua, muaDuocTheo, chonDuocTheo, ngayVN, trangThaiSo, TT_DAT_TRUOC } from '../utils/bienThe'
@@ -50,6 +53,27 @@ watch([mauChon, sizeChon, bienThe], () => {
 })
 
 const anh = computed(() => chon.value?.imageUrl || sp.value?.imageUrl || PLACEHOLDER)
+
+// ---- thư viện ảnh (UC-AD-47) ----
+// Ảnh riêng của màu đang chọn trước, rồi ảnh chung; sản phẩm cũ chưa có thư viện thì dùng
+// ảnh biến thể / ảnh đại diện như trước.
+const dsAnh = computed(() => {
+  const ds = anhTheoMau(sp.value?.anh, mauChon.value, [chon.value?.imageUrl, sp.value?.imageUrl])
+  return ds.length ? ds : [PLACEHOLDER]
+})
+const anhSo = ref(0)
+watch(dsAnh, () => { anhSo.value = 0 })          // đổi màu thì về ảnh đầu của màu đó
+const anhChinh = computed(() => dsAnh.value[anhSo.value] || dsAnh.value[0])
+function chuyenAnh(buoc) {
+  const n = dsAnh.value.length
+  anhSo.value = (anhSo.value + buoc + n) % n
+}
+const phongTo = ref(false)
+function phimAnh(e) {
+  if (e.key === 'ArrowLeft') { e.preventDefault(); chuyenAnh(-1) }
+  if (e.key === 'ArrowRight') { e.preventDefault(); chuyenAnh(1) }
+}
+const moBangSize = ref(false)
 // Giá luôn thuộc về biến thể. Chưa chọn biến thể thì lấy giá thấp nhất (giaTu) do
 // backend tổng hợp — sản phẩm cha không còn trường `gia` của riêng nó.
 const gia = computed(() => chon.value?.gia ?? sp.value?.giaTu ?? 0)
@@ -126,7 +150,7 @@ function cartItem() {
     id: chon.value.id,
     ten: sp.value.ten,
     gia: gia.value,
-    img: anh.value,
+    img: anhChinh.value || anh.value,
     mauSize: [chon.value.mau, chon.value.size].filter(Boolean).join(' / '),
     ton: ton.value,
     trangThai: chon.value.trangThai,
@@ -191,9 +215,24 @@ watch(() => route.params.id, load)
 
         <div class="d-grid gap-4" style="grid-template-columns:minmax(0,420px) minmax(0,1fr)">
           <!-- ảnh -->
-          <div class="detail-img">
-            <img :src="anh" :alt="sp.ten" @error="e => e.target.src = PLACEHOLDER">
-            <span class="tag-out" v-if="chon && !conHang">{{ duocDatTruoc && (ton > 0 || trangThaiSo(chon.trangThai) === TT_DAT_TRUOC) ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
+          <div class="gallery" @keydown="phimAnh">
+            <div class="detail-img">
+              <button type="button" class="zoom-btn" :aria-label="`Phóng to ảnh ${anhSo + 1} của ${sp.ten}`" @click="phongTo = true">
+                <img :src="anhChinh" :alt="`${sp.ten}${mauChon ? ' màu ' + mauChon : ''} – ảnh ${anhSo + 1}`" @error="e => e.target.src = PLACEHOLDER">
+              </button>
+              <span class="tag-out" v-if="chon && !conHang">{{ duocDatTruoc && (ton > 0 || trangThaiSo(chon.trangThai) === TT_DAT_TRUOC) ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
+              <template v-if="dsAnh.length > 1">
+                <button type="button" class="nav-anh trai" aria-label="Ảnh trước" @click="chuyenAnh(-1)"><i class="bi bi-chevron-left"></i></button>
+                <button type="button" class="nav-anh phai" aria-label="Ảnh sau" @click="chuyenAnh(1)"><i class="bi bi-chevron-right"></i></button>
+                <span class="dem-anh">{{ anhSo + 1 }}/{{ dsAnh.length }}</span>
+              </template>
+            </div>
+            <div v-if="dsAnh.length > 1" class="thumbs" role="tablist" aria-label="Ảnh sản phẩm">
+              <button v-for="(u, i) in dsAnh" :key="u" type="button" class="thumb" :class="{ on: i === anhSo }"
+                      role="tab" :aria-selected="i === anhSo" :aria-label="`Ảnh ${i + 1}`" @click="anhSo = i">
+                <img :src="u" :alt="`${sp.ten} – ảnh nhỏ ${i + 1}`" loading="lazy" @error="e => e.target.src = PLACEHOLDER">
+              </button>
+            </div>
           </div>
 
           <!-- thông tin -->
@@ -235,7 +274,12 @@ watch(() => route.params.id, load)
             </div>
             <!-- chọn size -->
             <div class="mb-3" v-if="sizeList.length">
-              <div class="lbl mb-1">Kích cỡ</div>
+              <div class="d-flex align-items-center mb-1">
+                <div class="lbl">Kích cỡ</div>
+                <button type="button" class="btn btn-link btn-sm p-0 ms-auto size-link" @click="moBangSize = true">
+                  <i class="bi bi-rulers"></i> Hướng dẫn chọn size
+                </button>
+              </div>
               <div class="d-flex flex-wrap gap-1">
                 <button v-for="s in sizeList" :key="s" class="opt" :class="{ on: sizeChon === s, out: khongChonSize(s), pre: chiDatTruocSize(s) }"
                         :title="khongChonSize(s) ? 'Ngừng bán' : chiDatTruocSize(s) ? 'Chỉ nhận đặt trước' : ''"
@@ -298,6 +342,16 @@ watch(() => route.params.id, load)
     </div>
 
     <DatTruocModal :product="preOrder" @close="preOrder = null" @done="load" />
+    <SizeGuideModal v-if="sp" v-model:open="moBangSize" :thuong-hieu="sp.thuongHieu || ''" :sizes="sizeList" />
+    <AppModal v-model:open="phongTo" size="xl" :title="sp ? `${sp.ten} (${anhSo + 1}/${dsAnh.length})` : ''">
+      <div class="lightbox" tabindex="0" @keydown="phimAnh">
+        <img :src="anhChinh" :alt="sp ? `${sp.ten} – ảnh phóng to ${anhSo + 1}` : ''" @error="e => e.target.src = PLACEHOLDER">
+        <template v-if="dsAnh.length > 1">
+          <button type="button" class="nav-anh trai" aria-label="Ảnh trước" @click="chuyenAnh(-1)"><i class="bi bi-chevron-left"></i></button>
+          <button type="button" class="nav-anh phai" aria-label="Ảnh sau" @click="chuyenAnh(1)"><i class="bi bi-chevron-right"></i></button>
+        </template>
+      </div>
+    </AppModal>
   </div>
 </template>
 
@@ -314,6 +368,18 @@ watch(() => route.params.id, load)
 .sec { background:#fff; border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
 .detail-img { position:relative; background:#f7f9fb; border-radius:12px; aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; }
 .detail-img img { width:86%; height:86%; object-fit:contain; }
+.zoom-btn { border:0; background:none; padding:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; cursor:zoom-in; }
+.nav-anh { position:absolute; top:50%; transform:translateY(-50%); width:36px; height:36px; border-radius:50%; border:1px solid #e5e9ef; background:rgba(255,255,255,.92); color:#374151; display:flex; align-items:center; justify-content:center; }
+.nav-anh:hover { color:#0B895A; border-color:#0B895A; }
+.nav-anh.trai { left:10px; } .nav-anh.phai { right:10px; }
+.dem-anh { position:absolute; bottom:10px; right:12px; background:rgba(0,0,0,.55); color:#fff; font-size:11px; padding:2px 8px; border-radius:999px; }
+.thumbs { display:flex; gap:8px; margin-top:10px; overflow-x:auto; padding-bottom:4px; }
+.thumb { flex:0 0 64px; height:64px; border:2px solid transparent; border-radius:8px; background:#f7f9fb; padding:2px; }
+.thumb img { width:100%; height:100%; object-fit:contain; }
+.thumb.on { border-color:#0B895A; }
+.size-link { color:#0B895A; font-size:12px; text-decoration:none; }
+.lightbox { position:relative; display:flex; align-items:center; justify-content:center; background:#f7f9fb; border-radius:10px; min-height:60vh; outline:none; }
+.lightbox img { max-width:100%; max-height:75vh; object-fit:contain; }
 .tag-out { position:absolute; top:12px; left:12px; background:#556; color:#fff; font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; }
 .price-box { color:#0B895A; font-weight:800; font-size:26px; }
 .price-old { color:#aab; text-decoration:line-through; font-size:16px; }

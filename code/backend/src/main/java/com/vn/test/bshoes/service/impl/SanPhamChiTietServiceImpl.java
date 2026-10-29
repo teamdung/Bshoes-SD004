@@ -1,5 +1,11 @@
 package com.vn.test.bshoes.service.impl;
 
+import java.util.stream.Collectors;
+import java.util.Set;
+import java.util.Objects;
+import java.util.Map;
+import com.vn.test.bshoes.repository.SanPhamAnhRepository;
+import com.vn.test.bshoes.entity.SanPhamAnh;
 import com.vn.test.bshoes.dto.BienTheDto;
 import com.vn.test.bshoes.dto.PosSanPhamDto;
 import com.vn.test.bshoes.entity.SanPhamChiTiet;
@@ -21,14 +27,17 @@ import java.util.UUID;
 @Service
 public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
 
+    private final SanPhamAnhRepository sanPhamAnhRepository;
     private final SanPhamChiTietRepository repo;
     private final SanPhamRepository sanPhamRepository;
     private final MauSacRepository mauSacRepository;
     private final KichCoRepository kichCoRepository;
 
     public SanPhamChiTietServiceImpl(SanPhamChiTietRepository repo, SanPhamRepository sanPhamRepository,
-                                     MauSacRepository mauSacRepository, KichCoRepository kichCoRepository) {
+                                     MauSacRepository mauSacRepository, KichCoRepository kichCoRepository,
+                                     SanPhamAnhRepository sanPhamAnhRepository) {
         this.repo = repo;
+        this.sanPhamAnhRepository = sanPhamAnhRepository;
         this.sanPhamRepository = sanPhamRepository;
         this.mauSacRepository = mauSacRepository;
         this.kichCoRepository = kichCoRepository;
@@ -237,7 +246,25 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
     @Override
     @Transactional(readOnly = true)
     public List<PosSanPhamDto> storeProducts() {
-        return repo.findForStore().stream().map(this::toPos).toList();
+        List<SanPhamChiTiet> ds = repo.findForStore();
+        List<PosSanPhamDto> kq = ds.stream().map(this::toPos).toList();
+        // Biến thể chưa có ảnh riêng: lấy ảnh đúng màu trong thư viện sản phẩm, không có thì
+        // ảnh đầu tiên (UC-AD-47). Nạp ảnh của mọi sản phẩm một lần, không truy vấn từng dòng.
+        Set<Integer> canAnh = kq.stream().filter(d -> !StringUtils.hasText(d.getImageUrl()))
+                .map(PosSanPhamDto::getIdSanPham).filter(Objects::nonNull).collect(Collectors.toSet());
+        if (!canAnh.isEmpty()) {
+            Map<Integer, List<SanPhamAnh>> theoSp = sanPhamAnhRepository.findByProducts(canAnh).stream()
+                    .collect(Collectors.groupingBy(a -> a.getIdSanPham().getId()));
+            for (PosSanPhamDto d : kq) {
+                if (StringUtils.hasText(d.getImageUrl())) continue;
+                List<SanPhamAnh> anh = theoSp.getOrDefault(d.getIdSanPham(), List.of());
+                d.setImageUrl(anh.stream()
+                        .filter(a -> a.getIdMauSac() != null && Objects.equals(a.getIdMauSac().getTenMauSac(), d.getMau()))
+                        .findFirst().or(() -> anh.stream().findFirst())
+                        .map(SanPhamAnh::getDuongDan).orElse(null));
+            }
+        }
+        return kq;
     }
 
     @Override
