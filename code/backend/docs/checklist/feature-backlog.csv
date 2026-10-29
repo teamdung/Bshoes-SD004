@@ -32,7 +32,7 @@
 "Giỏ hàng — GioHangView.vue / GioHangController /nhan-hang",F-CART-07,"Khách xác nhận ""Đã nhận hàng"" — phải đúng SĐT chủ đơn, đơn Đang giao",Implemented
 "Giỏ hàng — GioHangView.vue",F-CART-08,"Màn hình xác nhận sau khi đặt hàng thành công (mã đơn + mua tiếp)",Implemented
 "Doanh Thu — DashboardView.vue / ThongKeController /hom-nay",F-DASH-01,"KPI hôm nay (doanh thu, số đơn, …)",Implemented
-"Doanh Thu — DashboardView.vue / ThongKeController /tong-quan",F-DASH-02,"Tổng quan doanh thu — chỉ cộng hóa đơn Hoàn thành (trang_thai = 3); cờ giaVonDayDu",Implemented
+"Doanh Thu — DashboardView.vue / ThongKeController /tong-quan",F-DASH-02,"Tổng quan doanh thu — hóa đơn Hoàn thành (trang_thai = 3) trừ tiền đã hoàn qua phiếu trả hàng Hoàn tất; cờ giaVonDayDu",Implemented
 "Doanh Thu — DashboardView.vue / ThongKeController /theo-ngay|/theo-thang|/theo-nam",F-DASH-03,"Biểu đồ doanh thu theo ngày / tháng / năm",Implemented
 "Doanh Thu — DashboardView.vue / ThongKeController /nam",F-DASH-04,"Bộ lọc chọn năm (danh sách năm lấy từ dữ liệu thật)",Implemented
 "Doanh Thu — DashboardView.vue / ThongKeController /san-pham",F-DASH-05,"Top sản phẩm bán chạy",Implemented
@@ -191,3 +191,4 @@
 "Giao Hàng — DonTuHoanThanhJob (@Scheduled) / HoaDonServiceImpl.tuHoanThanhDonDaGiao",F-DH-12,"Tự hoàn thành đơn Đang giao quá N ngày (mặc định 7) khi không có yêu cầu đổi trả đang xử lý: thu COD còn thiếu, lịch sử ""Hệ thống""",Implemented
 "Giỏ hàng / Tài khoản / Đổi trả — HoaDonDto.hanTraHang, TraHangHoaDonReader.mocTraHang",F-CART-18,"Hạn yêu cầu trả hàng tính từ ngày hoàn thành; khách thấy ""Còn X ngày để yêu cầu trả hàng""",Implemented
 "Đơn giao hàng — DonHangView.vue / utils/donGiao.js",F-DH-13,"Chọn nhiều đơn: xác nhận / bắt đầu giao / in phiếu giao (mã QR, người nhận, SĐT, địa chỉ, tiền thu hộ COD, sản phẩm) hàng loạt",Implemented
+"Doanh Thu — DashboardView.vue / BaoCaoKinhDoanh.vue / BaoCaoKinhDoanhController /bao-cao",F-DASH-13,"Báo cáo kinh doanh: doanh thu tách kênh Tại quầy / Online theo ngày / tháng (trừ tiền hoàn), tỉ lệ hủy, tỉ lệ trả hàng theo sản phẩm và lý do, sản phẩm bán chậm, giá trị tồn kho, xuất Excel / CSV",Implemented

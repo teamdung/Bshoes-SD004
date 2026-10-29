@@ -270,6 +270,12 @@ Xem thêm [../regression-checklist.md](../regression-checklist.md) cho danh sác
   `rs.wasNull()` sai cột nên đơn khách vãng lai gửi yêu cầu trả hàng lỗi FK (báo Trường).
 - **#91 UC-AD-64** in phiếu giao + xử lý nhiều đơn: donGiao.test.js 3/3, frontend 270/270 + build,
   backend OK; chạy thật TC-DH-13-01..04 `Pass`. Chức năng 191 → 192 (F-DH-13).
+- **#92 UC-AD-65** báo cáo kinh doanh (`/api/thong-ke/bao-cao`, khối "Báo cáo kinh doanh" ở
+  dashboard): BaoCaoKinhDoanhTest 6/6, ThongKeRoiTest 4/4, BanHangDbIT 12/12 trên CSDL mới,
+  baoCao.test.js 3/3, frontend 273/273 + build; chạy thật TC-DASH-13-01..08 `Pass`. Phát hiện
+  "Tổng doanh thu" vẫn cộng HD001 dù PT001 đã hoàn đủ tiền → tổng quan nay trừ tiền hoàn của phiếu
+  trả hàng Hoàn tất (chỉ đơn còn Hoàn thành, trả cả đơn đã thành Đã hủy nên không trừ hai lần);
+  TC-DASH-02-01 chạy lại `Pass`. Chức năng 192 → 193 (F-DASH-13), sửa mô tả F-DASH-02.
 
 ### R8-Ngoc — 2026-10-22 23:00 (#54 UC-AD-15 phiếu giảm giá, #55 UC-AD-08 hoàn trả 1 dòng)
 

@@ -74,17 +74,30 @@ class BanHangDbIT {
     }
 
     @Test
-    @DisplayName("UC-AD-10: trả hàng HD001 hoàn kho và rút khỏi doanh thu")
+    @DisplayName("UC-AD-10: trả cả hóa đơn HD004 hoàn kho và rút khỏi doanh thu")
     void traHangHoanKho() {
-        int id = idHd("HD001");
+        // HD004 Hoàn thành, chưa có phiếu trả (HD001 đã hoàn đủ qua PT001 nên không còn trong doanh thu, UC-AD-65)
+        int id = idHd("HD004");
         BigDecimal truoc = thongKe.tongQuan().getDoanhThu();
-        Integer ton = jdbc.queryForObject("SELECT so_luong_ton FROM san_pham_chi_tiet WHERE id_san_pham_chi_tiet = 1", Integer.class);
+        BigDecimal tien = cot("SELECT tong_tien_phai_tra FROM hoa_don WHERE id_hoa_don = ?", id);
+        String ton = "SELECT SUM(s.so_luong_ton) FROM san_pham_chi_tiet s WHERE s.id_san_pham_chi_tiet IN "
+                + "(SELECT id_san_pham_chi_tiet FROM hoa_don_chi_tiet WHERE id_hoa_don = ?)";
+        BigDecimal tonTruoc = cot(ton, id);
+        BigDecimal soLuong = cot("SELECT SUM(so_luong) FROM hoa_don_chi_tiet WHERE id_hoa_don = ?", id);
 
         hoaDon.traHang(id, NV);
 
-        assertThat(jdbc.queryForObject("SELECT so_luong_ton FROM san_pham_chi_tiet WHERE id_san_pham_chi_tiet = 1", Integer.class))
-                .isEqualTo(ton + 1);
-        assertThat(thongKe.tongQuan().getDoanhThu()).isEqualByComparingTo(truoc.subtract(new BigDecimal("2790000")));
+        assertThat(cot(ton, id)).isEqualByComparingTo(tonTruoc.add(soLuong));
+        assertThat(thongKe.tongQuan().getDoanhThu()).isEqualByComparingTo(truoc.subtract(tien));
+    }
+
+    @Test
+    @DisplayName("UC-AD-65: HD001 đã hoàn tiền đủ qua PT001 → không tính vào doanh thu dashboard")
+    void donDaTraKhongTinhDoanhThu() {
+        BigDecimal gop = cot("SELECT ISNULL(SUM(tong_tien_phai_tra), 0) FROM hoa_don WHERE trang_thai = 3");
+        BigDecimal hd001 = cot("SELECT tong_tien_phai_tra FROM hoa_don WHERE ma_hoa_don = 'HD001'");
+        assertThat(cot("SELECT so_tien_hoan FROM phieu_tra_hang WHERE ma_phieu_tra = 'PT001'")).isEqualByComparingTo(hd001);
+        assertThat(thongKe.tongQuan().getDoanhThu()).isEqualByComparingTo(gop.subtract(hd001));
     }
 
     // ---------------------------------------------------------------- UC-AD-09
@@ -131,7 +144,9 @@ class BanHangDbIT {
     @DisplayName("UC-AD-22: dashboard chạy trên CSDL mới; seed chưa có giá nhập → ROI rỗng, lợi nhuận ước tính")
     void roiVaTongQuan() {
         ThongKeTongQuanDto tq = thongKe.tongQuan();
-        BigDecimal dt = cot("SELECT ISNULL(SUM(tong_tien_phai_tra), 0) FROM hoa_don WHERE trang_thai = 3");
+        BigDecimal dt = cot("SELECT ISNULL(SUM(tong_tien_phai_tra), 0) FROM hoa_don WHERE trang_thai = 3")
+                .subtract(cot("SELECT ISNULL(SUM(pt.so_tien_hoan), 0) FROM phieu_tra_hang pt JOIN hoa_don hd "
+                        + "ON hd.id_hoa_don = pt.id_hoa_don WHERE pt.trang_thai = 4 AND pt.trang_thai_xoa = 0 AND hd.trang_thai = 3"));
         assertThat(tq.getDoanhThu()).isEqualByComparingTo(dt);
         assertThat(thongKe.dongTien(2026)).isNotEmpty();
         if (cot("SELECT COUNT(gia_nhap) FROM san_pham_chi_tiet").signum() == 0) {
