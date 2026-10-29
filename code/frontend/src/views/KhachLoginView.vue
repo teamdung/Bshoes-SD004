@@ -14,7 +14,7 @@
           </div>
           <div class="mb-3">
             <label class="form-label small mb-1" for="kl-mk">Mật khẩu</label>
-            <input id="kl-mk" type="password" class="form-control" v-model="matKhau" autocomplete="current-password" />
+            <PasswordInput id="kl-mk" v-model="matKhau" autocomplete="current-password" />
           </div>
           <div v-if="error" class="alert alert-danger py-2 small" role="alert">{{ error }}</div>
           <button type="submit" class="btn btn-brand w-100" :disabled="dangGui">
@@ -32,6 +32,7 @@
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
+import PasswordInput from '../components/ui/PasswordInput.vue'
 import { loiServer, duongDanQuayLai } from '../utils/taiKhoan'
 
 const route = useRoute()

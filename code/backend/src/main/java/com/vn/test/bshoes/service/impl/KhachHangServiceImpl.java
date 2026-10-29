@@ -19,9 +19,19 @@ import java.util.regex.Pattern;
 public class KhachHangServiceImpl implements KhachHangService {
 
     static final int MAT_KHAU_TOI_THIEU = 6;
-    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
-    // Cùng quy tắc với form M-11: bắt đầu bằng 0, tổng 9–11 chữ số.
-    private static final Pattern SDT = Pattern.compile("^0\\d{8,10}$");
+    // BCrypt chỉ nhận tối đa 72 byte; dài hơn thì thư viện ném lỗi tiếng Anh.
+    static final int MAT_KHAU_TOI_DA_BYTE = 72;
+    // Theo độ dài cột: ten_khach_hang NVARCHAR(100), email VARCHAR(100). Vượt quá thì SQL lỗi -> 500.
+    static final int TEN_TOI_DA = 100;
+    static final int EMAIL_TOI_DA = 100;
+    // Phần trước @ không bắt đầu / kết thúc bằng dấu chấm, không có ".."; đuôi tên miền ít nhất 2 chữ cái.
+    private static final Pattern EMAIL = Pattern.compile(
+            "^(?!\\.)(?!.*\\.\\.)[A-Za-z0-9._%+-]+(?<!\\.)@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$");
+    // Di động 10 số đầu 03/05/07/08/09, hoặc máy bàn 11 số đầu 02.
+    private static final Pattern SDT = Pattern.compile("^(0[35789]\\d{8}|02\\d{9})$");
+    // Chữ cái (kể cả tiếng Việt có dấu), khoảng trắng và . ' - (vd. "Nguyễn Văn A.", "O'Neil").
+    private static final Pattern TEN = Pattern.compile("^[\\p{L}\\p{M}][\\p{L}\\p{M} .'-]*$");
+    private static final java.util.Set<String> GIOI_TINH = java.util.Set.of("Nam", "Nữ");
 
     private final KhachHangRepository repo;
 
@@ -61,6 +71,7 @@ public class KhachHangServiceImpl implements KhachHangService {
      */
     private void kiemTraLienHe(String email, String sdt, Integer idHienTai) {
         if (email != null) {
+            if (email.length() > EMAIL_TOI_DA) throw new IllegalArgumentException("Email tối đa " + EMAIL_TOI_DA + " ký tự");
             if (!EMAIL.matcher(email).matches()) throw new IllegalArgumentException("Email không hợp lệ");
             KhachHang trung = repo.findActiveByEmail(email);
             if (trung != null && !Objects.equals(trung.getId(), idHienTai)) {
@@ -69,7 +80,7 @@ public class KhachHangServiceImpl implements KhachHangService {
         }
         if (sdt != null) {
             if (!SDT.matcher(sdt).matches()) {
-                throw new IllegalArgumentException("Số điện thoại không hợp lệ (bắt đầu bằng 0, 9–11 chữ số)");
+                throw new IllegalArgumentException("Số điện thoại không hợp lệ (di động 10 số đầu 03/05/07/08/09, máy bàn 11 số đầu 02)");
             }
             KhachHang trung = repo.findActiveBySoDienThoai(sdt);
             if (trung != null && !Objects.equals(trung.getId(), idHienTai)) {
@@ -82,12 +93,25 @@ public class KhachHangServiceImpl implements KhachHangService {
         if (matKhau == null || matKhau.length() < MAT_KHAU_TOI_THIEU) {
             throw new IllegalArgumentException("Mật khẩu phải có ít nhất " + MAT_KHAU_TOI_THIEU + " ký tự");
         }
+        if (matKhau.isBlank()) throw new IllegalArgumentException("Mật khẩu không được chỉ gồm dấu cách");
+        if (matKhau.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAT_KHAU_TOI_DA_BYTE) {
+            throw new IllegalArgumentException("Mật khẩu quá dài (tối đa " + MAT_KHAU_TOI_DA_BYTE + " ký tự không dấu)");
+        }
     }
 
     private static String batBuocTen(String ten) {
         String t = clean(ten);
         if (t == null) throw new IllegalArgumentException("Nhập tên khách hàng");
+        if (t.length() > TEN_TOI_DA) throw new IllegalArgumentException("Họ tên tối đa " + TEN_TOI_DA + " ký tự");
+        if (!TEN.matcher(t).matches()) throw new IllegalArgumentException("Họ tên chỉ gồm chữ cái và khoảng trắng");
         return t;
+    }
+
+    /** null / rỗng = không chọn; còn lại chỉ nhận "Nam" hoặc "Nữ" (cột gioi_tinh NVARCHAR(10)). */
+    private static String gioiTinh(String s) {
+        String g = clean(s);
+        if (g != null && !GIOI_TINH.contains(g)) throw new IllegalArgumentException("Giới tính chỉ nhận Nam hoặc Nữ");
+        return g;
     }
 
     /**
@@ -136,7 +160,7 @@ public class KhachHangServiceImpl implements KhachHangService {
         kiemTraLienHe(email, sdt, null);
         KhachHang e = new KhachHang();
         e.setTenKhachHang(batBuocTen(dto.getTen()));
-        e.setGioiTinh(clean(dto.getGioiTinh()));
+        e.setGioiTinh(gioiTinh(dto.getGioiTinh()));
         e.setSoDienThoai(sdt);
         e.setEmail(email);
         e.setDiaChi(clean(dto.getDiaChi()));
@@ -152,7 +176,7 @@ public class KhachHangServiceImpl implements KhachHangService {
         String sdt = clean(dto.getSdt());
         kiemTraLienHe(email, sdt, e.getId());
         e.setTenKhachHang(batBuocTen(dto.getTen()));
-        e.setGioiTinh(clean(dto.getGioiTinh()));
+        e.setGioiTinh(gioiTinh(dto.getGioiTinh()));
         e.setSoDienThoai(sdt);
         e.setEmail(email);
         e.setDiaChi(clean(dto.getDiaChi()));
@@ -189,7 +213,7 @@ public class KhachHangServiceImpl implements KhachHangService {
 
         KhachHang e = new KhachHang();
         e.setTenKhachHang(ten);
-        e.setGioiTinh(clean(dto.getGioiTinh()));
+        e.setGioiTinh(gioiTinh(dto.getGioiTinh()));
         e.setSoDienThoai(sdt);
         e.setEmail(email);
         e.setMatKhau(PasswordHasher.hash(password));
@@ -220,7 +244,7 @@ public class KhachHangServiceImpl implements KhachHangService {
         }
         kiemTraLienHe(email, sdt, e.getId());
         e.setTenKhachHang(batBuocTen(dto.getTen()));
-        e.setGioiTinh(clean(dto.getGioiTinh()));
+        e.setGioiTinh(gioiTinh(dto.getGioiTinh()));
         e.setEmail(email);
         e.setSoDienThoai(sdt);
         e.setNguoiCapNhat(e.getMaKhachHang());

@@ -12,7 +12,7 @@ import { useKhachHang } from '../composables/useKhachHang'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
 import { diaChiApi } from '../api/diaChi'
-import { loiDiaChi } from '../utils/taiKhoan'
+import { loiDiaChi, loiHoSo } from '../utils/taiKhoan'
 
 const { keyword, filtered, add, update, remove, load, isDemo } = useKhachHang()
 const { notify } = useToast()
@@ -45,11 +45,11 @@ function lamMoi() {
 }
 
 // Chỉ SĐT là bắt buộc — bảng khach_hang không có cột CCCD.
+// Tên, giới tính, email, SĐT kiểm tra cùng luật với tài khoản khách (utils/taiKhoan) và backend.
 function loiForm() {
   if (!form.value.ten?.trim()) return 'Nhập tên khách hàng'
   if (!form.value.sdt?.trim()) return 'Số điện thoại là bắt buộc'
-  if (!/^0\d{8,10}$/.test(form.value.sdt.trim())) return 'Số điện thoại không hợp lệ (bắt đầu bằng 0, 9–11 chữ số)'
-  return ''
+  return loiHoSo(form.value)
 }
 
 /*

@@ -13,6 +13,7 @@ import { dongChoXacNhan, hanConLai } from '../utils/thanhToan'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
+import PasswordInput from '../components/ui/PasswordInput.vue'
 import { loiHoSo, loiDoiMatKhau, loiDiaChi, dongDiaChi, loiServer, MAT_KHAU_TOI_THIEU } from '../utils/taiKhoan'
 
 const router = useRouter()
@@ -239,16 +240,16 @@ onMounted(async () => {
           <form @submit.prevent="doiMatKhau" novalidate>
             <div class="mb-2">
               <label class="form-label small mb-1" for="tk-mk-cu">Mật khẩu hiện tại</label>
-              <input id="tk-mk-cu" type="password" class="form-control" v-model="mk.matKhauCu" autocomplete="current-password" />
+              <PasswordInput id="tk-mk-cu" v-model="mk.matKhauCu" autocomplete="current-password" />
             </div>
             <div class="mb-2">
               <label class="form-label small mb-1" for="tk-mk-moi">Mật khẩu mới</label>
-              <input id="tk-mk-moi" type="password" class="form-control" v-model="mk.matKhauMoi" autocomplete="new-password" />
+              <PasswordInput id="tk-mk-moi" v-model="mk.matKhauMoi" autocomplete="new-password" />
               <div class="form-text">Ít nhất {{ MAT_KHAU_TOI_THIEU }} ký tự.</div>
             </div>
             <div class="mb-3">
               <label class="form-label small mb-1" for="tk-mk-2">Nhập lại mật khẩu mới</label>
-              <input id="tk-mk-2" type="password" class="form-control" v-model="mk.nhapLai" autocomplete="new-password" />
+              <PasswordInput id="tk-mk-2" v-model="mk.nhapLai" autocomplete="new-password" />
             </div>
             <div v-if="loiMk" class="alert alert-danger py-2 small">{{ loiMk }}</div>
             <button class="btn btn-outline-success w-100">Đổi mật khẩu</button>
