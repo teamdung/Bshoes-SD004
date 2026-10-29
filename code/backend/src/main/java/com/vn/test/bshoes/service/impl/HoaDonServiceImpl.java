@@ -792,6 +792,48 @@ public class HoaDonServiceImpl implements HoaDonService {
 
     @Override
     @Transactional
+    public HoaDonDto khachHuyDon(int idHoaDon, Integer idKhachHangPhien, String soDienThoai, String lyDo) {
+        HoaDon h = hoaDonRepository.findById(idHoaDon).orElse(null);
+        // Cùng thông báo cho "không có đơn" và "sai chủ đơn": không để lộ đơn nào tồn tại.
+        boolean laChu = h != null && Boolean.TRUE.equals(h.getLoaiHoaDon()) && (idKhachHangPhien != null
+                ? h.getIdKhachHang() != null && idKhachHangPhien.equals(h.getIdKhachHang().getId())
+                : soDienThoai != null && h.getSoDienThoai() != null && h.getSoDienThoai().equals(soDienThoai.trim()));
+        if (!laChu) throw new IllegalArgumentException("Không tìm thấy đơn hàng của bạn.");
+        if (!Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai())) {
+            throw new IllegalStateException("Đơn đã được cửa hàng xác nhận nên không tự hủy được nữa, vui lòng liên hệ cửa hàng.");
+        }
+        String lyDoSach = lyDo == null ? "" : lyDo.trim();
+        boolean hopLe = HoaDonService.LY_DO_KHACH_HUY.stream()
+                .anyMatch(l -> l.equals("Khác")
+                        ? lyDoSach.startsWith("Khác:") && !lyDoSach.substring(5).isBlank()   // "Khác" phải ghi thêm
+                        : lyDoSach.equals(l));
+        if (!hopLe) throw new IllegalArgumentException("Chọn lý do hủy đơn.");
+        if (lyDoSach.length() > 200) throw new IllegalArgumentException("Lý do hủy tối đa 200 ký tự.");
+
+        hoanKho(idHoaDon);
+        traSuatKhuyenMai(activeLines(idHoaDon));
+        for (ThanhToanHoaDon t : thanhToanHoaDonRepository.findByHoaDon(idHoaDon)) {
+            if (Integer.valueOf(ThanhToanHoaDon.CHO_THANH_TOAN).equals(t.getTrangThai())) {
+                t.setTrangThai(ThanhToanHoaDon.THAT_BAI);
+                t.setGhiChu("Khách hủy đơn trước khi thanh toán");
+                thanhToanHoaDonRepository.save(t);
+            }
+        }
+        hoanTien(h);   // tiền đã thu (chuyển khoản, cọc đặt trước) → Hoàn tiền: cửa hàng phải trả lại khách
+        int cu = h.getTrangThai();
+        String khach = h.getIdKhachHang() != null ? h.getIdKhachHang().getTenKhachHang() : h.getTenNguoiNhan();
+        if (khach == null || khach.isBlank()) khach = "Khách hàng";
+        if (khach.length() > 50) khach = khach.substring(0, 50);   // nguoi_tao / nguoi_cap_nhat NVARCHAR(50)
+        h.setTrangThai(DA_HUY);
+        h.setNgayCapNhat(Instant.now());
+        h.setNguoiCapNhat(khach);
+        hoaDonRepository.save(h);
+        ghiLichSu(h, cu, null, "Khách hủy đơn - lý do: " + lyDoSach, khach);
+        return toDto(h);
+    }
+
+    @Override
+    @Transactional
     public HoaDonDto huy(int idHoaDon, Integer idNhanVien) {
         HoaDon h = requireHoaDon(idHoaDon);
         Integer tt = h.getTrangThai();

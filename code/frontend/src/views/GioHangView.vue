@@ -21,7 +21,8 @@ import { phaiTraCoShip, moTaNgayGiao, goiYMienPhi, taoBaoGiaShip } from '../util
 import { ngayGio } from '../utils/format'
 import { vietQrUrl, dongChoXacNhan, dongChoVnPay, hanConLai, hanTraHangConLai } from '../utils/thanhToan'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
-import { kepSoLuong, xepPhieu, phieuTotNhat } from '../utils/gioHang'
+import { kepSoLuong, xepPhieu, phieuTotNhat, khachHuyDuoc } from '../utils/gioHang'
+import HuyDonModal from '../components/ui/HuyDonModal.vue'
 
 const router = useRouter()
 const { items, soLuong, setQty, remove, clear } = useCart()
@@ -216,6 +217,14 @@ async function daNhan(don) {
   } catch (e) {
     notify(e?.response?.data?.message || 'Không cập nhật được', 'warning')
   }
+}
+
+// UC-AD-41: khách tự hủy đơn Chờ xác nhận (vãng lai: server xét theo SĐT đã tra cứu).
+const donHuy = ref(null)
+async function daHuy(d) {
+  donHuy.value = null
+  notify(`Đã hủy đơn ${d?.ma || ''}`, 'success')
+  await traCuu()
 }
 
 // Khách chỉ xác nhận "đã nhận" khi đơn đang được giao (server cũng chặn trạng thái khác).
@@ -454,6 +463,9 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                       <button class="btn btn-sm btn-outline-success py-0 px-2 text-nowrap" :aria-expanded="donMo === o.id" @click="donMo = donMo === o.id ? null : o.id">
                         <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> Chi tiết
                       </button>
+                      <button v-if="khachHuyDuoc(o)" class="btn btn-sm btn-outline-danger py-0 px-2 text-nowrap mt-1" @click="donHuy = o">
+                        <i class="bi bi-x-circle"></i> Hủy đơn
+                      </button>
                     </td>
                   </tr>
                   <tr v-if="donMo === o.id"><td colspan="6" class="bg-light"><DonHangChiTiet :don="o" />
@@ -461,6 +473,8 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                 </template>
               </tbody>
             </table>
+            <HuyDonModal :don="donHuy" :so-dien-thoai="tra.sdt.trim()" :token="isAuthed ? getToken() : ''"
+                         @close="donHuy = null" @done="daHuy" />
           </div>
 
           <div class="sec p-3" v-if="tra.preorders.length">

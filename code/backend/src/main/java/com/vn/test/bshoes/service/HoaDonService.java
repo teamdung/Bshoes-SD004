@@ -89,6 +89,18 @@ public interface HoaDonService {
     /** Khách xác nhận đã nhận: phải đúng SĐT chủ đơn và đơn đang giao. */
     HoaDonDto khachNhanHang(int idHoaDon, String soDienThoai);
 
+    /** Lý do hủy chọn sẵn cho khách (UC-AD-41); "Khác" cho phép ghi thêm. */
+    List<String> LY_DO_KHACH_HUY = List.of("Đổi ý, không muốn mua nữa", "Đặt nhầm size / màu",
+            "Muốn đổi địa chỉ nhận hàng", "Tìm được giá tốt hơn", "Khác");
+
+    /**
+     * UC-AD-41: khách tự hủy đơn online còn Chờ xác nhận. Chủ đơn xác định bằng id khách của
+     * phiên ({@code idKhachHangPhien}) hoặc, với khách vãng lai, SĐT nhận hàng. Hoàn kho, trả
+     * suất khuyến mãi, dòng chờ thanh toán → Thất bại, dòng đã thu → Hoàn tiền (cần hoàn cho
+     * khách), lịch sử ghi lý do.
+     */
+    HoaDonDto khachHuyDon(int idHoaDon, Integer idKhachHangPhien, String soDienThoai, String lyDo);
+
     /** Đơn của một khách (đơn online + hoá đơn tại quầy đã chốt), mới nhất trước. */
     List<HoaDonDto> donCuaKhach(int idKhachHang);
 

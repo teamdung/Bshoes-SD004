@@ -60,3 +60,19 @@ export function demTheoTrangThai(dons) {
   }
   return dem
 }
+
+/** Khách chỉ tự hủy được đơn online còn Chờ xác nhận (UC-AD-41; server kiểm tra lại). */
+export function khachHuyDuoc(don) {
+  return don?.online === true && don?.trangThaiCode === 0
+}
+
+/**
+ * Chuỗi lý do gửi server: lý do chọn sẵn, hoặc "Khác: <ghi thêm>". Trả '' khi chưa đủ
+ * (chưa chọn, hoặc chọn Khác mà chưa ghi gì) để màn hình khóa nút xác nhận.
+ */
+export function lyDoHuyGui(chon, ghiThem) {
+  if (!chon) return ''
+  if (chon !== 'Khác') return chon
+  const them = String(ghiThem || '').trim()
+  return them ? `Khác: ${them}`.slice(0, 200) : ''
+}

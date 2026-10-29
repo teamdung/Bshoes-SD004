@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { kepSoLuong, xepPhieu, phieuTotNhat, locDonTheoTrangThai, demTheoTrangThai } from './gioHang'
+import { kepSoLuong, xepPhieu, phieuTotNhat, locDonTheoTrangThai, demTheoTrangThai, khachHuyDuoc, lyDoHuyGui } from './gioHang'
 
 describe('kepSoLuong — số lượng gõ tay', () => {
   it('giữ số hợp lệ', () => {
@@ -56,5 +56,21 @@ describe('lọc đơn của khách theo trạng thái', () => {
   })
   it('đếm theo trạng thái', () => {
     expect(demTheoTrangThai(dons)).toEqual({ tatCa: 4, 0: 1, 2: 2, 4: 1 })
+  })
+})
+
+describe('khách tự hủy đơn (UC-AD-41)', () => {
+  it('chỉ đơn online Chờ xác nhận', () => {
+    expect(khachHuyDuoc({ online: true, trangThaiCode: 0 })).toBe(true)
+    expect(khachHuyDuoc({ online: true, trangThaiCode: 1 })).toBe(false)
+    expect(khachHuyDuoc({ online: false, trangThaiCode: 0 })).toBe(false)
+    expect(khachHuyDuoc(null)).toBe(false)
+  })
+  it('lý do: chọn sẵn giữ nguyên, Khác phải ghi thêm', () => {
+    expect(lyDoHuyGui('Tìm được giá tốt hơn', 'x')).toBe('Tìm được giá tốt hơn')
+    expect(lyDoHuyGui('Khác', '  ')).toBe('')
+    expect(lyDoHuyGui('Khác', ' giao lâu quá ')).toBe('Khác: giao lâu quá')
+    expect(lyDoHuyGui('', 'abc')).toBe('')
+    expect(lyDoHuyGui('Khác', 'a'.repeat(300))).toHaveLength(200)
   })
 })

@@ -9,7 +9,8 @@ import { vnd } from '../utils/format'
 import DonHangChiTiet from '../components/ui/DonHangChiTiet.vue'
 import DongThoiGian from '../components/DongThoiGian.vue'
 import { TT, TT_LABEL, trangThaiTone } from '../utils/hoaDonTrangThai'
-import { locDonTheoTrangThai, demTheoTrangThai } from '../utils/gioHang'
+import { locDonTheoTrangThai, demTheoTrangThai, khachHuyDuoc } from '../utils/gioHang'
+import HuyDonModal from '../components/ui/HuyDonModal.vue'
 import { dongChoXacNhan, hanConLai, hanTraHangConLai } from '../utils/thanhToan'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
@@ -148,6 +149,13 @@ async function daNhan(o) {
   } catch (e) {
     xuLyLoi(e, 'Không cập nhật được đơn hàng')
   }
+}
+// UC-AD-41: khách tự hủy đơn Chờ xác nhận (server xét chủ đơn theo token).
+const donHuy = ref(null)
+async function daHuy(d) {
+  donHuy.value = null
+  notify(`Đã hủy đơn ${d?.ma || ''}`, 'success')
+  try { await taiDonHang() } catch (e) { xuLyLoi(e, 'Không tải lại được đơn hàng') }
 }
 // UC-AD-35: lọc theo trạng thái (null = tất cả) và mở từng đơn xem đủ chi tiết.
 const LOC_DON = [{ code: null, ten: 'Tất cả' }, ...Object.values(TT).map(code => ({ code, ten: TT_LABEL[code] }))]
@@ -295,9 +303,13 @@ onMounted(async () => {
                 <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> {{ donMo === o.id ? 'Ẩn chi tiết' : 'Xem chi tiết' }}
               </button>
               <button v-if="o.trangThaiCode === TT.DANG_GIAO" class="btn btn-sm btn-success" @click="daNhan(o)">Đã nhận hàng</button>
+              <button v-if="khachHuyDuoc(o)" class="btn btn-sm btn-outline-danger ms-auto" @click="donHuy = o">
+                <i class="bi bi-x-circle"></i> Hủy đơn
+              </button>
             </div>
           </div>
         </div>
+        <HuyDonModal :don="donHuy" :token="getToken()" @close="donHuy = null" @done="daHuy" />
       </div>
 
       <!-- ===== Địa chỉ ===== -->

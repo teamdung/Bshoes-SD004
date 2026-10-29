@@ -65,6 +65,24 @@ public class GioHangController {
         return hoaDonService.khachNhanHang(idHoaDon, soDienThoai);
     }
 
+    /** Lý do hủy chọn sẵn (UC-AD-41). */
+    @GetMapping("/ly-do-huy")
+    public List<String> lyDoHuy() {
+        return HoaDonService.LY_DO_KHACH_HUY;
+    }
+
+    /**
+     * Khách tự hủy đơn còn Chờ xác nhận (UC-AD-41). Có token khách thì chủ đơn xét theo id khách
+     * của phiên; khách vãng lai phải đưa đúng SĐT nhận hàng. Body: { soDienThoai?, lyDo }.
+     */
+    @PutMapping("/huy-don/{idHoaDon}")
+    public HoaDonDto huyDon(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token,
+                            @PathVariable int idHoaDon, @RequestBody(required = false) Map<String, String> body) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        Map<String, String> b = body == null ? Map.of() : body;
+        return hoaDonService.khachHuyDon(idHoaDon, s == null ? null : s.idKhachHang(), b.get("soDienThoai"), b.get("lyDo"));
+    }
+
     /** Kiểm tra mã giảm giá trước khi đặt (công khai như cả /api/gio-hang). */
     @GetMapping("/phieu-giam-gia")
     public com.vn.test.bshoes.dto.PhieuGiamGiaDto kiemTraPhieu(@RequestParam(required = false) String ma,
