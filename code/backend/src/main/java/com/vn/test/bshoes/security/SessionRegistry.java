@@ -74,6 +74,16 @@ public class SessionRegistry {
         }
     }
     
+    /** Hủy toàn bộ phiên đăng nhập của nhân viên khi đổi mật khẩu (UC-AD-46). */
+    public void revokeAllForNhanVien(Integer idNhanVien) {
+        if (idNhanVien != null) sessions.entrySet().removeIf(e -> idNhanVien.equals(e.getValue().idNhanVien()));
+    }
+
+    /** Hủy toàn bộ phiên đăng nhập của khách khi đổi mật khẩu (UC-AD-46). */
+    public void revokeAllForKhach(Integer idKhachHang) {
+        if (idKhachHang != null) khachSessions.entrySet().removeIf(e -> idKhachHang.equals(e.getValue().idKhachHang()));
+    }
+
     public void removeKhach(String token) {
         if (token != null) khachSessions.remove(token);
     }

@@ -7,6 +7,7 @@ import com.vn.test.bshoes.security.ApiAuthFilter;
 import com.vn.test.bshoes.security.SessionRegistry;
 import com.vn.test.bshoes.service.AuthService;
 import com.vn.test.bshoes.service.KhachHangService;
+import com.vn.test.bshoes.service.QuenMatKhauService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,11 +21,13 @@ public class AuthController {
     private final AuthService service;
     private final KhachHangService khachService;
     private final SessionRegistry sessions;
+    private final QuenMatKhauService quenMatKhauService;
 
-    public AuthController(AuthService service, KhachHangService khachService, SessionRegistry sessions) {
+    public AuthController(AuthService service, KhachHangService khachService, SessionRegistry sessions, QuenMatKhauService quenMatKhauService) {
         this.service = service;
         this.khachService = khachService;
         this.sessions = sessions;
+        this.quenMatKhauService = quenMatKhauService;
     }
 
     @PostMapping("/login")
@@ -110,5 +113,30 @@ public class AuthController {
             return ResponseEntity.status(401).build();
         }
         return ResponseEntity.ok(k);
+    }
+
+    // --- Quên mật khẩu qua OTP email (UC-AD-46) ---
+
+    public static class QuenMatKhauGuiOtpRequest {
+        public String email;
+        public String loai;
+    }
+
+    public static class QuenMatKhauXacNhanRequest {
+        public String email;
+        public String loai;
+        public String otp;
+        public String matKhauMoi;
+    }
+
+    @PostMapping("/quen-mat-khau/gui-otp")
+    public ResponseEntity<?> guiOtpQuenMatKhau(@RequestBody QuenMatKhauGuiOtpRequest req) {
+        return ResponseEntity.ok(quenMatKhauService.guiOtp(req != null ? req.email : null, req != null ? req.loai : null));
+    }
+
+    @PostMapping("/quen-mat-khau/dat-lai-mat-khau")
+    public ResponseEntity<?> datLaiMatKhau(@RequestBody QuenMatKhauXacNhanRequest req) {
+        if (req == null) throw new IllegalArgumentException("Dữ liệu yêu cầu không hợp lệ.");
+        return ResponseEntity.ok(quenMatKhauService.datLaiMatKhau(req.email, req.loai, req.otp, req.matKhauMoi));
     }
 }

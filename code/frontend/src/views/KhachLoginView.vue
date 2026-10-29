@@ -13,7 +13,10 @@
             <input id="kl-tk" class="form-control" v-model="taiKhoan" autocomplete="username" />
           </div>
           <div class="mb-3">
-            <label class="form-label small mb-1" for="kl-mk">Mật khẩu</label>
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label small mb-0" for="kl-mk">Mật khẩu</label>
+              <a href="#" class="small text-muted text-decoration-none" @click.prevent="hienQuenMatKhau = true">Quên mật khẩu?</a>
+            </div>
             <PasswordInput id="kl-mk" v-model="matKhau" autocomplete="current-password" />
           </div>
           <div v-if="error" class="alert alert-danger py-2 small" role="alert">{{ error }}</div>
@@ -25,6 +28,7 @@
         <div class="mt-1 small text-center"><router-link to="/home" class="text-muted">← Về cửa hàng</router-link></div>
       </div>
     </div>
+    <QuenMatKhauModal :show="hienQuenMatKhau" loai="KHACH" @close="hienQuenMatKhau = false" @success="onDoiMatKhauThanhCong" />
   </div>
 </template>
 
@@ -33,6 +37,7 @@ import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import PasswordInput from '../components/ui/PasswordInput.vue'
+import QuenMatKhauModal from '../components/ui/QuenMatKhauModal.vue'
 import { loiServer, duongDanQuayLai } from '../utils/taiKhoan'
 
 const route = useRoute()
@@ -42,6 +47,12 @@ const taiKhoan = ref('')
 const matKhau = ref('')
 const error = ref('')
 const dangGui = ref(false)
+const hienQuenMatKhau = ref(false)
+
+function onDoiMatKhauThanhCong(emailReset) {
+  if (emailReset) taiKhoan.value = emailReset
+  hienQuenMatKhau.value = false
+}
 
 const dich = () => duongDanQuayLai(route.query.redirect)
 // Bị chuyển tới từ "Thêm vào giỏ" (UC-AD-27): giải thích và giữ redirect khi sang đăng ký.

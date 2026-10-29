@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
+import QuenMatKhauModal from '../components/ui/QuenMatKhauModal.vue'
 import { useAuth } from '../composables/useAuth'
 
 const router = useRouter()
@@ -12,6 +13,12 @@ const password = ref('')
 const showPw = ref(false)
 const err = ref('')
 const busy = ref(false)
+const hienQuenMatKhau = ref(false)
+
+function onDoiMatKhauThanhCong(emailReset) {
+  if (emailReset) username.value = emailReset
+  hienQuenMatKhau.value = false
+}
 
 function go() {
   const redirect = route.query.redirect
@@ -79,7 +86,10 @@ async function login() {
                    placeholder="vd: dung" autocomplete="username" autofocus />
           </div>
 
-          <label class="form-label" for="login-pw">Mật khẩu</label>
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label mb-0" for="login-pw">Mật khẩu</label>
+            <a href="#" class="small text-muted text-decoration-none" @click.prevent="hienQuenMatKhau = true">Quên mật khẩu?</a>
+          </div>
           <div class="input-icon mb-3">
             <i class="bi bi-lock"></i>
             <input id="login-pw" v-model="password" :type="showPw ? 'text' : 'password'" class="form-control"
@@ -111,6 +121,8 @@ async function login() {
           Tài khoản mẫu: <b>dung / 123456</b> (ADMIN). Quyền theo vai trò được cấu hình ở màn Phân quyền.
         </p>
       </div>
+
+      <QuenMatKhauModal :show="hienQuenMatKhau" loai="NHAN_VIEN" @close="hienQuenMatKhau = false" @success="onDoiMatKhauThanhCong" />
     </main>
   </div>
 </template>

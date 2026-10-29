@@ -25,7 +25,7 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, Integer> {
 
     // Khách chưa xóa mềm theo email / SĐT — khớp UX_khach_hang_email / UX_khach_hang_so_dien_thoai
     // (unique có lọc trang_thai_xoa = 0), dùng cho đăng nhập và chặn trùng.
-    @Query("select k from KhachHang k where k.email = ?1 and (k.trangThaiXoa = false or k.trangThaiXoa is null)")
+    @Query("select k from KhachHang k where lower(k.email) = lower(?1) and (k.trangThaiXoa = false or k.trangThaiXoa is null)")
     KhachHang findActiveByEmail(String email);
 
     @Query("select k from KhachHang k where k.soDienThoai = ?1 and (k.trangThaiXoa = false or k.trangThaiXoa is null)")
