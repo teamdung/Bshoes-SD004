@@ -11,6 +11,7 @@ import DatTruocModal from '../components/ui/DatTruocModal.vue'
 import { choPhepDatTruoc, choPhepMua, ngayVN, trangThaiSo, TT_DAT_TRUOC } from '../utils/bienThe'
 import { tienCocToiThieu } from '../utils/datTruoc'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
+import ChuongThongBao from '../components/ui/ChuongThongBao.vue'
 import { vnd } from '../utils/format'
 import { filterByCategory, filterByKeyword, filterByAttrs, uniqueValues, giaHienThi, phanTramGiam } from '../utils/catalog'
 import { gioHangApi } from '../api/gioHang'
@@ -199,7 +200,7 @@ function xemChiTiet(p) {
     <div class="util"><div class="container d-flex justify-content-between py-1">
       <div class="d-flex gap-3"><a href="#">bshoes.vn</a><a href="#">Tải ứng dụng</a><a href="#">Kết nối</a></div>
       <div class="d-flex gap-3">
-        <a href="#"><i class="bi bi-bell"></i> Thông báo</a><a href="#"><i class="bi bi-question-circle"></i> Hỗ trợ</a>
+        <ChuongThongBao /><a href="#"><i class="bi bi-question-circle"></i> Hỗ trợ</a>
         <template v-if="isAuthed">
           <router-link :to="{ path: '/tai-khoan', query: { tab: 'don-hang' } }"><i class="bi bi-receipt"></i> Đơn hàng của tôi</router-link>
           <router-link :to="{ path: '/tai-khoan', query: { tab: 'dia-chi' } }"><i class="bi bi-geo-alt"></i> Địa chỉ của tôi</router-link>

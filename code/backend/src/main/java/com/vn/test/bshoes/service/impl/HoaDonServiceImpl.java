@@ -28,9 +28,11 @@ import com.vn.test.bshoes.repository.SanPhamChiTietRepository;
 import com.vn.test.bshoes.repository.ThanhToanHoaDonRepository;
 import com.vn.test.bshoes.service.GiaBanService;
 import com.vn.test.bshoes.service.HoaDonService;
+import com.vn.test.bshoes.service.ThongBaoService;
 import com.vn.test.bshoes.service.VoucherRules;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import static com.vn.test.bshoes.service.HoaDonTrangThai.*;
@@ -94,6 +97,19 @@ public class HoaDonServiceImpl implements HoaDonService {
         this.thanhToanHoaDonRepository = thanhToanHoaDonRepository;
         this.phuongThucThanhToanRepository = phuongThucThanhToanRepository;
         this.giaBanService = giaBanService;
+    }
+
+    // UC-AD-45: tiêm qua setter (không bắt buộc) để các test dựng service bằng constructor
+    // không phải đổi; null = không gửi thông báo.
+    private ThongBaoService thongBaoService;
+
+    @Autowired(required = false)
+    public void setThongBaoService(ThongBaoService thongBaoService) {
+        this.thongBaoService = thongBaoService;
+    }
+
+    private void thongBao(Consumer<ThongBaoService> viec) {
+        if (thongBaoService != null) viec.accept(thongBaoService);
     }
 
     // ------------------------------------------------------------------ mapping
@@ -560,6 +576,8 @@ public class HoaDonServiceImpl implements HoaDonService {
             ghiThanhToan(h, new ThanhToanDong("BANK", h.getTongTienPhaiTra(), null), ThanhToanHoaDon.CHO_THANH_TOAN,
                     h.getTenNguoiNhan(), "Chờ xác nhận chuyển khoản, nội dung: " + h.getMaHoaDon());
         }
+        HoaDon don = h;
+        thongBao(tb -> tb.datDon(don));
         return toDto(h);
     }
 
@@ -586,6 +604,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         h.setNguoiCapNhat(staffName(nv != null ? nv : h.getIdNhanVien()));
         h.setNgayCapNhat(Instant.now());
         hoaDonRepository.save(h);
+        thongBao(tb -> tb.daNhanChuyenKhoan(h, t.getSoTien()));
         return toDto(h);
     }
 
@@ -957,5 +976,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         ls.setNgayTao(now);
         ls.setNguoiTao(nv != null ? nv.getTenNhanVien() : tenKhongPhaiNhanVien);
         lichSuHoaDonRepository.save(ls);
+        // Mọi lần đổi trạng thái đều đi qua đây: mỗi dòng lịch sử = đúng một thông báo (UC-AD-45).
+        thongBao(tb -> tb.doiTrangThai(h, trangThaiCu));
     }
 }

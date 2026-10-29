@@ -910,6 +910,42 @@ CREATE TABLE lich_su_hoa_don
 GO
 
 
+/*
+    UC-AD-45: thông báo trong ứng dụng cho khách đã có tài khoản (chuông trên header storefront).
+    Mỗi lần đơn đổi trạng thái (một dòng lich_su_hoa_don), đặt đơn, xác nhận chuyển khoản hoặc
+    có kết quả đổi trả thì thêm một dòng. Đơn của khách vãng lai (không có id_khach_hang) không có.
+*/
+CREATE TABLE thong_bao
+(
+    id_thong_bao INT IDENTITY(1,1) NOT NULL,
+
+    id_khach_hang INT NOT NULL,
+    id_hoa_don INT NULL,
+
+    tieu_de NVARCHAR(200) NOT NULL,
+    noi_dung NVARCHAR(500),
+
+    da_doc BIT NOT NULL DEFAULT 0,
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_thong_bao
+        PRIMARY KEY (id_thong_bao),
+
+    CONSTRAINT FK_thong_bao_khach_hang
+        FOREIGN KEY (id_khach_hang)
+        REFERENCES khach_hang(id_khach_hang),
+
+    CONSTRAINT FK_thong_bao_hoa_don
+        FOREIGN KEY (id_hoa_don)
+        REFERENCES hoa_don(id_hoa_don)
+);
+GO
+
+CREATE INDEX IX_thong_bao_khach ON thong_bao(id_khach_hang, da_doc);
+GO
+
+
 /* ============================================================
    J. TRẢ HÀNG / BẢO HÀNH
    ============================================================ */
