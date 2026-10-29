@@ -28,6 +28,17 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
 
     HoaDon findByMaHoaDon(String ma);
 
+    /**
+     * UC-AD-42: đơn online còn Chờ xác nhận, có dòng chuyển khoản vẫn Chờ thanh toán từ trước
+     * {@code moc}, và chưa có dòng nào thu thành công (nhân viên đã xác nhận chuyển khoản thì bỏ qua).
+     * Đơn COD không có dòng BANK chờ nên không bao giờ vào đây.
+     */
+    @Query("select distinct h from HoaDon h, ThanhToanHoaDon t where t.idHoaDon = h "
+            + "and h.loaiHoaDon = true and h.trangThai = 0 "
+            + "and t.trangThai = 0 and t.idPhuongThucThanhToan.maPhuongThuc = 'BANK' and t.ngayTao < ?1 "
+            + "and not exists (select t2 from ThanhToanHoaDon t2 where t2.idHoaDon = h and t2.trangThai = 1)")
+    List<HoaDon> findChuyenKhoanQuaHan(java.time.Instant moc);
+
     /** Đơn của khách đăng nhập; bỏ hoá đơn nháp tại quầy giống traCuu. */
     @Query("select h from HoaDon h where h.idKhachHang.id = ?1 "
             + "and not (h.trangThai = 0 and h.loaiHoaDon = false) order by h.id desc")

@@ -51,6 +51,13 @@ public class HoaDonServiceImpl implements HoaDonService {
 
     /** Max number of pending POS invoices open at once — parity with legacy POS. */
     private static final int MAX_PENDING = 3;
+    /** Tên người thao tác ghi vào lịch sử khi không phải nhân viên. */
+    public static final String HE_THONG = "Hệ thống";
+    public static final String KHACH_HANG = "Khách hàng";
+
+    /** UC-AD-42: số giờ khách có để chuyển khoản trước khi đơn tự hủy (bshoes.don.han-chuyen-khoan-gio). */
+    @org.springframework.beans.factory.annotation.Value("${bshoes.don.han-chuyen-khoan-gio:24}")
+    private long hanChuyenKhoanGio = 24;
 
     private final HoaDonRepository hoaDonRepository;
     private final HoaDonChiTietRepository hoaDonChiTietRepository;
@@ -123,9 +130,11 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setTienGiamGia(h.getTienGiamGia());
         dto.setTongTienDaThanhToan(h.getTongTienDaThanhToan());
         dto.setTienConThieu(h.getTienConThieu());
-        List<ThanhToanDto> tts = h.getId() == null ? List.of()
-                : thanhToanHoaDonRepository.findByHoaDon(h.getId()).stream().map(this::thanhToanToDto).toList();
+        List<ThanhToanHoaDon> dongTT = h.getId() == null ? List.of() : thanhToanHoaDonRepository.findByHoaDon(h.getId());
+        List<ThanhToanDto> tts = dongTT.stream().map(this::thanhToanToDto).toList();
         dto.setThanhToans(tts);
+        Instant han = hanThanhToan(h, dongTT);
+        dto.setHanThanhToan(han != null ? han.toString() : null);
         // Chuỗi hiển thị cũ (in hóa đơn, danh sách): các phương thức đã thu thành công.
         String pt = tts.stream().filter(t -> Integer.valueOf(ThanhToanHoaDon.THANH_CONG).equals(t.getTrangThai()))
                 .map(ThanhToanDto::getPhuongThuc).distinct().collect(Collectors.joining(" + "));
@@ -669,6 +678,47 @@ public class HoaDonServiceImpl implements HoaDonService {
 
     @Override
     @Transactional
+    public int tuHuyChuyenKhoanQuaHan(Instant moc) {
+        int n = 0;
+        for (HoaDon h : hoaDonRepository.findChuyenKhoanQuaHan(moc)) {
+            hoanKho(h.getId());
+            traSuatKhuyenMai(activeLines(h.getId()));
+            for (ThanhToanHoaDon t : thanhToanHoaDonRepository.findByHoaDon(h.getId())) {
+                if (Integer.valueOf(ThanhToanHoaDon.CHO_THANH_TOAN).equals(t.getTrangThai())) {
+                    t.setTrangThai(ThanhToanHoaDon.THAT_BAI);
+                    t.setGhiChu("Quá hạn chuyển khoản, hệ thống tự hủy đơn");
+                    thanhToanHoaDonRepository.save(t);
+                }
+            }
+            int cu = h.getTrangThai();
+            h.setTrangThai(DA_HUY);
+            h.setNgayCapNhat(Instant.now());
+            h.setNguoiCapNhat(HE_THONG);
+            hoaDonRepository.save(h);
+            ghiLichSu(h, cu, null, "Tự hủy: quá hạn chuyển khoản - " + h.getMaHoaDon(), HE_THONG);
+            log.info("Tự hủy đơn {} vì quá hạn chuyển khoản (tạo trước {})", h.getMaHoaDon(), moc);
+            n++;
+        }
+        return n;
+    }
+
+    /**
+     * UC-AD-42: hạn khách phải chuyển khoản = lúc tạo dòng chuyển khoản đang chờ + N giờ. Chỉ có
+     * khi đơn online còn Chờ xác nhận và chưa thu được đồng nào; còn lại trả null.
+     */
+    private Instant hanThanhToan(HoaDon h, List<ThanhToanHoaDon> dong) {
+        if (!Boolean.TRUE.equals(h.getLoaiHoaDon()) || !Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai())) return null;
+        if (dong.stream().anyMatch(t -> Integer.valueOf(ThanhToanHoaDon.THANH_CONG).equals(t.getTrangThai()))) return null;
+        return dong.stream()
+                .filter(t -> Integer.valueOf(ThanhToanHoaDon.CHO_THANH_TOAN).equals(t.getTrangThai())
+                        && t.getIdPhuongThucThanhToan() != null && "BANK".equals(t.getIdPhuongThucThanhToan().getMaPhuongThuc())
+                        && t.getNgayTao() != null)
+                .map(t -> t.getNgayTao().plus(java.time.Duration.ofHours(hanChuyenKhoanGio)))
+                .min(Instant::compareTo).orElse(null);
+    }
+
+    @Override
+    @Transactional
     public HoaDonDto huy(int idHoaDon, Integer idNhanVien) {
         HoaDon h = requireHoaDon(idHoaDon);
         Integer tt = h.getTrangThai();
@@ -888,11 +938,14 @@ public class HoaDonServiceImpl implements HoaDonService {
      */
     private void writeHistory(HoaDon h, Integer trangThaiCu, NhanVien nguoiThaoTac, String ghiChu) {
         NhanVien nv = nguoiThaoTac != null ? nguoiThaoTac : h.getIdNhanVien();
-        if (nv == null) {
-            log.info("Bỏ qua lich_su_hoa_don cho {} ({} → {}): không có nhân viên thao tác",
-                    h.getMaHoaDon(), trangThaiCu, h.getTrangThai());
-            return;
-        }
+        ghiLichSu(h, trangThaiCu, nv, ghiChu, KHACH_HANG);
+    }
+
+    /**
+     * Ghi một dòng trang_thai_cu → trang_thai_moi. Không có nhân viên (khách tự thao tác, tác vụ
+     * tự động) thì id_nhan_vien để trống và nguoi_tao = {@code tenKhongPhaiNhanVien}.
+     */
+    private void ghiLichSu(HoaDon h, Integer trangThaiCu, NhanVien nv, String ghiChu, String tenKhongPhaiNhanVien) {
         LichSuHoaDon ls = new LichSuHoaDon();
         ls.setIdHoaDon(h);
         ls.setIdNhanVien(nv);
@@ -902,7 +955,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         Instant now = Instant.now();
         ls.setThoiGianThayDoi(now);
         ls.setNgayTao(now);
-        ls.setNguoiTao(nv.getTenNhanVien());
+        ls.setNguoiTao(nv != null ? nv.getTenNhanVien() : tenKhongPhaiNhanVien);
         lichSuHoaDonRepository.save(ls);
     }
 }

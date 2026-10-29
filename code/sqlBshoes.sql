@@ -871,7 +871,11 @@ CREATE TABLE lich_su_hoa_don
     id_lich_su INT IDENTITY(1,1) NOT NULL,
 
     id_hoa_don INT NOT NULL,
-    id_nhan_vien INT NOT NULL,
+    /*
+        NULL = không phải nhân viên thao tác: "Hệ thống" (tác vụ tự động) hoặc
+        "Khách hàng"; tên người thao tác lưu ở nguoi_tao.
+    */
+    id_nhan_vien INT NULL,
 
     trang_thai_cu INT NULL,
     trang_thai_moi INT NOT NULL,

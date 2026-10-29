@@ -250,6 +250,14 @@ Xem thêm [../regression-checklist.md](../regression-checklist.md) cho danh sác
 
 ## Lịch sử vòng review
 
+### R9-Ngoc — 2026-10-29 (mỗi issue một mục, chạy thật trên CSDL dựng từ `sqlBshoes.sql`)
+
+- **#69 UC-AD-42** tự hủy đơn chuyển khoản quá hạn: `lich_su_hoa_don.id_nhan_vien` cho phép NULL
+  (thao tác của "Hệ thống" / "Khách hàng" giờ có lịch sử, sửa TC-LS-06-02 theo hành vi mới).
+  Test: TuHuyDonQuaHanTest 5/5 (đồng hồ giả lập), backend 210 OK, frontend 264/264 + build;
+  chạy thật backend quét 5 giây: TC-DH-11-01..04, TC-CART-15-01 `Pass`. Chức năng 185 → 187
+  (mới F-DH-11, F-CART-15).
+
 ### R8-Ngoc — 2026-10-22 23:00 (#54 UC-AD-15 phiếu giảm giá, #55 UC-AD-08 hoàn trả 1 dòng)
 
 Gộp bản sửa 2 lỗi còn `Fail` vào màn Bán tại quầy mới của #49, rồi chạy lại toàn bộ test giao
