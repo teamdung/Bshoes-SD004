@@ -4,6 +4,7 @@ import com.vn.test.bshoes.entity.HoaDon;
 import com.vn.test.bshoes.entity.KhachHang;
 import com.vn.test.bshoes.entity.ThongBao;
 import com.vn.test.bshoes.repository.HoaDonRepository;
+import com.vn.test.bshoes.repository.KhachHangRepository;
 import com.vn.test.bshoes.repository.ThongBaoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -23,6 +24,7 @@ import java.util.Optional;
 import static com.vn.test.bshoes.service.HoaDonTrangThai.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
@@ -41,7 +43,9 @@ class ThongBaoServiceTest {
         hoaDonRepo = mock(HoaDonRepository.class);
         email = mock(EmailService.class);
         when(repo.save(any(ThongBao.class))).thenAnswer(i -> { daLuu.add(i.getArgument(0)); return i.getArgument(0); });
-        service = new ThongBaoService(repo, hoaDonRepo, email, "http://shop");
+        KhachHangRepository khRepo = mock(KhachHangRepository.class);
+        when(khRepo.findById(anyInt())).thenAnswer(i -> Optional.ofNullable(khachDangCo));
+        service = new ThongBaoService(repo, hoaDonRepo, email, khRepo, "http://shop");
     }
 
     private static HoaDon don(KhachHang k, int trangThai) {
@@ -55,11 +59,14 @@ class ThongBaoServiceTest {
         return h;
     }
 
-    private static KhachHang khach(String email) {
+    private KhachHang khachDangCo;   // "CSDL" giả: khách tải lại theo id trả về đúng khách này
+
+    private KhachHang khach(String email) {
         KhachHang k = new KhachHang();
         k.setId(3);
         k.setTenKhachHang("An");
         k.setEmail(email);
+        khachDangCo = k;
         return k;
     }
 

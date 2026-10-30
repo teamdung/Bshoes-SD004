@@ -5,6 +5,7 @@ import com.vn.test.bshoes.entity.HoaDon;
 import com.vn.test.bshoes.entity.KhachHang;
 import com.vn.test.bshoes.entity.ThongBao;
 import com.vn.test.bshoes.repository.HoaDonRepository;
+import com.vn.test.bshoes.repository.KhachHangRepository;
 import com.vn.test.bshoes.repository.ThongBaoRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
@@ -42,13 +43,16 @@ public class ThongBaoService {
     private final ThongBaoRepository repo;
     private final HoaDonRepository hoaDonRepository;
     private final EmailService emailService;
+    private final KhachHangRepository khachHangRepository;
     private final String frontendUrl;
 
     public ThongBaoService(ThongBaoRepository repo, HoaDonRepository hoaDonRepository, EmailService emailService,
+                           KhachHangRepository khachHangRepository,
                            @Value("${app.frontend.url:http://localhost:5173}") String frontendUrl) {
         this.repo = repo;
         this.hoaDonRepository = hoaDonRepository;
         this.emailService = emailService;
+        this.khachHangRepository = khachHangRepository;
         this.frontendUrl = frontendUrl;
     }
 
@@ -97,7 +101,10 @@ public class ThongBaoService {
     }
 
     private void ghi(HoaDon h, String tieuDe, String noiDung) {
-        KhachHang k = h.getIdKhachHang();
+        if (h.getIdKhachHang() == null) return;
+        // Tải lại khách theo id: lúc hủy / trả hàng, câu UPDATE hoàn kho (clearAutomatically) đã tách
+        // đơn khỏi phiên, đọc email qua proxy cũ sẽ LazyInitializationException.
+        KhachHang k = khachHangRepository.findById(h.getIdKhachHang().getId()).orElse(null);
         if (k == null) return;
         ThongBao t = new ThongBao();
         t.setIdKhachHang(k);
