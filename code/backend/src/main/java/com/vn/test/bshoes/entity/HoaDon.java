@@ -65,6 +65,13 @@ public class HoaDon {
     @Column(name = "phi_ship", nullable = false)
     private BigDecimal phiShip = BigDecimal.ZERO;
 
+    /** UC-AD-60: số điểm khách dùng cho đơn và tiền được trừ (đã trừ trong tong_tien_phai_tra). */
+    @Column(name = "diem_su_dung", nullable = false)
+    private Integer diemSuDung = 0;
+
+    @Column(name = "tien_giam_diem", nullable = false)
+    private BigDecimal tienGiamDiem = BigDecimal.ZERO;
+
     @Column(name = "ngay_giao_du_kien")
     private LocalDate ngayGiaoDuKien;
 

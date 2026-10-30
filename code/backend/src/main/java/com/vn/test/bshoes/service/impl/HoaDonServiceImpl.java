@@ -26,6 +26,7 @@ import com.vn.test.bshoes.repository.PhieuGiamGiaRepository;
 import com.vn.test.bshoes.repository.PhuongThucThanhToanRepository;
 import com.vn.test.bshoes.repository.SanPhamChiTietRepository;
 import com.vn.test.bshoes.repository.ThanhToanHoaDonRepository;
+import com.vn.test.bshoes.service.DiemThuongService;
 import com.vn.test.bshoes.service.GiaBanService;
 import com.vn.test.bshoes.service.HoaDonService;
 import com.vn.test.bshoes.service.ThongBaoService;
@@ -105,8 +106,8 @@ public class HoaDonServiceImpl implements HoaDonService {
         this.giaBanService = giaBanService;
     }
 
-    // UC-AD-45: tiêm qua setter (không bắt buộc) để các test dựng service bằng constructor
-    // không phải đổi; null = không gửi thông báo.
+    // UC-AD-66: nhật ký thao tác. Các dịch vụ dưới đây tiêm qua setter (không bắt buộc) để các
+    // test dựng service bằng constructor không phải đổi; null = tắt chức năng đó.
     private com.vn.test.bshoes.service.NhatKyThaoTacService nhatKyThaoTacService;
 
     @Autowired(required = false)
@@ -114,6 +115,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         this.nhatKyThaoTacService = nhatKyThaoTacService;
     }
 
+    // UC-AD-45: thông báo trạng thái đơn.
     private ThongBaoService thongBaoService;
 
     @Autowired(required = false)
@@ -123,6 +125,25 @@ public class HoaDonServiceImpl implements HoaDonService {
 
     private void thongBao(Consumer<ThongBaoService> viec) {
         if (thongBaoService != null) viec.accept(thongBaoService);
+    }
+
+    // UC-AD-60: điểm thưởng.
+    private DiemThuongService diemThuongService;
+
+    @Autowired(required = false)
+    public void setDiemThuongService(DiemThuongService diemThuongService) {
+        this.diemThuongService = diemThuongService;
+    }
+
+    /** Trừ điểm khách dùng cho đơn (đã lưu); trả tiền được giảm. */
+    private BigDecimal dungDiem(HoaDon h, Integer soDiem, BigDecimal tienHang) {
+        if (soDiem == null || soDiem == 0) return BigDecimal.ZERO;
+        if (diemThuongService == null) throw new IllegalStateException("Chức năng điểm thưởng đang tắt.");
+        return diemThuongService.dungDiem(h, soDiem, tienHang);
+    }
+
+    private static BigDecimal giamDiem(HoaDon h) {
+        return h.getTienGiamDiem() != null ? h.getTienGiamDiem() : BigDecimal.ZERO;
     }
 
     // ------------------------------------------------------------------ mapping
@@ -159,6 +180,8 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setTongTienBanDau(h.getTongTienBanDau());
         dto.setTienGiamGia(h.getTienGiamGia());
         dto.setPhiShip(phiShip(h));
+        dto.setDiemSuDung(h.getDiemSuDung() != null ? h.getDiemSuDung() : 0);
+        dto.setTienGiamDiem(giamDiem(h));
         dto.setNgayGiaoDuKien(h.getNgayGiaoDuKien() != null ? h.getNgayGiaoDuKien().toString() : null);
         dto.setTongTienDaThanhToan(h.getTongTienDaThanhToan());
         dto.setTienConThieu(h.getTienConThieu());
@@ -414,10 +437,12 @@ public class HoaDonServiceImpl implements HoaDonService {
         }
         h.setTongTienBanDau(banDau);
         h.setTienGiamGia(giam);
+        // UC-AD-60: khách đã chọn dùng điểm thì trừ tiếp sau voucher (tối đa % tiền hàng).
+        BigDecimal tienDiem = dungDiem(h, req.getDiemSuDung(), banDau.subtract(giam).max(BigDecimal.ZERO));
         // UC-AD-39: đơn giao tạo tại quầy cộng phí ship server tính theo địa chỉ nhận.
         boolean giao = Boolean.TRUE.equals(req.getGiaoHang());
         datPhiShip(h, giao);
-        BigDecimal phaiTra = banDau.subtract(giam).max(BigDecimal.ZERO).add(phiShip(h));
+        BigDecimal phaiTra = banDau.subtract(giam).subtract(tienDiem).max(BigDecimal.ZERO).add(phiShip(h));
         h.setTongTienPhaiTra(phaiTra);
 
         // Chương trình giảm giá (UC-AD-25): chốt đơn mới trừ suất. Hết suất thì dừng cả giao dịch.
@@ -609,9 +634,12 @@ public class HoaDonServiceImpl implements HoaDonService {
             h.setTienGiamGia(giam);
             h.setTongTienPhaiTra(h.getTongTienBanDau().subtract(giam).max(BigDecimal.ZERO));
         }
+        // UC-AD-60: dùng điểm của khách đăng nhập, trừ sau voucher.
+        dungDiem(h, req.getDiemSuDung(), h.getTongTienBanDau().subtract(h.getTienGiamGia()).max(BigDecimal.ZERO));
         // UC-AD-39: server tự tính phí ship theo địa chỉ + tạm tính, không nhận số từ client.
         datPhiShip(h, true);
-        h.setTongTienPhaiTra(h.getTongTienBanDau().subtract(h.getTienGiamGia()).max(BigDecimal.ZERO).add(phiShip(h)));
+        h.setTongTienPhaiTra(h.getTongTienBanDau().subtract(h.getTienGiamGia()).subtract(giamDiem(h))
+                .max(BigDecimal.ZERO).add(phiShip(h)));
         h.setTienConThieu(h.getTongTienPhaiTra());
         hoaDonRepository.save(h);
 
@@ -1003,6 +1031,10 @@ public class HoaDonServiceImpl implements HoaDonService {
     }
 
     private HoaDonDto chuyenTrangThai(HoaDon h, int moi, Integer idNhanVien, String ghiChu) {
+        // Hủy / trả hàng trả suất khuyến mãi và lượt voucher bằng UPDATE clearAutomatically: h đã bị tách
+        // khỏi phiên, đọc khách / nhân viên qua proxy sẽ LazyInitializationException. save() (merge) trả
+        // về bản đang được quản lý.
+        h = hoaDonRepository.save(h);
         int cu = h.getTrangThai();
         h.setTrangThai(moi);
         h.setNgayCapNhat(Instant.now());
@@ -1033,7 +1065,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         BigDecimal banDau = sumLines(activeLines(h.getId()));
         BigDecimal giam = h.getTienGiamGia() != null ? h.getTienGiamGia() : BigDecimal.ZERO;
         h.setTongTienBanDau(banDau);
-        h.setTongTienPhaiTra(banDau.subtract(giam).max(BigDecimal.ZERO).add(phiShip(h)));
+        h.setTongTienPhaiTra(banDau.subtract(giam).subtract(giamDiem(h)).max(BigDecimal.ZERO).add(phiShip(h)));
         h.setNgayCapNhat(Instant.now());
         hoaDonRepository.save(h);
     }
@@ -1086,5 +1118,6 @@ public class HoaDonServiceImpl implements HoaDonService {
         lichSuHoaDonRepository.save(ls);
         // Mọi lần đổi trạng thái đều đi qua đây: mỗi dòng lịch sử = đúng một thông báo (UC-AD-45).
         thongBao(tb -> tb.doiTrangThai(h, trangThaiCu));
+        if (diemThuongService != null) diemThuongService.doiTrangThai(h, trangThaiCu);
     }
 }

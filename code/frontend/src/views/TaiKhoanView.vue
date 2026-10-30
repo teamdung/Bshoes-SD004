@@ -6,6 +6,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { authApi } from '../api/auth'
 import { gioHangApi } from '../api/gioHang'
 import { vnd } from '../utils/format'
+import { tenLoaiDiem, phanTramLenHang } from '../utils/diemThuong'
 import DonHangChiTiet from '../components/ui/DonHangChiTiet.vue'
 import DongThoiGian from '../components/DongThoiGian.vue'
 import { TT, TT_LABEL, trangThaiTone } from '../utils/hoaDonTrangThai'
@@ -23,7 +24,7 @@ const { customer, isAuthed, getToken, logout, capNhatTen, hetPhien } = useCustom
 const { notify } = useToast()
 
 const route = useRoute()
-const TABS = ['thong-tin', 'dia-chi', 'don-hang']
+const TABS = ['thong-tin', 'dia-chi', 'don-hang', 'diem']
 const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'thong-tin')
 // Link "Đơn hàng của tôi" / "Địa chỉ của tôi" ở header đổi ?tab= khi đang đứng ở /tai-khoan (UC-AD-36).
 watch(() => route.query.tab, (t) => { if (TABS.includes(t)) tab.value = t })
@@ -136,6 +137,13 @@ async function xoaDiaChi(a) {
   }
 }
 
+// ---------- Điểm thưởng & hạng thành viên (UC-AD-60) ----------
+const diem = ref(null)
+async function taiDiem() {
+  try { diem.value = await authApi.khachDiem(getToken()) } catch (e) { if (e?.response?.status === 401) throw e; diem.value = null }
+}
+const HANG_MAU = { DONG: '#b0793d', BAC: '#8a96a3', VANG: '#d4a017' }
+
 // ---------- Đơn hàng (UC-MH-02) ----------
 // Server lấy id khách từ token, nên chỉ thấy đơn của chính mình (không cần SĐT + mã đơn).
 const donHangs = ref([])
@@ -174,7 +182,7 @@ onMounted(async () => {
     return
   }
   try {
-    await Promise.all([taiHoSo(), taiDiaChi(), taiDonHang()])
+    await Promise.all([taiHoSo(), taiDiaChi(), taiDonHang(), taiDiem()])
   } catch (e) {
     xuLyLoi(e, 'Không tải được tài khoản (backend offline?)')
   } finally {
@@ -203,6 +211,9 @@ onMounted(async () => {
         </button>
         <button class="tk-tab" role="tab" :aria-selected="tab === 'don-hang'" :class="{ active: tab === 'don-hang' }" @click="tab = 'don-hang'">
           <i class="bi bi-receipt"></i> Đơn hàng của tôi ({{ donHangs.length }})
+        </button>
+        <button class="tk-tab" role="tab" :aria-selected="tab === 'diem'" :class="{ active: tab === 'diem' }" @click="tab = 'diem'">
+          <i class="bi bi-coin"></i> Điểm thưởng ({{ diem ? diem.diem : 0 }})
         </button>
       </div>
 
@@ -258,6 +269,55 @@ onMounted(async () => {
             <button class="btn btn-outline-success w-100">Đổi mật khẩu</button>
           </form>
         </div></div></div>
+      </div>
+
+      <!-- ===== Điểm thưởng (UC-AD-60) ===== -->
+      <div v-else-if="tab === 'diem'">
+        <div v-if="!diem" class="text-center text-muted py-5 card">Không tải được điểm thưởng.</div>
+        <template v-else>
+          <div class="row g-3 mb-3">
+            <div class="col-md-5"><div class="card h-100"><div class="card-body">
+              <div class="small text-muted">Điểm hiện có</div>
+              <div class="diem-so">{{ diem.diem }} <span class="fs-6 fw-normal text-muted">điểm ≈ {{ vnd(diem.diem * diem.giaTriDiem) }}</span></div>
+              <div class="small text-muted mt-1">1 điểm = {{ vnd(diem.giaTriDiem) }} khi đặt hàng, dùng tối đa {{ diem.toiDaPhanTramDon }}% tiền hàng mỗi đơn.</div>
+            </div></div></div>
+            <div class="col-md-7"><div class="card h-100"><div class="card-body">
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="hang-badge" :style="{ background: HANG_MAU[diem.maHang] }"><i class="bi bi-award"></i> Hạng {{ diem.tenHang }}</span>
+                <span class="small text-muted">tích điểm ×{{ diem.heSoTich }}</span>
+              </div>
+              <div class="small mb-2">Chi tiêu 12 tháng: <b>{{ vnd(diem.chiTieu12Thang) }}</b></div>
+              <div class="progress mb-1" style="height:8px" role="progressbar" :aria-valuenow="phanTramLenHang(diem)" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar bg-success" :style="{ width: phanTramLenHang(diem) + '%' }"></div>
+              </div>
+              <div class="small text-muted">
+                <template v-if="diem.hangKe">Mua thêm {{ vnd(diem.conThieuLenHang) }} để lên hạng {{ diem.hangKe }}.</template>
+                <template v-else>Bạn đang ở hạng cao nhất.</template>
+              </div>
+              <div class="d-flex gap-2 flex-wrap mt-2">
+                <span v-for="h in diem.cacHang" :key="h.ma" class="badge text-bg-light border small" :class="{ 'border-success': h.ma === diem.maHang }">
+                  {{ h.ten }}: từ {{ vnd(h.tuChiTieu) }}, tích {{ diem.phanTramTich * h.heSoTich }}%
+                </span>
+              </div>
+            </div></div></div>
+          </div>
+          <div class="card"><div class="card-body">
+            <h6 class="fw-bold mb-2">Lịch sử điểm</h6>
+            <div v-if="!diem.lichSu.length" class="text-muted small py-3 text-center">Chưa có lần cộng / trừ điểm nào. Đơn hoàn thành sẽ được cộng điểm.</div>
+            <table v-else class="table table-sm align-middle mb-0">
+              <thead><tr class="small text-muted"><th>Ngày</th><th>Loại</th><th>Đơn</th><th>Ghi chú</th><th class="text-end">Điểm</th></tr></thead>
+              <tbody>
+                <tr v-for="(l, i) in diem.lichSu" :key="i">
+                  <td class="small">{{ ngay(l.ngayTao) }}</td>
+                  <td class="small">{{ tenLoaiDiem(l.loai) }}</td>
+                  <td class="small">{{ l.maHoaDon || '—' }}</td>
+                  <td class="small text-muted">{{ l.ghiChu }}</td>
+                  <td class="text-end fw-semibold" :class="l.soDiem > 0 ? 'text-success' : 'text-danger'">{{ l.soDiem > 0 ? '+' : '' }}{{ l.soDiem }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div></div>
+        </template>
       </div>
 
       <!-- ===== Đơn hàng (UC-MH-02) ===== -->
@@ -360,6 +420,8 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.diem-so { font-size: 30px; font-weight: 800; color: #0B895A; }
+.hang-badge { color: #fff; font-weight: 700; font-size: 13px; padding: 3px 10px; border-radius: 999px; }
 .tk-page { min-height: 100vh; background: #f4f6f8; }
 .tk-head { background: #fff; border-bottom: 1px solid #e5e9ef; }
 .brand { color: #0B895A; font-weight: 800; font-size: 22px; text-decoration: none; }

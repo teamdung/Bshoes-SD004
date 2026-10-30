@@ -52,4 +52,9 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
     @Query("select h from HoaDon h where h.idKhachHang.id = ?1 "
             + "and not (h.trangThai = 0 and h.loaiHoaDon = false) order by h.id desc")
     List<HoaDon> findDonCuaKhach(Integer idKhachHang);
+
+    /** UC-AD-60: tổng chi tiêu (đơn Hoàn thành) từ mốc {@code tu}, bỏ qua đơn {@code boQua} (-1 = không bỏ) — xếp hạng thành viên. */
+    @Query("select coalesce(sum(h.tongTienPhaiTra), 0) from HoaDon h where h.idKhachHang.id = ?1 "
+            + "and h.trangThai = 3 and h.ngayTao >= ?2 and h.id <> ?3")
+    java.math.BigDecimal tongChiTieuTu(Integer idKhachHang, java.time.Instant tu, Integer boQua);
 }

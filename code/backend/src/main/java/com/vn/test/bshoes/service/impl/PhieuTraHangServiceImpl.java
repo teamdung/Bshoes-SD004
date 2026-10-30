@@ -16,6 +16,7 @@ import com.vn.test.bshoes.repository.TraHangHoaDonReader;
 import com.vn.test.bshoes.repository.TraHangHoaDonReader.DongHoaDon;
 import com.vn.test.bshoes.repository.TraHangHoaDonReader.HoaDonInfo;
 import com.vn.test.bshoes.service.PhieuTraHangService;
+import com.vn.test.bshoes.service.DiemThuongService;
 import com.vn.test.bshoes.service.ThongBaoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -58,6 +59,14 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
     @Autowired(required = false)
     public void setThongBaoService(ThongBaoService thongBaoService) {
         this.thongBaoService = thongBaoService;
+    }
+
+    // UC-AD-60: trả hàng hoàn tiền thì thu lại điểm đã cộng theo tỉ lệ tiền hoàn.
+    private DiemThuongService diemThuongService;
+
+    @Autowired(required = false)
+    public void setDiemThuongService(DiemThuongService diemThuongService) {
+        this.diemThuongService = diemThuongService;
     }
 
     private void baoKetQua(PhieuTraHang p, String ketQua) {
@@ -294,6 +303,9 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
                 tv.setTrangThai(SPTV_CHO_KIEM_TRA);
                 traVeRepository.save(tv);
             }
+        }
+        if (hinhThuc == XL_HOAN_TIEN && tongHoan.signum() > 0 && diemThuongService != null) {
+            diemThuongService.hoanTienMotPhan(p.getIdHoaDon(), tongHoan);
         }
         if (hinhThuc == XL_HOAN_TIEN && tongHoan.signum() > 0) {
             khoWriter.ghiHoanTien(p.getIdHoaDon(), tongHoan, "Hoàn tiền phiếu " + p.getMaPhieuTra(), cat(nguoiCapNhat, 50));

@@ -29,6 +29,7 @@ const {
   addLine, removeLine, inc, dec, clampLine, hoanTra, scanAdd,
   bienTheOptions, doiBienThe, locTheoTen, xoaLoc,
   soLuong, tamTinh, giamGia, phiShip, baoGiaShip, phaiTra, tienThua,
+  diemKhach, toiDaDiem, diemDung, tienDiem,
   thanhToan, checkout,
 } = useHoaDon()
 const { notify } = useToast()
@@ -509,6 +510,16 @@ function donMoi() {
             </template>
             <div class="gf"><dt>Tổng tiền hàng</dt><dd class="val">{{ vnd(tamTinh) }}</dd></div>
             <div class="gf"><dt>Mã giảm giá</dt><dd><AppSelect v-model="voucherModel" :options="voucherSelectOptions" /></dd></div>
+            <!-- UC-AD-60: khách đã chọn có điểm thì cho dùng (tối đa 50% tiền hàng sau voucher) -->
+            <div v-if="active.idKhachHang && diemKhach" class="gf diem-pos"><dt>Dùng điểm</dt><dd>
+              <div class="input-group input-group-sm">
+                <input id="pos-diem" type="number" min="0" :max="toiDaDiem" class="form-control text-end" v-model.number="active.diemSuDung"
+                       :disabled="!toiDaDiem" placeholder="0" aria-label="Số điểm dùng">
+                <button type="button" class="btn btn-outline-success" :disabled="!toiDaDiem" @click="active.diemSuDung = toiDaDiem">Tối đa</button>
+              </div>
+              <div class="small text-muted fw-normal">Có {{ diemKhach.diem }} điểm · hạng {{ diemKhach.tenHang }} · dùng tối đa {{ toiDaDiem }}
+                <span v-if="tienDiem" class="text-danger">· −{{ vnd(tienDiem) }}</span></div>
+            </dd></div>
             <div v-if="active.giaoHang" class="gf phi-ship"><dt>Phí vận chuyển</dt><dd class="val">{{ baoGiaShip ? vnd(phiShip) : 'Nhập địa chỉ' }}
               <div v-if="baoGiaShip" class="small text-muted fw-normal">{{ baoGiaShip.tenVung }} · giao {{ moTaNgayGiao(baoGiaShip.ngayGiaoDuKien) }}</div></dd></div>
             <div class="gf"><dt>Thành tiền</dt><dd class="val strong">{{ vnd(phaiTra) }}</dd></div>

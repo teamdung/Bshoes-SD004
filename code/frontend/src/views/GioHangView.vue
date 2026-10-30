@@ -19,6 +19,7 @@ import { authApi } from '../api/auth'
 import { dongDiaChi } from '../utils/taiKhoan'
 import { tinhGiamGia, moTaPhieu } from '../utils/voucher'
 import { phaiTraCoShip, moTaNgayGiao, goiYMienPhi, taoBaoGiaShip } from '../utils/phiShip'
+import { toiDaDung, kepDiem, tienGiamDiem } from '../utils/diemThuong'
 import { ngayGio } from '../utils/format'
 import { vietQrUrl, dongChoXacNhan, dongChoVnPay, hanConLai, hanTraHangConLai } from '../utils/thanhToan'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
@@ -105,7 +106,18 @@ const tienGiam = computed(() => tinhGiamGia(tongTien.value, phieu.value))
 const baoGia = ref(null)
 const baoGiaShip = taoBaoGiaShip(gioHangApi.phiShip, v => { baoGia.value = v })
 watch(() => [form.value.diaChi, tongTien.value], ([dc, tt]) => baoGiaShip(dc, tt), { immediate: true })
-const tongCong = computed(() => phaiTraCoShip(tongTien.value, tienGiam.value, baoGia.value?.phiShip))
+// UC-AD-60: khách đăng nhập dùng điểm, tối đa min(điểm có, 50% tiền hàng sau voucher); server kiểm tra lại.
+const diemKhach = ref(null)
+const diemNhap = ref(0)
+async function taiDiem() {
+  if (!isAuthed.value) { diemKhach.value = null; return }
+  try { diemKhach.value = await authApi.khachDiem(getToken()) } catch { diemKhach.value = null }
+}
+onMounted(taiDiem)
+const toiDaDiem = computed(() => toiDaDung(Math.max(0, tongTien.value - tienGiam.value), diemKhach.value))
+const diemDung = computed(() => kepDiem(diemNhap.value, toiDaDiem.value))
+const tienDiem = computed(() => tienGiamDiem(diemDung.value, diemKhach.value))
+const tongCong = computed(() => phaiTraCoShip(tongTien.value, tienGiam.value + tienDiem.value, baoGia.value?.phiShip))
 async function apDungMa() {
   loiPhieu.value = ''
   phieu.value = null
@@ -177,6 +189,7 @@ async function datHang() {
     const don = await gioHangApi.checkout({
       ...form.value,
       maPhieuGiamGia: phieu.value ? phieu.value.ma : null,
+      diemSuDung: diemDung.value > 0 ? diemDung.value : null,
       items: items.value.map(i => ({ idSanPhamChiTiet: i.id, soLuong: i.soLuong })),
     }, isAuthed.value ? getToken() : null)
     donVuaTao.value = don
@@ -185,6 +198,8 @@ async function datHang() {
     tra.value.sdt = form.value.soDienThoai.trim()
     clear()
     boMa()
+    diemNhap.value = 0
+    taiDiem()
     notify(`Đặt hàng thành công — ${don.ma}`, 'success')
     if (dongChoVnPay(don)) await sangVnPay(don)        // UC-AD-49: sang cổng VNPay ngay
   } catch (e) {
@@ -397,6 +412,17 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 
             <div class="d-flex justify-content-between mb-1 small"><span class="text-muted">Tạm tính ({{ soLuong }} sp)</span><span>{{ vnd(tongTien) }}</span></div>
             <div v-if="phieu" class="d-flex justify-content-between mb-1 small"><span class="text-muted">Giảm giá ({{ phieu.ma }})</span><span class="text-danger">−{{ vnd(tienGiam) }}</span></div>
+            <div v-if="diemKhach && diemKhach.diem > 0" class="diem-gio mb-2">
+              <div class="d-flex justify-content-between align-items-center small mb-1">
+                <span class="text-muted"><i class="bi bi-coin"></i> Dùng điểm (có {{ diemKhach.diem }}, tối đa {{ toiDaDiem }})</span>
+                <span v-if="tienDiem" class="text-danger">−{{ vnd(tienDiem) }}</span>
+              </div>
+              <div class="input-group input-group-sm">
+                <input id="gh-diem" type="number" min="0" :max="toiDaDiem" class="form-control text-end" v-model.number="diemNhap"
+                       :disabled="!toiDaDiem" aria-label="Số điểm dùng">
+                <button type="button" class="btn btn-outline-success" :disabled="!toiDaDiem" @click="diemNhap = toiDaDiem">Dùng tối đa</button>
+              </div>
+            </div>
             <div class="d-flex justify-content-between mb-1 small phi-ship"><span class="text-muted">Phí vận chuyển<span v-if="baoGia?.tenVung"> ({{ baoGia.tenVung }})</span></span><span>{{ baoGia ? vnd(baoGia.phiShip) : 'Nhập địa chỉ để tính' }}</span></div>
             <div v-if="goiYMienPhi(baoGia, tongTien)" class="small text-success mb-1 goi-y-ship">{{ goiYMienPhi(baoGia, tongTien) }}</div>
             <div v-if="baoGia" class="small text-muted mb-1 ngay-giao"><i class="bi bi-truck"></i> Giao dự kiến: {{ moTaNgayGiao(baoGia.ngayGiaoDuKien) }}</div>

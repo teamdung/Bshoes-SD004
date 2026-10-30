@@ -634,6 +634,9 @@ CREATE TABLE khach_hang
 
     dia_chi NVARCHAR(255),
 
+    /* UC-AD-60: điểm thưởng hiện có (1 điểm = 1.000 ₫ khi dùng). Không bao giờ âm. */
+    diem_tich_luy INT NOT NULL DEFAULT 0,
+
     nguoi_tao_ma NVARCHAR(50),
     nguoi_cap_nhat NVARCHAR(50),
 
@@ -647,7 +650,10 @@ CREATE TABLE khach_hang
         PRIMARY KEY (id_khach_hang),
 
     CONSTRAINT UQ_khach_hang_ma
-        UNIQUE (ma_khach_hang)
+        UNIQUE (ma_khach_hang),
+
+    CONSTRAINT CK_khach_hang_diem
+        CHECK (diem_tich_luy >= 0)
 );
 GO
 
@@ -879,9 +885,13 @@ CREATE TABLE hoa_don
 
     /*
         UC-AD-39: phí vận chuyển server tính theo bang_phi_ship lúc đặt / tạo đơn giao.
-        tong_tien_phai_tra = tong_tien_ban_dau - tien_giam_gia + phi_ship
+        tong_tien_phai_tra = tong_tien_ban_dau - tien_giam_gia - tien_giam_diem + phi_ship
     */
     phi_ship DECIMAL(19,2) NOT NULL DEFAULT 0,
+
+    /* UC-AD-60: số điểm khách dùng cho đơn này và số tiền được trừ tương ứng. */
+    diem_su_dung INT NOT NULL DEFAULT 0,
+    tien_giam_diem DECIMAL(19,2) NOT NULL DEFAULT 0,
     ngay_giao_du_kien DATE NULL,
 
     ten_nguoi_nhan NVARCHAR(100),
@@ -938,6 +948,8 @@ CREATE TABLE hoa_don
             AND tong_tien_da_thanh_toan >= 0
             AND tien_con_thieu >= 0
             AND phi_ship >= 0
+            AND diem_su_dung >= 0
+            AND tien_giam_diem >= 0
         ),
 
     CONSTRAINT CK_hoa_don_trang_thai
@@ -1144,6 +1156,45 @@ CREATE TABLE thong_bao
 GO
 
 CREATE INDEX IX_thong_bao_khach ON thong_bao(id_khach_hang, da_doc);
+GO
+
+
+/*
+    UC-AD-60: lịch sử cộng / trừ điểm thưởng. so_diem dương = cộng, âm = trừ.
+    loai: TICH (đơn hoàn thành), DUNG (dùng điểm trừ tiền), HOAN_DUNG (đơn hủy, trả lại điểm đã dùng),
+          TRU_TICH (hủy / trả hàng, thu lại điểm đã cộng).
+    Tổng so_diem của một khách luôn bằng khach_hang.diem_tich_luy.
+*/
+CREATE TABLE lich_su_diem
+(
+    id_lich_su_diem INT IDENTITY(1,1) NOT NULL,
+
+    id_khach_hang INT NOT NULL,
+    id_hoa_don INT NULL,
+
+    so_diem INT NOT NULL,
+    loai VARCHAR(20) NOT NULL,
+    ghi_chu NVARCHAR(255),
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_lich_su_diem
+        PRIMARY KEY (id_lich_su_diem),
+
+    CONSTRAINT FK_lsd_khach_hang
+        FOREIGN KEY (id_khach_hang)
+        REFERENCES khach_hang(id_khach_hang),
+
+    CONSTRAINT FK_lsd_hoa_don
+        FOREIGN KEY (id_hoa_don)
+        REFERENCES hoa_don(id_hoa_don),
+
+    CONSTRAINT CK_lsd_loai
+        CHECK (loai IN ('TICH', 'DUNG', 'HOAN_DUNG', 'TRU_TICH'))
+);
+GO
+
+CREATE INDEX IX_lich_su_diem_khach ON lich_su_diem(id_khach_hang, ngay_tao);
 GO
 
 

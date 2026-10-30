@@ -18,6 +18,7 @@ export const authApi = {
   khachUpdateProfile: (token, data) => http.put('/khach/profile', data, asKhach(token)).then(r => r.data),
   khachDoiMatKhau: (token, matKhauCu, matKhauMoi) =>
     http.put('/khach/mat-khau', { matKhauCu, matKhauMoi }, asKhach(token)).then(r => r.data),
+  khachDiem: (token) => http.get('/khach/diem', asKhach(token)).then(r => r.data),   // UC-AD-60
   khachGetDiaChi: (token) => http.get('/khach/dia-chi', asKhach(token)).then(r => r.data),
   khachAddDiaChi: (token, data) => http.post('/khach/dia-chi', data, asKhach(token)).then(r => r.data),
   khachUpdateDiaChi: (token, id, data) => http.put('/khach/dia-chi/' + id, data, asKhach(token)).then(r => r.data),

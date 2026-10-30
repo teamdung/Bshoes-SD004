@@ -3,6 +3,8 @@ import { http } from './http'
 export const hoaDonApi = {
   posProducts: () => http.get('/hoa-don/pos-products').then(r => r.data),
   vouchersActive: () => http.get('/hoa-don/vouchers-active').then(r => r.data),
+  // UC-AD-60: điểm / hạng của khách đã chọn ở quầy
+  diemKhach: (idKhachHang) => http.get(`/hoa-don/diem-khach/${idKhachHang}`).then(r => r.data),
   cart: () => http.get('/hoa-don/cart').then(r => r.data),
   findAll: () => http.get('/hoa-don').then(r => r.data),
   findById: (id) => http.get(`/hoa-don/${id}`).then(r => r.data),

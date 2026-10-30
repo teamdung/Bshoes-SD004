@@ -9,6 +9,8 @@ public class ThanhToanRequest {
     private Integer idNhanVien;
     private Integer idKhachHang;
     private Integer idPhieuGiamGia;
+    /** UC-AD-60: số điểm của khách đã chọn muốn dùng (0 / null = không dùng). */
+    private Integer diemSuDung;
     private String tenNguoiNhan;
     private String soDienThoai;
     private String diaChi;
