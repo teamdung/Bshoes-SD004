@@ -45,10 +45,12 @@
         <div class="mt-3 small text-center">Đã có tài khoản? <router-link :to="linkDangNhap">Đăng nhập</router-link></div>
       </div>
     </div>
+    <StoreFooter />
   </div>
 </template>
 
 <script setup>
+import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authApi } from '../api/auth'

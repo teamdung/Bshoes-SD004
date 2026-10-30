@@ -25,10 +25,12 @@
         <div class="mt-1 small text-center"><router-link to="/home" class="text-muted">← Về cửa hàng</router-link></div>
       </div>
     </div>
+    <StoreFooter />
   </div>
 </template>
 
 <script setup>
+import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCustomerAuth } from '../composables/useCustomerAuth'

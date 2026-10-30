@@ -1,6 +1,7 @@
 <script setup>
 // Giỏ hàng + đơn của khách. Trang công khai (khách chưa có đăng nhập) nên
 // không dùng AppShell — tự gắn ToastHost như HomeView.
+import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCart } from '../composables/useCart'
@@ -390,6 +391,9 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
               <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="VNPAY" v-model="form.hinhThucThanhToan"> VNPay</label>
             </div>
             <div class="alert alert-danger py-1 px-2 small" v-if="loi">{{ loi }}</div>
+            <p class="small text-muted mb-2 text-center">Bấm đặt hàng là bạn đồng ý với
+              <router-link to="/chinh-sach/dieu-khoan" target="_blank">Điều khoản</router-link> và
+              <router-link to="/chinh-sach/doi-tra" target="_blank">Chính sách đổi trả</router-link> của BShoes.</p>
             <button class="btn btn-cart w-100" :disabled="dangGui" @click="datHang">
               <i class="bi bi-bag-check"></i> {{ dangGui ? 'Đang gửi...' : ({ BANK: 'Đặt hàng & chuyển khoản', VNPAY: 'Đặt hàng & thanh toán VNPay' }[form.hinhThucThanhToan] || 'Đặt hàng (COD)') }}
             </button>
@@ -481,6 +485,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
         </div>
       </div>
     </div>
+    <StoreFooter />
   </div>
 </template>
 

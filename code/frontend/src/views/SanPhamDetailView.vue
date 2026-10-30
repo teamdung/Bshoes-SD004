@@ -4,6 +4,9 @@
 //   trạng thái Đặt trước / tồn 0 -> đặt trước (cùng điều kiện với server, xem utils/bienThe)
 // Nút bám theo BIẾN THỂ đang chọn, không phải theo sản phẩm — cùng một mẫu có thể
 // hết size 42 nhưng còn size 40.
+import { useChinhSach } from '../composables/useChinhSach'
+import { tien, mienPhiThapNhat } from '../utils/chinhSach'
+import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { sanPhamPublicApi } from '../api/sanPham'
@@ -218,7 +221,10 @@ const daXem = computed(() => locDaXem(daXemLuu.value, conBan.value, sp.value?.id
 function xoaDaXem() { daXemLuu.value = []; ghiDaXem([]) }
 
 onMounted(() => { load(); loadConBan() })
-onBeforeUnmount(() => apDungMeta(null))   // rời trang chi tiết: tiêu đề / meta về mặc định
+onBeforeUnmount(() => apDungMeta(null))
+// Freeship / đổi trả theo chính sách thật (UC-AD-48)
+const { chinhSach } = useChinhSach()
+const mienPhiShip = computed(() => mienPhiThapNhat(chinhSach.value?.phiShip))   // rời trang chi tiết: tiêu đề / meta về mặc định
 // Đổi sản phẩm thì tải lại — trừ khi chỉ là router.replace sang slug chuẩn của chính sản phẩm đang mở.
 watch(() => route.params.id, moi => {
   if (sp.value && duongDanSanPham(sp.value) === '/san-pham/' + moi) return
@@ -368,8 +374,8 @@ watch(() => route.params.id, moi => {
             <div v-else class="alert alert-secondary py-2 small">Màu / size này đã ngừng bán.</div>
 
             <div class="mt-3 pt-3 border-top small text-muted">
-              <div><i class="bi bi-truck" style="color:#0B895A"></i> Freeship đơn từ 500.000₫ · thanh toán khi nhận hàng</div>
-              <div><i class="bi bi-shield-check" style="color:#0B895A"></i> {{ baoHanh || 'Bảo hành theo chính sách cửa hàng' }} · đổi trả 30 ngày</div>
+              <div><i class="bi bi-truck" style="color:#0B895A"></i> <template v-if="mienPhiShip">Freeship đơn từ {{ tien(mienPhiShip) }} · </template>thanh toán khi nhận hàng · <router-link to="/chinh-sach/van-chuyen" class="cs-link">phí vận chuyển</router-link></div>
+              <div><i class="bi bi-shield-check" style="color:#0B895A"></i> {{ baoHanh || 'Bảo hành theo chính sách cửa hàng' }}<template v-if="chinhSach"> · <router-link to="/chinh-sach/doi-tra" class="cs-link">đổi trả {{ chinhSach.hanTraHangNgay }} ngày</router-link></template></div>
             </div>
           </div>
         </div>
@@ -399,6 +405,7 @@ watch(() => route.params.id, moi => {
         </template>
       </div>
     </AppModal>
+    <StoreFooter />
   </div>
 </template>
 
@@ -425,6 +432,7 @@ watch(() => route.params.id, moi => {
 .thumb img { width:100%; height:100%; object-fit:contain; }
 .thumb.on { border-color:#0B895A; }
 .size-link { color:#0B895A; font-size:12px; text-decoration:none; }
+.cs-link { color:inherit; text-decoration:underline dotted; }
 .lightbox { position:relative; display:flex; align-items:center; justify-content:center; background:#f7f9fb; border-radius:10px; min-height:60vh; outline:none; }
 .lightbox img { max-width:100%; max-height:75vh; object-fit:contain; }
 .tag-out { position:absolute; top:12px; left:12px; background:#556; color:#fff; font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; }

@@ -1,6 +1,7 @@
 <script setup>
 // M-19 /tai-khoan: tab Thông tin (UC-TK-03), tab Địa chỉ (UC-TK-04) và tab Đơn hàng
 // (UC-MH-02) của khách đang đăng nhập. Mọi API gửi token khách; server lấy id khách từ token, không từ client.
+import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { authApi } from '../api/auth'
@@ -357,6 +358,7 @@ onMounted(async () => {
         </div>
       </div>
     </div>
+    <StoreFooter />
   </div>
 </template>
 

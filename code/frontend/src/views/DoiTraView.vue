@@ -3,6 +3,7 @@
 // đã gửi cho hóa đơn đó (UC-DT-02).
 // Trang công khai: khách chưa có đăng nhập (UC-TK-02) nên xác thực bằng mã hóa
 // đơn + SĐT. Không dùng AppShell — tự gắn ToastHost như GioHangView.
+import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref } from 'vue'
 import ToastHost from '../components/ui/ToastHost.vue'
 import PhieuTraHangCard from '../components/ui/PhieuTraHangCard.vue'
@@ -189,6 +190,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
         </div>
       </template>
     </div>
+    <StoreFooter />
   </div>
 </template>
 
