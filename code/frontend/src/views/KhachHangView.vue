@@ -12,7 +12,8 @@ import { useKhachHang } from '../composables/useKhachHang'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
 import { diaChiApi } from '../api/diaChi'
-import { loiDiaChi } from '../utils/taiKhoan'
+import ChonDiaChi from '../components/ui/ChonDiaChi.vue'
+import { loiDiaChi, loiHoSo } from '../utils/taiKhoan'
 
 const { keyword, filtered, add, update, remove, load, isDemo } = useKhachHang()
 const { notify } = useToast()
@@ -45,11 +46,11 @@ function lamMoi() {
 }
 
 // Chỉ SĐT là bắt buộc — bảng khach_hang không có cột CCCD.
+// Tên, giới tính, email, SĐT kiểm tra cùng luật với tài khoản khách (utils/taiKhoan) và backend.
 function loiForm() {
   if (!form.value.ten?.trim()) return 'Nhập tên khách hàng'
   if (!form.value.sdt?.trim()) return 'Số điện thoại là bắt buộc'
-  if (!/^0\d{8,10}$/.test(form.value.sdt.trim())) return 'Số điện thoại không hợp lệ (bắt đầu bằng 0, 9–11 chữ số)'
-  return ''
+  return loiHoSo(form.value)
 }
 
 /*
@@ -106,7 +107,8 @@ const addresses = ref([])
 const addrForm = ref(blankAddr())
 // diaChiMacDinh là CỜ (BIT) "địa chỉ giao hàng mặc định", không phải chuỗi số nhà / đường —
 // số nhà / đường nằm ở diaChiThem (CSDL mới, UC-AD-14).
-function blankAddr() { return { id: null, diaChiMacDinh: false, thanhPho: '', phuong: '', diaChiThem: '', trangThai: true } }
+// UC-AD-40: tỉnh / phường chọn từ danh mục (maTinh / maPhuong); server điền tên theo mã.
+function blankAddr() { return { id: null, diaChiMacDinh: false, maTinh: null, maPhuong: null, diaChiThem: '', trangThai: true } }
 async function loadAddresses() {
   if (!addrKhId.value) { addresses.value = []; addrForm.value = blankAddr(); return }
   try { addresses.value = await diaChiApi.byKhachHang(addrKhId.value) }
@@ -231,7 +233,7 @@ async function removeAddr(a) {
           </div>
           <div style="max-height:440px;overflow:auto;border:1px solid #e5e9ef;border-radius:8px">
             <table class="table table-sm table-hover align-middle mb-0 kh-addr-table">
-              <thead><tr><th>Số nhà, đường</th><th>Phường</th><th>Thành phố</th><th class="text-center">TT</th><th></th></tr></thead>
+              <thead><tr><th>Số nhà, đường</th><th>Phường / xã</th><th>Tỉnh / thành phố</th><th class="text-center">TT</th><th></th></tr></thead>
               <tbody>
                 <tr v-for="a in addresses" :key="a.id" @click="editAddr(a)" style="cursor:pointer" :class="{ sel: a.id === addrForm.id }">
                   <td>{{ a.diaChiThem || '—' }}<span v-if="a.diaChiMacDinh" class="badge ms-1 kh-md">Mặc định</span></td>
@@ -247,11 +249,11 @@ async function removeAddr(a) {
         </div></div></div>
         <div class="col-lg-5"><div class="card"><div class="card-body">
           <h6 class="fw-bold mb-3">{{ addrForm.id ? 'Sửa' : 'Thêm' }} địa chỉ</h6>
-          <div class="mb-2"><label class="form-label small mb-1" for="addr-duong">Số nhà, tên đường</label><input id="addr-duong" class="form-control form-control-sm" v-model="addrForm.diaChiThem"></div>
-          <div class="row g-2 mb-2">
-            <div class="col-6"><label class="form-label small mb-1" for="addr-phuong">Phường</label><input id="addr-phuong" class="form-control form-control-sm" v-model="addrForm.phuong"></div>
-            <div class="col-6"><label class="form-label small mb-1" for="addr-tp">Thành phố</label><input id="addr-tp" class="form-control form-control-sm" v-model="addrForm.thanhPho"></div>
+          <div v-if="addrForm.id && addrForm.maTinh == null" class="alert alert-warning py-1 px-2 small mb-2">
+            Địa chỉ cũ nhập tay ({{ addrForm.phuong }}, {{ addrForm.thanhPho }}) — chọn lại tỉnh và phường / xã.
           </div>
+          <div class="mb-2"><ChonDiaChi id-prefix="addr" size="sm" v-model:ma-tinh="addrForm.maTinh" v-model:ma-phuong="addrForm.maPhuong" /></div>
+          <div class="mb-2"><label class="form-label small mb-1" for="addr-duong">Số nhà, tên đường <span class="text-danger">*</span></label><input id="addr-duong" class="form-control form-control-sm" v-model="addrForm.diaChiThem"></div>
           <div class="form-check mb-1"><input class="form-check-input" type="checkbox" v-model="addrForm.diaChiMacDinh" id="addr-md"><label class="form-check-label" for="addr-md">Địa chỉ mặc định</label></div>
           <div class="form-check mb-3"><input class="form-check-input" type="checkbox" v-model="addrForm.trangThai" id="addr-tt"><label class="form-check-label" for="addr-tt">Hoạt động</label></div>
           <div class="d-flex gap-2">

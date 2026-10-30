@@ -32,13 +32,13 @@
 
 | Issue | Mã | Tiêu đề | Màn | Trạng thái | Phụ thuộc |
 |---|---|---|---|---|---|
-| [#11](https://github.com/teamdung/Bshoes-SD004/issues/11) | UC-TK-01 | Đăng ký tài khoản khách hàng | M-17 | Kế hoạch | — |
-| [#12](https://github.com/teamdung/Bshoes-SD004/issues/12) | UC-TK-02 | Đăng nhập / đăng xuất khách hàng | M-18 | Kế hoạch | UC-TK-01 (#11) |
-| [#13](https://github.com/teamdung/Bshoes-SD004/issues/13) | UC-TK-03 | Xem / sửa thông tin cá nhân | M-19 | Kế hoạch | UC-TK-02 (#12) |
-| [#14](https://github.com/teamdung/Bshoes-SD004/issues/14) | UC-TK-04 | Quản lý địa chỉ giao hàng (phía khách) | M-19 | Kế hoạch | UC-TK-02 (#12), UC-AD-14 (#15) |
-| [#15](https://github.com/teamdung/Bshoes-SD004/issues/15) | UC-AD-14 | Đồng bộ khách hàng & địa chỉ theo CSDL mới | M-11 | Một phần | — |
-| [#16](https://github.com/teamdung/Bshoes-SD004/issues/16) | UC-AD-17 | Phân quyền khi CSDL mới không có nhan_vien_quyen | M-10 | Một phần | — |
-| [#17](https://github.com/teamdung/Bshoes-SD004/issues/17) | UC-AD-18 | Mã hóa mật khẩu nhân viên (BCrypt) | M-01, M-10 | Một phần | — |
+| [#11](https://github.com/teamdung/Bshoes-SD004/issues/11) | UC-TK-01 | Đăng ký tài khoản khách hàng | M-17 | Hoàn thành | — |
+| [#12](https://github.com/teamdung/Bshoes-SD004/issues/12) | UC-TK-02 | Đăng nhập / đăng xuất khách hàng | M-18 | Hoàn thành | UC-TK-01 (#11) |
+| [#13](https://github.com/teamdung/Bshoes-SD004/issues/13) | UC-TK-03 | Xem / sửa thông tin cá nhân | M-19 | Hoàn thành | UC-TK-02 (#12) |
+| [#14](https://github.com/teamdung/Bshoes-SD004/issues/14) | UC-TK-04 | Quản lý địa chỉ giao hàng (phía khách) | M-19 | Hoàn thành | UC-TK-02 (#12), UC-AD-14 (#15) |
+| [#15](https://github.com/teamdung/Bshoes-SD004/issues/15) | UC-AD-14 | Đồng bộ khách hàng & địa chỉ theo CSDL mới | M-11 | Hoàn thành | — |
+| [#16](https://github.com/teamdung/Bshoes-SD004/issues/16) | UC-AD-17 | Phân quyền khi CSDL mới không có nhan_vien_quyen | M-10 | Hoàn thành | — |
+| [#17](https://github.com/teamdung/Bshoes-SD004/issues/17) | UC-AD-18 | Mã hóa mật khẩu nhân viên (BCrypt) | M-01, M-10 | Hoàn thành | — |
 
 ## Ngọc — Mua hàng & bán hàng
 

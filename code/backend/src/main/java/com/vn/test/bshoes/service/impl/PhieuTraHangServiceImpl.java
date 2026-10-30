@@ -16,6 +16,9 @@ import com.vn.test.bshoes.repository.TraHangHoaDonReader;
 import com.vn.test.bshoes.repository.TraHangHoaDonReader.DongHoaDon;
 import com.vn.test.bshoes.repository.TraHangHoaDonReader.HoaDonInfo;
 import com.vn.test.bshoes.service.PhieuTraHangService;
+import com.vn.test.bshoes.service.DiemThuongService;
+import com.vn.test.bshoes.service.ThongBaoService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,6 +50,27 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         this.hoaDonReader = hoaDonReader;
         this.traVeRepository = traVeRepository;
         this.khoWriter = khoWriter;
+    }
+
+    // UC-AD-45: báo kết quả đổi trả cho khách. Setter không bắt buộc để test dựng bằng
+    // constructor không phải đổi; null = không gửi.
+    private ThongBaoService thongBaoService;
+
+    @Autowired(required = false)
+    public void setThongBaoService(ThongBaoService thongBaoService) {
+        this.thongBaoService = thongBaoService;
+    }
+
+    // UC-AD-60: trả hàng hoàn tiền thì thu lại điểm đã cộng theo tỉ lệ tiền hoàn.
+    private DiemThuongService diemThuongService;
+
+    @Autowired(required = false)
+    public void setDiemThuongService(DiemThuongService diemThuongService) {
+        this.diemThuongService = diemThuongService;
+    }
+
+    private void baoKetQua(PhieuTraHang p, String ketQua) {
+        if (thongBaoService != null) thongBaoService.ketQuaDoiTra(p.getIdHoaDon(), p.getMaPhieuTra(), ketQua);
     }
 
     // ---------- UC-DT-01 ----------
@@ -243,6 +267,7 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         p.setNgayDuyet(now);
         p.setTrangThai(req.getKetQua() ? TT_HOP_LE : TT_TU_CHOI);
         dauVet(p, nguoiCapNhat, now);
+        baoKetQua(p, req.getKetQua() ? "đã được chấp nhận" : "bị từ chối (" + ghiChu + ")");
         return toDto(luu(p), hoaDonReader.findHoaDonById(p.getIdHoaDon()).orElse(null));
     }
 
@@ -279,6 +304,9 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
                 traVeRepository.save(tv);
             }
         }
+        if (hinhThuc == XL_HOAN_TIEN && tongHoan.signum() > 0 && diemThuongService != null) {
+            diemThuongService.hoanTienMotPhan(p.getIdHoaDon(), tongHoan);
+        }
         if (hinhThuc == XL_HOAN_TIEN && tongHoan.signum() > 0) {
             khoWriter.ghiHoanTien(p.getIdHoaDon(), tongHoan, "Hoàn tiền phiếu " + p.getMaPhieuTra(), cat(nguoiCapNhat, 50));
         }
@@ -291,6 +319,8 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
             p.getChiTiet().forEach(ct -> ct.setGhiChu(gc));
         }
         dauVet(p, nguoiCapNhat, now);
+        baoKetQua(p, "đã xử lý xong — " + HINH_THUC.get(hinhThuc).toLowerCase()
+                + (tongHoan.signum() > 0 ? ", hoàn " + tongHoan.toPlainString() + " ₫" : ""));
         return toDto(luu(p), hoaDonReader.findHoaDonById(p.getIdHoaDon()).orElse(null));
     }
 

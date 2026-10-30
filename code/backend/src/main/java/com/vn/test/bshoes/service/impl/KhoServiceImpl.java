@@ -36,6 +36,13 @@ public class KhoServiceImpl implements KhoService {
     private final NhanVienRepository nhanVienRepo;
     private final NguCanhTonKho nguCanh;
 
+    private com.vn.test.bshoes.service.NhatKyThaoTacService nhatKyThaoTacService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setNhatKyThaoTacService(com.vn.test.bshoes.service.NhatKyThaoTacService nhatKyThaoTacService) {
+        this.nhatKyThaoTacService = nhatKyThaoTacService;
+    }
+
     public KhoServiceImpl(PhieuNhapKhoRepository phieuRepo, PhieuNhapKhoChiTietRepository dongRepo,
                           SanPhamChiTietRepository spctRepo, BienDongTonKhoRepository bienDongRepo,
                           NhanVienRepository nhanVienRepo, NguCanhTonKho nguCanh) {
@@ -129,6 +136,9 @@ public class KhoServiceImpl implements KhoService {
             p.setTongSoLuong(tongSl);
             p.setTongTien(tongTien);
             p = phieuRepo.save(p);
+            if (nhatKyThaoTacService != null) {
+                nhatKyThaoTacService.ghiLog(nguoi, "NHAP_KHO", "PHIEU_NHAP_KHO", p.getMaPhieuNhap(), null, tongSl + " sản phẩm (" + tongTien + " đ)", "Tạo phiếu nhập kho " + p.getMaPhieuNhap());
+            }
             nguCanh.xoa();
         } catch (RuntimeException e) {
             nguCanh.huy();

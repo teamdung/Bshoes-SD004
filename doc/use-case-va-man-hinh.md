@@ -66,10 +66,10 @@ Phạm vi chi tiết và tiêu chí hoàn thành của từng UC nằm trong iss
 
 | Mã UC | Use case | Actor | Màn hình | Trạng thái | Việc chính |
 |---|---|---|---|---|---|
-| UC-TK-01 | Đăng ký tài khoản | Khách | M-17 | Kế hoạch | CSDL mới **chưa có** cột mật khẩu cho `khach_hang`: bổ sung vào `sqlBshoes.sql` (hash BCrypt). API + form đăng ký |
-| UC-TK-02 | Đăng nhập / đăng xuất | Khách | M-18 | Kế hoạch | Token khách tách khỏi token nhân viên; header storefront có trạng thái đăng nhập |
-| UC-TK-03 | Xem / sửa thông tin cá nhân | Khách | M-19 (tab Thông tin) | Kế hoạch | Hồ sơ của chính mình, đổi mật khẩu |
-| UC-TK-04 | Quản lý địa chỉ giao hàng | Khách | M-19 (tab Địa chỉ) | Kế hoạch | Theo khách đang đăng nhập; cột `thanh_pho`, `phuong`, `dia_chi_them`, `dia_chi_mac_dinh` |
+| UC-TK-01 | Đăng ký tài khoản | Khách | M-17 | Hoàn thành | CSDL mới **chưa có** cột mật khẩu cho `khach_hang`: bổ sung vào `sqlBshoes.sql` (hash BCrypt). API + form đăng ký |
+| UC-TK-02 | Đăng nhập / đăng xuất | Khách | M-18 | Hoàn thành | Token khách tách khỏi token nhân viên; header storefront có trạng thái đăng nhập |
+| UC-TK-03 | Xem / sửa thông tin cá nhân | Khách | M-19 (tab Thông tin) | Hoàn thành | Hồ sơ của chính mình, đổi mật khẩu |
+| UC-TK-04 | Quản lý địa chỉ giao hàng | Khách | M-19 (tab Địa chỉ) | Hoàn thành | Theo khách đang đăng nhập; cột `thanh_pho`, `phuong`, `dia_chi_them`, `dia_chi_mac_dinh` |
 
 ### 3.3. Mua hàng — **Ngọc** — nhánh `feature/03-ban-hang-thong-ke`
 
@@ -113,11 +113,11 @@ Người phụ trách module chịu trách nhiệm rà soát, sửa lỗi và ki
 | UC-AD-11 | Lịch sử hóa đơn | M-12 | Đã có | Ngọc | qua UC-AD-10 |
 | UC-AD-12 | Quản lý đặt trước, chuyển thành đơn | M-09 | Một phần | Dũng | có |
 | UC-AD-13 | Danh sách khách hàng | M-11 | Đã có | Hiếu | qua UC-AD-14 |
-| UC-AD-14 | Khách hàng & địa chỉ theo CSDL mới | M-11 | Một phần | Hiếu | có |
+| UC-AD-14 | Khách hàng & địa chỉ theo CSDL mới | M-11 | Hoàn thành | Hiếu | có |
 | UC-AD-15 | Quản lý phiếu giảm giá | M-14 | Đã có | Ngọc | |
 | UC-AD-16 | Danh sách nhân viên | M-10 | Đã có | Hiếu | |
-| UC-AD-17 | Vai trò / phân quyền (CSDL mới không có `nhan_vien_quyen`) | M-10 | Một phần | Hiếu | có |
-| UC-AD-18 | Tài khoản nhân viên — mã hóa mật khẩu | M-10 | Một phần | Hiếu | có |
+| UC-AD-17 | Vai trò / phân quyền (CSDL mới không có `nhan_vien_quyen`) | M-10 | Hoàn thành | Hiếu | có |
+| UC-AD-18 | Tài khoản nhân viên — mã hóa mật khẩu | M-10 | Hoàn thành | Hiếu | có |
 | UC-AD-19 | Đăng nhập nhân viên | M-01 | Đã có | Hiếu | |
 | UC-AD-20 | Báo cáo doanh thu | M-05 | Đã có | Ngọc | qua UC-AD-10 |
 | UC-AD-21 | Báo cáo bán hàng (top SP, xu hướng) | M-05 | Đã có | Ngọc | |

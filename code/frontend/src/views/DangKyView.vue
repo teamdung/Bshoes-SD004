@@ -29,12 +29,12 @@
           </div>
           <div class="mb-2">
             <label class="form-label small mb-1" for="dk-mk">Mật khẩu <span class="text-danger">*</span></label>
-            <input id="dk-mk" type="password" class="form-control" v-model="form.matKhau" autocomplete="new-password" />
+            <PasswordInput id="dk-mk" v-model="form.matKhau" autocomplete="new-password" />
             <div class="form-text">Ít nhất {{ MAT_KHAU_TOI_THIEU }} ký tự.</div>
           </div>
           <div class="mb-3">
             <label class="form-label small mb-1" for="dk-mk2">Nhập lại mật khẩu <span class="text-danger">*</span></label>
-            <input id="dk-mk2" type="password" class="form-control" v-model="form.nhapLai" autocomplete="new-password" />
+            <PasswordInput id="dk-mk2" v-model="form.nhapLai" autocomplete="new-password" />
           </div>
 
           <div v-if="error" class="alert alert-danger py-2 small" role="alert">{{ error }}</div>
@@ -53,6 +53,7 @@ import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authApi } from '../api/auth'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
+import PasswordInput from '../components/ui/PasswordInput.vue'
 import { loiDangKy, loiServer, duongDanQuayLai, MAT_KHAU_TOI_THIEU } from '../utils/taiKhoan'
 
 const route = useRoute()

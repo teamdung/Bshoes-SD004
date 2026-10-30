@@ -20,9 +20,13 @@ public final class PasswordHasher {
         return ENCODER.encode(raw);
     }
 
-    /** False khi một trong hai rỗng, hoặc hash không phải BCrypt (vd. plaintext còn sót). */
+    /**
+     * False khi một trong hai rỗng, hash không phải BCrypt (vd. plaintext còn sót), hoặc mật khẩu
+     * dài quá 72 byte — BCrypt ném lỗi với chuỗi đó, mà không mật khẩu nào lưu được dài vậy.
+     */
     public static boolean matches(String raw, String hash) {
-        if (raw == null || hash == null || !hash.startsWith("$2")) {
+        if (raw == null || hash == null || !hash.startsWith("$2")
+                || raw.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
             return false;
         }
         return ENCODER.matches(raw, hash);

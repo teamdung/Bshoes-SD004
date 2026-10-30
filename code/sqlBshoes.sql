@@ -634,6 +634,9 @@ CREATE TABLE khach_hang
 
     dia_chi NVARCHAR(255),
 
+    /* UC-AD-60: điểm thưởng hiện có (1 điểm = 1.000 ₫ khi dùng). Không bao giờ âm. */
+    diem_tich_luy INT NOT NULL DEFAULT 0,
+
     nguoi_tao_ma NVARCHAR(50),
     nguoi_cap_nhat NVARCHAR(50),
 
@@ -647,7 +650,10 @@ CREATE TABLE khach_hang
         PRIMARY KEY (id_khach_hang),
 
     CONSTRAINT UQ_khach_hang_ma
-        UNIQUE (ma_khach_hang)
+        UNIQUE (ma_khach_hang),
+
+    CONSTRAINT CK_khach_hang_diem
+        CHECK (diem_tich_luy >= 0)
 );
 GO
 
@@ -663,6 +669,14 @@ CREATE TABLE dia_chi
     thanh_pho NVARCHAR(100),
     phuong NVARCHAR(100),
     dia_chi_them NVARCHAR(255),
+
+    /*
+        UC-AD-40: mã tỉnh / mã phường-xã theo đơn vị hành chính hai cấp từ 01/07/2025
+        (code/backend/src/main/resources/dvhc). thanh_pho / phuong giữ tên để hiển thị.
+        NULL = địa chỉ cũ nhập tay (trước UC-AD-40), vẫn hiển thị bình thường.
+    */
+    ma_tinh INT NULL,
+    ma_phuong INT NULL,
 
     nguoi_tao NVARCHAR(50),
     nguoi_cap_nhat NVARCHAR(50),
@@ -871,9 +885,13 @@ CREATE TABLE hoa_don
 
     /*
         UC-AD-39: phí vận chuyển server tính theo bang_phi_ship lúc đặt / tạo đơn giao.
-        tong_tien_phai_tra = tong_tien_ban_dau - tien_giam_gia + phi_ship
+        tong_tien_phai_tra = tong_tien_ban_dau - tien_giam_gia - tien_giam_diem + phi_ship
     */
     phi_ship DECIMAL(19,2) NOT NULL DEFAULT 0,
+
+    /* UC-AD-60: số điểm khách dùng cho đơn này và số tiền được trừ tương ứng. */
+    diem_su_dung INT NOT NULL DEFAULT 0,
+    tien_giam_diem DECIMAL(19,2) NOT NULL DEFAULT 0,
     ngay_giao_du_kien DATE NULL,
 
     ten_nguoi_nhan NVARCHAR(100),
@@ -930,6 +948,8 @@ CREATE TABLE hoa_don
             AND tong_tien_da_thanh_toan >= 0
             AND tien_con_thieu >= 0
             AND phi_ship >= 0
+            AND diem_su_dung >= 0
+            AND tien_giam_diem >= 0
         ),
 
     CONSTRAINT CK_hoa_don_trang_thai
@@ -1100,6 +1120,81 @@ CREATE TABLE lich_su_hoa_don
         FOREIGN KEY (id_nhan_vien)
         REFERENCES nhan_vien(id_nhan_vien)
 );
+GO
+
+
+/*
+    UC-AD-45: thông báo trong ứng dụng cho khách đã có tài khoản (chuông trên header storefront).
+    Mỗi lần đơn đổi trạng thái (một dòng lich_su_hoa_don), đặt đơn, xác nhận chuyển khoản hoặc
+    có kết quả đổi trả thì thêm một dòng. Đơn của khách vãng lai (không có id_khach_hang) không có.
+*/
+CREATE TABLE thong_bao
+(
+    id_thong_bao INT IDENTITY(1,1) NOT NULL,
+
+    id_khach_hang INT NOT NULL,
+    id_hoa_don INT NULL,
+
+    tieu_de NVARCHAR(200) NOT NULL,
+    noi_dung NVARCHAR(500),
+
+    da_doc BIT NOT NULL DEFAULT 0,
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_thong_bao
+        PRIMARY KEY (id_thong_bao),
+
+    CONSTRAINT FK_thong_bao_khach_hang
+        FOREIGN KEY (id_khach_hang)
+        REFERENCES khach_hang(id_khach_hang),
+
+    CONSTRAINT FK_thong_bao_hoa_don
+        FOREIGN KEY (id_hoa_don)
+        REFERENCES hoa_don(id_hoa_don)
+);
+GO
+
+CREATE INDEX IX_thong_bao_khach ON thong_bao(id_khach_hang, da_doc);
+GO
+
+
+/*
+    UC-AD-60: lịch sử cộng / trừ điểm thưởng. so_diem dương = cộng, âm = trừ.
+    loai: TICH (đơn hoàn thành), DUNG (dùng điểm trừ tiền), HOAN_DUNG (đơn hủy, trả lại điểm đã dùng),
+          TRU_TICH (hủy / trả hàng, thu lại điểm đã cộng).
+    Tổng so_diem của một khách luôn bằng khach_hang.diem_tich_luy.
+*/
+CREATE TABLE lich_su_diem
+(
+    id_lich_su_diem INT IDENTITY(1,1) NOT NULL,
+
+    id_khach_hang INT NOT NULL,
+    id_hoa_don INT NULL,
+
+    so_diem INT NOT NULL,
+    loai VARCHAR(20) NOT NULL,
+    ghi_chu NVARCHAR(255),
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_lich_su_diem
+        PRIMARY KEY (id_lich_su_diem),
+
+    CONSTRAINT FK_lsd_khach_hang
+        FOREIGN KEY (id_khach_hang)
+        REFERENCES khach_hang(id_khach_hang),
+
+    CONSTRAINT FK_lsd_hoa_don
+        FOREIGN KEY (id_hoa_don)
+        REFERENCES hoa_don(id_hoa_don),
+
+    CONSTRAINT CK_lsd_loai
+        CHECK (loai IN ('TICH', 'DUNG', 'HOAN_DUNG', 'TRU_TICH'))
+);
+GO
+
+CREATE INDEX IX_lich_su_diem_khach ON lich_su_diem(id_khach_hang, ngay_tao);
 GO
 
 
@@ -1501,6 +1596,33 @@ CREATE TABLE hoa_don_dien_tu
     CONSTRAINT CK_hddt_email
         CHECK (trang_thai_email IN (0,1,2))
 );
+GO
+
+/* ============================================================
+   NHẬT KÝ THAO TÁC NHÂN VIÊN — UC-AD-66
+   Ghi lại các thao tác quan trọng: sửa giá, nhập kho, hủy đơn,
+   xác nhận thanh toán, hoàn tiền, đổi quyền.
+   Tuyệt đối KHÔNG ghi mật khẩu, mã OTP hay token vào nhật ký.
+   ============================================================ */
+CREATE TABLE nhat_ky_thao_tac
+(
+    id_nhat_ky INT IDENTITY(1,1) NOT NULL,
+    nguoi_thao_tac NVARCHAR(100) NOT NULL,
+    hanh_dong NVARCHAR(50) NOT NULL,
+    doi_tuong NVARCHAR(50) NOT NULL,
+    doi_tuong_id VARCHAR(50) NULL,
+    gia_tri_cu NVARCHAR(500) NULL,
+    gia_tri_moi NVARCHAR(500) NULL,
+    mo_ta NVARCHAR(500) NULL,
+    thoi_gian DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_nhat_ky_thao_tac PRIMARY KEY (id_nhat_ky)
+);
+GO
+
+CREATE INDEX idx_nktt_thoi_gian ON nhat_ky_thao_tac (thoi_gian DESC);
+CREATE INDEX idx_nktt_hanh_dong ON nhat_ky_thao_tac (hanh_dong);
+CREATE INDEX idx_nktt_nguoi ON nhat_ky_thao_tac (nguoi_thao_tac);
 GO
 
 
@@ -3422,3 +3544,5 @@ UNION ALL
 SELECT 'phieu_tra_hang', COUNT(*) FROM phieu_tra_hang
 UNION ALL
 SELECT 'phieu_tra_hang_chi_tiet', COUNT(*) FROM phieu_tra_hang_chi_tiet
+UNION ALL
+SELECT 'nhat_ky_thao_tac', COUNT(*) FROM nhat_ky_thao_tac

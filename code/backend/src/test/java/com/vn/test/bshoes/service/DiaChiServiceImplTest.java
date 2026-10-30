@@ -47,7 +47,8 @@ class DiaChiServiceImplTest {
     void setUp() {
         DiaChiRepository repo = mock(DiaChiRepository.class);
         KhachHangRepository khRepo = mock(KhachHangRepository.class);
-        service = new DiaChiServiceImpl(repo, khRepo);
+        // Danh mục hành chính thật (resources/dvhc): Hà Nội = 1, Phường Cầu Giấy = 166, Phường Bến Thành (HCM) = 26743.
+        service = new DiaChiServiceImpl(repo, khRepo, new DonViHanhChinhService());
 
         when(khRepo.findById(1)).thenReturn(Optional.of(an));
         when(khRepo.findById(2)).thenReturn(Optional.of(binh));
@@ -73,8 +74,8 @@ class DiaChiServiceImplTest {
     private DiaChiDto addr(String duong, Boolean macDinh) {
         DiaChiDto d = new DiaChiDto();
         d.setDiaChiThem(duong);
-        d.setPhuong("Cầu Giấy");
-        d.setThanhPho("Hà Nội");
+        d.setMaTinh(1);
+        d.setMaPhuong(166);
         d.setDiaChiMacDinh(macDinh);
         return d;
     }
@@ -150,13 +151,68 @@ class DiaChiServiceImplTest {
     }
 
     @Test
-    @DisplayName("Thiếu số nhà / phường / thành phố -> lỗi")
+    @DisplayName("Thiếu số nhà / tỉnh / phường -> lỗi, không lưu")
     void thieuThongTin() {
         DiaChiDto d = addr(" ", null);
         assertThatThrownBy(() -> service.createOfKhach(1, d)).hasMessage("Nhập số nhà, tên đường");
         DiaChiDto e = addr("A", null);
-        e.setThanhPho(null);
-        assertThatThrownBy(() -> service.createOfKhach(1, e)).hasMessage("Nhập tỉnh / thành phố");
+        e.setMaTinh(null);
+        assertThatThrownBy(() -> service.createOfKhach(1, e)).hasMessage("Chọn tỉnh / thành phố");
+        DiaChiDto f = addr("A", null);
+        f.setMaPhuong(null);
+        assertThatThrownBy(() -> service.createOfKhach(1, f)).hasMessage("Chọn phường / xã");
+        assertThat(db).isEmpty();
+    }
+
+    @Test
+    @DisplayName("UC-AD-40: mã không có trong danh mục, hoặc phường không thuộc tỉnh -> lỗi")
+    void maKhongHopLe() {
+        DiaChiDto a = addr("A", null);
+        a.setMaTinh(9999);
+        assertThatThrownBy(() -> service.createOfKhach(1, a)).hasMessage("Tỉnh / thành phố không có trong danh mục");
+        DiaChiDto b = addr("A", null);
+        b.setMaPhuong(26743);   // Phường Bến Thành thuộc TP HCM, không thuộc Hà Nội
+        assertThatThrownBy(() -> service.createOfKhach(1, b)).hasMessage("Phường / xã không thuộc Thành phố Hà Nội");
+        assertThat(db).isEmpty();
+    }
+
+    @Test
+    @DisplayName("UC-AD-40: tên tỉnh / phường lấy theo mã từ danh mục, không tin tên client gửi")
+    void tenTheoDanhMuc() {
+        DiaChiDto d = addr("12 Trần Thái Tông", null);
+        d.setThanhPho("Tỉnh giả");
+        d.setPhuong("Phường giả");
+        DiaChiDto kq = service.createOfKhach(1, d);
+        assertThat(kq.getThanhPho()).isEqualTo("Thành phố Hà Nội");
+        assertThat(kq.getPhuong()).isEqualTo("Phường Cầu Giấy");
+        assertThat(kq.getMaTinh()).isEqualTo(1);
+        assertThat(kq.getMaPhuong()).isEqualTo(166);
+    }
+
+    @Test
+    @DisplayName("UC-AD-40: địa chỉ cũ nhập tay (chưa có mã) vẫn đọc được; sửa thì phải chọn tỉnh / phường")
+    void diaChiCu() {
+        DiaChi cu = new DiaChi();
+        cu.setId(nextId++);
+        cu.setIdKhachHang(an);
+        cu.setDiaChiMacDinh(true);
+        cu.setThanhPho("Hà Nội");
+        cu.setPhuong("Dịch Vọng");
+        cu.setDiaChiThem("5 Xuân Thủy");
+        cu.setTrangThaiXoa(false);
+        db.add(cu);
+
+        DiaChiDto doc = service.findByKhachHang(1).get(0);
+        assertThat(doc.getThanhPho()).isEqualTo("Hà Nội");
+        assertThat(doc.getMaTinh()).isNull();
+
+        DiaChiDto chiDoiDuong = new DiaChiDto();
+        chiDoiDuong.setDiaChiThem("7 Xuân Thủy");
+        assertThatThrownBy(() -> service.updateOfKhach(1, cu.getId(), chiDoiDuong)).hasMessage("Chọn tỉnh / thành phố");
+
+        DiaChiDto chonLai = addr("7 Xuân Thủy", null);
+        DiaChiDto kq = service.updateOfKhach(1, cu.getId(), chonLai);
+        assertThat(kq.getPhuong()).isEqualTo("Phường Cầu Giấy");
     }
 
     @Test
