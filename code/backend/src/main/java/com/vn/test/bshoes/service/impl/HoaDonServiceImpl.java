@@ -181,6 +181,8 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setTongTienBanDau(h.getTongTienBanDau());
         dto.setTienGiamGia(h.getTienGiamGia());
         dto.setPhiShip(phiShip(h));
+        dto.setTienGiamPhiShip(h.getTienGiamPhiShip() == null ? BigDecimal.ZERO : h.getTienGiamPhiShip());
+        dto.setMaPhieuFreeship(h.getIdPhieuFreeship() != null ? h.getIdPhieuFreeship().getMaPhieuGiam() : null);
         dto.setDiemSuDung(h.getDiemSuDung() != null ? h.getDiemSuDung() : 0);
         dto.setTienGiamDiem(giamDiem(h));
         dto.setNgayGiaoDuKien(h.getNgayGiaoDuKien() != null ? h.getNgayGiaoDuKien().toString() : null);
@@ -282,6 +284,7 @@ public class HoaDonServiceImpl implements HoaDonService {
     @Transactional(readOnly = true)
     public List<PhieuGiamGiaDto> vouchersActive() {
         return phieuGiamGiaRepository.findDangHieuLuc(Instant.now()).stream()
+                .filter(p -> !VoucherRules.laFreeship(p.getLoaiGiamGia()))   // mã freeship chỉ cho đơn online
                 .map(this::voucherToDto)
                 .toList();
     }
@@ -425,6 +428,9 @@ public class HoaDonServiceImpl implements HoaDonService {
                     pgg.getSoLuong(), Instant.now());
             if (loi != null) {
                 throw new IllegalStateException(loi);
+            }
+            if (VoucherRules.laFreeship(pgg.getLoaiGiamGia())) {
+                throw new IllegalStateException("Mã miễn phí vận chuyển chỉ dùng cho đơn đặt online.");
             }
 
             // Consume one use. Conditional on so_luong > 0 so two tills paying at
@@ -629,6 +635,9 @@ public class HoaDonServiceImpl implements HoaDonService {
         // Mã giảm giá khách nhập: kiểm tra hiệu lực + đơn tối thiểu, trừ một lượt dùng.
         if (req.getMaPhieuGiamGia() != null && !req.getMaPhieuGiamGia().isBlank()) {
             PhieuGiamGia pgg = phieuApDungDuoc(req.getMaPhieuGiamGia(), h.getTongTienBanDau());
+            if (VoucherRules.laFreeship(pgg.getLoaiGiamGia())) {
+                throw new IllegalStateException("Mã " + pgg.getMaPhieuGiam() + " là mã miễn phí vận chuyển — chọn ở mục mã freeship.");
+            }
             if (pgg.getSoLuong() != null && phieuGiamGiaRepository.consumeOne(pgg.getId()) == 0) {
                 throw new IllegalStateException("Phiếu giảm giá đã hết lượt sử dụng.");
             }
@@ -639,8 +648,24 @@ public class HoaDonServiceImpl implements HoaDonService {
         }
         // UC-AD-60: dùng điểm của khách đăng nhập, trừ sau voucher.
         dungDiem(h, req.getDiemSuDung(), h.getTongTienBanDau().subtract(h.getTienGiamGia()).max(BigDecimal.ZERO));
+        // UC-AD-54: mã freeship (tối đa 1, cùng lúc với 1 mã giảm giá) — giảm vào phí ship.
+        PhieuGiamGia freeship = null;
+        if (req.getMaPhieuFreeship() != null && !req.getMaPhieuFreeship().isBlank()) {
+            freeship = phieuApDungDuoc(req.getMaPhieuFreeship(), h.getTongTienBanDau());
+            if (!VoucherRules.laFreeship(freeship.getLoaiGiamGia())) {
+                throw new IllegalStateException("Mã " + freeship.getMaPhieuGiam() + " không phải mã miễn phí vận chuyển.");
+            }
+            h.setIdPhieuFreeship(freeship);
+        }
         // UC-AD-39: server tự tính phí ship theo địa chỉ + tạm tính, không nhận số từ client.
         datPhiShip(h, true);
+        if (freeship != null) {
+            if (h.getTienGiamPhiShip().signum() == 0) {
+                h.setIdPhieuFreeship(null);       // đơn đã miễn phí ship: không trừ lượt mã freeship
+            } else if (freeship.getSoLuong() != null && phieuGiamGiaRepository.consumeOne(freeship.getId()) == 0) {
+                throw new IllegalStateException("Mã miễn phí vận chuyển đã hết lượt sử dụng.");
+            }
+        }
         h.setTongTienPhaiTra(h.getTongTienBanDau().subtract(h.getTienGiamGia()).subtract(giamDiem(h))
                 .max(BigDecimal.ZERO).add(phiShip(h)));
         h.setTienConThieu(h.getTongTienPhaiTra());
@@ -1109,11 +1134,17 @@ public class HoaDonServiceImpl implements HoaDonService {
     private void datPhiShip(HoaDon h, boolean giao) {
         if (!giao || phiShipService == null) {
             h.setPhiShip(BigDecimal.ZERO);
+            h.setTienGiamPhiShip(BigDecimal.ZERO);
             h.setNgayGiaoDuKien(null);
             return;
         }
         com.vn.test.bshoes.service.PhiShipService.BaoGia bg = phiShipService.baoGia(h.getDiaChi(), h.getTongTienBanDau());
-        h.setPhiShip(bg.phiShip());
+        // UC-AD-54: phi_ship lưu phí khách trả sau mã freeship; tính lại mỗi lần phí gốc đổi.
+        PhieuGiamGia fs = h.getIdPhieuFreeship();
+        BigDecimal giamShip = fs == null ? BigDecimal.ZERO
+                : VoucherRules.tinhGiamShip(fs.getGiaTriGiam(), fs.getDonToiThieu(), h.getTongTienBanDau(), bg.phiShip());
+        h.setTienGiamPhiShip(giamShip);
+        h.setPhiShip(bg.phiShip().subtract(giamShip).max(BigDecimal.ZERO));
         h.setNgayGiaoDuKien(bg.ngayGiaoDuKien());
     }
 

@@ -10,6 +10,7 @@ import { useCart } from '../composables/useCart'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import { useYeuThich } from '../composables/useYeuThich'
+import VoucherStrip from '../components/ui/VoucherStrip.vue'
 import ToastHost from '../components/ui/ToastHost.vue'   // storefront không nằm trong AppShell nên phải tự gắn
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
 import { choPhepDatTruoc, choPhepMua, ngayVN, trangThaiSo, TT_DAT_TRUOC } from '../utils/bienThe'
@@ -426,6 +427,9 @@ function xemChiTiet(p) {
           </div>
         </div>
       </div>
+
+      <!-- mã giảm giá, lưu vào ví (UC-AD-54) -->
+      <VoucherStrip class="sec p-3 p-md-4 mb-3" />
 
       <!-- đã xem gần đây (UC-AD-59) -->
       <div v-if="daXem.length" class="sec p-3 p-md-4 mb-3">

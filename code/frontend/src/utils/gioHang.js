@@ -1,5 +1,5 @@
 // Phần tính toán của giỏ hàng / đơn của khách (UC-AD-35), tách khỏi view để test được.
-import { tinhGiamGia } from './voucher'
+import { tinhGiamGia, tinhGiamShip, laFreeship } from './voucher'
 
 /**
  * Số lượng khách gõ tay → số nguyên trong khoảng 1…tồn kho.
@@ -26,6 +26,7 @@ export function kepSoLuong(raw, ton) {
 export function xepPhieu(ds, tong) {
   const tongTien = Number(tong) || 0
   return (ds || [])
+    .filter(p => !laFreeship(p))          // mã freeship xếp riêng (xepPhieuShip)
     .map(p => {
       const donToiThieu = Number(p.donToiThieu) || 0
       return {
@@ -44,6 +45,48 @@ export function xepPhieu(ds, tong) {
 export function phieuTotNhat(ds, tong) {
   const dau = xepPhieu(ds, tong)[0]
   return dau && dau.tienGiam > 0 ? dau : null
+}
+
+/** Mã miễn phí vận chuyển (UC-AD-54) cho giỏ + phí ship hiện tại, giảm nhiều nhất lên đầu. */
+export function xepPhieuShip(ds, tong, phiShip) {
+  const tongTien = Number(tong) || 0
+  return (ds || [])
+    .filter(laFreeship)
+    .map(p => {
+      const donToiThieu = Number(p.donToiThieu) || 0
+      return {
+        ...p,
+        tienGiam: p.conHieuLuc ? tinhGiamShip(tongTien, phiShip, p) : 0,
+        thieu: p.conHieuLuc && tongTien < donToiThieu ? donToiThieu - tongTien : 0,
+      }
+    })
+    .sort((a, b) =>
+      (b.conHieuLuc ? 1 : 0) - (a.conHieuLuc ? 1 : 0)
+      || b.tienGiam - a.tienGiam
+      || (Number(a.donToiThieu) || 0) - (Number(b.donToiThieu) || 0))
+}
+
+export function phieuShipTotNhat(ds, tong, phiShip) {
+  const dau = xepPhieuShip(ds, tong, phiShip)[0]
+  return dau && dau.tienGiam > 0 ? dau : null
+}
+
+/**
+ * "Mua thêm X ₫ để dùng mã Y": trong các mã còn hiệu lực nhưng chưa đủ đơn tối thiểu, mã nào khi
+ * đủ điều kiện sẽ giảm nhiều hơn mức đang được giảm — chọn mã cần mua thêm ít nhất.
+ * @param {Array} dsXep kết quả xepPhieu
+ * @param {number} dangGiam số tiền giảm hiện tại
+ * @returns {{ ma: string, thieu: number, giam: number }|null}
+ */
+export function goiYMuaThem(dsXep, dangGiam) {
+  let tot = null
+  for (const p of dsXep || []) {
+    if (!p.conHieuLuc || !(p.thieu > 0)) continue
+    const giam = tinhGiamGia(Number(p.donToiThieu) || 0, p)
+    if (giam <= (Number(dangGiam) || 0)) continue
+    if (!tot || p.thieu < tot.thieu) tot = { ma: p.ma, thieu: p.thieu, giam }
+  }
+  return tot
 }
 
 /** Lọc đơn theo mã trạng thái; null = tất cả. */

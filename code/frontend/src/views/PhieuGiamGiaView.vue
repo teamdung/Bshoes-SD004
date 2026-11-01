@@ -37,7 +37,8 @@ const columns = [
 
 const loaiOptions = [
   { value: 0, label: 'Phần trăm' },
-  { value: 1, label: 'Số tiền' }
+  { value: 1, label: 'Số tiền' },
+  { value: 2, label: 'Miễn phí vận chuyển' }   // UC-AD-54: giảm vào phí ship, tối đa "giá trị"
 ]
 
 function blankForm() {
@@ -112,7 +113,7 @@ async function doDelete() {
     <SearchBar v-model="keyword" class="mb-3" placeholder="Tìm theo mã / tên..." />
 
     <DataTable :columns="columns" :rows="filtered">
-      <template #cell-loai="{ value }">{{ value === 0 ? '%' : 'Tiền' }}</template>
+      <template #cell-loai="{ value }">{{ value === 0 ? '%' : value === 2 ? 'Freeship' : 'Tiền' }}</template>
       <template #cell-giaTri="{ row }">{{ row.loai === 0 ? row.giaTri + '%' : vnd(row.giaTri) }}</template>
       <template #cell-donToiThieu="{ value }">{{ vnd(value) }}</template>
       <template #cell-batDau="{ value }">{{ ngayHienThi(value) }}</template>

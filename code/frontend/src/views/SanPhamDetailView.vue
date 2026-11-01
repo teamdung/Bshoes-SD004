@@ -25,6 +25,7 @@ import AppModal from '../components/ui/AppModal.vue'
 import SizeGuideModal from '../components/ui/SizeGuideModal.vue'
 import { anhTheoMau } from '../utils/anhSanPham'
 import SanPhamCuon from '../components/ui/SanPhamCuon.vue'
+import VoucherStrip from '../components/ui/VoucherStrip.vue'
 import { themDaXem, docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
 import { docThamSo, duongDanSanPham } from '../utils/slug'
 import { metaSanPham, apDungMeta } from '../utils/seo'
@@ -417,6 +418,7 @@ watch(() => route.params.id, moi => {
 
       <!-- gợi ý (UC-AD-59) -->
       <div v-if="sp" class="d-flex flex-column gap-3 mt-3">
+        <VoucherStrip class="sec p-3 p-md-4" :toi-da="6" />
         <div v-if="goiY.muaCung.length" class="sec p-3 p-md-4"><SanPhamCuon tieu-de="Thường được mua cùng" icon="bi-bag-plus" :ds="goiY.muaCung" /></div>
         <div v-if="goiY.tuongTu.length" class="sec p-3 p-md-4"><SanPhamCuon tieu-de="Sản phẩm tương tự" icon="bi-grid" :ds="goiY.tuongTu" /></div>
         <div v-if="daXem.length" class="sec p-3 p-md-4"><SanPhamCuon tieu-de="Đã xem gần đây" icon="bi-clock-history" :ds="daXem" xoa-duoc @xoa="xoaDaXem" /></div>

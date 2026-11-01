@@ -22,13 +22,13 @@ import { danhSachMaDon, nhoMaDon, tachMaDon, chonDiaChiMacDinh, dienTuHoSo } fro
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { authApi } from '../api/auth'
 import { dongDiaChi } from '../utils/taiKhoan'
-import { tinhGiamGia, moTaPhieu } from '../utils/voucher'
+import { tinhGiamGia, tinhGiamShip, moTaPhieu, laFreeship } from '../utils/voucher'
 import { phaiTraCoShip, moTaNgayGiao, goiYMienPhi, taoBaoGiaShip } from '../utils/phiShip'
 import { toiDaDung, kepDiem, tienGiamDiem } from '../utils/diemThuong'
 import { ngayGio } from '../utils/format'
 import { vietQrUrl, dongChoXacNhan, dongChoVnPay, hanConLai, hanTraHangConLai } from '../utils/thanhToan'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
-import { kepSoLuong, xepPhieu, phieuTotNhat } from '../utils/gioHang'
+import { kepSoLuong, xepPhieu, phieuTotNhat, xepPhieuShip, phieuShipTotNhat, goiYMuaThem } from '../utils/gioHang'
 
 const router = useRouter()
 const { items, soLuong, setQty, remove, clear, capNhatDong } = useCart()
@@ -153,16 +153,36 @@ onMounted(taiDiem)
 const toiDaDiem = computed(() => toiDaDung(Math.max(0, tongTien.value - tienGiam.value), diemKhach.value))
 const diemDung = computed(() => kepDiem(diemNhap.value, toiDaDiem.value))
 const tienDiem = computed(() => tienGiamDiem(diemDung.value, diemKhach.value))
-const tongCong = computed(() => phaiTraCoShip(tongTien.value, tienGiam.value + tienDiem.value, baoGia.value?.phiShip))
-async function apDungMa() {
+// UC-AD-54: mã miễn phí vận chuyển — tối đa 1 mã, dùng cùng 1 mã giảm giá; giảm vào phí ship.
+const phieuShip = ref(null)
+const tienGiamShip = computed(() => tinhGiamShip(tongTien.value, baoGia.value?.phiShip, phieuShip.value))
+const tongCong = computed(() => phaiTraCoShip(tongTien.value, tienGiam.value + tienDiem.value,
+  Math.max(0, (Number(baoGia.value?.phiShip) || 0) - tienGiamShip.value)))
+// Khách tự chọn / bỏ mã thì thôi tự áp mã tốt nhất cho loại mã đó.
+const tuChonMa = ref(false)
+const tuChonShip = ref(false)
+// `tay` truthy (bấm Áp dụng / Enter): khách tự nhập mã → thôi tự áp mã tốt nhất.
+async function apDungMa(tay) {
   loiPhieu.value = ''
   phieu.value = null
   const ma = maGiamGia.value.trim()
   if (!ma) return
-  try { phieu.value = await gioHangApi.kiemTraPhieu(ma, tongTien.value) }
-  catch (e) { loiPhieu.value = e?.response?.data?.message || 'Không kiểm tra được mã giảm giá.' }
+  try {
+    const p = await gioHangApi.kiemTraPhieu(ma, tongTien.value)
+    if (laFreeship(p)) {       // mã freeship gõ vào ô mã → dùng ở mục phí vận chuyển
+      phieuShip.value = { ...p, conHieuLuc: true }
+      tuChonShip.value = true
+      maGiamGia.value = ''
+      if (!tuChonMa.value && totNhat.value) { maGiamGia.value = totNhat.value.ma; await apDungMa() }
+      return
+    }
+    phieu.value = p
+    if (tay) tuChonMa.value = true
+  } catch (e) { loiPhieu.value = e?.response?.data?.message || 'Không kiểm tra được mã giảm giá.' }
 }
-function boMa() { maGiamGia.value = ''; phieu.value = null; loiPhieu.value = '' }
+function boMa() { maGiamGia.value = ''; phieu.value = null; loiPhieu.value = ''; tuChonMa.value = true }
+function boMaShip() { phieuShip.value = null; tuChonShip.value = true }
+function chonPhieuShip(p) { if (p.conHieuLuc) { phieuShip.value = p; tuChonShip.value = true } }
 
 // Khách không có chỗ nào khác để biết mã (UC-AD-29): hiện cả mã còn và hết hiệu lực.
 const dsPhieu = ref([])
@@ -174,12 +194,29 @@ const moPhieu = ref(false)
 const dsPhieuXep = computed(() => xepPhieu(dsPhieu.value, tongTien.value))
 const totNhat = computed(() => phieuTotNhat(dsPhieu.value, tongTien.value))
 const soPhieuDung = computed(() => dsPhieu.value.filter(p => p.conHieuLuc).length)
+const dsPhieuShipXep = computed(() => xepPhieuShip(dsPhieu.value, tongTien.value, baoGia.value?.phiShip))
+const totNhatShip = computed(() => phieuShipTotNhat(dsPhieu.value, tongTien.value, baoGia.value?.phiShip))
+const muaThem = computed(() => goiYMuaThem(dsPhieuXep.value, tienGiam.value))
 async function chonPhieu(p) {
   if (!p.conHieuLuc) return
+  tuChonMa.value = true
   maGiamGia.value = p.ma
   await apDungMa()
   if (phieu.value) moPhieu.value = false
 }
+// UC-AD-54: tự áp mã giảm nhiều nhất (và mã freeship tốt nhất) khi giỏ / phí ship đổi, trừ khi
+// khách đã tự chọn. Mã đang dùng không còn đủ điều kiện thì đổi sang mã khác hoặc bỏ.
+watch(totNhat, async (t) => {
+  if (tuChonMa.value || dangGui.value) return
+  if (!t) { if (phieu.value && tienGiam.value === 0) { maGiamGia.value = ''; phieu.value = null } return }
+  if (phieu.value?.ma === t.ma) return
+  maGiamGia.value = t.ma
+  await apDungMa()
+})
+watch(totNhatShip, (t) => {
+  if (tuChonShip.value) return
+  phieuShip.value = t || null
+})
 
 // ---- VNPay (UC-AD-49): sang cổng thanh toán / thanh toán lại / đổi sang COD ----
 const dangVnPay = ref(false)
@@ -233,6 +270,7 @@ async function datHang() {
     const don = await gioHangApi.checkout({
       ...form.value,
       maPhieuGiamGia: phieu.value ? phieu.value.ma : null,
+      maPhieuFreeship: phieuShip.value && tienGiamShip.value > 0 ? phieuShip.value.ma : null,
       diemSuDung: diemDung.value > 0 ? diemDung.value : null,
       items: items.value.map(i => ({ idSanPhamChiTiet: i.id, soLuong: i.soLuong })),
     }, isAuthed.value ? getToken() : null)
@@ -242,6 +280,9 @@ async function datHang() {
     tra.value.sdt = form.value.soDienThoai.trim()
     clear()
     boMa()
+    phieuShip.value = null
+    tuChonMa.value = false
+    tuChonShip.value = false
     diemNhap.value = 0
     taiDiem()
     notify(`Đặt hàng thành công — ${don.ma}`, 'success')
@@ -441,8 +482,12 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
               <span v-if="phieu" class="flex-grow-1 text-truncate"><b>{{ phieu.ma }}</b> <span class="text-danger">−{{ vnd(tienGiam) }}</span></span>
               <span v-else-if="totNhat" class="flex-grow-1 text-truncate">Tốt nhất: <b>{{ totNhat.ma }}</b> <span class="text-danger">−{{ vnd(totNhat.tienGiam) }}</span></span>
               <span v-else class="flex-grow-1 text-truncate text-muted">{{ soPhieuDung ? `${soPhieuDung} mã có thể dùng` : 'Nhập hoặc chọn mã' }}</span>
+              <span v-if="phieuShip && tienGiamShip > 0" class="badge text-bg-primary ship-badge"><i class="bi bi-truck"></i> {{ phieuShip.ma }}</span>
               <i class="bi" :class="moPhieu ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
             </button>
+            <div v-if="muaThem" class="small text-warning-emphasis mb-2 goi-y-ma">
+              <i class="bi bi-lightbulb"></i> Mua thêm {{ vnd(muaThem.thieu) }} để dùng mã <b>{{ muaThem.ma }}</b> (giảm {{ vnd(muaThem.giam) }})
+            </div>
             <div v-if="loiPhieu && !moPhieu" class="text-danger small mb-2">{{ loiPhieu }}</div>
             <div v-if="moPhieu" class="mb-2">
               <div class="input-group input-group-sm mb-1">
@@ -467,6 +512,25 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                   <span v-else class="badge text-bg-secondary">Hết hiệu lực</span>
                 </div>
               </div>
+              <div v-if="dsPhieuShipXep.length" class="small fw-semibold mt-2 mb-1"><i class="bi bi-truck"></i> Mã miễn phí vận chuyển</div>
+              <div v-if="dsPhieuShipXep.length" class="ds-phieu ds-phieu-ship">
+                <div v-for="p in dsPhieuShipXep" :key="p.id" class="phieu-dong" :class="{ het: !p.conHieuLuc, chon: phieuShip && phieuShip.ma === p.ma }">
+                  <div class="flex-grow-1 small">
+                    <div><b>{{ p.ma }}</b> · {{ p.ten }}
+                      <span v-if="totNhatShip && totNhatShip.ma === p.ma" class="badge text-bg-primary ms-1">Tốt nhất</span></div>
+                    <div class="text-muted">{{ moTaPhieu(p) }}<span v-if="p.ketThuc"> · HSD {{ ngayGio(p.ketThuc) }}</span><span v-if="p.soLuong != null"> · còn {{ p.soLuong }} lượt</span></div>
+                    <div v-if="p.tienGiam > 0" class="text-success">Giảm {{ vnd(p.tienGiam) }} phí ship</div>
+                    <div v-else-if="p.thieu > 0" class="text-warning">Mua thêm {{ vnd(p.thieu) }} để dùng</div>
+                    <div v-else-if="p.conHieuLuc && !baoGia" class="text-muted">Nhập địa chỉ để tính phí ship</div>
+                    <div v-if="!p.conHieuLuc" class="text-danger">{{ p.lyDo }}</div>
+                  </div>
+                  <template v-if="phieuShip && phieuShip.ma === p.ma">
+                    <button class="btn btn-sm btn-outline-secondary" @click="boMaShip">Bỏ</button>
+                  </template>
+                  <button v-else-if="p.conHieuLuc" class="btn btn-sm btn-outline-primary" :disabled="!p.tienGiam" @click="chonPhieuShip(p)">Dùng</button>
+                  <span v-else class="badge text-bg-secondary">Hết hiệu lực</span>
+                </div>
+              </div>
             </div>
 
             <div class="d-flex justify-content-between mb-1 small"><span class="text-muted">Tạm tính ({{ soLuongMua }} sp)</span><span>{{ vnd(tongTien) }}</span></div>
@@ -483,6 +547,9 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
               </div>
             </div>
             <div class="d-flex justify-content-between mb-1 small phi-ship"><span class="text-muted">Phí vận chuyển<span v-if="baoGia?.tenVung"> ({{ baoGia.tenVung }})</span></span><span>{{ baoGia ? vnd(baoGia.phiShip) : 'Nhập địa chỉ để tính' }}</span></div>
+            <div v-if="phieuShip && tienGiamShip > 0" class="d-flex justify-content-between mb-1 small giam-ship">
+              <span class="text-muted">Giảm phí vận chuyển ({{ phieuShip.ma }})</span><span class="text-danger">−{{ vnd(tienGiamShip) }}</span>
+            </div>
             <div v-if="goiYMienPhi(baoGia, tongTien)" class="small text-success mb-1 goi-y-ship">{{ goiYMienPhi(baoGia, tongTien) }}</div>
             <div v-if="baoGia" class="small text-muted mb-1 ngay-giao"><i class="bi bi-truck"></i> Giao dự kiến: {{ moTaNgayGiao(baoGia.ngayGiaoDuKien) }}</div>
             <div class="d-flex justify-content-between fw-bold mb-3" style="font-size:16px">
@@ -620,6 +687,8 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 .phieu-dong:last-child { border-bottom: 0; }
 .phieu-dong.het { opacity: .6; }
 .phieu-dong.chon { background: #E7F4EF; }
+.ds-phieu-ship .phieu-dong.chon { background: #E7F1FB; }
+.ship-badge { font-weight: 600; }
 .phieu-gon { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border: 1px dashed #0B895A; border-radius: 8px; background: #F3FAF7; color: #1f2937; font-size: 13px; text-align: left; }
 .phieu-gon:hover, .phieu-gon.mo { background: #E7F4EF; }
 .phieu-gon > .bi-ticket-perforated { color: #0B895A; }
