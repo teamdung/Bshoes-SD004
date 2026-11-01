@@ -34,6 +34,13 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
     private final MauSacRepository mauSacRepository;
     private final KichCoRepository kichCoRepository;
 
+    private com.vn.test.bshoes.service.NhatKyThaoTacService nhatKyThaoTacService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setNhatKyThaoTacService(com.vn.test.bshoes.service.NhatKyThaoTacService nhatKyThaoTacService) {
+        this.nhatKyThaoTacService = nhatKyThaoTacService;
+    }
+
     public SanPhamChiTietServiceImpl(SanPhamChiTietRepository repo, SanPhamRepository sanPhamRepository,
                                      MauSacRepository mauSacRepository, KichCoRepository kichCoRepository,
                                      SanPhamAnhRepository sanPhamAnhRepository,
@@ -197,7 +204,16 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
             v.setSoLuongTon(dto.getTon());
         }
         v.setTonToiThieu(tonToiThieuHopLe(dto.getTonToiThieu(), v.getTonToiThieu() == null ? 5 : v.getTonToiThieu()));
-        if (dto.getGia() != null) v.setDonGia(dto.getGia());
+        if (dto.getGia() != null) {
+            if (v.getDonGia() == null || v.getDonGia().compareTo(dto.getGia()) != 0) {
+                if (nhatKyThaoTacService != null) {
+                    String cu = v.getDonGia() != null ? v.getDonGia().toPlainString() + " đ" : "(chưa có)";
+                    String moi = dto.getGia().toPlainString() + " đ";
+                    nhatKyThaoTacService.ghiLog(null, "SUA_GIA", "SAN_PHAM_CHI_TIET", v.getSku(), cu, moi, "Sửa giá biến thể " + (v.getSku() != null ? v.getSku() : "ID " + v.getId()));
+                }
+            }
+            v.setDonGia(dto.getGia());
+        }
         if (dto.getTrangThai() != null) v.setTrangThai(trangThaiHopLe(dto.getTrangThai()));
         // Giá nhập không bắt buộc: form gửi null khi bỏ trống = xóa giá nhập.
         v.setGiaNhap(dto.getGiaNhap());

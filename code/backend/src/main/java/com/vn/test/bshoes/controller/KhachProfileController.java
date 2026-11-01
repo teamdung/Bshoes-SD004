@@ -5,6 +5,7 @@ import com.vn.test.bshoes.dto.KhachHangDto;
 import com.vn.test.bshoes.security.ApiAuthFilter;
 import com.vn.test.bshoes.security.SessionRegistry;
 import com.vn.test.bshoes.service.DiaChiService;
+import com.vn.test.bshoes.service.DiemThuongService;
 import com.vn.test.bshoes.service.KhachHangService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,11 +28,14 @@ public class KhachProfileController {
     private final KhachHangService khachService;
     private final DiaChiService diaChiService;
     private final SessionRegistry sessions;
+    private final DiemThuongService diemThuongService;
 
-    public KhachProfileController(KhachHangService khachService, DiaChiService diaChiService, SessionRegistry sessions) {
+    public KhachProfileController(KhachHangService khachService, DiaChiService diaChiService, SessionRegistry sessions,
+                                  DiemThuongService diemThuongService) {
         this.khachService = khachService;
         this.diaChiService = diaChiService;
         this.sessions = sessions;
+        this.diemThuongService = diemThuongService;
     }
 
     public static class DoiMatKhauRequest {
@@ -69,6 +73,13 @@ public class KhachProfileController {
             khachService.doiMatKhau(id, req.matKhauCu, req.matKhauMoi);
             return Map.of("ok", true);
         });
+    }
+
+    // ---- điểm thưởng & hạng thành viên (UC-AD-60) ----
+
+    @GetMapping("/diem")
+    public ResponseEntity<?> getDiem(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        return asKhach(token, diemThuongService::tongQuan);
     }
 
     // ---- sổ địa chỉ (UC-TK-04) ----

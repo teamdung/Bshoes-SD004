@@ -72,7 +72,12 @@ public class ApiAuthFilter extends OncePerRequestFilter {
         }
 
         request.setAttribute("bshoes.session", session);
-        chain.doFilter(request, response);
+        try {
+            SecurityContextUtil.set(session);
+            chain.doFilter(request, response);
+        } finally {
+            SecurityContextUtil.clear();
+        }
     }
 
     // Same JSON error shape GlobalExceptionHandler uses, so the frontend's

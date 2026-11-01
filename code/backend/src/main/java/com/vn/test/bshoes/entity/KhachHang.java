@@ -43,6 +43,11 @@ public class KhachHang {
     @Column(name = "dia_chi")
     private String diaChi;
 
+    // UC-AD-60: điểm thưởng hiện có. Khởi tạo 0 vì Hibernate gửi giá trị trường (kể cả null),
+    // DEFAULT 0 của CSDL không có tác dụng. Chỉ đổi qua KhachHangRepository.congDiem (không âm).
+    @Column(name = "diem_tich_luy", nullable = false)
+    private Integer diemTichLuy = 0;
+
     @Column(name = "email", length = 100)
     private String email;
 

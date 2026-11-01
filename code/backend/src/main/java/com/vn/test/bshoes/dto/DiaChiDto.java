@@ -19,4 +19,6 @@ public class DiaChiDto {
     private java.time.Instant ngayTao;
     private String nguoiCapNhat;
     private java.time.Instant ngayCapNhat;
+    private Integer maTinh;          // UC-AD-40: mã tỉnh / thành phố (danh mục 2025)
+    private Integer maPhuong;        // UC-AD-40: mã phường / xã; null = địa chỉ cũ nhập tay
 }

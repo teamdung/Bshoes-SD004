@@ -26,11 +26,14 @@ import com.vn.test.bshoes.repository.PhieuGiamGiaRepository;
 import com.vn.test.bshoes.repository.PhuongThucThanhToanRepository;
 import com.vn.test.bshoes.repository.SanPhamChiTietRepository;
 import com.vn.test.bshoes.repository.ThanhToanHoaDonRepository;
+import com.vn.test.bshoes.service.DiemThuongService;
 import com.vn.test.bshoes.service.GiaBanService;
 import com.vn.test.bshoes.service.HoaDonService;
+import com.vn.test.bshoes.service.ThongBaoService;
 import com.vn.test.bshoes.service.VoucherRules;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +43,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import static com.vn.test.bshoes.service.HoaDonTrangThai.*;
@@ -102,6 +106,46 @@ public class HoaDonServiceImpl implements HoaDonService {
         this.giaBanService = giaBanService;
     }
 
+    // UC-AD-66: nhật ký thao tác. Các dịch vụ dưới đây tiêm qua setter (không bắt buộc) để các
+    // test dựng service bằng constructor không phải đổi; null = tắt chức năng đó.
+    private com.vn.test.bshoes.service.NhatKyThaoTacService nhatKyThaoTacService;
+
+    @Autowired(required = false)
+    public void setNhatKyThaoTacService(com.vn.test.bshoes.service.NhatKyThaoTacService nhatKyThaoTacService) {
+        this.nhatKyThaoTacService = nhatKyThaoTacService;
+    }
+
+    // UC-AD-45: thông báo trạng thái đơn.
+    private ThongBaoService thongBaoService;
+
+    @Autowired(required = false)
+    public void setThongBaoService(ThongBaoService thongBaoService) {
+        this.thongBaoService = thongBaoService;
+    }
+
+    private void thongBao(Consumer<ThongBaoService> viec) {
+        if (thongBaoService != null) viec.accept(thongBaoService);
+    }
+
+    // UC-AD-60: điểm thưởng.
+    private DiemThuongService diemThuongService;
+
+    @Autowired(required = false)
+    public void setDiemThuongService(DiemThuongService diemThuongService) {
+        this.diemThuongService = diemThuongService;
+    }
+
+    /** Trừ điểm khách dùng cho đơn (đã lưu); trả tiền được giảm. */
+    private BigDecimal dungDiem(HoaDon h, Integer soDiem, BigDecimal tienHang) {
+        if (soDiem == null || soDiem == 0) return BigDecimal.ZERO;
+        if (diemThuongService == null) throw new IllegalStateException("Chức năng điểm thưởng đang tắt.");
+        return diemThuongService.dungDiem(h, soDiem, tienHang);
+    }
+
+    private static BigDecimal giamDiem(HoaDon h) {
+        return h.getTienGiamDiem() != null ? h.getTienGiamDiem() : BigDecimal.ZERO;
+    }
+
     // ------------------------------------------------------------------ mapping
 
     /** Đọc từ snapshot của dòng hàng, không từ biến thể hiện tại (giá/tên có thể đã đổi). */
@@ -136,6 +180,8 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setTongTienBanDau(h.getTongTienBanDau());
         dto.setTienGiamGia(h.getTienGiamGia());
         dto.setPhiShip(phiShip(h));
+        dto.setDiemSuDung(h.getDiemSuDung() != null ? h.getDiemSuDung() : 0);
+        dto.setTienGiamDiem(giamDiem(h));
         dto.setNgayGiaoDuKien(h.getNgayGiaoDuKien() != null ? h.getNgayGiaoDuKien().toString() : null);
         dto.setTongTienDaThanhToan(h.getTongTienDaThanhToan());
         dto.setTienConThieu(h.getTienConThieu());
@@ -391,10 +437,12 @@ public class HoaDonServiceImpl implements HoaDonService {
         }
         h.setTongTienBanDau(banDau);
         h.setTienGiamGia(giam);
+        // UC-AD-60: khách đã chọn dùng điểm thì trừ tiếp sau voucher (tối đa % tiền hàng).
+        BigDecimal tienDiem = dungDiem(h, req.getDiemSuDung(), banDau.subtract(giam).max(BigDecimal.ZERO));
         // UC-AD-39: đơn giao tạo tại quầy cộng phí ship server tính theo địa chỉ nhận.
         boolean giao = Boolean.TRUE.equals(req.getGiaoHang());
         datPhiShip(h, giao);
-        BigDecimal phaiTra = banDau.subtract(giam).max(BigDecimal.ZERO).add(phiShip(h));
+        BigDecimal phaiTra = banDau.subtract(giam).subtract(tienDiem).max(BigDecimal.ZERO).add(phiShip(h));
         h.setTongTienPhaiTra(phaiTra);
 
         // Chương trình giảm giá (UC-AD-25): chốt đơn mới trừ suất. Hết suất thì dừng cả giao dịch.
@@ -586,9 +634,12 @@ public class HoaDonServiceImpl implements HoaDonService {
             h.setTienGiamGia(giam);
             h.setTongTienPhaiTra(h.getTongTienBanDau().subtract(giam).max(BigDecimal.ZERO));
         }
+        // UC-AD-60: dùng điểm của khách đăng nhập, trừ sau voucher.
+        dungDiem(h, req.getDiemSuDung(), h.getTongTienBanDau().subtract(h.getTienGiamGia()).max(BigDecimal.ZERO));
         // UC-AD-39: server tự tính phí ship theo địa chỉ + tạm tính, không nhận số từ client.
         datPhiShip(h, true);
-        h.setTongTienPhaiTra(h.getTongTienBanDau().subtract(h.getTienGiamGia()).max(BigDecimal.ZERO).add(phiShip(h)));
+        h.setTongTienPhaiTra(h.getTongTienBanDau().subtract(h.getTienGiamGia()).subtract(giamDiem(h))
+                .max(BigDecimal.ZERO).add(phiShip(h)));
         h.setTienConThieu(h.getTongTienPhaiTra());
         hoaDonRepository.save(h);
 
@@ -607,6 +658,8 @@ public class HoaDonServiceImpl implements HoaDonService {
             ghiThanhToan(h, new ThanhToanDong("VNPAY", h.getTongTienPhaiTra(), null), ThanhToanHoaDon.CHO_THANH_TOAN,
                     h.getTenNguoiNhan(), "Chờ thanh toán VNPay");
         }
+        HoaDon don = h;
+        thongBao(tb -> tb.datDon(don));
         return toDto(h);
     }
 
@@ -633,6 +686,10 @@ public class HoaDonServiceImpl implements HoaDonService {
         h.setNguoiCapNhat(staffName(nv != null ? nv : h.getIdNhanVien()));
         h.setNgayCapNhat(Instant.now());
         hoaDonRepository.save(h);
+        thongBao(tb -> tb.daNhanChuyenKhoan(h, t.getSoTien()));
+        if (nhatKyThaoTacService != null) {
+            nhatKyThaoTacService.ghiLog(staffName(nv != null ? nv : h.getIdNhanVien()), "XAC_NHAN_THANH_TOAN", "HOA_DON", h.getMaHoaDon(), "Chờ xác nhận CK", "Đã thanh toán " + t.getSoTien() + " đ", "Xác nhận chuyển khoản cho hóa đơn " + h.getMaHoaDon());
+        }
         return toDto(h);
     }
 
@@ -719,6 +776,9 @@ public class HoaDonServiceImpl implements HoaDonService {
         hoanKho(idHoaDon);
         hoanTien(h);
         traSuatKhuyenMai(activeLines(idHoaDon));
+        if (nhatKyThaoTacService != null) {
+            nhatKyThaoTacService.ghiLog(null, "HOAN_TIEN", "HOA_DON", h.getMaHoaDon(), "Hoàn thành", "Đã hoàn tiền", "Trả hàng, hoàn tiền hóa đơn " + h.getMaHoaDon());
+        }
         // Chuyển Đã hủy để rút khỏi doanh thu (doanh thu chỉ cộng Hoàn thành).
         return chuyenTrangThai(h, DA_HUY, idNhanVien, "Trả hàng, hoàn tiền - " + h.getMaHoaDon());
     }
@@ -744,6 +804,9 @@ public class HoaDonServiceImpl implements HoaDonService {
             hoaDonRepository.save(h);
             ghiLichSu(h, cu, null, "Tự hủy: quá hạn chuyển khoản - " + h.getMaHoaDon(), HE_THONG);
             log.info("Tự hủy đơn {} vì quá hạn chuyển khoản (tạo trước {})", h.getMaHoaDon(), moc);
+            if (nhatKyThaoTacService != null) {
+                nhatKyThaoTacService.ghiLog("Hệ thống", "HUY_DON", "HOA_DON", h.getMaHoaDon(), "Chờ thanh toán", "Đã hủy", "Tự hủy đơn quá hạn chuyển khoản: " + h.getMaHoaDon());
+            }
             n++;
         }
         return n;
@@ -806,6 +869,9 @@ public class HoaDonServiceImpl implements HoaDonService {
         // để còn biết khách đã đặt gì.
         if (tt == CHO_XAC_NHAN && !Boolean.TRUE.equals(h.getLoaiHoaDon())) {
             activeLines(idHoaDon).forEach(hoaDonChiTietRepository::delete);
+        }
+        if (nhatKyThaoTacService != null) {
+            nhatKyThaoTacService.ghiLog(null, "HUY_DON", "HOA_DON", h.getMaHoaDon(), "Chờ xác nhận", "Đã hủy", "Hủy hóa đơn: " + h.getMaHoaDon());
         }
         return chuyenTrangThai(h, DA_HUY, idNhanVien, "Huỷ hóa đơn: " + h.getMaHoaDon());
     }
@@ -965,6 +1031,10 @@ public class HoaDonServiceImpl implements HoaDonService {
     }
 
     private HoaDonDto chuyenTrangThai(HoaDon h, int moi, Integer idNhanVien, String ghiChu) {
+        // Hủy / trả hàng trả suất khuyến mãi và lượt voucher bằng UPDATE clearAutomatically: h đã bị tách
+        // khỏi phiên, đọc khách / nhân viên qua proxy sẽ LazyInitializationException. save() (merge) trả
+        // về bản đang được quản lý.
+        h = hoaDonRepository.save(h);
         int cu = h.getTrangThai();
         h.setTrangThai(moi);
         h.setNgayCapNhat(Instant.now());
@@ -995,7 +1065,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         BigDecimal banDau = sumLines(activeLines(h.getId()));
         BigDecimal giam = h.getTienGiamGia() != null ? h.getTienGiamGia() : BigDecimal.ZERO;
         h.setTongTienBanDau(banDau);
-        h.setTongTienPhaiTra(banDau.subtract(giam).max(BigDecimal.ZERO).add(phiShip(h)));
+        h.setTongTienPhaiTra(banDau.subtract(giam).subtract(giamDiem(h)).max(BigDecimal.ZERO).add(phiShip(h)));
         h.setNgayCapNhat(Instant.now());
         hoaDonRepository.save(h);
     }
@@ -1046,5 +1116,8 @@ public class HoaDonServiceImpl implements HoaDonService {
         ls.setNgayTao(now);
         ls.setNguoiTao(nv != null ? nv.getTenNhanVien() : tenKhongPhaiNhanVien);
         lichSuHoaDonRepository.save(ls);
+        // Mọi lần đổi trạng thái đều đi qua đây: mỗi dòng lịch sử = đúng một thông báo (UC-AD-45).
+        thongBao(tb -> tb.doiTrangThai(h, trangThaiCu));
+        if (diemThuongService != null) diemThuongService.doiTrangThai(h, trangThaiCu);
     }
 }

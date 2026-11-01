@@ -18,9 +18,15 @@ export const authApi = {
   khachUpdateProfile: (token, data) => http.put('/khach/profile', data, asKhach(token)).then(r => r.data),
   khachDoiMatKhau: (token, matKhauCu, matKhauMoi) =>
     http.put('/khach/mat-khau', { matKhauCu, matKhauMoi }, asKhach(token)).then(r => r.data),
+  khachDiem: (token) => http.get('/khach/diem', asKhach(token)).then(r => r.data),   // UC-AD-60
   khachGetDiaChi: (token) => http.get('/khach/dia-chi', asKhach(token)).then(r => r.data),
   khachAddDiaChi: (token, data) => http.post('/khach/dia-chi', data, asKhach(token)).then(r => r.data),
   khachUpdateDiaChi: (token, id, data) => http.put('/khach/dia-chi/' + id, data, asKhach(token)).then(r => r.data),
   khachDatMacDinh: (token, id) => http.put('/khach/dia-chi/' + id + '/mac-dinh', null, asKhach(token)).then(r => r.data),
   khachDeleteDiaChi: (token, id) => http.delete('/khach/dia-chi/' + id, asKhach(token)).then(r => r.data),
+
+  // Quên mật khẩu bằng OTP email (UC-AD-46)
+  quenMatKhauGuiOtp: (email, loai) => http.post('/auth/quen-mat-khau/gui-otp', { email, loai }).then(r => r.data),
+  quenMatKhauDatLai: (email, loai, otp, matKhauMoi) =>
+    http.post('/auth/quen-mat-khau/dat-lai-mat-khau', { email, loai, otp, matKhauMoi }).then(r => r.data),
 }

@@ -39,6 +39,14 @@ public class DiaChi {
     @Column(name = "phuong", length = 100)
     private String phuong;
 
+    // UC-AD-40: mã tỉnh / mã phường-xã theo danh mục hành chính 2025 (resources/dvhc). Tên ở
+    // thanh_pho / phuong được lấy từ danh mục theo mã. NULL = địa chỉ cũ nhập tay, vẫn hiển thị.
+    @Column(name = "ma_tinh")
+    private Integer maTinh;
+
+    @Column(name = "ma_phuong")
+    private Integer maPhuong;
+
     // Số nhà, đường, ghi chú giao hàng.
     @Nationalized
     @Column(name = "dia_chi_them")

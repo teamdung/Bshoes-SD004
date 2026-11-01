@@ -13,6 +13,7 @@ import { dongThanhToanTaoHoaDon } from '../utils/banTaiQuay'
 import { tinhGiamGia } from '../utils/voucher'
 import { gioHangApi } from '../api/gioHang'
 import { phaiTraCoShip, taoBaoGiaShip } from '../utils/phiShip'
+import { toiDaDung, kepDiem, tienGiamDiem } from '../utils/diemThuong'
 
 const deep = v => JSON.parse(JSON.stringify(v))
 
@@ -54,6 +55,7 @@ export function useHoaDon() {
     active.value.khachHang = 'Khách lẻ'
     active.value.sdt = ''
     active.value.memberCode = ''
+    active.value.diemSuDung = 0
   }
   function chonHoiVien() { active.value.khachType = 'hoivien' }
   // Real phiếu giảm giá (id + rule) from the server. The mock `posVouchers` values
@@ -106,6 +108,7 @@ export function useHoaDon() {
       sdt: '', diaChi: '', trangThai: 'Đang tạo', trangThaiHang: '-',
       ngayTao: new Date().toLocaleDateString('vi-VN'),
       voucher: 0, hinhThuc: 'Tiền mặt', khachDua: 0, memberCode: '', ghiChu: '',
+      diemSuDung: 0,                      // UC-AD-60: điểm khách dùng cho hóa đơn này
       // UC-AD-32: một bảng "Thanh toán"; tích "Giao hàng tận nơi" thì đơn thành đơn giao
       // (Đã xác nhận, sang màn Đơn giao hàng) và cần người nhận / SĐT / địa chỉ riêng.
       giaoHang: false, nguoiNhan: '', sdtNhan: '',
@@ -510,7 +513,17 @@ export function useHoaDon() {
   watch(() => [active.value?.giaoHang, active.value?.diaChi, tamTinh.value],
     ([giao, dc, tt]) => goiBaoGia(giao ? dc : '', tt), { immediate: true })
   const phiShip = computed(() => (active.value?.giaoHang ? Number(baoGiaShip.value?.phiShip) || 0 : 0))
-  const phaiTra = computed(() => phaiTraCoShip(tamTinh.value, giamGia.value, phiShip.value))
+  // UC-AD-60: điểm của khách đang chọn; dùng tối đa min(điểm có, 50% tiền hàng sau voucher).
+  const diemKhach = ref(null)
+  watch(() => active.value?.idKhachHang, async (id) => {
+    diemKhach.value = null
+    if (!id) return
+    try { diemKhach.value = await hoaDonApi.diemKhach(id) } catch { diemKhach.value = null }
+  }, { immediate: true })
+  const toiDaDiem = computed(() => toiDaDung(Math.max(0, tamTinh.value - giamGia.value), diemKhach.value))
+  const diemDung = computed(() => (active.value?.idKhachHang ? kepDiem(active.value.diemSuDung, toiDaDiem.value) : 0))
+  const tienDiem = computed(() => tienGiamDiem(diemDung.value, diemKhach.value))
+  const phaiTra = computed(() => phaiTraCoShip(tamTinh.value, giamGia.value + tienDiem.value, phiShip.value))
   const tienThua = computed(() => Math.max(0, (Number(active.value.khachDua) || 0) - phaiTra.value))
 
   // ---- queue footer: totals for today ----
@@ -575,6 +588,7 @@ export function useHoaDon() {
         idKhachHang: active.value.idKhachHang || null,
         idNhanVien: nvId(),
         idPhieuGiamGia: voucher > 0 ? voucher : null,
+        diemSuDung: diemDung.value > 0 ? diemDung.value : null,
         // UC-AD-09: mỗi phương thức một dòng thanh_toan_hoa_don (kết hợp = 2 dòng).
         // Đơn giao tiền mặt chỉ ghi phần trả trước; còn lại thu khi giao (UC-AD-32).
         thanhToans: dongThanhToanTaoHoaDon({ giaoHang, hinhThuc: active.value.hinhThuc, phaiTra: phaiTra.value, khachDua: active.value.khachDua }),
@@ -609,6 +623,7 @@ export function useHoaDon() {
     bienTheOptions, doiBienThe, locTheoTen, xoaLoc,
     // money
     soLuong, tamTinh, giamGia, phiShip, baoGiaShip, phaiTra, tienThua,
+    diemKhach, toiDaDiem, diemDung, tienDiem,
     // actions
     thanhToan, checkout,
   }

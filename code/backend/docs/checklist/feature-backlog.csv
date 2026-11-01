@@ -5,8 +5,8 @@
 "Login — LoginView.vue",F-AUTH-04,"Thông báo lỗi khi sai tài khoản / mất kết nối máy chủ",Implemented
 "Router — router/index.js + config/screens.js",F-AUTH-05,"Chặn truy cập màn hình chưa đăng nhập (redirect /login kèm ?redirect=)",Implemented
 "Router — router/index.js",F-AUTH-06,"Chặn màn hình vai trò không có quyền, đẩy về landing của vai trò",Implemented
-"Backend — security/ApiAuthFilter + ScreenPermissions",F-AUTH-07,"Bảo vệ API theo màn hình ở phía server (token + quyền từ nhan_vien_quyen)",Implemented
-"Backend — AuthServiceImpl / NhanVien",F-AUTH-08,"Mã hoá mật khẩu (hash) — CỐ Ý bỏ qua: bản prototype dùng cho user testing",Not implemented
+"Backend — security/ApiAuthFilter + ScreenPermissions + HardcodedPermissions",F-AUTH-07,"Bảo vệ API theo màn hình ở phía server (token + quyền cố định theo vai trò, UC-AD-17)",Implemented
+"Backend — AuthServiceImpl / NhanVienServiceImpl / PasswordHasher",F-AUTH-08,"Mã hoá mật khẩu nhân viên và khách bằng BCrypt (UC-AD-18)",Implemented
 "Hệ Thống — HeThongView.vue / useAuth.js",F-AUTH-09,"Đăng xuất (có hộp thoại xác nhận) — thực sự xoá phiên, không chỉ chuyển trang",Implemented
 "Storefront — HomeView.vue / SanPhamChiTietController /store",F-HOME-01,"Danh sách sản phẩm cửa hàng (gồm cả hàng hết tồn để đặt trước)",Implemented
 "Storefront — HomeView.vue / LoaiSanPhamController",F-HOME-02,"Nav danh mục lấy từ loai_san_pham + lọc lưới sản phẩm theo danh mục",Implemented
@@ -105,10 +105,10 @@
 "Nhân Viên > tab Danh sách — NhanVienView.vue / NhanVienController POST",F-NV-03,"Thêm nhân viên (vai trò lấy từ DB, có mật khẩu)",Implemented
 "Nhân Viên > tab Danh sách — NhanVienView.vue / NhanVienController PUT",F-NV-04,"Sửa nhân viên; để trống mật khẩu thì giữ nguyên mật khẩu cũ",Implemented
 "Nhân Viên > tab Danh sách — NhanVienView.vue / NhanVienController DELETE",F-NV-05,"Xoá nhân viên (xoá mềm)",Implemented
-"Nhân Viên > tab Phân quyền — PhanQuyenPanel.vue / NhanVienController /quyen",F-NV-06,"Ma trận phân quyền nhân viên × màn hình, lưu hàng loạt",Implemented
-"Nhân Viên > tab Phân quyền — PhanQuyenPanel.vue / NhanVienController /ap-template",F-NV-07,"Áp bộ quyền mặc định của vai trò cho 1 nhân viên",Implemented
-"Nhân Viên > tab Phân quyền — PhanQuyenPanel.vue",F-NV-08,"Vai trò Quản trị luôn toàn quyền (khoá ô tick)",Implemented
-"Nhân Viên > tab Vai trò — VaiTroPanel.vue / VaiTroController /{id}/quyen",F-NV-09,"Sửa template quyền theo vai trò",Implemented
+"Nhân Viên > tab Phân quyền — PhanQuyenPanel.vue / NhanVienController /quyen",F-NV-06,"Bảng phân quyền nhân viên × màn hình — chỉ xem, quyền suy ra từ vai trò (UC-AD-17)",Implemented
+"Nhân Viên > tab Phân quyền — PhanQuyenPanel.vue / NhanVienController /ap-template",F-NV-07,"Áp bộ quyền mặc định của vai trò cho 1 nhân viên — bỏ vì quyền cố định theo vai trò (UC-AD-17)",Legacy
+"Nhân Viên > tab Phân quyền — PhanQuyenPanel.vue",F-NV-08,"Vai trò Quản trị luôn toàn quyền (ADMIN -> *)",Implemented
+"Nhân Viên > tab Vai trò — VaiTroPanel.vue / VaiTroController",F-NV-09,"Xem màn hình mỗi vai trò được vào — chỉ xem, đổi quyền phải sửa HardcodedPermissions (UC-AD-17)",Implemented
 "Khách Hàng > tab Khách hàng — KhachHangView.vue / KhachHangController",F-KH-01,"Danh sách + tìm kiếm khách hàng",Implemented
 "Khách Hàng > tab Khách hàng — KhachHangView.vue / KhachHangController POST/PUT",F-KH-02,"Thêm / sửa khách hàng",Implemented
 "Khách Hàng > tab Khách hàng — KhachHangView.vue / KhachHangController DELETE",F-KH-03,"Xoá khách hàng (xoá mềm)",Implemented
