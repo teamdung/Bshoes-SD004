@@ -23,11 +23,14 @@ public class GioHangController {
     private final com.vn.test.bshoes.service.GiaBanService giaBanService;
     private final SessionRegistry sessions;
     private final com.vn.test.bshoes.service.GioHangKiemTraService gioHangKiemTra;
+    private final com.vn.test.bshoes.service.GioHangKhachService gioHangKhach;
 
     public GioHangController(HoaDonService hoaDonService, com.vn.test.bshoes.service.GiaBanService giaBanService,
                              SessionRegistry sessions,
-                             com.vn.test.bshoes.service.GioHangKiemTraService gioHangKiemTra) {
+                             com.vn.test.bshoes.service.GioHangKiemTraService gioHangKiemTra,
+                             com.vn.test.bshoes.service.GioHangKhachService gioHangKhach) {
         this.gioHangKiemTra = gioHangKiemTra;
+        this.gioHangKhach = gioHangKhach;
         this.hoaDonService = hoaDonService;
         this.giaBanService = giaBanService;
         this.sessions = sessions;
@@ -70,6 +73,34 @@ public class GioHangController {
     public List<com.vn.test.bshoes.service.GioHangKiemTraService.KetQua> kiemTra(
             @RequestBody(required = false) List<com.vn.test.bshoes.service.GioHangKiemTraService.Dong> dong) {
         return gioHangKiemTra.kiemTra(dong);
+    }
+
+    // --- giỏ hàng lưu trên server cho khách đã đăng nhập (UC-AD-57); khách lấy từ token ---
+
+    private ResponseEntity<?> canDangNhap() {
+        return ResponseEntity.status(401).body(Map.of("error", true, "message", "Bạn cần đăng nhập để lưu giỏ hàng"));
+    }
+
+    @GetMapping("/cua-toi")
+    public ResponseEntity<?> gioCuaToi(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        return s == null ? canDangNhap() : ResponseEntity.ok(gioHangKhach.lay(s.idKhachHang()));
+    }
+
+    /** Thay toàn bộ giỏ (mỗi lần khách thêm / sửa / xóa trên trình duyệt). */
+    @PutMapping("/cua-toi")
+    public ResponseEntity<?> luuGio(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token,
+                                    @RequestBody(required = false) List<com.vn.test.bshoes.service.GioHangKhachService.Dong> dong) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        return s == null ? canDangNhap() : ResponseEntity.ok(gioHangKhach.thay(s.idKhachHang(), dong));
+    }
+
+    /** Vừa đăng nhập: gộp giỏ trên máy vào giỏ server, không vượt tồn. */
+    @PostMapping("/cua-toi/gop")
+    public ResponseEntity<?> gopGio(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token,
+                                    @RequestBody(required = false) List<com.vn.test.bshoes.service.GioHangKhachService.Dong> dong) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        return s == null ? canDangNhap() : ResponseEntity.ok(gioHangKhach.gop(s.idKhachHang(), dong));
     }
 
     /** Lý do hủy đơn chọn sẵn (UC-AD-41). */

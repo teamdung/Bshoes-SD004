@@ -31,7 +31,8 @@ class GioHangKhachTest {
         hoaDonService = mock(HoaDonService.class);
         sessions = new SessionRegistry();
         controller = new GioHangController(hoaDonService, mock(GiaBanService.class), sessions,
-                mock(com.vn.test.bshoes.service.GioHangKiemTraService.class));
+                mock(com.vn.test.bshoes.service.GioHangKiemTraService.class),
+                mock(com.vn.test.bshoes.service.GioHangKhachService.class));
     }
 
     private Integer idKhachKhiDat(String token, Integer idTrongBody) {

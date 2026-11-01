@@ -696,6 +696,40 @@ CREATE TABLE dia_chi
 );
 GO
 
+/*
+    Giỏ hàng lưu trên server cho khách đã đăng nhập (UC-AD-57): đổi máy / xóa trình duyệt
+    không mất giỏ. Mỗi khách một dòng / biến thể. Thêm vào giỏ KHÔNG trừ kho (kho chỉ trừ khi
+    đặt hàng). Khách vãng lai vẫn giữ giỏ trên trình duyệt.
+*/
+CREATE TABLE gio_hang_khach
+(
+    id_gio_hang_khach INT IDENTITY(1,1) NOT NULL,
+
+    id_khach_hang INT NOT NULL,
+    id_san_pham_chi_tiet INT NOT NULL,
+
+    so_luong INT NOT NULL,
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT GETUTCDATE(),
+
+    CONSTRAINT PK_gio_hang_khach
+        PRIMARY KEY (id_gio_hang_khach),
+
+    CONSTRAINT FK_gio_hang_khach_khach_hang
+        FOREIGN KEY (id_khach_hang)
+        REFERENCES khach_hang(id_khach_hang),
+
+    CONSTRAINT FK_gio_hang_khach_spct
+        FOREIGN KEY (id_san_pham_chi_tiet)
+        REFERENCES san_pham_chi_tiet(id_san_pham_chi_tiet),
+
+    CONSTRAINT UQ_gio_hang_khach
+        UNIQUE (id_khach_hang, id_san_pham_chi_tiet),
+
+    CONSTRAINT CK_gio_hang_khach_so_luong
+        CHECK (so_luong > 0 AND so_luong <= 999)
+);
+GO
+
 
 /* ============================================================
    E. CHƯƠNG TRÌNH GIẢM GIÁ

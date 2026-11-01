@@ -1,8 +1,13 @@
-// Giỏ hàng của khách — sống ở trình duyệt, không có bảng gio_hang dưới DB.
+// Giỏ hàng của khách. Khách vãng lai: giỏ sống ở trình duyệt. Khách đã đăng nhập: giỏ lưu
+// thêm trên server (bảng gio_hang_khach, UC-AD-57) để đổi máy / xóa trình duyệt không mất —
+// trình duyệt giữ bản sao, mỗi thay đổi đẩy lên server.
 // Kho chỉ bị trừ khi khách bấm đặt hàng (POST /gio-hang/checkout), không phải
 // lúc thêm vào giỏ — khác với POS ở quầy (giữ hàng ngay khi thêm).
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { TT_NGUNG_BAN, TT_DAT_TRUOC, trangThaiSo } from '../utils/bienThe'
+import { useCustomerAuth } from './useCustomerAuth'
+import { gioHangApi } from '../api/gioHang'
+import { tuServer, lenServer, cachDongBo } from '../utils/gioServer'
 
 const KEY = 'bshoes_cart'
 
@@ -25,13 +30,64 @@ export function readCart() {
 // module-level: mọi component dùng chung một giỏ
 const items = ref(readCart())
 
-function persist() {
+function luuMay() {
   try {
     localStorage.setItem(KEY, JSON.stringify(items.value))
   } catch {
     // quota / private mode — keep the in-memory cart working
   }
 }
+
+// ---- đồng bộ với giỏ trên server khi khách đã đăng nhập (UC-AD-57) ----
+const CHU_KEY = 'bshoes_cart_owner'     // id khách mà giỏ trên máy đang là bản sao
+const { customer, hetPhien } = useCustomerAuth()
+const dangDongBo = ref(false)
+let henGio = null
+function docChu() { try { return localStorage.getItem(CHU_KEY) } catch { return null } }
+function ghiChu(id) { try { id == null ? localStorage.removeItem(CHU_KEY) : localStorage.setItem(CHU_KEY, String(id)) } catch { /* bỏ qua */ } }
+function nhanTuServer(ds) {
+  items.value = (ds || []).map(tuServer)
+  luuMay()
+}
+function loiPhien(e) { if (e?.response?.status === 401) hetPhien() }
+
+/** Đẩy giỏ lên server (gộp nhiều thao tác liên tiếp thành một lần gửi). */
+function dayLenServer() {
+  const token = customer.value?.token
+  if (!token) return
+  clearTimeout(henGio)
+  henGio = setTimeout(async () => {
+    try { await gioHangApi.luuGio(lenServer(items.value), token) } catch (e) { loiPhien(e) }
+  }, 400)
+}
+
+function persist() {
+  luuMay()
+  dayLenServer()
+}
+
+// Đăng nhập: gộp giỏ trên máy vào server (một lần). Tải lại trang khi đã đăng nhập: đọc giỏ
+// server. Đăng xuất: xóa giỏ trên máy (giỏ vẫn còn trên server cho lần đăng nhập sau).
+watch(() => customer.value?.token, async (token, cu) => {
+  if (!token) {
+    if (cu) { items.value = []; luuMay(); ghiChu(null) }
+    return
+  }
+  const idKhach = customer.value?.id
+  dangDongBo.value = true
+  try {
+    if (cachDongBo(docChu(), idKhach) === 'doc') {
+      nhanTuServer(await gioHangApi.gioCuaToi(token))
+    } else {
+      nhanTuServer(await gioHangApi.gopGio(lenServer(items.value), token))
+      ghiChu(idKhach)
+    }
+  } catch (e) {
+    loiPhien(e)            // lỗi mạng: giữ giỏ trên máy như cũ
+  } finally {
+    dangDongBo.value = false
+  }
+}, { immediate: true })
 
 export function useCart() {
   // Number(...) || 0 throughout: one bad row must not turn the badge and the
@@ -109,5 +165,5 @@ export function useCart() {
     if (doi) persist()
   }
 
-  return { items, soLuong, tongTien, add, setQty, remove, clear, capNhatDong }
+  return { items, soLuong, tongTien, add, setQty, remove, clear, capNhatDong, dangDongBo }
 }
