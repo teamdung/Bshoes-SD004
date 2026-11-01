@@ -59,6 +59,26 @@ public class GioHangController {
         return hoaDonService.traCuu(soDienThoai, ma);
     }
 
+    /** Lý do hủy đơn chọn sẵn (UC-AD-41). */
+    @GetMapping("/ly-do-huy")
+    public List<String> lyDoHuy() { return com.vn.test.bshoes.service.HuyDonRules.LY_DO; }
+
+    public record HuyDonRequest(String lyDo, String chiTiet) {
+    }
+
+    /**
+     * Khách tự hủy đơn còn Chờ xác nhận (UC-AD-41). Đã đăng nhập: chủ đơn theo id khách trong phiên;
+     * chưa đăng nhập (tra cứu bằng SĐT + mã đơn): phải đúng SĐT đặt hàng.
+     */
+    @PutMapping("/huy-don/{idHoaDon}")
+    public HoaDonDto huyDon(@PathVariable int idHoaDon, @RequestParam(required = false) String soDienThoai,
+                            @RequestBody(required = false) HuyDonRequest req,
+                            @RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        return hoaDonService.khachHuyDon(idHoaDon, s == null ? null : s.idKhachHang(), soDienThoai,
+                req == null ? null : req.lyDo(), req == null ? null : req.chiTiet());
+    }
+
     /** Khách xác nhận đã nhận hàng (Đang giao → Hoàn thành); phải đúng SĐT chủ đơn. */
     @PutMapping("/nhan-hang/{idHoaDon}")
     public HoaDonDto nhanHang(@PathVariable int idHoaDon, @RequestParam(required = false) String soDienThoai) {

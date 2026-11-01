@@ -1,6 +1,8 @@
 <script setup>
 // Giỏ hàng + đơn của khách. Trang công khai (khách chưa có đăng nhập) nên
 // không dùng AppShell — tự gắn ToastHost như HomeView.
+import HuyDonModal from '../components/ui/HuyDonModal.vue'
+import { khachHuyDuoc } from '../utils/huyDon'
 import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
@@ -238,6 +240,13 @@ async function traCuu() {
   }
 }
 
+// Khách tự hủy đơn còn Chờ xác nhận (UC-AD-41), xác thực bằng SĐT đã tra cứu
+const donHuy = ref(null)
+async function daHuy(kq) {
+  notify(`${kq.ma}: đã hủy đơn`, 'success')
+  donHuy.value = null
+  await traCuu()
+}
 async function daNhan(don) {
   if (!confirm(`Xác nhận đã nhận ${don.ma}?`)) return
   try {
@@ -504,6 +513,9 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                       <button class="btn btn-sm btn-outline-success py-0 px-2 text-nowrap" :aria-expanded="donMo === o.id" @click="donMo = donMo === o.id ? null : o.id">
                         <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> Chi tiết
                       </button>
+                      <button v-if="khachHuyDuoc(o)" class="btn btn-sm btn-outline-danger py-0 px-2 mt-1 text-nowrap" @click="donHuy = o">
+                        <i class="bi bi-x-circle"></i> Hủy đơn
+                      </button>
                     </td>
                   </tr>
                   <tr v-if="donMo === o.id"><td colspan="6" class="bg-light"><DonHangChiTiet :don="o" />
@@ -531,6 +543,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
         </div>
       </div>
     </div>
+    <HuyDonModal :don="donHuy" :so-dien-thoai="tra.sdt.trim()" @close="donHuy = null" @done="daHuy" />
     <StoreFooter />
   </div>
 </template>

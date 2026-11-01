@@ -1,6 +1,8 @@
 <script setup>
 // M-19 /tai-khoan: tab Thông tin (UC-TK-03), tab Địa chỉ (UC-TK-04) và tab Đơn hàng
 // (UC-MH-02) của khách đang đăng nhập. Mọi API gửi token khách; server lấy id khách từ token, không từ client.
+import HuyDonModal from '../components/ui/HuyDonModal.vue'
+import { khachHuyDuoc } from '../utils/huyDon'
 import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
@@ -150,6 +152,13 @@ const HANG_MAU = { DONG: '#b0793d', BAC: '#8a96a3', VANG: '#d4a017' }
 const donHangs = ref([])
 async function taiDonHang() {
   donHangs.value = await gioHangApi.donCuaToi(getToken())
+}
+// Khách tự hủy đơn còn Chờ xác nhận (UC-AD-41)
+const donHuy = ref(null)
+async function daHuy(kq) {
+  notify(`${kq.ma}: đã hủy đơn`, 'success')
+  donHuy.value = null
+  await taiDonHang()
 }
 async function daNhan(o) {
   if (!confirm(`Xác nhận đã nhận ${o.ma}?`)) return
@@ -359,6 +368,7 @@ onMounted(async () => {
                 <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> {{ donMo === o.id ? 'Ẩn chi tiết' : 'Xem chi tiết' }}
               </button>
               <button v-if="o.trangThaiCode === TT.DANG_GIAO" class="btn btn-sm btn-success" @click="daNhan(o)">Đã nhận hàng</button>
+              <button v-if="khachHuyDuoc(o)" class="btn btn-sm btn-outline-danger" @click="donHuy = o"><i class="bi bi-x-circle"></i> Hủy đơn</button>
             </div>
           </div>
         </div>
@@ -417,6 +427,7 @@ onMounted(async () => {
         </div>
       </div>
     </div>
+    <HuyDonModal :don="donHuy" :token="getToken()" @close="donHuy = null" @done="daHuy" />
     <StoreFooter />
   </div>
 </template>

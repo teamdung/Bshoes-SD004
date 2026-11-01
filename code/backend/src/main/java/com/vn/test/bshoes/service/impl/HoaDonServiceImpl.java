@@ -29,6 +29,7 @@ import com.vn.test.bshoes.repository.ThanhToanHoaDonRepository;
 import com.vn.test.bshoes.service.DiemThuongService;
 import com.vn.test.bshoes.service.GiaBanService;
 import com.vn.test.bshoes.service.HoaDonService;
+import com.vn.test.bshoes.service.HuyDonRules;
 import com.vn.test.bshoes.service.ThongBaoService;
 import com.vn.test.bshoes.service.VoucherRules;
 import org.slf4j.Logger;
@@ -856,6 +857,11 @@ public class HoaDonServiceImpl implements HoaDonService {
     @Override
     @Transactional
     public HoaDonDto huy(int idHoaDon, Integer idNhanVien) {
+        return huy(idHoaDon, idNhanVien, null);
+    }
+
+    /** ghiChuLichSu null = "Huỷ hóa đơn: <mã>" như cũ; khách tự hủy thì ghi kèm lý do (UC-AD-41). */
+    private HoaDonDto huy(int idHoaDon, Integer idNhanVien, String ghiChuLichSu) {
         HoaDon h = requireHoaDon(idHoaDon);
         Integer tt = h.getTrangThai();
         if (tt == null || !(tt == CHO_XAC_NHAN || tt == DA_XAC_NHAN)) {
@@ -873,7 +879,24 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (nhatKyThaoTacService != null) {
             nhatKyThaoTacService.ghiLog(null, "HUY_DON", "HOA_DON", h.getMaHoaDon(), "Chờ xác nhận", "Đã hủy", "Hủy hóa đơn: " + h.getMaHoaDon());
         }
-        return chuyenTrangThai(h, DA_HUY, idNhanVien, "Huỷ hóa đơn: " + h.getMaHoaDon());
+        return chuyenTrangThai(h, DA_HUY, idNhanVien,
+                ghiChuLichSu != null ? ghiChuLichSu : "Huỷ hóa đơn: " + h.getMaHoaDon());
+    }
+
+    @Override
+    @Transactional
+    public HoaDonDto khachHuyDon(int idHoaDon, Integer idKhachHang, String soDienThoai, String lyDo, String chiTiet) {
+        HoaDon h = hoaDonRepository.findById(idHoaDon).orElse(null);
+        // Cùng thông báo cho "không có đơn" và "đơn của người khác": không để lộ đơn nào tồn tại.
+        boolean laChu = h != null && Boolean.TRUE.equals(h.getLoaiHoaDon()) && (idKhachHang != null
+                ? h.getIdKhachHang() != null && idKhachHang.equals(h.getIdKhachHang().getId())
+                : soDienThoai != null && h.getSoDienThoai() != null && h.getSoDienThoai().equals(soDienThoai.trim()));
+        if (!laChu) throw new IllegalArgumentException("Không tìm thấy đơn hàng của bạn.");
+        if (!Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai())) {
+            throw new IllegalStateException("Đơn đã được cửa hàng xác nhận, không tự hủy được — vui lòng liên hệ cửa hàng.");
+        }
+        String ld = HuyDonRules.chuanHoa(lyDo, chiTiet);
+        return huy(idHoaDon, null, "Khách hủy đơn " + h.getMaHoaDon() + " — lý do: " + ld);
     }
 
     // ------------------------------------------------------------------ helpers

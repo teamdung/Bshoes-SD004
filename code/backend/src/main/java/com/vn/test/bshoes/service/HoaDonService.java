@@ -89,6 +89,13 @@ public interface HoaDonService {
     /** Khách xác nhận đã nhận: phải đúng SĐT chủ đơn và đơn đang giao. */
     HoaDonDto khachNhanHang(int idHoaDon, String soDienThoai);
 
+    /**
+     * Khách tự hủy đơn online còn Chờ xác nhận (UC-AD-41). Chủ đơn xác định bằng id khách đang
+     * đăng nhập, không đăng nhập thì bằng SĐT đặt hàng. Hoàn kho, trả suất khuyến mãi, đánh dấu
+     * cần hoàn tiền như nhân viên hủy; lịch sử ghi lý do.
+     */
+    HoaDonDto khachHuyDon(int idHoaDon, Integer idKhachHang, String soDienThoai, String lyDo, String chiTiet);
+
     /** Đơn của một khách (đơn online + hoá đơn tại quầy đã chốt), mới nhất trước. */
     List<HoaDonDto> donCuaKhach(int idKhachHang);
 
