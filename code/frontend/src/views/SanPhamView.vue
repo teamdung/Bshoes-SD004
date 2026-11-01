@@ -13,6 +13,7 @@ import ImagePicker from '../components/ui/ImagePicker.vue'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import DanhMucPanel from '../components/panels/DanhMucPanel.vue'
 import ThuocTinhPanel from '../components/panels/ThuocTinhPanel.vue'
+import DanhGiaPanel from '../components/panels/DanhGiaPanel.vue'
 import { useSanPham } from '../composables/useSanPham'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
@@ -39,7 +40,7 @@ const { notify } = useToast()
 
 // 'sanpham' | 'chitiet' | 'nhapkho' | 'danhmuc' | 'thuoctinh'. Mở thẳng tab bằng ?tab=nhapkho (link từ dashboard).
 const route = useRoute()
-const TABS = ['sanpham', 'chitiet', 'nhapkho', 'danhmuc', 'thuoctinh']
+const TABS = ['sanpham', 'chitiet', 'nhapkho', 'danhmuc', 'thuoctinh', 'danhgia']
 const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'sanpham')
 
 const PLACEHOLDER = '/images/shoes/img_shoe_10001.png'
@@ -468,6 +469,7 @@ async function ctAn() {
       <button class="sp-tab" :class="{ active: tab === 'nhapkho' }" @click="nkThemTruoc = null; tab = 'nhapkho'">Nhập kho</button>
       <button class="sp-tab" :class="{ active: tab === 'danhmuc' }" @click="tab = 'danhmuc'">Danh mục</button>
       <button class="sp-tab" :class="{ active: tab === 'thuoctinh' }" @click="tab = 'thuoctinh'">Thuộc tính</button>
+      <button class="sp-tab" :class="{ active: tab === 'danhgia' }" @click="tab = 'danhgia'">Đánh giá</button>
     </div>
 
     <!-- ==================== TAB 1: SẢN PHẨM ==================== -->
@@ -642,6 +644,7 @@ async function ctAn() {
     <LichSuTonModal v-model:open="ctLsOpen" :id-spct="ctForm.idSpct" :nhan="ctForm.ma" />
     <div v-if="tab === 'danhmuc'"><DanhMucPanel /></div>
     <div v-if="tab === 'thuoctinh'"><ThuocTinhPanel /></div>
+    <div v-if="tab === 'danhgia'"><DanhGiaPanel /></div>
 
     <!-- Chi tiết sản phẩm (UC-AD-37) — mở bằng nút mắt ở từng dòng hoặc "Thêm sản phẩm".
          Đặt TRƯỚC ImagePicker để modal chọn ảnh nằm trên modal này. -->

@@ -26,6 +26,9 @@ import SizeGuideModal from '../components/ui/SizeGuideModal.vue'
 import { anhTheoMau } from '../utils/anhSanPham'
 import SanPhamCuon from '../components/ui/SanPhamCuon.vue'
 import VoucherStrip from '../components/ui/VoucherStrip.vue'
+import DanhGiaSanPham from '../components/ui/DanhGiaSanPham.vue'
+import SaoDiem from '../components/ui/SaoDiem.vue'
+import { diemVN } from '../utils/danhGia'
 import { themDaXem, docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
 import { docThamSo, duongDanSanPham } from '../utils/slug'
 import { metaSanPham, apDungMeta } from '../utils/seo'
@@ -45,11 +48,12 @@ const sp = ref(null)
 // ---- yêu thích (UC-AD-56): nút tim + số người yêu thích ----
 const { laThich, batTatThich } = useYeuThich()
 const soNguoiThich = ref(0)
+const tomTatDg = ref(null)     // UC-AD-44: điểm trung bình + số lượt, khối DanhGiaSanPham báo lên
 const daThich = computed(() => laThich(sp.value?.id))
 async function taiSoNguoiThich(id) {
   try { soNguoiThich.value = await yeuThichApi.soNguoi(id) } catch { soNguoiThich.value = 0 }
 }
-watch(() => sp.value?.id, (id) => { soNguoiThich.value = 0; if (id != null) taiSoNguoiThich(id) })
+watch(() => sp.value?.id, (id) => { soNguoiThich.value = 0; tomTatDg.value = null; if (id != null) taiSoNguoiThich(id) })
 async function bamTim() {
   if (!sp.value) return
   try {
@@ -315,7 +319,10 @@ watch(() => route.params.id, moi => {
               </button>
             </div>
             <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
-              <span class="p-star"><i class="bi bi-star-fill" v-for="s in 5" :key="s"></i></span>
+              <a v-if="tomTatDg && tomTatDg.soLuot" href="#danh-gia" class="dg-tom text-decoration-none">
+                <SaoDiem :diem="tomTatDg.trungBinh" co="12px" /> <span class="small">{{ diemVN(tomTatDg.trungBinh) }} · {{ tomTatDg.soLuot }} đánh giá</span>
+              </a>
+              <span v-else class="small text-muted">Chưa có đánh giá</span>
               <span class="text-muted small">Mã: {{ sp.ma }}</span>
               <span v-if="soNguoiThich > 0" class="text-muted small so-thich"><i class="bi bi-heart-fill"></i> {{ nhanSoNguoi(soNguoiThich) }}</span>
             </div>
@@ -419,6 +426,7 @@ watch(() => route.params.id, moi => {
       <!-- gợi ý (UC-AD-59) -->
       <div v-if="sp" class="d-flex flex-column gap-3 mt-3">
         <VoucherStrip class="sec p-3 p-md-4" :toi-da="6" />
+        <DanhGiaSanPham class="sec p-3 p-md-4" :id-san-pham="sp.id" @tom-tat="t => tomTatDg = t" />
         <div v-if="goiY.muaCung.length" class="sec p-3 p-md-4"><SanPhamCuon tieu-de="Thường được mua cùng" icon="bi-bag-plus" :ds="goiY.muaCung" /></div>
         <div v-if="goiY.tuongTu.length" class="sec p-3 p-md-4"><SanPhamCuon tieu-de="Sản phẩm tương tự" icon="bi-grid" :ds="goiY.tuongTu" /></div>
         <div v-if="daXem.length" class="sec p-3 p-md-4"><SanPhamCuon tieu-de="Đã xem gần đây" icon="bi-clock-history" :ds="daXem" xoa-duoc @xoa="xoaDaXem" /></div>

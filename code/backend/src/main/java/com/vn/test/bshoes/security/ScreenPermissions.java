@@ -56,6 +56,7 @@ public final class ScreenPermissions {
             Map.entry("/api/thong-ke", "dashboard"),
             Map.entry("/api/san-pham-ql", "san-pham"),
             Map.entry("/api/san-pham-chi-tiet", "san-pham"),
+            Map.entry("/api/danh-gia", "san-pham"),       // kiểm duyệt đánh giá (UC-AD-44)
             Map.entry("/api/hoa-don-chi-tiet", "hoa-don"),
             Map.entry("/api/hoa-don", "hoa-don"),
             Map.entry("/api/dat-truoc", "dat-truoc"),

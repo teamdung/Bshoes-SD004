@@ -1106,6 +1106,57 @@ CREATE TABLE hoa_don_chi_tiet
 GO
 
 
+/*
+    Đánh giá sản phẩm (UC-AD-44): mỗi dòng hóa đơn Hoàn thành của khách đánh giá một lần.
+    id_san_pham lưu kèm để tính điểm trung bình theo sản phẩm; an = 1 là quản trị ẩn
+    (không tính vào điểm trung bình, không hiện ở trang chi tiết).
+    anh: tối đa 5 đường dẫn ảnh /api/uploads/dg-..., cách nhau bằng xuống dòng.
+*/
+CREATE TABLE danh_gia
+(
+    id_danh_gia INT IDENTITY(1,1) NOT NULL,
+
+    id_khach_hang INT NOT NULL,
+    id_hoa_don_chi_tiet INT NOT NULL,
+    id_san_pham INT NOT NULL,
+
+    so_sao INT NOT NULL,
+    noi_dung NVARCHAR(1000) NULL,
+    anh NVARCHAR(1000) NULL,
+
+    an BIT NOT NULL DEFAULT 0,
+    ly_do_an NVARCHAR(255) NULL,
+
+    tra_loi NVARCHAR(1000) NULL,
+    nguoi_tra_loi NVARCHAR(50) NULL,
+    ngay_tra_loi DATETIME NULL,
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETUTCDATE(),
+
+    CONSTRAINT PK_danh_gia
+        PRIMARY KEY (id_danh_gia),
+
+    CONSTRAINT UQ_danh_gia_hdct
+        UNIQUE (id_hoa_don_chi_tiet),
+
+    CONSTRAINT FK_danh_gia_khach_hang
+        FOREIGN KEY (id_khach_hang)
+        REFERENCES khach_hang(id_khach_hang),
+
+    CONSTRAINT FK_danh_gia_hdct
+        FOREIGN KEY (id_hoa_don_chi_tiet)
+        REFERENCES hoa_don_chi_tiet(id_hoa_don_chi_tiet),
+
+    CONSTRAINT FK_danh_gia_san_pham
+        FOREIGN KEY (id_san_pham)
+        REFERENCES san_pham(id_san_pham),
+
+    CONSTRAINT CK_danh_gia_so_sao
+        CHECK (so_sao BETWEEN 1 AND 5)
+);
+GO
+
+
 /* ============================================================
    H. PHƯƠNG THỨC THANH TOÁN
    ============================================================ */
@@ -3222,6 +3273,24 @@ VALUES
 (5, 18, 'CON-WHT-41',
  N'Converse Chuck Taylor',
  1590000, 1, 0, 1590000);
+GO
+
+
+/* Đánh giá mẫu (UC-AD-44): khách đánh giá các dòng của đơn Hoàn thành. */
+INSERT INTO danh_gia (id_khach_hang, id_hoa_don_chi_tiet, id_san_pham, so_sao, noi_dung)
+SELECT h.id_khach_hang, c.id_hoa_don_chi_tiet, v.id_san_pham,
+       CASE ROW_NUMBER() OVER (ORDER BY c.id_hoa_don_chi_tiet) % 3 WHEN 0 THEN 4 ELSE 5 END,
+       CASE ROW_NUMBER() OVER (ORDER BY c.id_hoa_don_chi_tiet) % 3
+           WHEN 0 THEN N'Giày đẹp, đi hơi chật nửa size, nên lấy lớn hơn một size.'
+           WHEN 1 THEN N'Hàng chính hãng, đóng gói cẩn thận, giao nhanh. Rất hài lòng!'
+           ELSE N'Đi êm chân, màu giống ảnh. Sẽ ủng hộ shop tiếp.' END
+FROM hoa_don_chi_tiet c
+JOIN hoa_don h ON h.id_hoa_don = c.id_hoa_don
+JOIN san_pham_chi_tiet v ON v.id_san_pham_chi_tiet = c.id_san_pham_chi_tiet
+WHERE h.trang_thai = 3 AND h.id_khach_hang IS NOT NULL
+  AND c.id_hoa_don_chi_tiet NOT IN (SELECT MAX(c2.id_hoa_don_chi_tiet) FROM hoa_don_chi_tiet c2
+                                    JOIN hoa_don h2 ON h2.id_hoa_don = c2.id_hoa_don
+                                    WHERE h2.trang_thai = 3 AND h2.id_khach_hang IS NOT NULL);
 GO
 
 
