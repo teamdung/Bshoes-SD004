@@ -16,6 +16,9 @@ import { phanTramGiam } from '../utils/catalog'
 import { useCart } from '../composables/useCart'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
+import { useYeuThich } from '../composables/useYeuThich'
+import { yeuThichApi } from '../api/yeuThich'
+import { nhanSoNguoi } from '../utils/yeuThich'
 import ToastHost from '../components/ui/ToastHost.vue'
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
 import AppModal from '../components/ui/AppModal.vue'
@@ -32,11 +35,30 @@ import { choPhepDatTruoc, choPhepMua, muaDuocTheo, chonDuocTheo, ngayVN, trangTh
 const route = useRoute()
 const router = useRouter()
 const { soLuong: cartCount, add: addToCart } = useCart()
-const { canDangNhap } = useCustomerAuth()
+const { canDangNhap, isAuthed } = useCustomerAuth()
 const { notify } = useToast()
 
 const PLACEHOLDER = '/images/shoes/img_shoe_10001.png'
 const sp = ref(null)
+
+// ---- yêu thích (UC-AD-56): nút tim + số người yêu thích ----
+const { laThich, batTatThich } = useYeuThich()
+const soNguoiThich = ref(0)
+const daThich = computed(() => laThich(sp.value?.id))
+async function taiSoNguoiThich(id) {
+  try { soNguoiThich.value = await yeuThichApi.soNguoi(id) } catch { soNguoiThich.value = 0 }
+}
+watch(() => sp.value?.id, (id) => { soNguoiThich.value = 0; if (id != null) taiSoNguoiThich(id) })
+async function bamTim() {
+  if (!sp.value) return
+  try {
+    const thich = await batTatThich(sp.value.id)
+    notify(thich ? (isAuthed.value ? 'Đã thêm vào Yêu thích' : 'Đã thêm vào Yêu thích — đăng nhập để lưu vào tài khoản') : 'Đã bỏ khỏi Yêu thích', 'success')
+    if (isAuthed.value) taiSoNguoiThich(sp.value.id)
+  } catch {
+    notify('Không lưu được Yêu thích, thử lại sau', 'danger')
+  }
+}
 const dangTai = ref(true)
 const loi = ref('')
 const chon = ref(null)        // biến thể đang chọn
@@ -284,10 +306,17 @@ watch(() => route.params.id, moi => {
           <!-- thông tin -->
           <div>
             <div class="text-muted small">{{ sp.thuongHieu || 'BShoes' }}</div>
-            <h4 class="fw-bold mb-1">{{ sp.ten }}</h4>
-            <div class="d-flex align-items-center gap-2 mb-2">
+            <div class="d-flex align-items-start gap-2">
+              <h4 class="fw-bold mb-1 flex-grow-1">{{ sp.ten }}</h4>
+              <button type="button" class="btn-tim" :class="{ on: daThich }" @click="bamTim" :aria-pressed="daThich"
+                      :title="daThich ? 'Bỏ yêu thích' : 'Thêm vào Yêu thích'" :aria-label="daThich ? 'Bỏ yêu thích' : 'Thêm vào Yêu thích'">
+                <i class="bi" :class="daThich ? 'bi-heart-fill' : 'bi-heart'"></i>
+              </button>
+            </div>
+            <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
               <span class="p-star"><i class="bi bi-star-fill" v-for="s in 5" :key="s"></i></span>
               <span class="text-muted small">Mã: {{ sp.ma }}</span>
+              <span v-if="soNguoiThich > 0" class="text-muted small so-thich"><i class="bi bi-heart-fill"></i> {{ nhanSoNguoi(soNguoiThich) }}</span>
             </div>
             <div class="price-box mb-3" v-if="!km">{{ vnd(gia) }}</div>
             <div class="mb-3" v-else>
@@ -410,6 +439,9 @@ watch(() => route.params.id, moi => {
 </template>
 
 <style scoped>
+.btn-tim { border:1px solid #eef1f4; background:#fff; border-radius:50%; width:40px; height:40px; flex:none; color:#9aa4b2; font-size:20px; line-height:1; }
+.btn-tim:hover, .btn-tim.on { color:#e03131; border-color:#ffc9c9; }
+.so-thich .bi { color:#e03131; }
 .store { background:#f4f6f8; min-height:100vh; }
 /* ô số lượng đã có nút −/+, ẩn mũi tên spinner của trình duyệt */
 .qty-input { -moz-appearance:textfield; }

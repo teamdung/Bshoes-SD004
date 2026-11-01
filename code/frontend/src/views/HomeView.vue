@@ -9,6 +9,7 @@ import { loaiSanPhamApi } from '../api/catalog'
 import { useCart } from '../composables/useCart'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
+import { useYeuThich } from '../composables/useYeuThich'
 import ToastHost from '../components/ui/ToastHost.vue'   // storefront không nằm trong AppShell nên phải tự gắn
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
 import { choPhepDatTruoc, choPhepMua, ngayVN, trangThaiSo, TT_DAT_TRUOC } from '../utils/bienThe'
@@ -41,6 +42,17 @@ const isDemo = ref(false)
 const { soLuong: cartCount } = useCart()
 const { customer, isAuthed, logout, canDangNhap } = useCustomerAuth()
 const { notify } = useToast()
+// Nút tim (UC-AD-56): khách vãng lai lưu trên máy, đã đăng nhập lưu ở tài khoản.
+const { ids: yeuThichIds, laThich, batTatThich } = useYeuThich()
+async function bamTim(p) {
+  const id = p.idSanPham ?? p.id
+  try {
+    const thich = await batTatThich(id)
+    notify(thich ? (isAuthed.value ? 'Đã thêm vào Yêu thích' : 'Đã thêm vào Yêu thích — đăng nhập để lưu vào tài khoản') : 'Đã bỏ khỏi Yêu thích', 'success')
+  } catch {
+    notify('Không lưu được Yêu thích, thử lại sau', 'danger')
+  }
+}
 
 // SALE hiển thị trên tile chỉ mang tính trang trí (backend loai_san_pham
 // không lưu %giảm giá riêng) — lặp vòng qua danh sách này theo thứ tự danh mục.
@@ -294,6 +306,7 @@ function xemChiTiet(p) {
         <template v-if="isAuthed">
           <router-link :to="{ path: '/tai-khoan', query: { tab: 'don-hang' } }"><i class="bi bi-receipt"></i> Đơn hàng của tôi</router-link>
           <router-link :to="{ path: '/tai-khoan', query: { tab: 'dia-chi' } }"><i class="bi bi-geo-alt"></i> Địa chỉ của tôi</router-link>
+          <router-link :to="{ path: '/tai-khoan', query: { tab: 'yeu-thich' } }"><i class="bi bi-heart"></i> Yêu thích ({{ yeuThichIds.length }})</router-link>
           <router-link to="/tai-khoan" class="text-success"><i class="bi bi-person-circle"></i> {{ customer?.ten }}</router-link>
           <a href="#" @click.prevent="logout"><i class="bi bi-box-arrow-right"></i> Đăng xuất</a>
         </template>
@@ -473,7 +486,10 @@ function xemChiTiet(p) {
               <div class="p-thumb" @click="xemChiTiet(p)" style="cursor:pointer">
                 <span class="sale" v-if="p.sale && p.ton > 0">-{{ p.sale }}%</span>
                 <span class="tag-pre" v-if="!choPhepMua(p)">{{ choPhepDatTruoc(p) && p.ton > 0 ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
-                <i class="bi bi-heart wish"></i>
+                <button type="button" class="wish" :class="{ on: laThich(p.idSanPham ?? p.id) }" @click.stop="bamTim(p)"
+                        :aria-pressed="laThich(p.idSanPham ?? p.id)" :aria-label="laThich(p.idSanPham ?? p.id) ? `Bỏ ${p.ten} khỏi Yêu thích` : `Thêm ${p.ten} vào Yêu thích`">
+                  <i class="bi" :class="laThich(p.idSanPham ?? p.id) ? 'bi-heart-fill' : 'bi-heart'"></i>
+                </button>
                 <img :src="p.img" :alt="p.ten" loading="lazy" @error="anhDuPhong">
               </div>
               <div class="p-body">
@@ -552,7 +568,9 @@ function xemChiTiet(p) {
 .p-thumb { position:relative; aspect-ratio:1/1; background:#f7f9fb; display:flex; align-items:center; justify-content:center; }
 .p-thumb img { width:82%; height:82%; object-fit:contain; }
 .p-thumb .sale { position:absolute; top:8px; left:8px; background:#E5484D; color:#fff; font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; }
-.p-thumb .wish { position:absolute; top:8px; right:8px; color:#c3ccd6; font-size:18px; }
+.p-thumb .wish { position:absolute; top:6px; right:6px; z-index:2; color:#9aa4b2; font-size:18px; border:none; background:rgba(255,255,255,.85); border-radius:50%; width:32px; height:32px; line-height:1; padding:0; }
+.p-thumb .wish:hover { color:#e03131; }
+.p-thumb .wish.on { color:#e03131; }
 .p-body { padding:10px 12px 12px; }
 .p-name { font-size:13.5px; font-weight:600; line-height:1.3; height:2.6em; overflow:hidden; }
 .p-brand { font-size:11px; color:#9aa4b2; }

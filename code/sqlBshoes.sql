@@ -731,6 +731,33 @@ CREATE TABLE gio_hang_khach
 GO
 
 
+-- Sản phẩm yêu thích của khách đã đăng nhập (UC-AD-56)
+CREATE TABLE yeu_thich
+(
+    id_yeu_thich INT IDENTITY(1,1) NOT NULL,
+
+    id_khach_hang INT NOT NULL,
+    id_san_pham INT NOT NULL,
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETUTCDATE(),
+
+    CONSTRAINT PK_yeu_thich
+        PRIMARY KEY (id_yeu_thich),
+
+    CONSTRAINT FK_yeu_thich_khach_hang
+        FOREIGN KEY (id_khach_hang)
+        REFERENCES khach_hang(id_khach_hang),
+
+    CONSTRAINT FK_yeu_thich_san_pham
+        FOREIGN KEY (id_san_pham)
+        REFERENCES san_pham(id_san_pham),
+
+    CONSTRAINT UQ_yeu_thich
+        UNIQUE (id_khach_hang, id_san_pham)
+);
+GO
+
+
 /* ============================================================
    E. CHƯƠNG TRÌNH GIẢM GIÁ
    ============================================================ */
