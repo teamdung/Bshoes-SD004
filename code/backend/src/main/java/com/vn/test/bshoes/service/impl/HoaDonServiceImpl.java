@@ -616,8 +616,10 @@ public class HoaDonServiceImpl implements HoaDonService {
                     .orElseThrow(() -> new IllegalArgumentException("Sản phẩm chi tiết không tồn tại."));
             // Cùng cách trừ kho atomic như POS: hết hàng thì rollback cả đơn.
             if (sanPhamChiTietRepository.decrementStock(spctId, qty) == 0) {
-                throw new IllegalStateException("Không đủ tồn kho cho " + spct.getSku()
-                        + " — vui lòng giảm số lượng hoặc đặt trước.");
+                // Nói rõ sản phẩm nào (tên, màu, size) thay vì chỉ SKU (UC-AD-43).
+                throw new IllegalStateException("Không đủ tồn kho cho " + moTaBienThe(spct)
+                        + " (còn " + (spct.getSoLuongTon() == null ? 0 : spct.getSoLuongTon())
+                        + ") — vui lòng giảm số lượng, xóa khỏi giỏ hoặc đặt trước.");
             }
             HoaDonChiTiet line = hoaDonChiTietRepository.save(newLine(h, spct, qty));
             giuSuatKhuyenMai(List.of(line));
@@ -900,6 +902,16 @@ public class HoaDonServiceImpl implements HoaDonService {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /** "Nike Air Force 1 White (Trắng, size 40)" — dùng trong thông báo cho khách. */
+    private static String moTaBienThe(SanPhamChiTiet v) {
+        String ten = v.getIdSanPham() != null ? v.getIdSanPham().getTenSanPham() : v.getSku();
+        String mau = v.getIdMauSac() != null ? v.getIdMauSac().getTenMauSac() : null;
+        String size = v.getIdKichCo() != null ? v.getIdKichCo().getTenKichCo() : null;
+        String chiTiet = java.util.stream.Stream.of(mau, size != null ? "size " + size : null)
+                .filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.joining(", "));
+        return chiTiet.isEmpty() ? ten : ten + " (" + chiTiet + ")";
+    }
 
     private HoaDon requireHoaDon(int idHoaDon) {
         return hoaDonRepository.findById(idHoaDon)

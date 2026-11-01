@@ -22,9 +22,12 @@ public class GioHangController {
     private final HoaDonService hoaDonService;
     private final com.vn.test.bshoes.service.GiaBanService giaBanService;
     private final SessionRegistry sessions;
+    private final com.vn.test.bshoes.service.GioHangKiemTraService gioHangKiemTra;
 
     public GioHangController(HoaDonService hoaDonService, com.vn.test.bshoes.service.GiaBanService giaBanService,
-                             SessionRegistry sessions) {
+                             SessionRegistry sessions,
+                             com.vn.test.bshoes.service.GioHangKiemTraService gioHangKiemTra) {
+        this.gioHangKiemTra = gioHangKiemTra;
         this.hoaDonService = hoaDonService;
         this.giaBanService = giaBanService;
         this.sessions = sessions;
@@ -57,6 +60,16 @@ public class GioHangController {
                                    @RequestParam(name = "ma", required = false) List<String> ma) {
         // Thiếu mã đơn thì trả rỗng (service tự chặn), không để Spring ném lỗi 500.
         return hoaDonService.traCuu(soDienThoai, ma);
+    }
+
+    /**
+     * Kiểm tra lại giỏ trước khi đặt (UC-AD-43): tồn, giá hiện tại (kể cả giá khuyến mãi), mua được
+     * hay không của từng dòng. Công khai như cả /api/gio-hang.
+     */
+    @PostMapping("/kiem-tra")
+    public List<com.vn.test.bshoes.service.GioHangKiemTraService.KetQua> kiemTra(
+            @RequestBody(required = false) List<com.vn.test.bshoes.service.GioHangKiemTraService.Dong> dong) {
+        return gioHangKiemTra.kiemTra(dong);
     }
 
     /** Lý do hủy đơn chọn sẵn (UC-AD-41). */

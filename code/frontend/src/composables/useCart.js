@@ -96,5 +96,18 @@ export function useCart() {
     persist()
   }
 
-  return { items, soLuong, tongTien, add, setQty, remove, clear }
+  /** Cập nhật tồn / giá / số lượng của các dòng theo kết quả kiểm tra với server (UC-AD-43). */
+  function capNhatDong(ds) {
+    let doi = false
+    for (const p of ds || []) {
+      const line = items.value.find(i => i.id === p.id)
+      if (!line) continue
+      if (p.ton != null) { line.ton = p.ton; doi = true }
+      if (p.gia != null) { line.gia = p.gia; doi = true }
+      if (p.soLuong != null && p.soLuong > 0) { line.soLuong = p.soLuong; doi = true }
+    }
+    if (doi) persist()
+  }
+
+  return { items, soLuong, tongTien, add, setQty, remove, clear, capNhatDong }
 }

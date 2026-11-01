@@ -1,6 +1,8 @@
 <script setup>
 // Giỏ hàng + đơn của khách. Trang công khai (khách chưa có đăng nhập) nên
 // không dùng AppShell — tự gắn ToastHost như HomeView.
+import { doiChieu } from '../utils/doiChieuGio'
+import { duongDanSanPham } from '../utils/slug'
 import HuyDonModal from '../components/ui/HuyDonModal.vue'
 import { khachHuyDuoc } from '../utils/huyDon'
 import StoreFooter from '../components/ui/StoreFooter.vue'
@@ -29,11 +31,41 @@ import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 import { kepSoLuong, xepPhieu, phieuTotNhat } from '../utils/gioHang'
 
 const router = useRouter()
-const { items, soLuong, setQty, remove, clear } = useCart()
+const { items, soLuong, setQty, remove, clear, capNhatDong } = useCart()
+
+// ---- kiểm tra lại tồn / giá với server (UC-AD-43) ----
+// Giỏ ở trình duyệt chỉ có ảnh chụp lúc thêm: mở giỏ và ngay trước khi đặt đều hỏi lại server.
+const tinhTrang = ref({})            // id biến thể → { muaDuoc, nhan, datTruocDuoc, ... }
+const thongBaoGio = ref([])
+async function kiemTraGio() {
+  if (!items.value.length) { tinhTrang.value = {}; thongBaoGio.value = []; return { ok: true } }
+  try {
+    const r = doiChieu(items.value, await gioHangApi.kiemTra(items.value))
+    capNhatDong(r.capNhat)
+    tinhTrang.value = r.tinhTrang
+    thongBaoGio.value = r.thongBao
+    return { ok: r.capNhat.length === 0 && r.soDongKhongMua === 0, ...r }
+  } catch {
+    return { ok: true }              // lỗi mạng: để server chặn lúc đặt như trước
+  }
+}
+const muaDuoc = (i) => tinhTrang.value[i.id]?.muaDuoc !== false
+const itemsMua = computed(() => items.value.filter(muaDuoc))
+const soDongKhongMua = computed(() => items.value.length - itemsMua.value.length)
+const soLuongMua = computed(() => itemsMua.value.reduce((t, i) => t + (Number(i.soLuong) || 0), 0))
+function linkDatTruoc(i) {
+  const t = tinhTrang.value[i.id] || {}
+  return duongDanSanPham({ idSanPham: t.idSanPham, maSanPham: t.maSanPham, ten: t.ten || i.ten })
+}
+function xoaHetHang() {
+  for (const i of items.value.filter(x => !muaDuoc(x))) remove(i.id)
+  kiemTraGio()
+}
 
 // Chương trình giảm giá theo sản phẩm (UC-AD-25): giỏ hiện giá sau giảm; server tính lại khi đặt.
+// Dòng hết hàng / ngừng bán không tính vào tổng (UC-AD-43).
 const kmTheoId = ref({})
-const gioKm = computed(() => apGiaKhuyenMai(items.value, kmTheoId.value))
+const gioKm = computed(() => apGiaKhuyenMai(itemsMua.value, kmTheoId.value))
 const tongTien = computed(() => gioKm.value.tong)
 const giaBan = (i) => gioKm.value.dong.find(d => d.id === i.id)?.giaBan ?? i.gia
 const kmCua = (i) => gioKm.value.dong.find(d => d.id === i.id)?.km
@@ -54,6 +86,7 @@ function nhapQty(i, e) {
 }
 
 const tab = ref('gio')
+onMounted(kiemTraGio)
 const PHONE_KEY = 'bshoes_sdt'   // nhớ SĐT để khách khỏi gõ lại mỗi lần tra đơn
 
 // ---- đặt hàng ----
@@ -178,6 +211,14 @@ async function doiCod(don) {
 async function datHang() {
   loi.value = ''
   if (!items.value.length) { loi.value = 'Giỏ hàng đang trống.'; return }
+  // Hỏi lại server ngay trước khi đặt: có gì thay đổi thì dừng để khách xem lại (UC-AD-43).
+  const kt = await kiemTraGio()
+  if (!kt.ok) {
+    loi.value = soDongKhongMua.value
+      ? `Giỏ có ${soDongKhongMua.value} sản phẩm không còn mua được — xóa hoặc chuyển sang đặt trước rồi đặt lại.`
+      : 'Giỏ hàng vừa được cập nhật theo tồn kho / giá mới — kiểm tra lại rồi bấm Đặt hàng.'
+    return
+  }
   if (!canDangNhap(router)) return
   if (!form.value.tenNguoiNhan.trim()) { loi.value = 'Nhập tên người nhận.'; return }
   if (!/^0\d{8,10}$/.test(form.value.soDienThoai.trim())) { loi.value = 'Số điện thoại không hợp lệ.'; return }
@@ -323,19 +364,27 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 
         <div v-else class="gh-grid">
           <div class="sec p-3">
+            <div v-if="thongBaoGio.length" class="alert alert-info py-2 small" role="status">
+              <div class="fw-semibold mb-1"><i class="bi bi-arrow-repeat"></i> Giỏ hàng đã được cập nhật theo tồn kho / giá mới:</div>
+              <ul class="mb-0 ps-3"><li v-for="t in thongBaoGio" :key="t">{{ t }}</li></ul>
+            </div>
             <table class="table align-middle mb-0">
               <thead><tr class="small text-muted">
                 <th>Sản phẩm</th><th class="text-end">Đơn giá</th><th class="text-center" style="width:130px">Số lượng</th>
                 <th class="text-end">Thành tiền</th><th></th>
               </tr></thead>
               <tbody>
-                <tr v-for="i in items" :key="i.id">
+                <tr v-for="i in items" :key="i.id" :class="{ 'gh-khong-mua': !muaDuoc(i) }">
                   <td>
                     <div class="d-flex align-items-center gap-2">
-                      <img :src="i.img" class="gh-img">
+                      <img :src="i.img" class="gh-img" :alt="i.ten">
                       <div>
                         <div class="fw-semibold" style="font-size:13.5px">{{ i.ten }}</div>
                         <div class="text-muted small" v-if="i.mauSize">{{ i.mauSize }}</div>
+                        <div v-if="!muaDuoc(i)" class="d-flex align-items-center gap-2 mt-1">
+                          <span class="badge text-bg-danger">{{ tinhTrang[i.id].nhan }}</span>
+                          <router-link v-if="tinhTrang[i.id].datTruocDuoc" :to="linkDatTruoc(i)" class="small">Đặt trước</router-link>
+                        </div>
                       </div>
                     </div>
                   </td>
@@ -352,7 +401,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                               @click="() => { const r = setQty(i.id, i.soLuong + 1); if (!r.ok) notify(r.message, 'warning') }">+</button>
                     </div>
                   </td>
-                  <td class="text-end fw-bold" style="color:#0B895A">{{ vnd(giaBan(i) * i.soLuong) }}</td>
+                  <td class="text-end fw-bold" style="color:#0B895A"><template v-if="muaDuoc(i)">{{ vnd(giaBan(i) * i.soLuong) }}</template><span v-else class="text-muted fw-normal small">Không tính</span></td>
                   <td class="text-end">
                     <button class="btn btn-sm btn-outline-danger py-0 px-2" @click="remove(i.id)"><i class="bi bi-trash"></i></button>
                   </td>
@@ -420,7 +469,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
               </div>
             </div>
 
-            <div class="d-flex justify-content-between mb-1 small"><span class="text-muted">Tạm tính ({{ soLuong }} sp)</span><span>{{ vnd(tongTien) }}</span></div>
+            <div class="d-flex justify-content-between mb-1 small"><span class="text-muted">Tạm tính ({{ soLuongMua }} sp)</span><span>{{ vnd(tongTien) }}</span></div>
             <div v-if="phieu" class="d-flex justify-content-between mb-1 small"><span class="text-muted">Giảm giá ({{ phieu.ma }})</span><span class="text-danger">−{{ vnd(tienGiam) }}</span></div>
             <div v-if="diemKhach && diemKhach.diem > 0" class="diem-gio mb-2">
               <div class="d-flex justify-content-between align-items-center small mb-1">
@@ -449,7 +498,11 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <p class="small text-muted mb-2 text-center">Bấm đặt hàng là bạn đồng ý với
               <router-link to="/chinh-sach/dieu-khoan" target="_blank">Điều khoản</router-link> và
               <router-link to="/chinh-sach/doi-tra" target="_blank">Chính sách đổi trả</router-link> của BShoes.</p>
-            <button class="btn btn-cart w-100" :disabled="dangGui" @click="datHang">
+            <div v-if="soDongKhongMua" class="alert alert-warning py-2 small mb-2">
+              Có {{ soDongKhongMua }} sản phẩm không còn mua được.
+              <button type="button" class="btn btn-sm btn-link p-0 align-baseline" @click="xoaHetHang">Xóa khỏi giỏ</button>
+            </div>
+            <button class="btn btn-cart w-100" :disabled="dangGui || soDongKhongMua > 0" @click="datHang">
               <i class="bi bi-bag-check"></i> {{ dangGui ? 'Đang gửi...' : ({ BANK: 'Đặt hàng & chuyển khoản', VNPAY: 'Đặt hàng & thanh toán VNPay' }[form.hinhThucThanhToan] || 'Đặt hàng (COD)') }}
             </button>
             <div class="text-muted small mt-2 text-center">{{ {
@@ -579,4 +632,6 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 .b-wait { background:#FFF4E0; color:#9A6700; } .b-done { background:#E6F4EA; color:#157347; }
 .b-fail { background:#FDECEA; color:#B42318; } .b-exp { background:#eceff3; color:#556; }
 @media (max-width: 992px) { .gh-grid { grid-template-columns:1fr; } }
+.gh-khong-mua td { background:#fff7f7; }
+.gh-khong-mua .gh-img { filter:grayscale(.8); opacity:.7; }
 </style>
