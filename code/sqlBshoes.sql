@@ -1106,6 +1106,57 @@ CREATE TABLE hoa_don_chi_tiet
 GO
 
 
+/*
+    Đánh giá sản phẩm (UC-AD-44): mỗi dòng hóa đơn Hoàn thành của khách đánh giá một lần.
+    id_san_pham lưu kèm để tính điểm trung bình theo sản phẩm; an = 1 là quản trị ẩn
+    (không tính vào điểm trung bình, không hiện ở trang chi tiết).
+    anh: tối đa 5 đường dẫn ảnh /api/uploads/dg-..., cách nhau bằng xuống dòng.
+*/
+CREATE TABLE danh_gia
+(
+    id_danh_gia INT IDENTITY(1,1) NOT NULL,
+
+    id_khach_hang INT NOT NULL,
+    id_hoa_don_chi_tiet INT NOT NULL,
+    id_san_pham INT NOT NULL,
+
+    so_sao INT NOT NULL,
+    noi_dung NVARCHAR(1000) NULL,
+    anh NVARCHAR(1000) NULL,
+
+    an BIT NOT NULL DEFAULT 0,
+    ly_do_an NVARCHAR(255) NULL,
+
+    tra_loi NVARCHAR(1000) NULL,
+    nguoi_tra_loi NVARCHAR(50) NULL,
+    ngay_tra_loi DATETIME NULL,
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETUTCDATE(),
+
+    CONSTRAINT PK_danh_gia
+        PRIMARY KEY (id_danh_gia),
+
+    CONSTRAINT UQ_danh_gia_hdct
+        UNIQUE (id_hoa_don_chi_tiet),
+
+    CONSTRAINT FK_danh_gia_khach_hang
+        FOREIGN KEY (id_khach_hang)
+        REFERENCES khach_hang(id_khach_hang),
+
+    CONSTRAINT FK_danh_gia_hdct
+        FOREIGN KEY (id_hoa_don_chi_tiet)
+        REFERENCES hoa_don_chi_tiet(id_hoa_don_chi_tiet),
+
+    CONSTRAINT FK_danh_gia_san_pham
+        FOREIGN KEY (id_san_pham)
+        REFERENCES san_pham(id_san_pham),
+
+    CONSTRAINT CK_danh_gia_so_sao
+        CHECK (so_sao BETWEEN 1 AND 5)
+);
+GO
+
+
 /* ============================================================
    H. PHƯƠNG THỨC THANH TOÁN
    ============================================================ */
@@ -1330,6 +1381,9 @@ CREATE TABLE phieu_tra_hang
     ket_qua_duyet BIT NULL,
     ghi_chu_duyet NVARCHAR(255),
 
+    /* UC-AD-52: ngày cửa hàng nhận được hàng khách gửi trả (phiếu trả hàng đã duyệt) */
+    ngay_nhan_hang_tra DATETIME NULL,
+
     /*
         0 = Trả lại khách
         1 = Đổi mới
@@ -1455,6 +1509,35 @@ CREATE TABLE phieu_tra_hang_chi_tiet
 
     CONSTRAINT CK_ptct_tien_hoan
         CHECK (so_tien_hoan >= 0)
+);
+GO
+
+
+/*
+    Bằng chứng khách gửi kèm yêu cầu trả hàng / bảo hành (UC-AD-52):
+    trả hàng bắt buộc ít nhất 1 ảnh, tối đa 5 ảnh + 1 video ngắn.
+    loai: 0 = ảnh, 1 = video
+*/
+CREATE TABLE bang_chung_tra_hang
+(
+    id_bang_chung INT IDENTITY(1,1) NOT NULL,
+
+    id_phieu_tra_hang INT NOT NULL,
+
+    loai INT NOT NULL,
+    duong_dan VARCHAR(255) NOT NULL,
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_bang_chung_tra_hang
+        PRIMARY KEY (id_bang_chung),
+
+    CONSTRAINT FK_bctr_phieu_tra
+        FOREIGN KEY (id_phieu_tra_hang)
+        REFERENCES phieu_tra_hang(id_phieu_tra_hang),
+
+    CONSTRAINT CK_bctr_loai
+        CHECK (loai IN (0,1))
 );
 GO
 
@@ -1586,6 +1669,25 @@ CREATE TABLE dat_truoc
         CHECK (trang_thai_coc IN (0,1,2))
 );
 GO
+
+/* ============================================================
+   CẤU HÌNH HỆ THỐNG (khóa → giá trị), sửa ở màn Hệ thống.
+   UC-AD-61: kênh hỗ trợ khách — ho_tro.hotline, ho_tro.zalo, ho_tro.messenger,
+   ho_tro.hien (1 = hiện nút hỗ trợ nổi ở storefront). Giá trị rỗng = ẩn kênh đó.
+   ============================================================ */
+CREATE TABLE cau_hinh
+(
+    khoa VARCHAR(50) NOT NULL,
+    gia_tri NVARCHAR(500) NULL,
+
+    nguoi_cap_nhat NVARCHAR(50),
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT GETUTCDATE(),
+
+    CONSTRAINT PK_cau_hinh
+        PRIMARY KEY (khoa)
+);
+GO
+
 
 /* ============================================================
    BẢNG PHÍ VẬN CHUYỂN (UC-AD-39)
@@ -1873,6 +1975,16 @@ VALUES
  20000, 3000000, 1),
 ('NGOAI_THANH', N'Ngoại thành Hà Nội', 2, N'Hà Nội', NULL, 30000, 3000000, 2),
 ('TINH_KHAC', N'Tỉnh / thành khác', 3, NULL, NULL, 40000, 3000000, 4);
+GO
+
+
+/* Kênh hỗ trợ khách (UC-AD-61) — số / đường dẫn mẫu, đổi ở màn Hệ thống. */
+INSERT INTO cau_hinh (khoa, gia_tri)
+VALUES
+('ho_tro.hien', '1'),
+('ho_tro.hotline', '0901000000'),
+('ho_tro.zalo', 'https://zalo.me/0901000000'),
+('ho_tro.messenger', 'https://m.me/bshoes.vn');
 GO
 
 
@@ -3222,6 +3334,24 @@ VALUES
 (5, 18, 'CON-WHT-41',
  N'Converse Chuck Taylor',
  1590000, 1, 0, 1590000);
+GO
+
+
+/* Đánh giá mẫu (UC-AD-44): khách đánh giá các dòng của đơn Hoàn thành. */
+INSERT INTO danh_gia (id_khach_hang, id_hoa_don_chi_tiet, id_san_pham, so_sao, noi_dung)
+SELECT h.id_khach_hang, c.id_hoa_don_chi_tiet, v.id_san_pham,
+       CASE ROW_NUMBER() OVER (ORDER BY c.id_hoa_don_chi_tiet) % 3 WHEN 0 THEN 4 ELSE 5 END,
+       CASE ROW_NUMBER() OVER (ORDER BY c.id_hoa_don_chi_tiet) % 3
+           WHEN 0 THEN N'Giày đẹp, đi hơi chật nửa size, nên lấy lớn hơn một size.'
+           WHEN 1 THEN N'Hàng chính hãng, đóng gói cẩn thận, giao nhanh. Rất hài lòng!'
+           ELSE N'Đi êm chân, màu giống ảnh. Sẽ ủng hộ shop tiếp.' END
+FROM hoa_don_chi_tiet c
+JOIN hoa_don h ON h.id_hoa_don = c.id_hoa_don
+JOIN san_pham_chi_tiet v ON v.id_san_pham_chi_tiet = c.id_san_pham_chi_tiet
+WHERE h.trang_thai = 3 AND h.id_khach_hang IS NOT NULL
+  AND c.id_hoa_don_chi_tiet NOT IN (SELECT MAX(c2.id_hoa_don_chi_tiet) FROM hoa_don_chi_tiet c2
+                                    JOIN hoa_don h2 ON h2.id_hoa_don = c2.id_hoa_don
+                                    WHERE h2.trang_thai = 3 AND h2.id_khach_hang IS NOT NULL);
 GO
 
 

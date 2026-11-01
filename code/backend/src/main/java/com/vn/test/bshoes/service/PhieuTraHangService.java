@@ -45,6 +45,9 @@ public interface PhieuTraHangService {
      * Đổi mới: trừ kho đúng biến thể khách đã mua. Hoàn tiền: hoàn đơn giá × số lượng,
      * ghi thanh toán trạng thái Hoàn tiền. Đổi mới / hoàn tiền ghi hàng trả về (Chờ kiểm tra).
      */
+    /** UC-AD-52: phiếu trả hàng đã duyệt — cửa hàng xác nhận đã nhận được hàng khách gửi trả. */
+    PhieuTraHangDto nhanHangTra(int id, String nguoiCapNhat);
+
     PhieuTraHangDto xuLy(int id, CapNhatPhieuTraRequest req, Integer idNhanVien, String nguoiCapNhat);
 
     /** UC-DT-06: hàng khách trả về, lọc theo trạng thái (null = tất cả). */

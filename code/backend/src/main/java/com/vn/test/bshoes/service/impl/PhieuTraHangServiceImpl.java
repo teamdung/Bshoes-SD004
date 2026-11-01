@@ -18,6 +18,7 @@ import com.vn.test.bshoes.repository.TraHangHoaDonReader.HoaDonInfo;
 import com.vn.test.bshoes.service.PhieuTraHangService;
 import com.vn.test.bshoes.service.DiemThuongService;
 import com.vn.test.bshoes.service.ThongBaoService;
+import com.vn.test.bshoes.service.TraHangRules;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -172,6 +173,25 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
             p.addChiTiet(ct);
         }
 
+        // UC-AD-52: trả hàng — lý do chọn sẵn, còn trong hạn đổi trả, có ảnh bằng chứng.
+        if (loai == LOAI_TRA_HANG) {
+            for (PhieuTraHangChiTiet ct : p.getChiTiet()) {
+                if (!TraHangRules.lyDoHopLe(ct.getLyDo())) {
+                    throw new IllegalArgumentException("Chọn lý do trả hàng cho " + ct.getSku() + ": "
+                            + String.join(", ", TraHangRules.LY_DO_TRA).toLowerCase() + ".");
+                }
+            }
+            LocalDateTime han = hd.mocTraHang().plusDays(HAN_TRA_HANG_NGAY);
+            if (now.isAfter(han)) {
+                throw new IllegalStateException("Đơn " + hd.ma() + " đã quá hạn đổi trả (hạn đến "
+                        + han.toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
+            }
+        }
+        String loiBc = TraHangRules.loiBangChung(req.getAnh(), req.getVideo(), loai == LOAI_TRA_HANG);
+        if (loiBc != null) throw new IllegalArgumentException(loiBc);
+        themBangChung(p, req.getAnh(), TraHangRules.LOAI_ANH, now);
+        themBangChung(p, req.getVideo(), TraHangRules.LOAI_VIDEO, now);
+
         p = phieuRepository.save(p);
         p.setMaPhieuTra(maPhieu(loai, p.getId()));
         return toDto(luu(p), hd);
@@ -310,6 +330,9 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         if (hinhThuc == XL_HOAN_TIEN && tongHoan.signum() > 0) {
             khoWriter.ghiHoanTien(p.getIdHoaDon(), tongHoan, "Hoàn tiền phiếu " + p.getMaPhieuTra(), cat(nguoiCapNhat, 50));
         }
+        if (p.getLoaiPhieu() == LOAI_TRA_HANG && p.getNgayNhanHangTra() == null) {
+            p.setNgayNhanHangTra(now);      // xử lý xong nghĩa là hàng trả đã về cửa hàng
+        }
         p.setHinhThucXuLy(hinhThuc);
         p.setSoTienHoan(tongHoan);
         p.setNgayXuLy(now);
@@ -393,6 +416,33 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         return true;
     }
 
+    // ---------- UC-AD-52: nhận hàng trả ----------
+
+    @Override
+    @Transactional
+    public PhieuTraHangDto nhanHangTra(int id, String nguoiCapNhat) {
+        PhieuTraHang p = timPhieu(id);
+        yeuCauTrangThai(p, TT_HOP_LE, "xác nhận đã nhận hàng trả");
+        if (p.getLoaiPhieu() != LOAI_TRA_HANG) throw new IllegalStateException("Chỉ phiếu trả hàng mới có bước nhận hàng trả.");
+        if (p.getNgayNhanHangTra() != null) throw new IllegalStateException("Phiếu " + p.getMaPhieuTra() + " đã ghi nhận hàng trả rồi.");
+        LocalDateTime now = LocalDateTime.now();
+        p.setNgayNhanHangTra(now);
+        dauVet(p, nguoiCapNhat, now);
+        baoKetQua(p, "cửa hàng đã nhận được hàng trả");
+        return toDto(luu(p), hoaDonReader.findHoaDonById(p.getIdHoaDon()).orElse(null));
+    }
+
+    private static void themBangChung(PhieuTraHang p, List<String> ds, int loai, LocalDateTime now) {
+        if (ds == null) return;
+        for (String u : ds) {
+            com.vn.test.bshoes.entity.BangChungTraHang b = new com.vn.test.bshoes.entity.BangChungTraHang();
+            b.setLoai(loai);
+            b.setDuongDan(u);
+            b.setNgayTao(now);
+            p.addBangChung(b);
+        }
+    }
+
     // ---------- helpers ----------
 
     /**
@@ -466,6 +516,10 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         d.setHinhThucXuLyText(p.getHinhThucXuLy() == null ? null : HINH_THUC.get(p.getHinhThucXuLy()));
         d.setSoTienHoan(p.getSoTienHoan());
         d.setNgayXuLy(ds(p.getNgayXuLy()));
+        d.setNgayNhanHangTra(ds(p.getNgayNhanHangTra()));
+        for (com.vn.test.bshoes.entity.BangChungTraHang b : p.getBangChung()) {
+            (b.getLoai() == TraHangRules.LOAI_VIDEO ? d.getVideo() : d.getAnh()).add(b.getDuongDan());
+        }
         for (PhieuTraHangChiTiet ct : p.getChiTiet()) {
             PhieuTraHangDto.Dong x = new PhieuTraHangDto.Dong();
             x.setId(ct.getId());

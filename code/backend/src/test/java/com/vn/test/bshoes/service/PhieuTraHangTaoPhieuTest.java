@@ -152,4 +152,52 @@ class PhieuTraHangTaoPhieuTest {
         r.setDong(List.of(r.getDong().get(0), r.getDong().get(0)));
         assertThatThrownBy(() -> service.taoPhieu(r, "KH")).hasMessageContaining("hai lần");
     }
+
+    // ---------- UC-AD-52: trả hàng kèm bằng chứng, lý do chọn sẵn, trong hạn ----------
+
+    private static final String ANH = "/api/uploads/th-123e4567-e89b-12d3-a456-426614174000.jpg";
+    private static final String VIDEO = "/api/uploads/th-123e4567-e89b-12d3-a456-426614174001.mp4";
+
+    /** Đơn hoàn thành cách đây {@code soNgay} ngày (hạn trả hàng tính từ ngày hoàn thành). */
+    private void hoaDonHoanThanhCach(int soNgay) {
+        LocalDateTime ht = LocalDateTime.now().minusDays(soNgay);
+        when(reader.findHoaDonByMa("HD010")).thenReturn(Optional.of(
+                new HoaDonInfo(10, "HD010", 4, "0911 000 004", "Phạm D", 3, ht.minusDays(3), ht)));
+    }
+
+    private TaoPhieuTraRequest traHang(String lyDo, List<String> anh, List<String> video) {
+        TaoPhieuTraRequest r = req(TraHangCodes.LOAI_TRA_HANG, 101, 1, lyDo);
+        r.setAnh(anh);
+        r.setVideo(video);
+        return r;
+    }
+
+    @Test
+    @DisplayName("trả hàng: đủ ảnh + video, lý do chọn sẵn, trong hạn → tạo phiếu kèm bằng chứng")
+    void traHangOk() {
+        hoaDonHoanThanhCach(5);
+        PhieuTraHangDto d = service.taoPhieu(traHang("Khác: đế bị bong keo", List.of(ANH), List.of(VIDEO)), "KH");
+        assertThat(d.getMa()).isEqualTo("PT00007");
+        assertThat(d.getAnh()).containsExactly(ANH);
+        assertThat(d.getVideo()).containsExactly(VIDEO);
+        assertThat(d.getDong().get(0).getLyDo()).isEqualTo("Khác: đế bị bong keo");
+    }
+
+    @Test
+    @DisplayName("trả hàng: thiếu ảnh / lý do tự gõ / quá hạn 30 ngày đều không gửi được")
+    void traHangBiChan() {
+        hoaDonHoanThanhCach(5);
+        assertThatThrownBy(() -> service.taoPhieu(traHang("Sai size", List.of(), null), "KH")).hasMessageContaining("ít nhất 1 ảnh");
+        assertThatThrownBy(() -> service.taoPhieu(traHang("không thích nữa", List.of(ANH), null), "KH")).hasMessageContaining("Chọn lý do trả hàng");
+        hoaDonHoanThanhCach(31);
+        assertThatThrownBy(() -> service.taoPhieu(traHang("Sai size", List.of(ANH), null), "KH")).hasMessageContaining("quá hạn đổi trả");
+        verify(repo, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("bảo hành: không bắt buộc ảnh, lý do tự do (giữ như cũ)")
+    void baoHanhKhongBatBuocAnh() {
+        PhieuTraHangDto d = service.taoPhieu(req(TraHangCodes.LOAI_BAO_HANH, 101, 1, "Bong đế"), "KH");
+        assertThat(d.getAnh()).isEmpty();
+    }
 }

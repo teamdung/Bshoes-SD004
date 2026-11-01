@@ -11,6 +11,9 @@ import { gioHangApi } from '../api/gioHang'
 import { vnd } from '../utils/format'
 import { useYeuThich } from '../composables/useYeuThich'
 import { useViVoucher } from '../composables/useViVoucher'
+import DanhGiaModal from '../components/ui/DanhGiaModal.vue'
+import SaoDiem from '../components/ui/SaoDiem.vue'
+import { danhGiaApi } from '../api/danhGia'
 import { moTaPhieu, dieuKienPhieu, laFreeship } from '../utils/voucher'
 import { duongDanSanPham } from '../utils/slug'
 import { tenLoaiDiem, phanTramLenHang } from '../utils/diemThuong'
@@ -214,13 +217,26 @@ async function boVoucher(p) {
   }
 }
 
+// ---- đánh giá sản phẩm (UC-AD-44): dòng hàng của đơn Hoàn thành ----
+const dongDanhGia = ref([])
+const dongDangDanhGia = ref(null)
+async function taiDanhGia() {
+  try { dongDanhGia.value = (await danhGiaApi.cuaToi(getToken())) || [] } catch (e) { if (e?.response?.status === 401) throw e; dongDanhGia.value = [] }
+}
+function dongCuaDon(o) { return dongDanhGia.value.filter(d => d.idHoaDon === o.id) }
+function daGuiDanhGia() {
+  dongDangDanhGia.value = null
+  notify('Cảm ơn bạn đã đánh giá!', 'success')
+  taiDanhGia()
+}
+
 onMounted(async () => {
   if (!isAuthed.value) {
     router.replace({ name: 'dang-nhap', query: { redirect: '/tai-khoan' } })
     return
   }
   try {
-    await Promise.all([taiHoSo(), taiDiaChi(), taiDonHang(), taiDiem(), taiYeuThich(), taiVi()])
+    await Promise.all([taiHoSo(), taiDiaChi(), taiDonHang(), taiDiem(), taiYeuThich(), taiVi(), taiDanhGia()])
   } catch (e) {
     xuLyLoi(e, 'Không tải được tài khoản (backend offline?)')
   } finally {
@@ -231,6 +247,7 @@ onMounted(async () => {
 
 <template>
   <div class="tk-page">
+    <DanhGiaModal :dong="dongDangDanhGia" :token="getToken()" @close="dongDangDanhGia = null" @done="daGuiDanhGia" />
     <ToastHost />
     <header class="tk-head"><div class="container d-flex align-items-center gap-3 py-3">
       <router-link to="/home" class="brand"><i class="bi bi-bag-heart-fill"></i> BShoes</router-link>
@@ -477,6 +494,20 @@ onMounted(async () => {
               <button v-if="o.trangThaiCode === TT.DANG_GIAO" class="btn btn-sm btn-success" @click="daNhan(o)">Đã nhận hàng</button>
               <button v-if="khachHuyDuoc(o)" class="btn btn-sm btn-outline-danger" @click="donHuy = o"><i class="bi bi-x-circle"></i> Hủy đơn</button>
             </div>
+            <div v-if="o.trangThaiCode === TT.HOAN_THANH && dongCuaDon(o).length" class="dg-don mt-2">
+              <div v-for="d in dongCuaDon(o)" :key="d.idHoaDonChiTiet" class="dg-dong">
+                <div class="small flex-grow-1 text-truncate">
+                  <span class="fw-semibold">{{ d.tenSanPham }}</span><span v-if="d.phanLoai" class="text-muted"> · {{ d.phanLoai }}</span>
+                  <div v-if="d.danhGia" class="text-muted text-truncate">
+                    <SaoDiem :diem="d.danhGia.soSao" co="12px" /> {{ d.danhGia.noiDung || '' }}
+                    <span v-if="d.danhGia.an" class="badge text-bg-secondary ms-1">Đã bị ẩn</span>
+                  </div>
+                  <div v-if="d.danhGia?.traLoi" class="text-success text-truncate"><i class="bi bi-reply"></i> Shop: {{ d.danhGia.traLoi }}</div>
+                </div>
+                <button v-if="!d.danhGia" class="btn btn-sm btn-warning flex-shrink-0" @click="dongDangDanhGia = d"><i class="bi bi-star"></i> Đánh giá</button>
+                <span v-else class="badge text-bg-light border flex-shrink-0"><i class="bi bi-check2"></i> Đã đánh giá</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -548,6 +579,8 @@ onMounted(async () => {
 .tk-tabs { display: flex; gap: 4px; border-bottom: 1px solid #e5e9ef; overflow-x: auto; }
 .tk-tab { padding: 8px 14px; white-space: nowrap; border: none; background: none; color: #6b7280; font-weight: 600; border-bottom: 2px solid transparent; }
 .tk-tab.active { color: #0B895A; border-bottom-color: #0B895A; }
+.dg-don { border-top: 1px dashed #e5e9ef; padding-top: 6px; }
+.dg-dong { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .vv-card { display: flex; background: #fff; border: 1px solid #d3eadf; border-radius: 10px; overflow: hidden; height: 100%; }
 .vv-stub { flex: none; width: 56px; display: flex; align-items: center; justify-content: center; background: #0B895A; color: #fff; font-size: 22px; }
 .vv-card.ship { border-color: #c5e3ef; }

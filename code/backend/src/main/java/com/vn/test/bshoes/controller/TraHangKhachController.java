@@ -5,8 +5,10 @@ import com.vn.test.bshoes.dto.PhieuTraHangDto;
 import com.vn.test.bshoes.dto.TaoPhieuTraRequest;
 import com.vn.test.bshoes.service.PhieuTraHangService;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * API đổi trả / bảo hành phía khách (công khai — xem ScreenPermissions.PUBLIC).
@@ -17,9 +19,29 @@ import java.util.List;
 public class TraHangKhachController {
 
     private final PhieuTraHangService service;
+    private final com.vn.test.bshoes.service.TepTaiLenService tep;
 
-    public TraHangKhachController(PhieuTraHangService service) {
+    public TraHangKhachController(PhieuTraHangService service, com.vn.test.bshoes.service.TepTaiLenService tep) {
         this.service = service;
+        this.tep = tep;
+    }
+
+    /** Lý do trả hàng chọn sẵn (UC-AD-52); "Khác" gửi kèm mô tả dạng "Khác: …". */
+    @GetMapping("/ly-do")
+    public List<String> lyDo() {
+        return com.vn.test.bshoes.service.TraHangRules.LY_DO_TRA;
+    }
+
+    /**
+     * Tải ảnh (JPG / PNG / WebP &lt; 1MB) hoặc video ngắn (MP4 / WebM / MOV ≤ 15MB) làm bằng chứng.
+     * Phải đúng mã hóa đơn + SĐT như lúc tra cứu — không để ai cũng đẩy tệp lên máy chủ.
+     */
+    @PostMapping(value = "/bang-chung", consumes = "multipart/form-data")
+    public Map<String, String> bangChung(@RequestParam String maHoaDon, @RequestParam String sdt,
+                                         @RequestParam("file") MultipartFile file) {
+        service.traCuuHoaDon(maHoaDon, sdt);
+        String[] kq = tep.luuAnhHoacVideo(file, "th");
+        return Map.of("url", kq[0], "loai", kq[1]);
     }
 
     @GetMapping("/hoa-don")

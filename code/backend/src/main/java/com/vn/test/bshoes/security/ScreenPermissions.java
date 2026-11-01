@@ -56,6 +56,7 @@ public final class ScreenPermissions {
             Map.entry("/api/thong-ke", "dashboard"),
             Map.entry("/api/san-pham-ql", "san-pham"),
             Map.entry("/api/san-pham-chi-tiet", "san-pham"),
+            Map.entry("/api/danh-gia", "san-pham"),       // kiểm duyệt đánh giá (UC-AD-44)
             Map.entry("/api/hoa-don-chi-tiet", "hoa-don"),
             Map.entry("/api/hoa-don", "hoa-don"),
             Map.entry("/api/dat-truoc", "dat-truoc"),
@@ -69,6 +70,7 @@ public final class ScreenPermissions {
             Map.entry("/api/chuong-trinh-giam-gia", "phieu-giam-gia"),
             Map.entry("/api/tra-hang", "tra-hang"),
             Map.entry("/api/phi-ship", "he-thong"),
+            Map.entry("/api/cau-hinh", "he-thong"),       // kênh hỗ trợ khách (UC-AD-61)
             Map.entry("/api/nhat-ky-thao-tac", "he-thong"),
             Map.entry("/api/hoa-don-dien-tu", "lich-su")
     );

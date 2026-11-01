@@ -11,6 +11,9 @@ import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import { useYeuThich } from '../composables/useYeuThich'
 import VoucherStrip from '../components/ui/VoucherStrip.vue'
+import SaoDiem from '../components/ui/SaoDiem.vue'
+import { danhGiaApi } from '../api/danhGia'
+import { diemVN } from '../utils/danhGia'
 import ToastHost from '../components/ui/ToastHost.vue'   // storefront không nằm trong AppShell nên phải tự gắn
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
 import { choPhepDatTruoc, choPhepMua, ngayVN, trangThaiSo, TT_DAT_TRUOC } from '../utils/bienThe'
@@ -125,7 +128,12 @@ async function loadProducts() {
     isDemo.value = true
   }
 }
-onMounted(() => { loadProducts(); loadCategories(); loadFlashSale() })
+// Sao trên thẻ sản phẩm (UC-AD-44): điểm trung bình + số đánh giá thật, theo id sản phẩm.
+const danhGiaSp = ref(new Map())
+async function loadDanhGia() {
+  try { danhGiaSp.value = new Map(((await danhGiaApi.tongHop()) || []).map(t => [t.idSanPham, t])) } catch { danhGiaSp.value = new Map() }
+}
+onMounted(() => { loadProducts(); loadCategories(); loadFlashSale(); loadDanhGia() })
 // Cam kết freeship / đổi trả lấy từ chính sách thật (UC-AD-48), không ghi cứng.
 const { chinhSach } = useChinhSach()
 const camKet = computed(() => camKetNgan(chinhSach.value))
@@ -303,7 +311,7 @@ function xemChiTiet(p) {
     <div class="util"><div class="container d-flex justify-content-between py-1">
       <div class="d-flex gap-3"><a href="#">bshoes.vn</a><a href="#">Tải ứng dụng</a><a href="#">Kết nối</a></div>
       <div class="d-flex gap-3">
-        <ChuongThongBao /><a href="#"><i class="bi bi-question-circle"></i> Hỗ trợ</a>
+        <ChuongThongBao /><router-link to="/hoi-dap"><i class="bi bi-question-circle"></i> Hỗ trợ</router-link>
         <template v-if="isAuthed">
           <router-link :to="{ path: '/tai-khoan', query: { tab: 'don-hang' } }"><i class="bi bi-receipt"></i> Đơn hàng của tôi</router-link>
           <router-link :to="{ path: '/tai-khoan', query: { tab: 'dia-chi' } }"><i class="bi bi-geo-alt"></i> Địa chỉ của tôi</router-link>
@@ -499,7 +507,11 @@ function xemChiTiet(p) {
               <div class="p-body">
                 <div class="p-brand">{{ p.brand }}</div>
                 <div class="p-name p-link" @click="xemChiTiet(p)">{{ p.ten }}</div>
-                <div class="p-star my-1"><i class="bi bi-star-fill" v-for="s in 5" :key="s"></i><span class="text-muted ms-1" style="font-size:11px">({{ p.ban }})</span></div>
+                <div class="p-star my-1" v-if="danhGiaSp.get(p.idSanPham)">
+                  <SaoDiem :diem="danhGiaSp.get(p.idSanPham).trungBinh" co="12px" />
+                  <span class="text-muted ms-1" style="font-size:11px">{{ diemVN(danhGiaSp.get(p.idSanPham).trungBinh) }} ({{ danhGiaSp.get(p.idSanPham).soLuot }})</span>
+                </div>
+                <div class="p-star my-1 text-muted" v-else style="font-size:11px">Chưa có đánh giá</div>
                 <div class="d-flex align-items-baseline gap-2">
                   <span class="p-price">{{ vnd(giaHienThi(p)) }}</span>
                   <span class="p-old" v-if="p.sale && p.ton > 0">{{ vnd(oldPrice(p)) }}</span>

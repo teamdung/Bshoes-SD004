@@ -34,6 +34,13 @@ class TraHangDbIT {
     @Autowired PhieuTraHangService service;
     @Autowired JdbcTemplate jdbc;
 
+    /** UC-AD-52: trả hàng chỉ gửi được trong 30 ngày từ ngày hoàn thành — seed HD004 hoàn thành từ 06/2026 nên dời về 3 ngày trước. */
+    @org.junit.jupiter.api.BeforeEach
+    void hoanThanhGanDay() {
+        jdbc.update("UPDATE lich_su_hoa_don SET thoi_gian_thay_doi = DATEADD(DAY, -3, GETDATE()) "
+                + "WHERE trang_thai_moi = 3 AND id_hoa_don = (SELECT id_hoa_don FROM hoa_don WHERE ma_hoa_don = 'HD004')");
+    }
+
     private TaoPhieuTraRequest req(String ma, String sdt, int loai, int idHdct, int sl) {
         TaoPhieuTraRequest r = new TaoPhieuTraRequest();
         r.setMaHoaDon(ma);
@@ -42,8 +49,10 @@ class TraHangDbIT {
         TaoPhieuTraRequest.Dong d = new TaoPhieuTraRequest.Dong();
         d.setIdHoaDonChiTiet(idHdct);
         d.setSoLuong(sl);
-        d.setLyDo("Test tích hợp");
+        // UC-AD-52: trả hàng cần lý do chọn sẵn + ít nhất 1 ảnh; bảo hành ghi lý do tự do
+        d.setLyDo(loai == TraHangCodes.LOAI_TRA_HANG ? "Lỗi sản phẩm" : "Test tích hợp");
         r.setDong(List.of(d));
+        if (loai == TraHangCodes.LOAI_TRA_HANG) r.setAnh(List.of("/api/uploads/th-123e4567-e89b-12d3-a456-426614174000.jpg"));
         return r;
     }
 
@@ -95,12 +104,12 @@ class TraHangDbIT {
         CapNhatPhieuTraRequest r = new CapNhatPhieuTraRequest();
         r.setDatDieuKien(true);
         r.setGhiChu("Bong keo");
-        PhieuTraHangDto d = service.kiemTra(moi.getId(), r, 5, "NV005");
+        PhieuTraHangDto d = service.kiemTra(moi.getId(), r, 4, "NV004");
         assertThat(d.getTrangThaiText()).isEqualTo("Chờ duyệt");
         Integer nv = jdbc.queryForObject(
                 "SELECT id_nv_kiem_tra FROM phieu_tra_hang WHERE id_phieu_tra_hang = ? AND trong_han = 1 AND trang_thai = 1",
                 Integer.class, moi.getId());
-        assertThat(nv).isEqualTo(5);
+        assertThat(nv).isEqualTo(4);
         assertThat(service.danhSach(TraHangCodes.TT_CHO_DUYET, null)).extracting(PhieuTraHangDto::getMa).contains(moi.getMa());
     }
 
@@ -108,7 +117,7 @@ class TraHangDbIT {
         PhieuTraHangDto moi = service.taoPhieu(req("HD004", "0911000004", 0, idHdct, 1), "KH");
         CapNhatPhieuTraRequest r = new CapNhatPhieuTraRequest();
         r.setDatDieuKien(dat);
-        return service.kiemTra(moi.getId(), r, 5, "NV005");
+        return service.kiemTra(moi.getId(), r, 4, "NV004");
     }
 
     private CapNhatPhieuTraRequest duyet(boolean ketQua, String ghiChu) {
@@ -185,9 +194,9 @@ class TraHangDbIT {
         int tonTruoc = ton(17);
         com.vn.test.bshoes.dto.XuLyTraVeRequest r = new com.vn.test.bshoes.dto.XuLyTraVeRequest();
         r.setTrangThai(TraHangCodes.SPTV_NHAP_LAI_KHO);
-        assertThat(service.xuLyTraVe(tv.getId(), r, 5).getTrangThaiText()).isEqualTo("Nhập lại kho");
+        assertThat(service.xuLyTraVe(tv.getId(), r, 4).getTrangThaiText()).isEqualTo("Nhập lại kho");
         assertThat(ton(17)).isEqualTo(tonTruoc + 1);
-        assertThatThrownBy(() -> service.xuLyTraVe(tv.getId(), r, 5)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.xuLyTraVe(tv.getId(), r, 4)).isInstanceOf(IllegalStateException.class);
         assertThat(ton(17)).isEqualTo(tonTruoc + 1);
     }
 
@@ -196,5 +205,17 @@ class TraHangDbIT {
     void donChuaHoanThanh() {
         assertThatThrownBy(() -> service.taoPhieu(req("HD003", "0911000003", 0, 4, 1), "KH"))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("UC-AD-52: đơn của khách vãng lai (không có id khách) vẫn gửi được yêu cầu, lưu bằng chứng ảnh")
+    void donKhachVangLai() {
+        jdbc.update("UPDATE hoa_don SET id_khach_hang = NULL WHERE ma_hoa_don = 'HD004'");
+        PhieuTraHangDto d = service.taoPhieu(req("HD004", "0911000004", 0, 6, 1), "KH");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM phieu_tra_hang WHERE ma_phieu_tra = ? AND id_khach_hang IS NULL",
+                Integer.class, d.getMa())).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM bang_chung_tra_hang b JOIN phieu_tra_hang p ON p.id_phieu_tra_hang = b.id_phieu_tra_hang "
+                + "WHERE p.ma_phieu_tra = ? AND b.loai = 0", Integer.class, d.getMa())).isEqualTo(1);
+        assertThat(d.getAnh()).hasSize(1);
     }
 }

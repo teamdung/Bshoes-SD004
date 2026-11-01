@@ -106,11 +106,13 @@ public class TraHangHoaDonReader {
     private static HoaDonInfo hoaDon(java.sql.ResultSet rs) throws java.sql.SQLException {
         Timestamp ngay = rs.getTimestamp("ngay_tao");
         Timestamp hoanThanh = rs.getTimestamp("ngay_hoan_thanh");
-        int idKh = rs.getInt("id_khach_hang");
+        // wasNull() phải gọi ngay sau getInt: đơn khách vãng lai không có id khách (trước đây ra 0 → lỗi khóa ngoại)
+        Integer idKh = rs.getInt("id_khach_hang");
+        if (rs.wasNull()) idKh = null;
         return new HoaDonInfo(
                 rs.getInt("id_hoa_don"),
                 rs.getString("ma_hoa_don"),
-                rs.wasNull() ? null : idKh,
+                idKh,
                 rs.getString("sdt"),
                 rs.getString("ten"),
                 rs.getInt("trang_thai"),

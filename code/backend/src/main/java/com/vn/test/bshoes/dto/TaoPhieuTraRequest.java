@@ -15,6 +15,9 @@ public class TaoPhieuTraRequest {
     /** 0 = Trả hàng, 1 = Bảo hành */
     private Integer loaiPhieu;
     private List<Dong> dong;
+    /** UC-AD-52: đường dẫn ảnh / video đã tải lên qua /api/tra-hang/khach/bang-chung. */
+    private List<String> anh;
+    private List<String> video;
 
     @Data
     public static class Dong {
