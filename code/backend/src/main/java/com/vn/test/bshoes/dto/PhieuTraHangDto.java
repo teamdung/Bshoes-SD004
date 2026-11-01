@@ -36,6 +36,10 @@ public class PhieuTraHangDto {
     private String hinhThucXuLyText;
     private BigDecimal soTienHoan;
     private String ngayXuLy;
+    /** UC-AD-52: ngày cửa hàng nhận hàng trả; ảnh / video bằng chứng. */
+    private String ngayNhanHangTra;
+    private List<String> anh = new ArrayList<>();
+    private List<String> video = new ArrayList<>();
     private List<Dong> dong = new ArrayList<>();
 
     @Data

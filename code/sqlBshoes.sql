@@ -1381,6 +1381,9 @@ CREATE TABLE phieu_tra_hang
     ket_qua_duyet BIT NULL,
     ghi_chu_duyet NVARCHAR(255),
 
+    /* UC-AD-52: ngày cửa hàng nhận được hàng khách gửi trả (phiếu trả hàng đã duyệt) */
+    ngay_nhan_hang_tra DATETIME NULL,
+
     /*
         0 = Trả lại khách
         1 = Đổi mới
@@ -1506,6 +1509,35 @@ CREATE TABLE phieu_tra_hang_chi_tiet
 
     CONSTRAINT CK_ptct_tien_hoan
         CHECK (so_tien_hoan >= 0)
+);
+GO
+
+
+/*
+    Bằng chứng khách gửi kèm yêu cầu trả hàng / bảo hành (UC-AD-52):
+    trả hàng bắt buộc ít nhất 1 ảnh, tối đa 5 ảnh + 1 video ngắn.
+    loai: 0 = ảnh, 1 = video
+*/
+CREATE TABLE bang_chung_tra_hang
+(
+    id_bang_chung INT IDENTITY(1,1) NOT NULL,
+
+    id_phieu_tra_hang INT NOT NULL,
+
+    loai INT NOT NULL,
+    duong_dan VARCHAR(255) NOT NULL,
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT PK_bang_chung_tra_hang
+        PRIMARY KEY (id_bang_chung),
+
+    CONSTRAINT FK_bctr_phieu_tra
+        FOREIGN KEY (id_phieu_tra_hang)
+        REFERENCES phieu_tra_hang(id_phieu_tra_hang),
+
+    CONSTRAINT CK_bctr_loai
+        CHECK (loai IN (0,1))
 );
 GO
 

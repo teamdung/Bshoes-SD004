@@ -135,6 +135,20 @@ async function luu() {
   }
 }
 
+// UC-AD-52: bước "Đã nhận hàng trả" — khách thấy ở tiến độ; xử lý xong cũng tự ghi nhận nếu bỏ qua bước này
+async function nhanHang() {
+  dangLuu.value = true
+  try {
+    chon.value = await traHangApi.nhanHang(chon.value.id)
+    notify(`${chon.value.ma}: đã nhận hàng trả`, 'success')
+    await load()
+  } catch (e) {
+    notify(crudErrorMessage(e), 'warning')
+  } finally {
+    dangLuu.value = false
+  }
+}
+
 function d(s) { return s ? String(s).slice(0, 10) : '' }
 
 onMounted(load)
@@ -192,7 +206,7 @@ onMounted(load)
 
     <AppModal v-model:open="modalOpen" :title="chon ? `Phiếu ${chon.ma}` : ''">
       <template v-if="chon">
-        <PhieuTraHangCard :phieu="chon" class="mb-3" />
+        <PhieuTraHangCard :phieu="chon" :khach="false" class="mb-3" />
         <div class="small text-muted mb-3" v-if="chon.ngayKiemTra">
           Kiểm tra {{ d(chon.ngayKiemTra) }}: {{ chon.datDieuKien ? 'đạt điều kiện' : 'không đạt' }},
           {{ chon.trongHan ? 'trong hạn' : 'quá hạn' }}
@@ -214,6 +228,15 @@ onMounted(load)
           </FormField>
           <div class="small text-muted">Hệ thống tự tính "trong hạn" theo ngày khách gửi yêu cầu.</div>
         </template>
+
+        <!-- UC-AD-52: phiếu trả hàng đã duyệt — ghi nhận đã nhận hàng khách gửi trả -->
+        <div v-if="buoc === 'xu-ly' && chon.loaiPhieu === 0" class="d-flex align-items-center gap-2 mb-2 small">
+          <template v-if="chon.ngayNhanHangTra"><i class="bi bi-box-seam text-success"></i> Đã nhận hàng trả {{ d(chon.ngayNhanHangTra) }}</template>
+          <template v-else>
+            <span class="text-muted">Chưa nhận được hàng khách gửi trả.</span>
+            <AppButton size="sm" variant="outline-primary" icon="box-seam" :disabled="dangLuu" @click="nhanHang">Đã nhận hàng trả</AppButton>
+          </template>
+        </div>
 
         <!-- UC-DT-03: xử lý -->
         <template v-if="buoc === 'xu-ly'">

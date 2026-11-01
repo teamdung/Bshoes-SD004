@@ -4,7 +4,8 @@
 import { ref, watch } from 'vue'
 import AppModal from './AppModal.vue'
 import { danhGiaApi } from '../../api/danhGia'
-import { kiemTraAnhDanhGia, kichThuocThuNho, DANH_GIA_TOI_DA_ANH, NHAN_SAO } from '../../utils/danhGia'
+import { kiemTraAnhDanhGia, DANH_GIA_TOI_DA_ANH, NHAN_SAO } from '../../utils/danhGia'
+import { thuNhoAnh } from '../../utils/thuNhoAnh'
 
 const props = defineProps({
   dong: { type: Object, default: null },     // DongDanhGia; null = đóng
@@ -22,23 +23,6 @@ const dangGui = ref(false)
 watch(() => props.dong, d => { mo.value = !!d; soSao.value = 5; noiDung.value = ''; anh.value = []; loi.value = '' })
 function dongModal(v) { if (!v) emit('close') }
 
-function thuNho(file) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file)
-    const img = new Image()
-    img.onload = () => {
-      const { rong, cao } = kichThuocThuNho(img.naturalWidth, img.naturalHeight)
-      const c = document.createElement('canvas')
-      c.width = rong; c.height = cao
-      c.getContext('2d').drawImage(img, 0, 0, rong, cao)
-      URL.revokeObjectURL(url)
-      c.toBlob(b => (b ? resolve(new File([b], 'anh.jpg', { type: 'image/jpeg' })) : reject(new Error('thu nhỏ lỗi'))), 'image/jpeg', 0.82)
-    }
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Ảnh hỏng hoặc không đọc được.')) }
-    img.src = url
-  })
-}
-
 async function chonAnh(e) {
   const files = [...(e.target.files || [])]
   e.target.value = ''
@@ -49,7 +33,7 @@ async function chonAnh(e) {
     if (sai) { loi.value = sai; continue }
     dangTai.value = true
     try {
-      anh.value.push(await danhGiaApi.taiAnh(await thuNho(f), props.token))
+      anh.value.push(await danhGiaApi.taiAnh(await thuNhoAnh(f), props.token))
     } catch (err) {
       loi.value = err?.response?.data?.message || err?.message || 'Không tải được ảnh.'
     } finally {

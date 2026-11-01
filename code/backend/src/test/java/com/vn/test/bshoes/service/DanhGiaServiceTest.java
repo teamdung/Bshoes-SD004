@@ -1,6 +1,5 @@
 package com.vn.test.bshoes.service;
 
-import com.vn.test.bshoes.controller.DanhGiaController;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -68,10 +67,10 @@ class DanhGiaServiceTest {
     @Test
     @DisplayName("Kiểu ảnh xét theo chữ ký đầu tệp: JPG / PNG / WebP; tệp khác bị từ chối")
     void chuKyAnh() {
-        assertThat(DanhGiaController.duoiAnh(new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0})).isEqualTo(".jpg");
-        assertThat(DanhGiaController.duoiAnh(new byte[]{(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10})).isEqualTo(".png");
-        assertThat(DanhGiaController.duoiAnh("RIFF0000WEBPVP8 ".getBytes())).isEqualTo(".webp");
-        assertThat(DanhGiaController.duoiAnh("<svg onload=alert(1)>".getBytes())).isNull();
-        assertThat(DanhGiaController.duoiAnh(new byte[0])).isNull();
+        assertThat(TepTaiLenService.duoiAnh(new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0})).isEqualTo(".jpg");
+        assertThat(TepTaiLenService.duoiAnh(new byte[]{(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10})).isEqualTo(".png");
+        assertThat(TepTaiLenService.duoiAnh("RIFF0000WEBPVP8 ".getBytes())).isEqualTo(".webp");
+        assertThat(TepTaiLenService.duoiAnh("<svg onload=alert(1)>".getBytes())).isNull();
+        assertThat(TepTaiLenService.duoiAnh(new byte[0])).isNull();
     }
 }

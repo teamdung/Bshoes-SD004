@@ -57,12 +57,30 @@ export function quaHan(dong, loaiPhieu, now = new Date()) {
   return !!han && new Date(han) < now
 }
 
+// UC-AD-52: lý do trả hàng chọn sẵn (khớp TraHangRules.LY_DO_TRA); "Khác" gửi "Khác: <mô tả>".
+export const LY_DO_TRA = ['Sai size', 'Lỗi sản phẩm', 'Giao sai mẫu / màu', 'Không giống mô tả', 'Khác']
+export const TOI_DA_ANH = 5
+const KIEU_ANH = ['image/jpeg', 'image/png', 'image/webp']
+const KIEU_VIDEO = ['video/mp4', 'video/webm', 'video/quicktime']
+export const VIDEO_TOI_DA_BYTE = 15 * 1024 * 1024
+export const VIDEO_TOI_DA_GIAY = 60
+
+/** Tệp bằng chứng khách chọn: 'anh' | 'video', hoặc { loi } khi sai định dạng / quá lớn. */
+export function loaiTepBangChung(file) {
+  if (!file) return { loi: 'Chưa chọn tệp.' }
+  if (KIEU_ANH.includes(file.type)) return file.size > 10 * 1024 * 1024 ? { loi: 'Ảnh quá lớn (tối đa 10MB).' } : 'anh'
+  if (KIEU_VIDEO.includes(file.type)) return file.size > VIDEO_TOI_DA_BYTE ? { loi: 'Video tối đa 15MB.' } : 'video'
+  return { loi: 'Chỉ nhận ảnh JPG / PNG / WebP hoặc video MP4 / WebM / MOV.' }
+}
+
 /**
  * Dựng body POST /tra-hang/khach/phieu từ trạng thái form.
- * chon: { [idHoaDonChiTiet]: { chon, soLuong, lyDo } }
+ * chon: { [idHoaDonChiTiet]: { chon, soLuong, lyDo, khac } } — trả hàng: lyDo là một mục của
+ * LY_DO_TRA, "Khác" lấy mô tả ở `khac`; bảo hành: lyDo gõ tự do.
+ * Trả hàng bắt buộc ≥ 1 ảnh và không gửi được dòng đã quá hạn trả.
  * → { ok: true, req } | { ok: false, message }
  */
-export function dungYeuCau({ maHoaDon, soDienThoai, loaiPhieu, dong, chon }) {
+export function dungYeuCau({ maHoaDon, soDienThoai, loaiPhieu, dong, chon, anh = [], video = [], now = new Date() }) {
   if (loaiPhieu !== 0 && loaiPhieu !== 1) return { ok: false, message: 'Chọn loại yêu cầu.' }
   const lines = []
   for (const d of dong || []) {
@@ -72,13 +90,54 @@ export function dungYeuCau({ maHoaDon, soDienThoai, loaiPhieu, dong, chon }) {
     if (!Number.isInteger(sl) || sl < 1 || sl > d.conLai) {
       return { ok: false, message: `${d.sku}: số lượng phải từ 1 đến ${d.conLai}.` }
     }
-    const lyDo = String(c.lyDo || '').trim()
+    let lyDo = String(c.lyDo || '').trim()
+    if (loaiPhieu === 0) {
+      if (quaHan(d, 0, now)) return { ok: false, message: `${d.sku}: đã quá hạn đổi trả, không gửi được yêu cầu trả hàng.` }
+      if (!LY_DO_TRA.includes(lyDo)) return { ok: false, message: `${d.sku}: chọn lý do trả hàng.` }
+      if (lyDo === 'Khác') {
+        const khac = String(c.khac || '').trim()
+        if (!khac) return { ok: false, message: `${d.sku}: ghi rõ lý do khác.` }
+        lyDo = `Khác: ${khac}`
+      }
+    }
     if (!lyDo) return { ok: false, message: `${d.sku}: nhập lý do.` }
     lines.push({ idHoaDonChiTiet: d.idHoaDonChiTiet, soLuong: sl, lyDo })
   }
   if (!lines.length) return { ok: false, message: 'Chọn ít nhất một sản phẩm.' }
+  if (loaiPhieu === 0 && !anh.length) return { ok: false, message: 'Thêm ít nhất 1 ảnh chụp sản phẩm để gửi yêu cầu trả hàng.' }
+  if (anh.length > TOI_DA_ANH) return { ok: false, message: `Tối đa ${TOI_DA_ANH} ảnh.` }
+  if (video.length > 1) return { ok: false, message: 'Tối đa 1 video.' }
   return {
     ok: true,
-    req: { maHoaDon: String(maHoaDon).trim(), soDienThoai: String(soDienThoai).trim(), loaiPhieu, dong: lines },
+    req: { maHoaDon: String(maHoaDon).trim(), soDienThoai: String(soDienThoai).trim(), loaiPhieu, dong: lines, anh, video },
   }
+}
+
+/**
+ * Tiến độ khách thấy (UC-AD-52): Gửi yêu cầu → Chờ duyệt / Đã duyệt / Từ chối → (trả hàng) Đã
+ * nhận hàng trả → Đã hoàn tiền / Đã đổi hàng mới / Đã xử lý. Mỗi bước { label, state, ngay, ghiChu },
+ * state: done | current | fail | todo.
+ */
+export function tienDoKhach(p) {
+  const tt = Number(p?.trangThai)
+  const traHang = Number(p?.loaiPhieu) === 0
+  const buoc = [{ label: 'Đã gửi yêu cầu', state: 'done', ngay: p?.ngayYeuCau }]
+  if (tt === 3) {
+    buoc.push({ label: 'Từ chối', state: 'fail', ngay: p?.ngayDuyet, ghiChu: p?.ghiChuDuyet })
+    return buoc
+  }
+  const daDuyet = tt === 2 || tt === 4
+  buoc.push(daDuyet
+    ? { label: 'Đã duyệt', state: 'done', ngay: p?.ngayDuyet }
+    : { label: 'Chờ duyệt', state: 'current' })
+  if (traHang) {
+    buoc.push(p?.ngayNhanHangTra
+      ? { label: 'Đã nhận hàng trả', state: 'done', ngay: p.ngayNhanHangTra }
+      : { label: 'Nhận hàng trả', state: daDuyet ? 'current' : 'todo', ghiChu: daDuyet ? 'Gửi sản phẩm về cửa hàng để được xử lý.' : '' })
+  }
+  const ketQua = { 2: 'Đã hoàn tiền', 1: 'Đã đổi hàng mới', 0: traHang ? 'Đã trả lại hàng' : 'Đã bảo hành xong' }
+  buoc.push(tt === 4
+    ? { label: ketQua[p?.hinhThucXuLy] || 'Đã xử lý', state: 'done', ngay: p?.ngayXuLy }
+    : { label: traHang ? 'Hoàn tiền / đổi hàng' : 'Xử lý', state: daDuyet && (!traHang || p?.ngayNhanHangTra) ? 'current' : 'todo' })
+  return buoc
 }

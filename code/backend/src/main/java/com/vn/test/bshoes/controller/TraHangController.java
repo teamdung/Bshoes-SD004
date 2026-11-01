@@ -47,6 +47,13 @@ public class TraHangController {
         return service.duyet(id, req, idNv(s), ma(s));
     }
 
+    /** UC-AD-52: phiếu trả hàng đã duyệt — xác nhận cửa hàng đã nhận được hàng khách gửi trả. */
+    @PutMapping("/{id}/nhan-hang")
+    public PhieuTraHangDto nhanHang(@PathVariable int id,
+                                    @RequestAttribute(name = "bshoes.session", required = false) SessionRegistry.Session s) {
+        return service.nhanHangTra(id, ma(s));
+    }
+
     @PutMapping("/{id}/xu-ly")
     public PhieuTraHangDto xuLy(@PathVariable int id, @RequestBody CapNhatPhieuTraRequest req,
                                 @RequestAttribute(name = "bshoes.session", required = false) SessionRegistry.Session s) {
