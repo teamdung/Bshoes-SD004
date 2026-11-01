@@ -21,10 +21,21 @@ export const gioHangApi = {
   giaKhuyenMai: (ids) => http.get('/gio-hang/gia-khuyen-mai', { params: { ids }, paramsSerializer: { indexes: null } }).then(r => r.data),
   // UC-AD-39: báo giá phí ship + ngày giao dự kiến (xem trước; server tính lại lúc đặt).
   phiShip: (diaChi, tamTinh) => http.get('/gio-hang/phi-ship', { params: { diaChi, tamTinh } }).then(r => r.data),
+  // Tham số trang chính sách: bảng phí ship, hạn đổi trả, cọc… (UC-AD-48)
+  chinhSach: () => http.get('/gio-hang/chinh-sach').then(r => r.data),
   kiemTraPhieu: (ma, tongTien) => http.get('/gio-hang/phieu-giam-gia', { params: { ma, tongTien } }).then(r => r.data),
   // Mã còn / hết hiệu lực để khách chọn (UC-AD-29): [{ ma, ten, ..., conHieuLuc, lyDo }].
   dsPhieu: () => http.get('/gio-hang/phieu-giam-gia/danh-sach').then(r => r.data),
   // Tra cứu cần SĐT + mã đơn (UC-MH-02). indexes:null → ?ma=HD7&ma=HD9 (Spring đọc được List).
   donHang: (soDienThoai, ma) => http.get('/gio-hang/don-hang', { params: { soDienThoai, ma }, paramsSerializer: { indexes: null } }).then(r => r.data),
+  // Giỏ lưu trên server của khách đã đăng nhập (UC-AD-57)
+  gioCuaToi: (token) => http.get('/gio-hang/cua-toi', asKhach(token)).then(r => r.data),
+  luuGio: (dong, token) => http.put('/gio-hang/cua-toi', dong, asKhach(token)).then(r => r.data),
+  gopGio: (dong, token) => http.post('/gio-hang/cua-toi/gop', dong, asKhach(token)).then(r => r.data),
+  // Kiểm tra lại tồn / giá / còn bán của các dòng trong giỏ (UC-AD-43)
+  kiemTra: (items) => http.post('/gio-hang/kiem-tra', items.map(i => ({ idSanPhamChiTiet: i.id, soLuong: i.soLuong }))).then(r => r.data),
   nhanHang: (idHoaDon, soDienThoai) => http.put(`/gio-hang/nhan-hang/${idHoaDon}`, null, { params: { soDienThoai } }).then(r => r.data),
+  // Khách tự hủy đơn còn Chờ xác nhận (UC-AD-41): đã đăng nhập gửi token, chưa đăng nhập gửi SĐT đặt hàng.
+  huyDon: (idHoaDon, body, soDienThoai, token) => http.put(`/gio-hang/huy-don/${idHoaDon}`, body,
+    { params: soDienThoai ? { soDienThoai } : {}, ...(asKhach(token) || {}) }).then(r => r.data),
 }

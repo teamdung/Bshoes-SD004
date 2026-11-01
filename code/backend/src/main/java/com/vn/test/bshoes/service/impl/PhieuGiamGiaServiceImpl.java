@@ -52,8 +52,8 @@ public class PhieuGiamGiaServiceImpl implements PhieuGiamGiaService {
         if (dto.getTen() == null || dto.getTen().isBlank()) {
             throw new IllegalArgumentException("Nhập tên phiếu giảm giá.");
         }
-        if (dto.getLoai() == null || (dto.getLoai() != 0 && dto.getLoai() != 1)) {
-            throw new IllegalArgumentException("Loại giảm giá phải là phần trăm hoặc số tiền.");
+        if (dto.getLoai() == null || (dto.getLoai() != 0 && dto.getLoai() != 1 && dto.getLoai() != 2)) {
+            throw new IllegalArgumentException("Loại giảm giá phải là phần trăm, số tiền hoặc miễn phí vận chuyển.");
         }
         if (dto.getGiaTri() == null || dto.getGiaTri().signum() <= 0) {
             throw new IllegalArgumentException("Giá trị giảm phải lớn hơn 0.");

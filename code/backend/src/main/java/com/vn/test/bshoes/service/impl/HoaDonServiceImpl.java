@@ -29,6 +29,7 @@ import com.vn.test.bshoes.repository.ThanhToanHoaDonRepository;
 import com.vn.test.bshoes.service.DiemThuongService;
 import com.vn.test.bshoes.service.GiaBanService;
 import com.vn.test.bshoes.service.HoaDonService;
+import com.vn.test.bshoes.service.HuyDonRules;
 import com.vn.test.bshoes.service.ThongBaoService;
 import com.vn.test.bshoes.service.VoucherRules;
 import org.slf4j.Logger;
@@ -180,6 +181,8 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setTongTienBanDau(h.getTongTienBanDau());
         dto.setTienGiamGia(h.getTienGiamGia());
         dto.setPhiShip(phiShip(h));
+        dto.setTienGiamPhiShip(h.getTienGiamPhiShip() == null ? BigDecimal.ZERO : h.getTienGiamPhiShip());
+        dto.setMaPhieuFreeship(h.getIdPhieuFreeship() != null ? h.getIdPhieuFreeship().getMaPhieuGiam() : null);
         dto.setDiemSuDung(h.getDiemSuDung() != null ? h.getDiemSuDung() : 0);
         dto.setTienGiamDiem(giamDiem(h));
         dto.setNgayGiaoDuKien(h.getNgayGiaoDuKien() != null ? h.getNgayGiaoDuKien().toString() : null);
@@ -281,6 +284,7 @@ public class HoaDonServiceImpl implements HoaDonService {
     @Transactional(readOnly = true)
     public List<PhieuGiamGiaDto> vouchersActive() {
         return phieuGiamGiaRepository.findDangHieuLuc(Instant.now()).stream()
+                .filter(p -> !VoucherRules.laFreeship(p.getLoaiGiamGia()))   // mã freeship chỉ cho đơn online
                 .map(this::voucherToDto)
                 .toList();
     }
@@ -424,6 +428,9 @@ public class HoaDonServiceImpl implements HoaDonService {
                     pgg.getSoLuong(), Instant.now());
             if (loi != null) {
                 throw new IllegalStateException(loi);
+            }
+            if (VoucherRules.laFreeship(pgg.getLoaiGiamGia())) {
+                throw new IllegalStateException("Mã miễn phí vận chuyển chỉ dùng cho đơn đặt online.");
             }
 
             // Consume one use. Conditional on so_luong > 0 so two tills paying at
@@ -615,8 +622,10 @@ public class HoaDonServiceImpl implements HoaDonService {
                     .orElseThrow(() -> new IllegalArgumentException("Sản phẩm chi tiết không tồn tại."));
             // Cùng cách trừ kho atomic như POS: hết hàng thì rollback cả đơn.
             if (sanPhamChiTietRepository.decrementStock(spctId, qty) == 0) {
-                throw new IllegalStateException("Không đủ tồn kho cho " + spct.getSku()
-                        + " — vui lòng giảm số lượng hoặc đặt trước.");
+                // Nói rõ sản phẩm nào (tên, màu, size) thay vì chỉ SKU (UC-AD-43).
+                throw new IllegalStateException("Không đủ tồn kho cho " + moTaBienThe(spct)
+                        + " (còn " + (spct.getSoLuongTon() == null ? 0 : spct.getSoLuongTon())
+                        + ") — vui lòng giảm số lượng, xóa khỏi giỏ hoặc đặt trước.");
             }
             HoaDonChiTiet line = hoaDonChiTietRepository.save(newLine(h, spct, qty));
             giuSuatKhuyenMai(List.of(line));
@@ -626,6 +635,9 @@ public class HoaDonServiceImpl implements HoaDonService {
         // Mã giảm giá khách nhập: kiểm tra hiệu lực + đơn tối thiểu, trừ một lượt dùng.
         if (req.getMaPhieuGiamGia() != null && !req.getMaPhieuGiamGia().isBlank()) {
             PhieuGiamGia pgg = phieuApDungDuoc(req.getMaPhieuGiamGia(), h.getTongTienBanDau());
+            if (VoucherRules.laFreeship(pgg.getLoaiGiamGia())) {
+                throw new IllegalStateException("Mã " + pgg.getMaPhieuGiam() + " là mã miễn phí vận chuyển — chọn ở mục mã freeship.");
+            }
             if (pgg.getSoLuong() != null && phieuGiamGiaRepository.consumeOne(pgg.getId()) == 0) {
                 throw new IllegalStateException("Phiếu giảm giá đã hết lượt sử dụng.");
             }
@@ -636,8 +648,24 @@ public class HoaDonServiceImpl implements HoaDonService {
         }
         // UC-AD-60: dùng điểm của khách đăng nhập, trừ sau voucher.
         dungDiem(h, req.getDiemSuDung(), h.getTongTienBanDau().subtract(h.getTienGiamGia()).max(BigDecimal.ZERO));
+        // UC-AD-54: mã freeship (tối đa 1, cùng lúc với 1 mã giảm giá) — giảm vào phí ship.
+        PhieuGiamGia freeship = null;
+        if (req.getMaPhieuFreeship() != null && !req.getMaPhieuFreeship().isBlank()) {
+            freeship = phieuApDungDuoc(req.getMaPhieuFreeship(), h.getTongTienBanDau());
+            if (!VoucherRules.laFreeship(freeship.getLoaiGiamGia())) {
+                throw new IllegalStateException("Mã " + freeship.getMaPhieuGiam() + " không phải mã miễn phí vận chuyển.");
+            }
+            h.setIdPhieuFreeship(freeship);
+        }
         // UC-AD-39: server tự tính phí ship theo địa chỉ + tạm tính, không nhận số từ client.
         datPhiShip(h, true);
+        if (freeship != null) {
+            if (h.getTienGiamPhiShip().signum() == 0) {
+                h.setIdPhieuFreeship(null);       // đơn đã miễn phí ship: không trừ lượt mã freeship
+            } else if (freeship.getSoLuong() != null && phieuGiamGiaRepository.consumeOne(freeship.getId()) == 0) {
+                throw new IllegalStateException("Mã miễn phí vận chuyển đã hết lượt sử dụng.");
+            }
+        }
         h.setTongTienPhaiTra(h.getTongTienBanDau().subtract(h.getTienGiamGia()).subtract(giamDiem(h))
                 .max(BigDecimal.ZERO).add(phiShip(h)));
         h.setTienConThieu(h.getTongTienPhaiTra());
@@ -856,6 +884,11 @@ public class HoaDonServiceImpl implements HoaDonService {
     @Override
     @Transactional
     public HoaDonDto huy(int idHoaDon, Integer idNhanVien) {
+        return huy(idHoaDon, idNhanVien, null);
+    }
+
+    /** ghiChuLichSu null = "Huỷ hóa đơn: <mã>" như cũ; khách tự hủy thì ghi kèm lý do (UC-AD-41). */
+    private HoaDonDto huy(int idHoaDon, Integer idNhanVien, String ghiChuLichSu) {
         HoaDon h = requireHoaDon(idHoaDon);
         Integer tt = h.getTrangThai();
         if (tt == null || !(tt == CHO_XAC_NHAN || tt == DA_XAC_NHAN)) {
@@ -873,10 +906,37 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (nhatKyThaoTacService != null) {
             nhatKyThaoTacService.ghiLog(null, "HUY_DON", "HOA_DON", h.getMaHoaDon(), "Chờ xác nhận", "Đã hủy", "Hủy hóa đơn: " + h.getMaHoaDon());
         }
-        return chuyenTrangThai(h, DA_HUY, idNhanVien, "Huỷ hóa đơn: " + h.getMaHoaDon());
+        return chuyenTrangThai(h, DA_HUY, idNhanVien,
+                ghiChuLichSu != null ? ghiChuLichSu : "Huỷ hóa đơn: " + h.getMaHoaDon());
+    }
+
+    @Override
+    @Transactional
+    public HoaDonDto khachHuyDon(int idHoaDon, Integer idKhachHang, String soDienThoai, String lyDo, String chiTiet) {
+        HoaDon h = hoaDonRepository.findById(idHoaDon).orElse(null);
+        // Cùng thông báo cho "không có đơn" và "đơn của người khác": không để lộ đơn nào tồn tại.
+        boolean laChu = h != null && Boolean.TRUE.equals(h.getLoaiHoaDon()) && (idKhachHang != null
+                ? h.getIdKhachHang() != null && idKhachHang.equals(h.getIdKhachHang().getId())
+                : soDienThoai != null && h.getSoDienThoai() != null && h.getSoDienThoai().equals(soDienThoai.trim()));
+        if (!laChu) throw new IllegalArgumentException("Không tìm thấy đơn hàng của bạn.");
+        if (!Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai())) {
+            throw new IllegalStateException("Đơn đã được cửa hàng xác nhận, không tự hủy được — vui lòng liên hệ cửa hàng.");
+        }
+        String ld = HuyDonRules.chuanHoa(lyDo, chiTiet);
+        return huy(idHoaDon, null, "Khách hủy đơn " + h.getMaHoaDon() + " — lý do: " + ld);
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /** "Nike Air Force 1 White (Trắng, size 40)" — dùng trong thông báo cho khách. */
+    private static String moTaBienThe(SanPhamChiTiet v) {
+        String ten = v.getIdSanPham() != null ? v.getIdSanPham().getTenSanPham() : v.getSku();
+        String mau = v.getIdMauSac() != null ? v.getIdMauSac().getTenMauSac() : null;
+        String size = v.getIdKichCo() != null ? v.getIdKichCo().getTenKichCo() : null;
+        String chiTiet = java.util.stream.Stream.of(mau, size != null ? "size " + size : null)
+                .filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.joining(", "));
+        return chiTiet.isEmpty() ? ten : ten + " (" + chiTiet + ")";
+    }
 
     private HoaDon requireHoaDon(int idHoaDon) {
         return hoaDonRepository.findById(idHoaDon)
@@ -1074,11 +1134,17 @@ public class HoaDonServiceImpl implements HoaDonService {
     private void datPhiShip(HoaDon h, boolean giao) {
         if (!giao || phiShipService == null) {
             h.setPhiShip(BigDecimal.ZERO);
+            h.setTienGiamPhiShip(BigDecimal.ZERO);
             h.setNgayGiaoDuKien(null);
             return;
         }
         com.vn.test.bshoes.service.PhiShipService.BaoGia bg = phiShipService.baoGia(h.getDiaChi(), h.getTongTienBanDau());
-        h.setPhiShip(bg.phiShip());
+        // UC-AD-54: phi_ship lưu phí khách trả sau mã freeship; tính lại mỗi lần phí gốc đổi.
+        PhieuGiamGia fs = h.getIdPhieuFreeship();
+        BigDecimal giamShip = fs == null ? BigDecimal.ZERO
+                : VoucherRules.tinhGiamShip(fs.getGiaTriGiam(), fs.getDonToiThieu(), h.getTongTienBanDau(), bg.phiShip());
+        h.setTienGiamPhiShip(giamShip);
+        h.setPhiShip(bg.phiShip().subtract(giamShip).max(BigDecimal.ZERO));
         h.setNgayGiaoDuKien(bg.ngayGiaoDuKien());
     }
 

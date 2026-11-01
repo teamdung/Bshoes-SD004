@@ -38,6 +38,7 @@ const TT_THANH_TOAN = { 0: 'Chờ xác nhận', 1: 'Thành công', 2: 'Thất b�
         <div class="d-flex justify-content-between"><span class="text-muted">Tạm tính</span><span>{{ vnd(don.tongTienBanDau ?? don.tongTien) }}</span></div>
         <div v-if="Number(don.tienGiamGia) > 0" class="d-flex justify-content-between"><span class="text-muted">Giảm giá</span><span class="text-danger">−{{ vnd(don.tienGiamGia) }}</span></div>
         <div v-if="Number(don.phiShip) > 0 || don.ngayGiaoDuKien" class="d-flex justify-content-between"><span class="text-muted">Phí vận chuyển</span><span>{{ vnd(don.phiShip) }}</span></div>
+        <div v-if="Number(don.tienGiamPhiShip) > 0" class="d-flex justify-content-between"><span class="text-muted">Đã giảm phí ship ({{ don.maPhieuFreeship }})</span><span class="text-danger">−{{ vnd(don.tienGiamPhiShip) }}</span></div>
         <div class="d-flex justify-content-between fw-bold"><span>Tổng cộng</span><span class="tong">{{ vnd(don.tongTien) }}</span></div>
         <div v-if="don.tongTienDaThanhToan != null" class="d-flex justify-content-between"><span class="text-muted">Đã thanh toán</span><span>{{ vnd(don.tongTienDaThanhToan) }}</span></div>
         <div v-if="Number(don.tienConThieu) > 0" class="d-flex justify-content-between"><span class="text-muted">Còn phải trả</span><span class="text-warning">{{ vnd(don.tienConThieu) }}</span></div>

@@ -29,10 +29,12 @@
       </div>
     </div>
     <QuenMatKhauModal :show="hienQuenMatKhau" loai="KHACH" @close="hienQuenMatKhau = false" @success="onDoiMatKhauThanhCong" />
+    <StoreFooter />
   </div>
 </template>
 
 <script setup>
+import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCustomerAuth } from '../composables/useCustomerAuth'

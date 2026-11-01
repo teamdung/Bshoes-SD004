@@ -65,6 +65,14 @@ public class HoaDon {
     @Column(name = "phi_ship", nullable = false)
     private BigDecimal phiShip = BigDecimal.ZERO;
 
+    /** UC-AD-54: mã freeship của đơn; phiShip ở trên đã trừ tienGiamPhiShip. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_phieu_freeship")
+    private com.vn.test.bshoes.entity.PhieuGiamGia idPhieuFreeship;
+
+    @Column(name = "tien_giam_phi_ship", nullable = false)
+    private BigDecimal tienGiamPhiShip = BigDecimal.ZERO;
+
     /** UC-AD-60: số điểm khách dùng cho đơn và tiền được trừ (đã trừ trong tong_tien_phai_tra). */
     @Column(name = "diem_su_dung", nullable = false)
     private Integer diemSuDung = 0;

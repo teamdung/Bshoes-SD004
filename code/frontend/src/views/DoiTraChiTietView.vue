@@ -1,6 +1,7 @@
 <script setup>
 // M-20 /doi-tra/:ma — khách theo dõi một yêu cầu trả hàng / bảo hành (UC-DT-02).
 // Xác thực bằng mã phiếu + SĐT trên hóa đơn; SĐT lấy sẵn từ lần tra cứu trước.
+import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import ToastHost from '../components/ui/ToastHost.vue'
@@ -64,6 +65,7 @@ onMounted(() => { if (sdt.value) tai() })
         </div>
       </template>
     </div>
+    <StoreFooter />
   </div>
 </template>
 

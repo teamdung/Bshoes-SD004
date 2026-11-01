@@ -22,9 +22,15 @@ public class GioHangController {
     private final HoaDonService hoaDonService;
     private final com.vn.test.bshoes.service.GiaBanService giaBanService;
     private final SessionRegistry sessions;
+    private final com.vn.test.bshoes.service.GioHangKiemTraService gioHangKiemTra;
+    private final com.vn.test.bshoes.service.GioHangKhachService gioHangKhach;
 
     public GioHangController(HoaDonService hoaDonService, com.vn.test.bshoes.service.GiaBanService giaBanService,
-                             SessionRegistry sessions) {
+                             SessionRegistry sessions,
+                             com.vn.test.bshoes.service.GioHangKiemTraService gioHangKiemTra,
+                             com.vn.test.bshoes.service.GioHangKhachService gioHangKhach) {
+        this.gioHangKiemTra = gioHangKiemTra;
+        this.gioHangKhach = gioHangKhach;
         this.hoaDonService = hoaDonService;
         this.giaBanService = giaBanService;
         this.sessions = sessions;
@@ -57,6 +63,64 @@ public class GioHangController {
                                    @RequestParam(name = "ma", required = false) List<String> ma) {
         // Thiếu mã đơn thì trả rỗng (service tự chặn), không để Spring ném lỗi 500.
         return hoaDonService.traCuu(soDienThoai, ma);
+    }
+
+    /**
+     * Kiểm tra lại giỏ trước khi đặt (UC-AD-43): tồn, giá hiện tại (kể cả giá khuyến mãi), mua được
+     * hay không của từng dòng. Công khai như cả /api/gio-hang.
+     */
+    @PostMapping("/kiem-tra")
+    public List<com.vn.test.bshoes.service.GioHangKiemTraService.KetQua> kiemTra(
+            @RequestBody(required = false) List<com.vn.test.bshoes.service.GioHangKiemTraService.Dong> dong) {
+        return gioHangKiemTra.kiemTra(dong);
+    }
+
+    // --- giỏ hàng lưu trên server cho khách đã đăng nhập (UC-AD-57); khách lấy từ token ---
+
+    private ResponseEntity<?> canDangNhap() {
+        return ResponseEntity.status(401).body(Map.of("error", true, "message", "Bạn cần đăng nhập để lưu giỏ hàng"));
+    }
+
+    @GetMapping("/cua-toi")
+    public ResponseEntity<?> gioCuaToi(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        return s == null ? canDangNhap() : ResponseEntity.ok(gioHangKhach.lay(s.idKhachHang()));
+    }
+
+    /** Thay toàn bộ giỏ (mỗi lần khách thêm / sửa / xóa trên trình duyệt). */
+    @PutMapping("/cua-toi")
+    public ResponseEntity<?> luuGio(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token,
+                                    @RequestBody(required = false) List<com.vn.test.bshoes.service.GioHangKhachService.Dong> dong) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        return s == null ? canDangNhap() : ResponseEntity.ok(gioHangKhach.thay(s.idKhachHang(), dong));
+    }
+
+    /** Vừa đăng nhập: gộp giỏ trên máy vào giỏ server, không vượt tồn. */
+    @PostMapping("/cua-toi/gop")
+    public ResponseEntity<?> gopGio(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token,
+                                    @RequestBody(required = false) List<com.vn.test.bshoes.service.GioHangKhachService.Dong> dong) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        return s == null ? canDangNhap() : ResponseEntity.ok(gioHangKhach.gop(s.idKhachHang(), dong));
+    }
+
+    /** Lý do hủy đơn chọn sẵn (UC-AD-41). */
+    @GetMapping("/ly-do-huy")
+    public List<String> lyDoHuy() { return com.vn.test.bshoes.service.HuyDonRules.LY_DO; }
+
+    public record HuyDonRequest(String lyDo, String chiTiet) {
+    }
+
+    /**
+     * Khách tự hủy đơn còn Chờ xác nhận (UC-AD-41). Đã đăng nhập: chủ đơn theo id khách trong phiên;
+     * chưa đăng nhập (tra cứu bằng SĐT + mã đơn): phải đúng SĐT đặt hàng.
+     */
+    @PutMapping("/huy-don/{idHoaDon}")
+    public HoaDonDto huyDon(@PathVariable int idHoaDon, @RequestParam(required = false) String soDienThoai,
+                            @RequestBody(required = false) HuyDonRequest req,
+                            @RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        return hoaDonService.khachHuyDon(idHoaDon, s == null ? null : s.idKhachHang(), soDienThoai,
+                req == null ? null : req.lyDo(), req == null ? null : req.chiTiet());
     }
 
     /** Khách xác nhận đã nhận hàng (Đang giao → Hoàn thành); phải đúng SĐT chủ đơn. */

@@ -1,4 +1,7 @@
 <script setup>
+import { useChinhSach } from '../composables/useChinhSach'
+import { camKetNgan } from '../utils/chinhSach'
+import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { bienTheApi } from '../api/bienThe'
@@ -6,6 +9,8 @@ import { loaiSanPhamApi } from '../api/catalog'
 import { useCart } from '../composables/useCart'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
+import { useYeuThich } from '../composables/useYeuThich'
+import VoucherStrip from '../components/ui/VoucherStrip.vue'
 import ToastHost from '../components/ui/ToastHost.vue'   // storefront không nằm trong AppShell nên phải tự gắn
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
 import { choPhepDatTruoc, choPhepMua, ngayVN, trangThaiSo, TT_DAT_TRUOC } from '../utils/bienThe'
@@ -38,6 +43,17 @@ const isDemo = ref(false)
 const { soLuong: cartCount } = useCart()
 const { customer, isAuthed, logout, canDangNhap } = useCustomerAuth()
 const { notify } = useToast()
+// Nút tim (UC-AD-56): khách vãng lai lưu trên máy, đã đăng nhập lưu ở tài khoản.
+const { ids: yeuThichIds, laThich, batTatThich } = useYeuThich()
+async function bamTim(p) {
+  const id = p.idSanPham ?? p.id
+  try {
+    const thich = await batTatThich(id)
+    notify(thich ? (isAuthed.value ? 'Đã thêm vào Yêu thích' : 'Đã thêm vào Yêu thích — đăng nhập để lưu vào tài khoản') : 'Đã bỏ khỏi Yêu thích', 'success')
+  } catch {
+    notify('Không lưu được Yêu thích, thử lại sau', 'danger')
+  }
+}
 
 // SALE hiển thị trên tile chỉ mang tính trang trí (backend loai_san_pham
 // không lưu %giảm giá riêng) — lặp vòng qua danh sách này theo thứ tự danh mục.
@@ -110,6 +126,9 @@ async function loadProducts() {
   }
 }
 onMounted(() => { loadProducts(); loadCategories(); loadFlashSale() })
+// Cam kết freeship / đổi trả lấy từ chính sách thật (UC-AD-48), không ghi cứng.
+const { chinhSach } = useChinhSach()
+const camKet = computed(() => camKetNgan(chinhSach.value))
 
 // ---- Flash Sale (UC-AD-55): dữ liệu thật từ chương trình giảm giá đang / sắp chạy ----
 const flashSale = ref(null)
@@ -288,6 +307,7 @@ function xemChiTiet(p) {
         <template v-if="isAuthed">
           <router-link :to="{ path: '/tai-khoan', query: { tab: 'don-hang' } }"><i class="bi bi-receipt"></i> Đơn hàng của tôi</router-link>
           <router-link :to="{ path: '/tai-khoan', query: { tab: 'dia-chi' } }"><i class="bi bi-geo-alt"></i> Địa chỉ của tôi</router-link>
+          <router-link :to="{ path: '/tai-khoan', query: { tab: 'yeu-thich' } }"><i class="bi bi-heart"></i> Yêu thích ({{ yeuThichIds.length }})</router-link>
           <router-link to="/tai-khoan" class="text-success"><i class="bi bi-person-circle"></i> {{ customer?.ten }}</router-link>
           <a href="#" @click.prevent="logout"><i class="bi bi-box-arrow-right"></i> Đăng xuất</a>
         </template>
@@ -350,7 +370,7 @@ function xemChiTiet(p) {
             <span class="badge badge-sale mb-2">HÀNG CHÍNH HÃNG</span>
             <h1 class="fw-bold mb-2">Giày chính hãng<br>giá tốt mỗi ngày</h1>
           </template>
-          <p class="mb-3 opacity-75">Nike · Adidas · Puma · Vans · Reebok · Gucci — freeship đơn từ 500.000₫, bảo hành 6 tháng.</p>
+          <p class="mb-3 opacity-75">Nike · Adidas · Puma · New Balance · Converse · Hoka<template v-if="camKet"> — {{ camKet }}</template>.</p>
           <a href="#products" class="btn btn-light px-4">Mua ngay <i class="bi bi-arrow-right"></i></a>
         </div>
         <img class="hero-img d-none d-md-block" :src="IMG('10005')" alt="Giày nổi bật">
@@ -407,6 +427,9 @@ function xemChiTiet(p) {
           </div>
         </div>
       </div>
+
+      <!-- mã giảm giá, lưu vào ví (UC-AD-54) -->
+      <VoucherStrip class="sec p-3 p-md-4 mb-3" />
 
       <!-- đã xem gần đây (UC-AD-59) -->
       <div v-if="daXem.length" class="sec p-3 p-md-4 mb-3">
@@ -467,7 +490,10 @@ function xemChiTiet(p) {
               <div class="p-thumb" @click="xemChiTiet(p)" style="cursor:pointer">
                 <span class="sale" v-if="p.sale && p.ton > 0">-{{ p.sale }}%</span>
                 <span class="tag-pre" v-if="!choPhepMua(p)">{{ choPhepDatTruoc(p) && p.ton > 0 ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
-                <i class="bi bi-heart wish"></i>
+                <button type="button" class="wish" :class="{ on: laThich(p.idSanPham ?? p.id) }" @click.stop="bamTim(p)"
+                        :aria-pressed="laThich(p.idSanPham ?? p.id)" :aria-label="laThich(p.idSanPham ?? p.id) ? `Bỏ ${p.ten} khỏi Yêu thích` : `Thêm ${p.ten} vào Yêu thích`">
+                  <i class="bi" :class="laThich(p.idSanPham ?? p.id) ? 'bi-heart-fill' : 'bi-heart'"></i>
+                </button>
                 <img :src="p.img" :alt="p.ten" loading="lazy" @error="anhDuPhong">
               </div>
               <div class="p-body">
@@ -496,24 +522,7 @@ function xemChiTiet(p) {
 
     <!-- modal đặt trước (dùng chung với trang chi tiết) -->
     <DatTruocModal :product="preOrder" @close="closePreOrder" @done="loadProducts" />
-    <!-- footer -->
-    <footer class="shop-foot pt-4"><div class="container">
-      <div class="row g-4 pb-4">
-        <div class="col-6 col-md-3">
-          <div class="brand mb-2" style="font-size:20px">BShoes</div>
-          <p class="text-muted small mb-2">Hệ thống cửa hàng giày chính hãng — thể thao, da, sandal, giày tây.</p>
-          <div class="d-flex gap-3 fs-5">
-            <a href="#" style="color:#1877f2"><i class="bi bi-facebook"></i></a><a href="#" style="color:#e1306c"><i class="bi bi-instagram"></i></a><a href="#" style="color:#1da1f2"><i class="bi bi-twitter-x"></i></a>
-          </div>
-        </div>
-        <div class="col-6 col-md-2"><h6>Về BShoes</h6><a href="#">Giới thiệu</a><a href="#">Tuyển dụng</a><a href="#">Tin tức</a></div>
-        <div class="col-6 col-md-2"><h6>Hỗ trợ</h6><router-link to="/doi-tra">Chính sách bảo hành</router-link><router-link to="/doi-tra">Đổi trả 30 ngày</router-link><a href="#">Hướng dẫn chọn size</a></div>
-        <div class="col-6 col-md-2"><h6>Thanh toán</h6><a href="#">Tiền mặt (COD)</a><a href="#">Chuyển khoản</a><a href="#">Thẻ / Ví</a></div>
-        <div class="col-6 col-md-3"><h6>Vận chuyển</h6><a href="#">Giao hàng nhanh</a><router-link to="/gio-hang">Theo dõi đơn hàng</router-link><a href="#">Freeship đơn từ 500K</a></div>
-      </div>
-    </div>
-      <div class="foot-bar text-center py-2">© 2026 BShoes — Cửa hàng giày chính hãng</div>
-    </footer>
+    <StoreFooter />
   </div>
 </template>
 
@@ -563,7 +572,9 @@ function xemChiTiet(p) {
 .p-thumb { position:relative; aspect-ratio:1/1; background:#f7f9fb; display:flex; align-items:center; justify-content:center; }
 .p-thumb img { width:82%; height:82%; object-fit:contain; }
 .p-thumb .sale { position:absolute; top:8px; left:8px; background:#E5484D; color:#fff; font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; }
-.p-thumb .wish { position:absolute; top:8px; right:8px; color:#c3ccd6; font-size:18px; }
+.p-thumb .wish { position:absolute; top:6px; right:6px; z-index:2; color:#9aa4b2; font-size:18px; border:none; background:rgba(255,255,255,.85); border-radius:50%; width:32px; height:32px; line-height:1; padding:0; }
+.p-thumb .wish:hover { color:#e03131; }
+.p-thumb .wish.on { color:#e03131; }
 .p-body { padding:10px 12px 12px; }
 .p-name { font-size:13.5px; font-weight:600; line-height:1.3; height:2.6em; overflow:hidden; }
 .p-brand { font-size:11px; color:#9aa4b2; }
@@ -584,9 +595,4 @@ function xemChiTiet(p) {
 /* CSS của modal đặt trước đã chuyển sang components/ui/DatTruocModal.vue */
 .p-link { cursor:pointer; }
 .p-link:hover { color:#0B895A; }
-.shop-foot { background:#fff; border-top:1px solid #e5e9ef; }
-.shop-foot h6 { font-weight:700; font-size:14px; }
-.shop-foot a { color:#6b7280; font-size:13px; display:block; padding:3px 0; }
-.shop-foot a:hover { color:#0B895A; }
-.foot-bar { background:#0f1c17; color:#9fb4a9; font-size:12px; }
 </style>

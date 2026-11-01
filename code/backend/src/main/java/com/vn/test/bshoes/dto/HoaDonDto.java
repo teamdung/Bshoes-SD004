@@ -33,6 +33,9 @@ public class HoaDonDto {
     private BigDecimal tienGiamGia;      // voucher discount amount
     /** UC-AD-39: phí vận chuyển (đã cộng trong tongTien) và ngày giao dự kiến yyyy-MM-dd. */
     private BigDecimal phiShip;
+    /** UC-AD-54: tiền giảm phí ship nhờ mã freeship (phiShip đã trừ) và mã đó. */
+    private BigDecimal tienGiamPhiShip;
+    private String maPhieuFreeship;
     private Integer diemSuDung;          // UC-AD-60: điểm khách đã dùng cho đơn
     private BigDecimal tienGiamDiem;     // UC-AD-60: tiền được trừ nhờ điểm
     private String ngayGiaoDuKien;

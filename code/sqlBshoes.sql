@@ -696,6 +696,67 @@ CREATE TABLE dia_chi
 );
 GO
 
+/*
+    Giỏ hàng lưu trên server cho khách đã đăng nhập (UC-AD-57): đổi máy / xóa trình duyệt
+    không mất giỏ. Mỗi khách một dòng / biến thể. Thêm vào giỏ KHÔNG trừ kho (kho chỉ trừ khi
+    đặt hàng). Khách vãng lai vẫn giữ giỏ trên trình duyệt.
+*/
+CREATE TABLE gio_hang_khach
+(
+    id_gio_hang_khach INT IDENTITY(1,1) NOT NULL,
+
+    id_khach_hang INT NOT NULL,
+    id_san_pham_chi_tiet INT NOT NULL,
+
+    so_luong INT NOT NULL,
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT GETUTCDATE(),
+
+    CONSTRAINT PK_gio_hang_khach
+        PRIMARY KEY (id_gio_hang_khach),
+
+    CONSTRAINT FK_gio_hang_khach_khach_hang
+        FOREIGN KEY (id_khach_hang)
+        REFERENCES khach_hang(id_khach_hang),
+
+    CONSTRAINT FK_gio_hang_khach_spct
+        FOREIGN KEY (id_san_pham_chi_tiet)
+        REFERENCES san_pham_chi_tiet(id_san_pham_chi_tiet),
+
+    CONSTRAINT UQ_gio_hang_khach
+        UNIQUE (id_khach_hang, id_san_pham_chi_tiet),
+
+    CONSTRAINT CK_gio_hang_khach_so_luong
+        CHECK (so_luong > 0 AND so_luong <= 999)
+);
+GO
+
+
+-- Sản phẩm yêu thích của khách đã đăng nhập (UC-AD-56)
+CREATE TABLE yeu_thich
+(
+    id_yeu_thich INT IDENTITY(1,1) NOT NULL,
+
+    id_khach_hang INT NOT NULL,
+    id_san_pham INT NOT NULL,
+
+    ngay_tao DATETIME NOT NULL DEFAULT GETUTCDATE(),
+
+    CONSTRAINT PK_yeu_thich
+        PRIMARY KEY (id_yeu_thich),
+
+    CONSTRAINT FK_yeu_thich_khach_hang
+        FOREIGN KEY (id_khach_hang)
+        REFERENCES khach_hang(id_khach_hang),
+
+    CONSTRAINT FK_yeu_thich_san_pham
+        FOREIGN KEY (id_san_pham)
+        REFERENCES san_pham(id_san_pham),
+
+    CONSTRAINT UQ_yeu_thich
+        UNIQUE (id_khach_hang, id_san_pham)
+);
+GO
+
 
 /* ============================================================
    E. CHƯƠNG TRÌNH GIẢM GIÁ
@@ -821,6 +882,7 @@ CREATE TABLE phieu_giam_gia
     /*
         0 = %
         1 = tiền
+        2 = miễn phí vận chuyển (UC-AD-54): giảm vào phí ship, tối đa gia_tri_giam
     */
     loai_giam_gia INT NOT NULL,
 
@@ -850,13 +912,40 @@ CREATE TABLE phieu_giam_gia
         UNIQUE (ma_phieu_giam),
 
     CONSTRAINT CK_pgg_loai
-        CHECK (loai_giam_gia IN (0,1)),
+        CHECK (loai_giam_gia IN (0,1,2)),
 
     CONSTRAINT CK_pgg_gia_tri
         CHECK (gia_tri_giam >= 0),
 
     CONSTRAINT CK_pgg_thoi_gian
         CHECK (thoi_gian_ket_thuc > thoi_gian_bat_dau)
+);
+GO
+
+
+-- Ví voucher của khách (UC-AD-54): mã khách bấm "Lưu" ở trang chủ / chi tiết
+CREATE TABLE vi_voucher
+(
+    id_vi_voucher INT IDENTITY(1,1) NOT NULL,
+
+    id_khach_hang INT NOT NULL,
+    id_phieu_giam_gia INT NOT NULL,
+
+    ngay_luu DATETIME NOT NULL DEFAULT GETUTCDATE(),
+
+    CONSTRAINT PK_vi_voucher
+        PRIMARY KEY (id_vi_voucher),
+
+    CONSTRAINT FK_vi_voucher_khach_hang
+        FOREIGN KEY (id_khach_hang)
+        REFERENCES khach_hang(id_khach_hang),
+
+    CONSTRAINT FK_vi_voucher_phieu
+        FOREIGN KEY (id_phieu_giam_gia)
+        REFERENCES phieu_giam_gia(id_phieu_giam_gia),
+
+    CONSTRAINT UQ_vi_voucher
+        UNIQUE (id_khach_hang, id_phieu_giam_gia)
 );
 GO
 
@@ -886,8 +975,12 @@ CREATE TABLE hoa_don
     /*
         UC-AD-39: phí vận chuyển server tính theo bang_phi_ship lúc đặt / tạo đơn giao.
         tong_tien_phai_tra = tong_tien_ban_dau - tien_giam_gia - tien_giam_diem + phi_ship
+        UC-AD-54: phi_ship là phí khách trả SAU mã freeship; tien_giam_phi_ship là phần được giảm
+        (phí gốc = phi_ship + tien_giam_phi_ship).
     */
     phi_ship DECIMAL(19,2) NOT NULL DEFAULT 0,
+    id_phieu_freeship INT NULL,
+    tien_giam_phi_ship DECIMAL(19,2) NOT NULL DEFAULT 0,
 
     /* UC-AD-60: số điểm khách dùng cho đơn này và số tiền được trừ tương ứng. */
     diem_su_dung INT NOT NULL DEFAULT 0,
@@ -933,6 +1026,10 @@ CREATE TABLE hoa_don
 
     CONSTRAINT FK_hoa_don_phieu_giam_gia
         FOREIGN KEY (id_phieu_giam_gia)
+        REFERENCES phieu_giam_gia(id_phieu_giam_gia),
+
+    CONSTRAINT FK_hoa_don_phieu_freeship
+        FOREIGN KEY (id_phieu_freeship)
         REFERENCES phieu_giam_gia(id_phieu_giam_gia),
 
     CONSTRAINT FK_hoa_don_nhan_vien
@@ -2934,6 +3031,39 @@ VALUES
     50,
     '2026-01-01',
     '2026-12-31'
+),
+(
+    'FREESHIP',
+    N'Miễn phí vận chuyển',
+    2,
+    30000,
+    300000,
+    NULL,
+    200,
+    '2026-01-01',
+    '2026-12-31'
+),
+(
+    'FREESHIP50',
+    N'Giảm 50K phí vận chuyển',
+    2,
+    50000,
+    1500000,
+    NULL,
+    50,
+    '2026-01-01',
+    '2026-12-31'
+),
+(
+    'HE2026',
+    N'Giảm 50K mùa hè',
+    1,
+    50000,
+    500000,
+    NULL,
+    100,
+    '2026-06-01',
+    '2026-08-31'
 );
 GO
 

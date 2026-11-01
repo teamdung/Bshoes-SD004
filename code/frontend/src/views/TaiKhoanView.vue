@@ -1,11 +1,18 @@
 <script setup>
 // M-19 /tai-khoan: tab Thông tin (UC-TK-03), tab Địa chỉ (UC-TK-04) và tab Đơn hàng
 // (UC-MH-02) của khách đang đăng nhập. Mọi API gửi token khách; server lấy id khách từ token, không từ client.
+import HuyDonModal from '../components/ui/HuyDonModal.vue'
+import { khachHuyDuoc } from '../utils/huyDon'
+import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { authApi } from '../api/auth'
 import { gioHangApi } from '../api/gioHang'
 import { vnd } from '../utils/format'
+import { useYeuThich } from '../composables/useYeuThich'
+import { useViVoucher } from '../composables/useViVoucher'
+import { moTaPhieu, dieuKienPhieu, laFreeship } from '../utils/voucher'
+import { duongDanSanPham } from '../utils/slug'
 import { tenLoaiDiem, phanTramLenHang } from '../utils/diemThuong'
 import DonHangChiTiet from '../components/ui/DonHangChiTiet.vue'
 import DongThoiGian from '../components/DongThoiGian.vue'
@@ -24,7 +31,7 @@ const { customer, isAuthed, getToken, logout, capNhatTen, hetPhien } = useCustom
 const { notify } = useToast()
 
 const route = useRoute()
-const TABS = ['thong-tin', 'dia-chi', 'don-hang', 'diem']
+const TABS = ['thong-tin', 'dia-chi', 'don-hang', 'yeu-thich', 'vi-voucher', 'diem']
 const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'thong-tin')
 // Link "Đơn hàng của tôi" / "Địa chỉ của tôi" ở header đổi ?tab= khi đang đứng ở /tai-khoan (UC-AD-36).
 watch(() => route.query.tab, (t) => { if (TABS.includes(t)) tab.value = t })
@@ -150,6 +157,13 @@ const donHangs = ref([])
 async function taiDonHang() {
   donHangs.value = await gioHangApi.donCuaToi(getToken())
 }
+// Khách tự hủy đơn còn Chờ xác nhận (UC-AD-41)
+const donHuy = ref(null)
+async function daHuy(kq) {
+  notify(`${kq.ma}: đã hủy đơn`, 'success')
+  donHuy.value = null
+  await taiDonHang()
+}
 async function daNhan(o) {
   if (!confirm(`Xác nhận đã nhận ${o.ma}?`)) return
   try {
@@ -176,13 +190,37 @@ async function dangXuat() {
   router.push('/home')
 }
 
+// ---- sản phẩm yêu thích (UC-AD-56) ----
+const { danhSach: yeuThichDs, taiDanhSach: taiYeuThich, batTatThich } = useYeuThich()
+async function boThich(p) {
+  try {
+    await batTatThich(p.id)
+    notify(`Đã bỏ ${p.ten} khỏi Yêu thích`, 'success')
+  } catch (e) {
+    xuLyLoi(e, 'Không bỏ được sản phẩm khỏi Yêu thích')
+  }
+}
+
+// ---- ví voucher (UC-AD-54): mã còn dùng được / đã hết hạn - hết lượt ----
+const { dsVi, taiVi, bo: boKhoiVi } = useViVoucher()
+const viConDung = computed(() => dsVi.value.filter(p => p.conHieuLuc))
+const viHetHan = computed(() => dsVi.value.filter(p => !p.conHieuLuc))
+async function boVoucher(p) {
+  try {
+    await boKhoiVi(p.id)
+    notify(`Đã bỏ mã ${p.ma} khỏi ví`, 'success')
+  } catch (e) {
+    xuLyLoi(e, 'Không bỏ được mã khỏi ví')
+  }
+}
+
 onMounted(async () => {
   if (!isAuthed.value) {
     router.replace({ name: 'dang-nhap', query: { redirect: '/tai-khoan' } })
     return
   }
   try {
-    await Promise.all([taiHoSo(), taiDiaChi(), taiDonHang(), taiDiem()])
+    await Promise.all([taiHoSo(), taiDiaChi(), taiDonHang(), taiDiem(), taiYeuThich(), taiVi()])
   } catch (e) {
     xuLyLoi(e, 'Không tải được tài khoản (backend offline?)')
   } finally {
@@ -211,6 +249,12 @@ onMounted(async () => {
         </button>
         <button class="tk-tab" role="tab" :aria-selected="tab === 'don-hang'" :class="{ active: tab === 'don-hang' }" @click="tab = 'don-hang'">
           <i class="bi bi-receipt"></i> Đơn hàng của tôi ({{ donHangs.length }})
+        </button>
+        <button class="tk-tab" role="tab" :aria-selected="tab === 'yeu-thich'" :class="{ active: tab === 'yeu-thich' }" @click="tab = 'yeu-thich'">
+          <i class="bi bi-heart"></i> Yêu thích ({{ yeuThichDs.length }})
+        </button>
+        <button class="tk-tab" role="tab" :aria-selected="tab === 'vi-voucher'" :class="{ active: tab === 'vi-voucher' }" @click="tab = 'vi-voucher'">
+          <i class="bi bi-ticket-perforated"></i> Ví voucher ({{ viConDung.length }})
         </button>
         <button class="tk-tab" role="tab" :aria-selected="tab === 'diem'" :class="{ active: tab === 'diem' }" @click="tab = 'diem'">
           <i class="bi bi-coin"></i> Điểm thưởng ({{ diem ? diem.diem : 0 }})
@@ -320,6 +364,79 @@ onMounted(async () => {
         </template>
       </div>
 
+      <!-- ===== Ví voucher (UC-AD-54) ===== -->
+      <div v-else-if="tab === 'vi-voucher'">
+        <div v-if="!dsVi.length" class="text-center text-muted py-5 card">
+          <i class="bi bi-ticket-perforated fs-2 d-block mb-2 opacity-50"></i>
+          Ví voucher trống. Bấm <b>Lưu</b> ở mục "Mã giảm giá" trên trang chủ để giữ mã dùng sau.
+          <div class="mt-3"><router-link to="/home" class="btn btn-sm btn-success">Tìm mã giảm giá</router-link></div>
+        </div>
+        <template v-else>
+          <h6 class="fw-bold mb-2">Có thể dùng ({{ viConDung.length }})</h6>
+          <div v-if="!viConDung.length" class="text-muted small mb-3">Không còn mã nào dùng được.</div>
+          <div class="row row-cols-1 row-cols-md-2 g-2 mb-4">
+            <div class="col" v-for="p in viConDung" :key="p.id">
+              <div class="vv-card" :class="{ ship: laFreeship(p) }">
+                <div class="vv-stub"><i class="bi" :class="laFreeship(p) ? 'bi-truck' : 'bi-percent'"></i></div>
+                <div class="vv-body">
+                  <div class="fw-bold">{{ moTaPhieu(p) }}</div>
+                  <div class="small"><b>{{ p.ma }}</b> · {{ p.ten }}</div>
+                  <div class="small text-muted">{{ dieuKienPhieu(p).join(' · ') }}</div>
+                  <div class="d-flex gap-2 mt-1">
+                    <router-link to="/gio-hang" class="btn btn-sm btn-success">Dùng ngay</router-link>
+                    <button type="button" class="btn btn-sm btn-link text-muted p-0 ms-auto" @click="boVoucher(p)">Bỏ khỏi ví</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <template v-if="viHetHan.length">
+            <h6 class="fw-bold mb-2 text-muted">Đã hết hạn / hết lượt ({{ viHetHan.length }})</h6>
+            <div class="row row-cols-1 row-cols-md-2 g-2">
+              <div class="col" v-for="p in viHetHan" :key="p.id">
+                <div class="vv-card het">
+                  <div class="vv-stub"><i class="bi bi-clock-history"></i></div>
+                  <div class="vv-body">
+                    <div class="fw-bold">{{ moTaPhieu(p) }}</div>
+                    <div class="small"><b>{{ p.ma }}</b> · {{ p.ten }}</div>
+                    <div class="small text-danger">{{ p.lyDo }}</div>
+                    <button type="button" class="btn btn-sm btn-link text-muted p-0 align-self-end" @click="boVoucher(p)">Xóa</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </template>
+      </div>
+
+      <!-- ===== Yêu thích (UC-AD-56) ===== -->
+      <div v-else-if="tab === 'yeu-thich'">
+        <div v-if="!yeuThichDs.length" class="text-center text-muted py-5 card">
+          <i class="bi bi-heart fs-2 d-block mb-2 opacity-50"></i>
+          Chưa có sản phẩm yêu thích. Bấm <i class="bi bi-heart"></i> ở sản phẩm để lưu lại xem sau.
+          <div class="mt-3"><router-link to="/home" class="btn btn-sm btn-success">Xem sản phẩm</router-link></div>
+        </div>
+        <div v-else class="row row-cols-2 row-cols-md-3 g-3">
+          <div class="col" v-for="p in yeuThichDs" :key="p.id">
+            <div class="yt-card h-100">
+              <router-link :to="duongDanSanPham(p)" class="yt-thumb">
+                <img :src="p.imageUrl || '/images/shoes/img_shoe_10001.png'" :alt="p.ten" loading="lazy">
+              </router-link>
+              <button type="button" class="yt-bo" :aria-label="`Bỏ ${p.ten} khỏi Yêu thích`" title="Bỏ yêu thích" @click="boThich(p)">
+                <i class="bi bi-heart-fill"></i>
+              </button>
+              <div class="p-2">
+                <div class="small text-muted">{{ p.thuongHieu }}</div>
+                <router-link :to="duongDanSanPham(p)" class="yt-ten d-block text-truncate" :title="p.ten">{{ p.ten }}</router-link>
+                <div class="yt-gia" v-if="p.giaTu != null">
+                  <span v-if="p.giaDen != null && Number(p.giaDen) > Number(p.giaTu)" class="small fw-normal text-muted">Từ </span>{{ vnd(p.giaTu) }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- ===== Đơn hàng (UC-MH-02) ===== -->
       <div v-else-if="tab === 'don-hang'">
         <div v-if="!donHangs.length" class="text-center text-muted py-5 card">
@@ -358,6 +475,7 @@ onMounted(async () => {
                 <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> {{ donMo === o.id ? 'Ẩn chi tiết' : 'Xem chi tiết' }}
               </button>
               <button v-if="o.trangThaiCode === TT.DANG_GIAO" class="btn btn-sm btn-success" @click="daNhan(o)">Đã nhận hàng</button>
+              <button v-if="khachHuyDuoc(o)" class="btn btn-sm btn-outline-danger" @click="donHuy = o"><i class="bi bi-x-circle"></i> Hủy đơn</button>
             </div>
           </div>
         </div>
@@ -416,6 +534,8 @@ onMounted(async () => {
         </div>
       </div>
     </div>
+    <HuyDonModal :don="donHuy" :token="getToken()" @close="donHuy = null" @done="daHuy" />
+    <StoreFooter />
   </div>
 </template>
 
@@ -425,9 +545,22 @@ onMounted(async () => {
 .tk-page { min-height: 100vh; background: #f4f6f8; }
 .tk-head { background: #fff; border-bottom: 1px solid #e5e9ef; }
 .brand { color: #0B895A; font-weight: 800; font-size: 22px; text-decoration: none; }
-.tk-tabs { display: flex; gap: 4px; border-bottom: 1px solid #e5e9ef; }
-.tk-tab { padding: 8px 18px; border: none; background: none; color: #6b7280; font-weight: 600; border-bottom: 2px solid transparent; }
+.tk-tabs { display: flex; gap: 4px; border-bottom: 1px solid #e5e9ef; overflow-x: auto; }
+.tk-tab { padding: 8px 14px; white-space: nowrap; border: none; background: none; color: #6b7280; font-weight: 600; border-bottom: 2px solid transparent; }
 .tk-tab.active { color: #0B895A; border-bottom-color: #0B895A; }
+.vv-card { display: flex; background: #fff; border: 1px solid #d3eadf; border-radius: 10px; overflow: hidden; height: 100%; }
+.vv-stub { flex: none; width: 56px; display: flex; align-items: center; justify-content: center; background: #0B895A; color: #fff; font-size: 22px; }
+.vv-card.ship { border-color: #c5e3ef; }
+.vv-card.ship .vv-stub { background: #1c7ed6; }
+.vv-card.het { opacity: .65; border-color: #e5e7eb; }
+.vv-card.het .vv-stub { background: #9aa4b2; }
+.vv-body { padding: 8px 12px; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.yt-card { position: relative; background: #fff; border: 1px solid #eef1f4; border-radius: 12px; overflow: hidden; }
+.yt-thumb { display: flex; aspect-ratio: 1/1; background: #f7f9fb; align-items: center; justify-content: center; }
+.yt-thumb img { width: 82%; height: 82%; object-fit: contain; }
+.yt-bo { position: absolute; top: 8px; right: 8px; border: none; background: #fff; border-radius: 50%; width: 32px; height: 32px; color: #e03131; box-shadow: 0 2px 6px rgba(16,24,40,.12); }
+.yt-ten { font-weight: 600; font-size: 14px; color: inherit; text-decoration: none; }
+.yt-gia { color: #0B895A; font-weight: 800; }
 .don-ma { color: #0B895A; }
 .don-dau { cursor: pointer; }
 .loc-don { display: flex; flex-wrap: wrap; gap: 6px; }
