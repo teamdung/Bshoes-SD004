@@ -569,7 +569,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
               Có {{ soDongKhongMua }} sản phẩm không còn mua được.
               <button type="button" class="btn btn-sm btn-link p-0 align-baseline" @click="xoaHetHang">Xóa khỏi giỏ</button>
             </div>
-            <button class="btn btn-cart w-100" :disabled="dangGui || soDongKhongMua > 0" @click="datHang">
+            <button class="btn btn-cart w-100" data-cta :disabled="dangGui || soDongKhongMua > 0" @click="datHang">
               <i class="bi bi-bag-check"></i> {{ dangGui ? 'Đang gửi...' : ({ BANK: 'Đặt hàng & chuyển khoản', VNPAY: 'Đặt hàng & thanh toán VNPay' }[form.hinhThucThanhToan] || 'Đặt hàng (COD)') }}
             </button>
             <div class="text-muted small mt-2 text-center">{{ {

@@ -311,7 +311,7 @@ function xemChiTiet(p) {
     <div class="util"><div class="container d-flex justify-content-between py-1">
       <div class="d-flex gap-3"><a href="#">bshoes.vn</a><a href="#">Tải ứng dụng</a><a href="#">Kết nối</a></div>
       <div class="d-flex gap-3">
-        <ChuongThongBao /><a href="#"><i class="bi bi-question-circle"></i> Hỗ trợ</a>
+        <ChuongThongBao /><router-link to="/hoi-dap"><i class="bi bi-question-circle"></i> Hỗ trợ</router-link>
         <template v-if="isAuthed">
           <router-link :to="{ path: '/tai-khoan', query: { tab: 'don-hang' } }"><i class="bi bi-receipt"></i> Đơn hàng của tôi</router-link>
           <router-link :to="{ path: '/tai-khoan', query: { tab: 'dia-chi' } }"><i class="bi bi-geo-alt"></i> Địa chỉ của tôi</router-link>

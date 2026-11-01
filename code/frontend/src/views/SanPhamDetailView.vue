@@ -385,10 +385,10 @@ watch(() => route.params.id, moi => {
                 <span class="text-muted small">còn {{ ton }} sản phẩm</span>
               </div>
               <div class="d-flex gap-2">
-                <button class="btn btn-outline-success flex-fill" @click="themGio">
+                <button class="btn btn-outline-success flex-fill" data-cta @click="themGio">
                   <i class="bi bi-cart-plus"></i> Thêm vào giỏ
                 </button>
-                <button class="btn btn-cart flex-fill" @click="muaNgay">
+                <button class="btn btn-cart flex-fill" data-cta @click="muaNgay">
                   <i class="bi bi-lightning-charge"></i> Mua ngay
                 </button>
               </div>
@@ -403,7 +403,7 @@ watch(() => route.params.id, moi => {
                 Đặt cọc tối thiểu 15% để giữ hàng — trả phần còn lại khi nhận.
                 <div v-if="ngayCoHang" class="mt-1">Dự kiến có hàng: <b>{{ ngayCoHang }}</b></div>
               </div>
-              <button class="btn btn-pre w-100" @click="moDatTruoc">
+              <button class="btn btn-pre w-100" data-cta @click="moDatTruoc">
                 <i class="bi bi-bookmark-star"></i> Đặt trước – cọc 15%
               </button>
             </template>

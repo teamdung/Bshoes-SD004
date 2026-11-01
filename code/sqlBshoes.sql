@@ -1671,6 +1671,25 @@ CREATE TABLE dat_truoc
 GO
 
 /* ============================================================
+   CẤU HÌNH HỆ THỐNG (khóa → giá trị), sửa ở màn Hệ thống.
+   UC-AD-61: kênh hỗ trợ khách — ho_tro.hotline, ho_tro.zalo, ho_tro.messenger,
+   ho_tro.hien (1 = hiện nút hỗ trợ nổi ở storefront). Giá trị rỗng = ẩn kênh đó.
+   ============================================================ */
+CREATE TABLE cau_hinh
+(
+    khoa VARCHAR(50) NOT NULL,
+    gia_tri NVARCHAR(500) NULL,
+
+    nguoi_cap_nhat NVARCHAR(50),
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT GETUTCDATE(),
+
+    CONSTRAINT PK_cau_hinh
+        PRIMARY KEY (khoa)
+);
+GO
+
+
+/* ============================================================
    BẢNG PHÍ VẬN CHUYỂN (UC-AD-39)
    Mỗi dòng một vùng. Xác định vùng của địa chỉ theo thu_tu tăng dần:
    dòng đầu tiên có tinh_thanh khớp (và phuong_xa khớp nếu có) được chọn;
@@ -1956,6 +1975,16 @@ VALUES
  20000, 3000000, 1),
 ('NGOAI_THANH', N'Ngoại thành Hà Nội', 2, N'Hà Nội', NULL, 30000, 3000000, 2),
 ('TINH_KHAC', N'Tỉnh / thành khác', 3, NULL, NULL, 40000, 3000000, 4);
+GO
+
+
+/* Kênh hỗ trợ khách (UC-AD-61) — số / đường dẫn mẫu, đổi ở màn Hệ thống. */
+INSERT INTO cau_hinh (khoa, gia_tri)
+VALUES
+('ho_tro.hien', '1'),
+('ho_tro.hotline', '0901000000'),
+('ho_tro.zalo', 'https://zalo.me/0901000000'),
+('ho_tro.messenger', 'https://m.me/bshoes.vn');
 GO
 
 

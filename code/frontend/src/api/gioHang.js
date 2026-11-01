@@ -23,6 +23,8 @@ export const gioHangApi = {
   phiShip: (diaChi, tamTinh) => http.get('/gio-hang/phi-ship', { params: { diaChi, tamTinh } }).then(r => r.data),
   // Tham số trang chính sách: bảng phí ship, hạn đổi trả, cọc… (UC-AD-48)
   chinhSach: () => http.get('/gio-hang/chinh-sach').then(r => r.data),
+  // Kênh hỗ trợ khách: hotline, Zalo, Messenger (UC-AD-61)
+  hoTro: () => http.get('/gio-hang/ho-tro').then(r => r.data),
   kiemTraPhieu: (ma, tongTien) => http.get('/gio-hang/phieu-giam-gia', { params: { ma, tongTien } }).then(r => r.data),
   // Mã còn / hết hiệu lực để khách chọn (UC-AD-29): [{ ma, ten, ..., conHieuLuc, lyDo }].
   dsPhieu: () => http.get('/gio-hang/phieu-giam-gia/danh-sach').then(r => r.data),

@@ -70,6 +70,7 @@ public final class ScreenPermissions {
             Map.entry("/api/chuong-trinh-giam-gia", "phieu-giam-gia"),
             Map.entry("/api/tra-hang", "tra-hang"),
             Map.entry("/api/phi-ship", "he-thong"),
+            Map.entry("/api/cau-hinh", "he-thong"),       // kênh hỗ trợ khách (UC-AD-61)
             Map.entry("/api/nhat-ky-thao-tac", "he-thong"),
             Map.entry("/api/hoa-don-dien-tu", "lich-su")
     );

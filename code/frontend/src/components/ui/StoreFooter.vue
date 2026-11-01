@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { useChinhSach } from '../../composables/useChinhSach'
 import { camKetNgan, TRANG_CHINH_SACH } from '../../utils/chinhSach'
 import { CUA_HANG } from '../../config/cuaHang'
+import NutHoTro from './NutHoTro.vue'
 
 const { chinhSach } = useChinhSach()
 const camKet = computed(() => camKetNgan(chinhSach.value))
@@ -27,6 +28,7 @@ const link = ma => `/chinh-sach/${ma}`
         </nav>
         <nav class="col-6 col-md-2" aria-label="Hỗ trợ khách hàng">
           <h6>Hỗ trợ</h6>
+          <router-link to="/hoi-dap">Hỏi đáp thường gặp</router-link>
           <router-link to="/doi-tra">Gửi yêu cầu đổi trả / bảo hành</router-link>
           <router-link :to="{ path: '/tai-khoan', query: { tab: 'don-hang' } }">Đơn hàng của tôi</router-link>
           <router-link to="/gio-hang">Giỏ hàng</router-link>
@@ -45,6 +47,8 @@ const link = ma => `/chinh-sach/${ma}`
       <router-link :to="link('dieu-khoan')">Điều khoản</router-link> ·
       <router-link :to="link('bao-mat')">Bảo mật</router-link>
     </div>
+    <!-- UC-AD-61: nút hỗ trợ nổi — footer có ở mọi trang cửa hàng nên gắn ở đây -->
+    <NutHoTro />
   </footer>
 </template>
 
