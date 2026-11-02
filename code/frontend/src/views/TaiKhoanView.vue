@@ -78,13 +78,19 @@ async function luuHoSo() {
 
 const mk = ref({ matKhauCu: '', matKhauMoi: '', nhapLai: '' })
 const loiMk = ref('')
+// UC-AD-62: tài khoản tạo bằng Google chưa có mật khẩu → form "Đặt mật khẩu" (không hỏi mật khẩu cũ)
+const baoMat = ref({ coMatKhau: true, lienKetGoogle: false })
+async function taiBaoMat() {
+  try { baoMat.value = await authApi.khachBaoMat(getToken()) } catch (e) { if (e?.response?.status === 401) throw e }
+}
 async function doiMatKhau() {
-  loiMk.value = loiDoiMatKhau(mk.value)
+  loiMk.value = loiDoiMatKhau(mk.value, baoMat.value.coMatKhau)
   if (loiMk.value) return
   try {
-    await authApi.khachDoiMatKhau(getToken(), mk.value.matKhauCu, mk.value.matKhauMoi)
+    await authApi.khachDoiMatKhau(getToken(), baoMat.value.coMatKhau ? mk.value.matKhauCu : null, mk.value.matKhauMoi)
     mk.value = { matKhauCu: '', matKhauMoi: '', nhapLai: '' }
-    notify('Đã đổi mật khẩu', 'success')
+    notify(baoMat.value.coMatKhau ? 'Đã đổi mật khẩu' : 'Đã đặt mật khẩu — giờ bạn đăng nhập được bằng email + mật khẩu', 'success')
+    baoMat.value = { ...baoMat.value, coMatKhau: true }
   } catch (e) {
     if (e?.response?.status === 400) loiMk.value = loiServer(e)
     else xuLyLoi(e, 'Đổi mật khẩu thất bại')
@@ -236,7 +242,7 @@ onMounted(async () => {
     return
   }
   try {
-    await Promise.all([taiHoSo(), taiDiaChi(), taiDonHang(), taiDiem(), taiYeuThich(), taiVi(), taiDanhGia()])
+    await Promise.all([taiHoSo(), taiDiaChi(), taiDonHang(), taiDiem(), taiYeuThich(), taiVi(), taiDanhGia(), taiBaoMat()])
   } catch (e) {
     xuLyLoi(e, 'Không tải được tài khoản (backend offline?)')
   } finally {
@@ -311,9 +317,13 @@ onMounted(async () => {
         </div></div></div>
 
         <div class="col-md-5"><div class="card"><div class="card-body">
-          <h6 class="fw-bold mb-3">Đổi mật khẩu</h6>
-          <form @submit.prevent="doiMatKhau" novalidate>
-            <div class="mb-2">
+          <h6 class="fw-bold mb-1">{{ baoMat.coMatKhau ? 'Đổi mật khẩu' : 'Đặt mật khẩu' }}</h6>
+          <div v-if="baoMat.lienKetGoogle" class="small text-muted mb-1"><i class="bi bi-google"></i> Đã liên kết tài khoản Google</div>
+          <div v-if="!baoMat.coMatKhau" class="small text-muted mb-2 dat-mk">
+            Tài khoản tạo bằng Google chưa có mật khẩu. Đặt mật khẩu để đăng nhập thêm bằng email / số điện thoại.
+          </div>
+          <form @submit.prevent="doiMatKhau" novalidate class="mt-2">
+            <div v-if="baoMat.coMatKhau" class="mb-2">
               <label class="form-label small mb-1" for="tk-mk-cu">Mật khẩu hiện tại</label>
               <PasswordInput id="tk-mk-cu" v-model="mk.matKhauCu" autocomplete="current-password" />
             </div>
@@ -327,7 +337,7 @@ onMounted(async () => {
               <PasswordInput id="tk-mk-2" v-model="mk.nhapLai" autocomplete="new-password" />
             </div>
             <div v-if="loiMk" class="alert alert-danger py-2 small">{{ loiMk }}</div>
-            <button class="btn btn-outline-success w-100">Đổi mật khẩu</button>
+            <button class="btn btn-outline-success w-100">{{ baoMat.coMatKhau ? 'Đổi mật khẩu' : 'Đặt mật khẩu' }}</button>
           </form>
         </div></div></div>
       </div>

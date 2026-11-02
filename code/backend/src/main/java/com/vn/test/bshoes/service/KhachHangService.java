@@ -21,5 +21,16 @@ public interface KhachHangService {
     KhachHangDto login(String username, String password);
     /** Khách tự sửa hồ sơ: chỉ ten, gioi_tinh, so_dien_thoai, email. */
     KhachHangDto updateProfile(int idKhachHang, KhachHangDto dto);
+    /** Đổi mật khẩu; tài khoản chưa có mật khẩu (tạo bằng Google) thì đặt mới, không cần mật khẩu cũ. */
     void doiMatKhau(int idKhachHang, String matKhauCu, String matKhauMoi);
+
+    /**
+     * UC-AD-62: đăng nhập Google (email đã được Google xác minh). Theo thứ tự: khách đã liên kết
+     * google_sub này → khách có cùng email (liên kết luôn) → tạo khách mới không mật khẩu.
+     * Khách đã xóa / bị khóa → lỗi.
+     */
+    KhachHangDto dangNhapGoogle(String googleSub, String email, String ten);
+
+    /** Tài khoản có mật khẩu chưa / đã liên kết Google chưa — trang Tài khoản dùng. */
+    java.util.Map<String, Object> baoMat(int idKhachHang);
 }

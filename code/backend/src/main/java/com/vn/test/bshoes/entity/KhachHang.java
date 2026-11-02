@@ -77,6 +77,10 @@ public class KhachHang {
     @Column(name = "trang_thai_xoa")
     private Boolean trangThaiXoa;
 
+    /** UC-AD-62: mã tài khoản Google ("sub") đã liên kết; null = chưa đăng nhập Google lần nào. */
+    @Column(name = "google_sub", length = 64)
+    private String googleSub;
+
     @OneToMany(mappedBy = "idKhachHang")
     private Set<DiaChi> diaChis = new LinkedHashSet<>();
 

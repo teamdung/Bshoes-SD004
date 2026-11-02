@@ -88,6 +88,10 @@ describe('loiHoSo (UC-TK-03)', () => {
 })
 
 describe('loiDoiMatKhau (UC-TK-03)', () => {
+  it('UC-AD-62: tài khoản tạo bằng Google (chưa có mật khẩu) đặt mới không cần mật khẩu hiện tại', () => {
+    expect(loiDoiMatKhau({ matKhauCu: '', matKhauMoi: 'matkhau2', nhapLai: 'matkhau2' }, false)).toBe('')
+    expect(loiDoiMatKhau({ matKhauCu: '', matKhauMoi: 'matkhau2', nhapLai: 'khac1234' }, false)).not.toBe('')
+  })
   it('requires the current password', () => {
     expect(loiDoiMatKhau({ matKhauCu: '', matKhauMoi: 'matkhau2', nhapLai: 'matkhau2' })).toBe('Nhập mật khẩu hiện tại')
   })

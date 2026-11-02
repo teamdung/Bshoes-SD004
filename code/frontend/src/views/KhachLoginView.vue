@@ -24,6 +24,7 @@
             {{ dangGui ? 'Đang đăng nhập...' : 'Đăng nhập' }}
           </button>
         </form>
+        <NutDangNhapGoogle @xong="router.push(dich())" />
         <div class="mt-3 small text-center">Chưa có tài khoản? <router-link :to="linkDangKy">Đăng ký</router-link></div>
         <div class="mt-1 small text-center"><router-link to="/home" class="text-muted">← Về cửa hàng</router-link></div>
       </div>
@@ -35,6 +36,7 @@
 
 <script setup>
 import StoreFooter from '../components/ui/StoreFooter.vue'
+import NutDangNhapGoogle from '../components/ui/NutDangNhapGoogle.vue'
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCustomerAuth } from '../composables/useCustomerAuth'

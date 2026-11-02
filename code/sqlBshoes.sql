@@ -657,6 +657,16 @@ CREATE TABLE khach_hang
 );
 GO
 
+/*
+    UC-AD-62: đăng nhập Google — google_sub là mã tài khoản Google ("sub" trong ID token),
+    mỗi tài khoản Google gắn với đúng một khách. Tài khoản tạo bằng Google có mat_khau NULL,
+    khách đặt mật khẩu sau ở trang Tài khoản.
+*/
+ALTER TABLE khach_hang ADD google_sub VARCHAR(64) NULL;
+GO
+CREATE UNIQUE INDEX UQ_khach_hang_google_sub ON khach_hang(google_sub) WHERE google_sub IS NOT NULL;
+GO
+
 
 CREATE TABLE dia_chi
 (
