@@ -128,7 +128,7 @@ class ThongBaoServiceTest {
 
             List<TransactionSynchronization> syncs = TransactionSynchronizationManager.getSynchronizations();
             syncs.forEach(TransactionSynchronization::afterCommit);
-            verify(email).gui(eq("an@gmail.com"), eq("[BShoes] Đã nhận chuyển khoản cho đơn HD7"), contains("500.000 ₫"));
+            verify(email).gui(eq("an@gmail.com"), eq("[BShoes] Đặt hàng thành công — HD7"), contains("500.000 ₫"));
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }
@@ -156,5 +156,21 @@ class ThongBaoServiceTest {
         assertThat(that.guiNgay("an@gmail.com", "x", "y")).isFalse();
         assertThat(new EmailService(provider, "", "a@b.c").guiNgay("an@gmail.com", "x", "y")).isFalse();
         verify(sender, times(1)).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
+    @DisplayName("UC-AD-68: đơn chuyển khoản chưa trả → báo chờ thanh toán kèm hạn; tiền về → Đặt hàng thành công; quá hạn → Đơn hàng đã hủy")
+    void chuyenKhoan60Phut() {
+        service.datDon(don(khach(null), CHO_XAC_NHAN), 60L);
+        assertThat(daLuu.get(0).getTieuDe()).isEqualTo("Đơn HD7 đang chờ thanh toán");
+        assertThat(daLuu.get(0).getNoiDung()).contains("trong 60 phút").contains("mã QR").contains("tự hủy");
+        service.daNhanChuyenKhoan(don(khach(null), CHO_XAC_NHAN), new BigDecimal("1250000"));
+        assertThat(daLuu.get(1).getTieuDe()).isEqualTo("Đặt hàng thành công — HD7");
+        assertThat(daLuu.get(1).getNoiDung()).contains("đã được đặt thành công");
+        service.doiTrangThai(don(khach(null), DA_HUY), CHO_XAC_NHAN, com.vn.test.bshoes.service.impl.HoaDonServiceImpl.TU_HUY_QUA_HAN + "HD7");
+        assertThat(daLuu.get(2).getTieuDe()).isEqualTo("Đơn hàng HD7 đã hủy");
+        assertThat(daLuu.get(2).getNoiDung()).contains("quá thời hạn thanh toán");
+        service.doiTrangThai(don(khach(null), DA_HUY), CHO_XAC_NHAN, "Khách tự hủy");
+        assertThat(daLuu.get(3).getTieuDe()).isEqualTo("Đơn HD7 đã bị hủy");
     }
 }

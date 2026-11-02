@@ -106,3 +106,27 @@ export function hanTraHangConLai(don, now = Date.now()) {
   if (ngay <= 0) return { het: true, text: 'Đã hết hạn yêu cầu trả hàng' }
   return { het: false, text: `Còn ${ngay} ngày để yêu cầu trả hàng` }
 }
+
+/**
+ * UC-AD-68: trạng thái thanh toán chuyển khoản của đơn online để hiện khối QR.
+ * 'cho' — còn khoản chuyển khoản chờ, đơn chưa hủy; 'da-tra' — cửa hàng đã nhận tiền chuyển khoản;
+ * 'da-huy' — đơn đã hủy mà khoản chuyển khoản không thành; null — đơn không trả bằng chuyển khoản.
+ */
+export function trangThaiChuyenKhoan(don) {
+  const ck = (don?.thanhToans || []).filter(t => (t.maPhuongThuc ?? 'BANK') === 'BANK')
+  if (!ck.length) return null
+  if (ck.some(t => t.trangThai === 1)) return 'da-tra'
+  if (don.trangThaiCode === 4) return 'da-huy'
+  return ck.some(t => t.trangThai === 0) ? 'cho' : null
+}
+
+/** UC-AD-68: đồng hồ đếm ngược tới hạn thanh toán, dạng "mm:ss" (≥ 1 giờ thì "h:mm:ss"). */
+export function demNguoc(don, now = Date.now()) {
+  const han = don?.hanThanhToan ? Date.parse(don.hanThanhToan) : NaN
+  if (Number.isNaN(han)) return null
+  const ms = Math.max(0, han - now)
+  const giay = Math.ceil(ms / 1000)
+  const h = Math.floor(giay / 3600), m = Math.floor((giay % 3600) / 60), s2 = giay % 60
+  const hai = n => String(n).padStart(2, '0')
+  return { quaHan: ms <= 0, conMs: ms, text: h > 0 ? `${h}:${hai(m)}:${hai(s2)}` : `${hai(m)}:${hai(s2)}` }
+}

@@ -26,7 +26,8 @@ import { tinhGiamGia, tinhGiamShip, moTaPhieu, laFreeship } from '../utils/vouch
 import { phaiTraCoShip, moTaNgayGiao, goiYMienPhi, taoBaoGiaShip } from '../utils/phiShip'
 import { toiDaDung, kepDiem, tienGiamDiem } from '../utils/diemThuong'
 import { ngayGio } from '../utils/format'
-import { vietQrUrl, dongChoXacNhan, dongChoVnPay, hanConLai, hanTraHangConLai } from '../utils/thanhToan'
+import { dongChoXacNhan, dongChoVnPay, hanConLai, hanTraHangConLai, trangThaiChuyenKhoan } from '../utils/thanhToan'
+import ThanhToanChuyenKhoan from '../components/ui/ThanhToanChuyenKhoan.vue'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 import { kepSoLuong, xepPhieu, phieuTotNhat, xepPhieuShip, phieuShipTotNhat, goiYMuaThem } from '../utils/gioHang'
 
@@ -322,6 +323,16 @@ async function traCuu() {
   }
 }
 
+// UC-AD-68: khối chuyển khoản hỏi lại đơn (đăng nhập: đơn của tôi; vãng lai: SĐT + mã đơn)
+async function taiLaiDon(don) {
+  if (isAuthed.value) return (await gioHangApi.donCuaToi(getToken())).find(d => d.id === don.id)
+  return (await gioHangApi.donHang(don.soDienThoai || tra.value.sdt.trim(), [don.ma]))[0]
+}
+function capNhatDonTraCuu(moi) {
+  tra.value.dons = tra.value.dons.map(d => (d.id === moi.id ? moi : d))
+}
+const ttDonVuaTao = computed(() => (donVuaTao.value ? trangThaiChuyenKhoan(donVuaTao.value) : null))
+
 // Khách tự hủy đơn còn Chờ xác nhận (UC-AD-41), xác thực bằng SĐT đã tra cứu
 const donHuy = ref(null)
 async function daHuy(kq) {
@@ -374,15 +385,24 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
       <!-- ============ GIỎ HÀNG ============ -->
       <div v-if="tab === 'gio'">
         <div v-if="donVuaTao" class="sec p-4 mb-3 text-center">
-          <i class="bi bi-check-circle-fill" style="font-size:44px;color:#0B895A"></i>
-          <h5 class="fw-bold mt-2 mb-1">Đặt hàng thành công!</h5>
+          <!-- UC-AD-68: chuyển khoản chưa trả → "chờ thanh toán"; chỉ báo thành công khi tiền về -->
+          <template v-if="ttDonVuaTao === 'cho'">
+            <i class="bi bi-hourglass-split" style="font-size:44px;color:#E8A317"></i>
+            <h5 class="fw-bold mt-2 mb-1">Đơn đang chờ thanh toán</h5>
+          </template>
+          <template v-else-if="ttDonVuaTao === 'da-huy'">
+            <i class="bi bi-x-circle-fill" style="font-size:44px;color:#B42318"></i>
+            <h5 class="fw-bold mt-2 mb-1">Đơn hàng đã hủy</h5>
+          </template>
+          <template v-else>
+            <i class="bi bi-check-circle-fill" style="font-size:44px;color:#0B895A"></i>
+            <h5 class="fw-bold mt-2 mb-1">Đặt hàng thành công!</h5>
+          </template>
           <p class="text-muted mb-1">Mã đơn: <b style="color:#0B895A">{{ donVuaTao.ma }}</b> — {{ vnd(donVuaTao.tongTien) }}</p>
-          <template v-if="dongChoXacNhan(donVuaTao)">
-            <p class="small mb-2">Quét mã để chuyển khoản <b>{{ vnd(dongChoXacNhan(donVuaTao).soTien) }}</b>, nội dung <b>{{ donVuaTao.ma }}</b>.
-              Cửa hàng xác nhận khi nhận được tiền.</p>
-            <img :src="vietQrUrl(dongChoXacNhan(donVuaTao).soTien, donVuaTao.ma)" alt="Mã VietQR chuyển khoản" style="width:220px;max-width:100%" class="mb-3">
-            <p v-if="hanConLai(donVuaTao)" class="small fw-semibold mb-3" :class="hanConLai(donVuaTao).quaHan ? 'text-danger' : 'text-warning'">
-              <i class="bi bi-clock"></i> {{ hanConLai(donVuaTao).text }}</p>
+          <template v-if="ttDonVuaTao">
+            <ThanhToanChuyenKhoan :don="donVuaTao" :tai-lai="() => taiLaiDon(donVuaTao)" class="my-3 mx-auto" style="max-width:560px"
+                                  @cap-nhat="d => (donVuaTao = d)" />
+            <p v-if="ttDonVuaTao === 'cho'" class="small text-muted mb-3">Mã QR này luôn có trong chi tiết đơn hàng — bạn có thể thanh toán sau, trước khi hết giờ.</p>
           </template>
           <template v-else-if="dongChoVnPay(donVuaTao)">
             <p class="small mb-2">Chưa thanh toán VNPay <b>{{ vnd(dongChoVnPay(donVuaTao).soTien) }}</b>.</p>
@@ -638,7 +658,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                       </button>
                     </td>
                   </tr>
-                  <tr v-if="donMo === o.id"><td colspan="6" class="bg-light"><DonHangChiTiet :don="o" />
+                  <tr v-if="donMo === o.id"><td colspan="6" class="bg-light"><DonHangChiTiet :don="o" :tai-lai="() => taiLaiDon(o)" @cap-nhat="capNhatDonTraCuu" />
                     <DongThoiGian :id-hoa-don="o.id" :so-dien-thoai="tra.sdt.trim()" /></td></tr>
                 </template>
               </tbody>

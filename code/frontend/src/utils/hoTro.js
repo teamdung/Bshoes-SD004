@@ -38,7 +38,7 @@ export function hoiDap(cs) {
   const vung = (cs?.phiShip || []).map(v => `${v.tenVung}: ${moTaVung(v)}`)
   const coc = cs?.tyLeCocPhanTram ?? 15
   const baoHanh = cs?.baoHanhMacDinhThang ?? 12
-  const ck = cs?.hanChuyenKhoanGio ?? 24
+  const ck = cs?.hanChuyenKhoanPhut ?? 60
   const tuHt = cs?.soNgayTuHoanThanh ?? 7
   return [
     { ma: 'size', ten: 'Chọn size', icon: 'bi-rulers', cau: [
@@ -57,7 +57,7 @@ export function hoiDap(cs) {
     ] },
     { ma: 'thanh-toan', ten: 'Thanh toán', icon: 'bi-credit-card', cau: [
       { hoi: 'Có những cách thanh toán nào?', dap: (cs?.thanhToanOnline?.length ? `Đặt online: ${cs.thanhToanOnline.join(', ')}.` : 'Đặt online: thanh toán khi nhận hàng (COD), chuyển khoản VietQR, VNPay.') + (cs?.thanhToanTaiQuay?.length ? ` Tại cửa hàng: ${cs.thanhToanTaiQuay.join(', ')}.` : ''), link: { to: '/chinh-sach/thanh-toan', nhan: 'Chính sách thanh toán' } },
-      { hoi: 'Chuyển khoản rồi nhưng đơn chưa xác nhận?', dap: `Nội dung chuyển khoản ghi đúng mã đơn; cửa hàng xác nhận trong giờ làm việc. Đơn chuyển khoản / VNPay chưa thanh toán sau ${ck} giờ sẽ tự hủy để trả hàng về kho.` },
+      { hoi: 'Chuyển khoản rồi nhưng đơn chưa xác nhận?', dap: `Nội dung chuyển khoản ghi đúng mã đơn; cửa hàng xác nhận trong giờ làm việc. Mã QR và đồng hồ đếm ngược có trong chi tiết đơn hàng; đơn chuyển khoản / VNPay chưa thanh toán sau ${ck} phút sẽ tự hủy để trả hàng về kho.` },
     ] },
     { ma: 'dat-truoc', ten: 'Đặt trước', icon: 'bi-bookmark-star', cau: [
       { hoi: 'Đặt trước hàng sắp về như thế nào?', dap: `Chọn mẫu ở mục "Hàng đặt trước", đặt cọc tối thiểu ${coc}% giá trị sản phẩm để giữ hàng; phần còn lại thanh toán khi nhận hàng.` },

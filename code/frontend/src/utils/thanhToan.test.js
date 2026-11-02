@@ -122,3 +122,23 @@ describe('hanTraHangConLai (UC-AD-51)', () => {
     expect(hanTraHangConLai({}, now)).toBeNull()
   })
 })
+
+describe('UC-AD-68 chuyển khoản: trạng thái + đếm ngược 60 phút', async () => {
+  const { trangThaiChuyenKhoan, demNguoc } = await import('./thanhToan')
+  const ck = (trangThai) => ({ maPhuongThuc: 'BANK', trangThai })
+  it('trạng thái khối QR theo dòng chuyển khoản và trạng thái đơn', () => {
+    expect(trangThaiChuyenKhoan({ trangThaiCode: 0, thanhToans: [ck(0)] })).toBe('cho')
+    expect(trangThaiChuyenKhoan({ trangThaiCode: 0, thanhToans: [ck(1)] })).toBe('da-tra')
+    expect(trangThaiChuyenKhoan({ trangThaiCode: 4, thanhToans: [ck(2)] })).toBe('da-huy')
+    expect(trangThaiChuyenKhoan({ trangThaiCode: 0, thanhToans: [] })).toBeNull()
+    expect(trangThaiChuyenKhoan({ trangThaiCode: 0, thanhToans: [{ maPhuongThuc: 'VNPAY', trangThai: 0 }] })).toBeNull()
+  })
+  it('đồng hồ mm:ss, hết hạn thì quaHan', () => {
+    const now = Date.parse('2026-11-03T10:00:00Z')
+    expect(demNguoc({ hanThanhToan: '2026-11-03T11:00:00Z' }, now)).toMatchObject({ text: '1:00:00', quaHan: false })
+    expect(demNguoc({ hanThanhToan: '2026-11-03T10:59:30Z' }, now).text).toBe('59:30')
+    expect(demNguoc({ hanThanhToan: '2026-11-03T10:00:05.200Z' }, now).text).toBe('00:06')
+    expect(demNguoc({ hanThanhToan: '2026-11-03T09:59:00Z' }, now)).toMatchObject({ text: '00:00', quaHan: true })
+    expect(demNguoc({}, now)).toBeNull()
+  })
+})

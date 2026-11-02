@@ -21,7 +21,7 @@ import DonHangChiTiet from '../components/ui/DonHangChiTiet.vue'
 import DongThoiGian from '../components/DongThoiGian.vue'
 import { TT, TT_LABEL, trangThaiTone } from '../utils/hoaDonTrangThai'
 import { locDonTheoTrangThai, demTheoTrangThai } from '../utils/gioHang'
-import { dongChoXacNhan, hanConLai, hanTraHangConLai } from '../utils/thanhToan'
+import { dongChoXacNhan, hanConLai, hanTraHangConLai, trangThaiChuyenKhoan } from '../utils/thanhToan'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
@@ -165,6 +165,16 @@ const HANG_MAU = { DONG: '#b0793d', BAC: '#8a96a3', VANG: '#d4a017' }
 const donHangs = ref([])
 async function taiDonHang() {
   donHangs.value = await gioHangApi.donCuaToi(getToken())
+}
+// UC-AD-68: khối chuyển khoản trong chi tiết đơn hỏi lại đơn để biết đã thanh toán / đã hủy
+async function taiLaiDon(id) {
+  return (await gioHangApi.donCuaToi(getToken())).find(d => d.id === id)
+}
+function capNhatDon(moi) {
+  const cu = donHangs.value.find(d => d.id === moi.id)
+  donHangs.value = donHangs.value.map(d => (d.id === moi.id ? moi : d))
+  if (cu && trangThaiChuyenKhoan(cu) === 'cho' && trangThaiChuyenKhoan(moi) === 'da-tra') notify(`${moi.ma}: Đặt hàng thành công`, 'success')
+  if (cu && trangThaiChuyenKhoan(cu) === 'cho' && trangThaiChuyenKhoan(moi) === 'da-huy') notify(`${moi.ma}: Đơn hàng đã hủy vì quá hạn thanh toán`, 'warning')
 }
 // Khách tự hủy đơn còn Chờ xác nhận (UC-AD-41)
 const donHuy = ref(null)
@@ -494,7 +504,7 @@ onMounted(async () => {
             </div>
             <div v-if="donMo !== o.id" class="small text-muted mt-1">{{ (o.chiTiet || []).map(c => `${c.ten} ×${c.soLuong}`).join(', ') || '—' }}</div>
             <template v-else>
-              <DonHangChiTiet :don="o" class="mt-2" />
+              <DonHangChiTiet :don="o" class="mt-2" :tai-lai="() => taiLaiDon(o.id)" @cap-nhat="capNhatDon" />
               <DongThoiGian :id-hoa-don="o.id" :token="getToken()" />
             </template>
             <div class="d-flex gap-2 mt-2">
