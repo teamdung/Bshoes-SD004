@@ -8,7 +8,6 @@ import { ref, computed } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
 import AppSelect from '../components/ui/AppSelect.vue'
-import AppModal from '../components/ui/AppModal.vue'
 import ImagePicker from '../components/ui/ImagePicker.vue'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import DanhMucPanel from '../components/panels/DanhMucPanel.vue'
@@ -23,12 +22,14 @@ import { downloadJson, stamp } from '../utils/csv'
 import { bienTheApi } from '../api/bienThe'
 import { sanPhamApi } from '../api/sanPham'
 import { uploadApi } from '../api/upload'
-import { doiCho, TOI_DA_ANH } from '../utils/anhSanPham'
+import { rollup, khoangGia } from '../utils/sanPhamQl'
+import SanPhamModal from '../components/san-pham/SanPhamModal.vue'
+import ThungRacModal from '../components/san-pham/ThungRacModal.vue'
 import NhapKhoPanel from '../components/panels/NhapKhoPanel.vue'
 import LichSuTonModal from '../components/panels/LichSuTonModal.vue'
 import { useRoute } from 'vue-router'
 import {
-  TRANG_THAI_BIEN_THE, TT_DANG_BAN, trangThaiSo, nhanTrangThai, conBayBan, ngayInput,
+  TRANG_THAI_BIEN_THE, TT_DANG_BAN, trangThaiSo, nhanTrangThai, ngayInput,
 } from '../utils/bienThe'
 
 const {
@@ -37,6 +38,12 @@ const {
   kieuCoGiayList, kieuDayGiayList, xuatXuList, mauSacList, kichThuocList,
 } = useSanPham()
 const { notify } = useToast()
+const dsLuaChon = { loaiSanPhamList, chatLieuList, kieuDangList, kieuCoGiayList, kieuDayGiayList, thuongHieuList, xuatXuList, mauSacList }
+// thùng rác (ThungRacModal): nút ở thanh công cụ gọi .mo()
+const spThungRac = ref(null)
+const ctThungRac = ref(null)
+function openRecycle() { spThungRac.value?.mo() }
+function openCtRecycle() { ctThungRac.value?.mo() }
 
 // 'sanpham' | 'chitiet' | 'nhapkho' | 'danhmuc' | 'thuoctinh'. Mở thẳng tab bằng ?tab=nhapkho (link từ dashboard).
 const route = useRoute()
@@ -46,8 +53,7 @@ const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'sanpham')
 const PLACEHOLDER = '/images/shoes/img_shoe_10001.png'
 function onImgError(e) { e.target.style.visibility = 'hidden' }
 
-// grid-card image pickers (one per tab that carries an image)
-const spImgOpen = ref(false)
+// ảnh của biến thể: chọn từ thư viện có sẵn
 const ctImgOpen = ref(false)
 
 // "Tải ảnh từ máy" — upload a local file for the variant image, as an
@@ -84,33 +90,6 @@ const spRows = computed(() => {
     (spDim.value === 'all' || !spDimVal.value || p[spDim.value] === spDimVal.value))
 })
 
-// Giá của sản phẩm cha là KHOẢNG giá của các biến thể (backend trả giaTu/giaDen).
-// Trước đây cột giá lấy bienThe[0] nên sản phẩm nhiều biến thể hiển thị sai.
-//
-// Khi backend offline, useCrud rơi về mock data vốn không có các trường tổng hợp —
-// nên tự tính lại từ bienThe để màn demo vẫn hiển thị đúng thay vì "chưa có biến thể".
-function rollup(p) {
-  const bt = p?.bienThe || []
-  if (p?.soBienThe != null) {
-    return { soBienThe: p.soBienThe, giaTu: p.giaTu, giaDen: p.giaDen, tongTon: p.tongTon, dangBan: p.dangBan }
-  }
-  const gias = bt.map(v => v.gia).filter(g => g != null)
-  return {
-    soBienThe: bt.length,
-    giaTu: gias.length ? Math.min(...gias) : null,
-    giaDen: gias.length ? Math.max(...gias) : null,
-    tongTon: bt.reduce((s, v) => s + (Number(v.ton) || 0), 0),
-    dangBan: bt.some(v => conBayBan(v.trangThai)),
-  }
-}
-
-function khoangGia(p) {
-  const r = rollup(p)
-  if (!r.soBienThe) return 'Chưa có biến thể'
-  if (r.giaTu == null) return '—'
-  return r.giaTu === r.giaDen ? vnd(r.giaTu) : `${vnd(r.giaTu)} – ${vnd(r.giaDen)}`
-}
-
 function blankSP() {
   return {
     id: null, ma: '', ten: '', loaiSP: '', chatLieu: chatLieuList[0] || '',
@@ -129,37 +108,6 @@ function selectSP(p) {
   spForm.value.anh = (Array.isArray(spForm.value.anh) ? spForm.value.anh : []).map(x => ({ url: x.url, mau: x.mau || '' }))
 }
 
-// ---- thư viện ảnh sản phẩm (UC-AD-47) ----
-// Ảnh đầu tiên là ảnh đại diện. Mỗi ảnh gắn một màu (ảnh của màu đó ở trang chi tiết) hoặc
-// để "Chung". Lưu cùng nút Tạo mới / Lưu (Sửa).
-const spAnhFile = ref(null)
-const spAnhDay = computed(() => (spForm.value.anh || []).length >= TOI_DA_ANH)
-// Màu gợi ý trước: màu của các biến thể sản phẩm này, rồi các màu còn lại.
-const spMauAnh = computed(() => {
-  const cuaSp = [...new Set((spForm.value.bienThe || []).map(b => b.mau).filter(Boolean))]
-  return [...cuaSp, ...mauSacList.filter(m => !cuaSp.includes(m))]
-})
-function spThemAnh(url) {
-  if (!url) return
-  if (spAnhDay.value) { notify(`Tối đa ${TOI_DA_ANH} ảnh cho một sản phẩm`, 'warning'); return }
-  if ((spForm.value.anh || []).some(a => a.url === url)) { notify('Ảnh này đã có trong danh sách', 'warning'); return }
-  spForm.value.anh = [...(spForm.value.anh || []), { url, mau: '' }]
-}
-function spXoaAnh(i) { spForm.value.anh = spForm.value.anh.filter((_, j) => j !== i) }
-function spDoiAnh(i, buoc) { spForm.value.anh = doiCho(spForm.value.anh, i, buoc) }
-async function spTaiAnh(ev) {
-  const file = ev.target.files && ev.target.files[0]
-  ev.target.value = ''
-  if (!file) return
-  const { ok, error } = validateImageFile(file)
-  if (!ok) { notify(error, 'warning'); return }
-  try {
-    const res = await uploadApi.image(file)
-    spThemAnh(res.url)
-  } catch (e) {
-    notify(crudErrorMessage(e) || 'Tải ảnh thất bại', 'warning')
-  }
-}
 function xemSP(p) {
   selectSP(p)
   spModalOpen.value = true
@@ -223,38 +171,6 @@ async function spAn() {
     await remove(spForm.value.ma)
     spLamMoi()
     spModalOpen.value = false
-  } catch (e) {
-    notify(crudErrorMessage(e), 'warning')
-  }
-}
-
-/* ---- Thùng rác: xem sản phẩm đã ẩn và khôi phục (GET /recycle, POST /restore/{ma}) ---- */
-const recycleOpen = ref(false)
-const recycleRows = ref([])
-const recycleLoading = ref(false)
-const recycleErr = ref('')
-
-async function openRecycle() {
-  recycleOpen.value = true
-  recycleLoading.value = true
-  recycleErr.value = ''
-  try {
-    recycleRows.value = (await sanPhamApi.recycle()) || []
-  } catch (e) {
-    recycleRows.value = []
-    // Cùng lý do với ctRecycleErr: lỗi tải KHÁC với thùng rác rỗng.
-    recycleErr.value = crudErrorMessage(e) || 'Không tải được danh sách bị ẩn'
-  } finally {
-    recycleLoading.value = false
-  }
-}
-
-async function restoreSP(row) {
-  try {
-    await sanPhamApi.restore(row.ma)
-    notify(`Đã khôi phục ${row.ma}`, 'success')
-    // Refresh both the bin and the main list so neither shows a stale row.
-    await Promise.all([openRecycle(), load()])
   } catch (e) {
     notify(crudErrorMessage(e), 'warning')
   }
@@ -407,38 +323,6 @@ async function ctLuu() {
     await load()
   } catch (e) { notify(crudErrorMessage(e), 'warning') }
 }
-/* ---- Thùng rác biến thể (GET /recycle, POST /{id}/restore) ---- */
-const ctRecycleOpen = ref(false)
-const ctRecycleRows = ref([])
-const ctRecycleLoading = ref(false)
-// Tách lỗi khỏi "rỗng": nếu gọi API hỏng mà vẫn hiện "Không có biến thể nào bị ẩn"
-// thì người dùng tin là thùng rác trống, trong khi thực ra chưa đọc được gì.
-const ctRecycleErr = ref('')
-
-async function openCtRecycle() {
-  ctRecycleOpen.value = true
-  ctRecycleLoading.value = true
-  ctRecycleErr.value = ''
-  try {
-    ctRecycleRows.value = (await bienTheApi.recycle()) || []
-  } catch (e) {
-    ctRecycleRows.value = []
-    ctRecycleErr.value = crudErrorMessage(e) || 'Không tải được danh sách biến thể bị ẩn'
-  } finally {
-    ctRecycleLoading.value = false
-  }
-}
-
-async function restoreCT(row) {
-  try {
-    await bienTheApi.restore(row.id)
-    notify(`Đã khôi phục ${row.ma}`, 'success')
-    await Promise.all([openCtRecycle(), load()])
-  } catch (e) {
-    notify(crudErrorMessage(e), 'warning')
-  }
-}
-
 // Nhập kho đi qua phiếu nhập (UC-AD-58): mở tab "Nhập kho" với biến thể này đã thêm sẵn.
 const nkThemTruoc = ref(null)
 function ctTaoPhieuNhap() {
@@ -646,150 +530,27 @@ async function ctAn() {
     <div v-if="tab === 'thuoctinh'"><ThuocTinhPanel /></div>
     <div v-if="tab === 'danhgia'"><DanhGiaPanel /></div>
 
-    <!-- Chi tiết sản phẩm (UC-AD-37) — mở bằng nút mắt ở từng dòng hoặc "Thêm sản phẩm".
-         Đặt TRƯỚC ImagePicker để modal chọn ảnh nằm trên modal này. -->
-    <AppModal v-model:open="spModalOpen" size="lg" :title="spForm.id ? `Chi tiết sản phẩm ${spForm.ma}` : 'Thêm sản phẩm'">
-      <div class="row g-3">
-        <div class="col-md-4 text-center">
-          <button type="button" class="img-choose sp-modal-img" @click="spAnhDay || (spImgOpen = true)" :title="spAnhDay ? 'Đã đủ ảnh' : 'Thêm ảnh'">
-            <img :src="spForm.anh?.[0]?.url || spForm.imageUrl || PLACEHOLDER" :alt="spForm.ten ? `Ảnh đại diện ${spForm.ten}` : 'Ảnh đại diện'" @error="onImgError">
-            <span class="img-choose-overlay"><i class="bi bi-images"></i> Thêm ảnh</span>
-          </button>
-          <div class="small text-muted mt-1">Ảnh đại diện = ảnh đầu tiên</div>
-          <!-- Giá / tồn / trạng thái chỉ đọc: chúng thuộc về biến thể, sửa ở tab
-               "Sản phẩm chi tiết". Sản phẩm cha không có ô nhập giá. -->
-          <div class="sp-rollup text-start" v-if="spForm.id">
-            <div class="sp-rollup-row"><span>Giá bán</span><b>{{ khoangGia(spForm) }}</b></div>
-            <div class="sp-rollup-row"><span>Tổng tồn</span><b>{{ rollup(spForm).tongTon }}</b></div>
-            <div class="sp-rollup-row"><span>Số biến thể</span><b>{{ rollup(spForm).soBienThe }}</b></div>
-            <div class="sp-rollup-row"><span>Trạng thái</span><b>{{ rollup(spForm).dangBan ? 'Đang bán' : 'Chưa bán' }}</b></div>
-            <p v-if="!rollup(spForm).soBienThe" class="sp-rollup-warn">
-              Sản phẩm chưa có biến thể nào nên chưa có giá và chưa thể bán.
-              Thêm biến thể (màu, kích cỡ, giá, số lượng) để mở bán.
-            </p>
-            <button class="btn btn-sm btn-outline-primary w-100 mt-2" @click="themBienTheCho(spForm)">
-              <i class="bi bi-plus-lg"></i> Thêm biến thể
-            </button>
-            <button class="btn btn-sm btn-outline-secondary w-100 mt-1" @click="spModalOpen = false; openBienThe(spForm)">
-              <i class="bi bi-list-ul"></i> Xem biến thể
-            </button>
-          </div>
-        </div>
-        <div class="col-md-8">
-          <dl class="green-fields">
-            <!-- Mã do server sinh ("SP" + id) khi tạo — hiển thị chữ, không phải ô nhập. -->
-            <div class="gf"><dt>Mã sản phẩm</dt><dd>
-              <p class="ins-static" :class="{ 'chua-co': !spForm.ma }">{{ spForm.ma || 'Tự sinh khi lưu' }}</p>
-            </dd></div>
-            <div class="gf"><dt>Tên sản phẩm</dt><dd><input class="form-control form-control-sm" v-model="spForm.ten"></dd></div>
-            <div class="gf"><dt>Loại sản phẩm</dt><dd><AppSelect v-model="spForm.loaiSP" :options="loaiSanPhamList" /></dd></div>
-            <div class="gf"><dt>Chất liệu</dt><dd><AppSelect v-model="spForm.chatLieu" :options="chatLieuList" /></dd></div>
-            <div class="gf"><dt>Kiểu dáng</dt><dd><AppSelect v-model="spForm.kieuDang" :options="kieuDangList" /></dd></div>
-            <div class="gf"><dt>Kiểu cổ giày</dt><dd><AppSelect v-model="spForm.coGiay" :options="kieuCoGiayList" /></dd></div>
-            <div class="gf"><dt>Kiểu dây giày</dt><dd><AppSelect v-model="spForm.dayGiay" :options="kieuDayGiayList" /></dd></div>
-            <div class="gf"><dt>Thương hiệu</dt><dd><AppSelect v-model="spForm.thuongHieu" :options="thuongHieuList" /></dd></div>
-            <div class="gf"><dt>Xuất xứ</dt><dd><AppSelect v-model="spForm.xuatXu" :options="xuatXuList" /></dd></div>
-            <div class="gf"><dt>Bảo hành (tháng)</dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': Number(spForm.thoiHanBaoHanh) < 0 }" v-model.number="spForm.thoiHanBaoHanh"></dd></div>
-          </dl>
-        </div>
-      </div>
+    <!-- Chi tiết sản phẩm (UC-AD-37) — mở bằng nút mắt ở từng dòng hoặc "Thêm sản phẩm". -->
+    <SanPhamModal v-model:open="spModalOpen" v-model:form="spForm" :ds="dsLuaChon"
+                  @luu="spLuu" @tao-moi="spTaoMoi" @an="spAn" @them-bien-the="themBienTheCho" @xem-bien-the="p => { spModalOpen = false; openBienThe(p) }" />
 
-      <!-- Thư viện ảnh (UC-AD-47) -->
-      <div class="sp-anh mt-3 pt-3">
-        <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
-          <b>Ảnh sản phẩm</b>
-          <span class="text-muted small">{{ (spForm.anh || []).length }}/{{ TOI_DA_ANH }} · ảnh đầu tiên là ảnh đại diện · gắn màu để trang chi tiết đổi ảnh theo màu</span>
-          <span class="ms-auto d-flex gap-2">
-            <button type="button" class="btn btn-sm btn-outline-primary" :disabled="spAnhDay" @click="spImgOpen = true"><i class="bi bi-images"></i> Thêm từ thư viện</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="spAnhDay" @click="spAnhFile?.click()"><i class="bi bi-upload"></i> Tải từ máy</button>
-            <input ref="spAnhFile" type="file" accept="image/jpeg,image/png" class="d-none" @change="spTaiAnh">
-          </span>
-        </div>
-        <div v-if="!(spForm.anh || []).length" class="text-muted small py-2">Chưa có ảnh. Trang chi tiết sẽ dùng ảnh của biến thể.</div>
-        <div v-else class="sp-anh-grid">
-          <div v-for="(a, i) in spForm.anh" :key="a.url" class="sp-anh-item" :class="{ dau: i === 0 }">
-            <img :src="a.url" :alt="`Ảnh ${i + 1}`" loading="lazy" @error="onImgError">
-            <span v-if="i === 0" class="sp-anh-tag">Đại diện</span>
-            <select class="form-select form-select-sm mt-1" v-model="a.mau" :aria-label="`Màu của ảnh ${i + 1}`">
-              <option value="">Chung</option>
-              <option v-for="m in spMauAnh" :key="m" :value="m">{{ m }}</option>
-            </select>
-            <div class="d-flex justify-content-between mt-1">
-              <button type="button" class="btn btn-sm btn-light py-0 px-2" :disabled="i === 0" :aria-label="`Đưa ảnh ${i + 1} lên trước`" @click="spDoiAnh(i, -1)"><i class="bi bi-arrow-left"></i></button>
-              <button type="button" class="btn btn-sm btn-light py-0 px-2 text-danger" :aria-label="`Xóa ảnh ${i + 1}`" @click="spXoaAnh(i)"><i class="bi bi-trash"></i></button>
-              <button type="button" class="btn btn-sm btn-light py-0 px-2" :disabled="i === spForm.anh.length - 1" :aria-label="`Đưa ảnh ${i + 1} ra sau`" @click="spDoiAnh(i, 1)"><i class="bi bi-arrow-right"></i></button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <template #footer>
-        <button v-if="spForm.id" class="btn btn-outline-danger me-auto" @click="spAn">Ẩn (Xóa mềm)</button>
-        <button class="btn btn-outline-secondary" @click="spModalOpen = false">Đóng</button>
-        <button v-if="spForm.id" class="btn btn-primary" @click="spLuu">Lưu (Sửa)</button>
-        <button v-else class="btn btn-primary" @click="spTaoMoi">Tạo mới</button>
-      </template>
-    </AppModal>
-
-    <ImagePicker v-model:open="spImgOpen" model-value="" @update:model-value="spThemAnh" />
     <ImagePicker v-model:open="ctImgOpen" v-model="ctForm.imageUrl" />
 
-    <!-- Thùng rác: biến thể đã ẩn (xóa mềm) -->
-    <AppModal v-model:open="ctRecycleOpen" title="Biến thể đã ẩn">
-      <div v-if="ctRecycleLoading" class="text-muted py-3">Đang tải…</div>
-      <div v-else-if="ctRecycleErr" class="alert alert-warning py-2 mb-0">
-        {{ ctRecycleErr }} — <button class="btn btn-sm btn-link p-0 align-baseline" @click="openCtRecycle">thử lại</button>
-      </div>
-      <div v-else-if="!ctRecycleRows.length" class="text-muted py-3">Không có biến thể nào bị ẩn.</div>
-      <div v-else style="max-height:420px;overflow:auto">
-        <table class="table table-sm table-hover align-middle mb-0">
-          <thead><tr>
-            <th style="width:44px">STT</th><th>Mã biến thể</th><th>Sản phẩm</th>
-            <th>Màu</th><th>Cỡ</th><th class="text-end">Đơn giá</th><th class="text-end">Tồn</th><th></th>
-          </tr></thead>
-          <tbody>
-            <tr v-for="(r, i) in ctRecycleRows" :key="r.id">
-              <td>{{ i + 1 }}</td>
-              <td class="fw-semibold">{{ r.ma }}</td>
-              <td>{{ r.tenSanPham || '—' }}</td>
-              <td>{{ r.mau || '—' }}</td><td>{{ r.size || '—' }}</td>
-              <td class="text-end">{{ vnd(r.gia) }}</td><td class="text-end">{{ r.ton }}</td>
-              <td class="text-end">
-                <button class="btn btn-sm btn-primary py-0 px-2" @click="restoreCT(r)">
-                  <i class="bi bi-arrow-counterclockwise"></i> Khôi phục
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </AppModal>
-
-    <!-- Thùng rác: sản phẩm đã ẩn (xóa mềm) -->
-    <AppModal v-model:open="recycleOpen" title="Sản phẩm đã ẩn">
-      <div v-if="recycleLoading" class="text-muted py-3">Đang tải…</div>
-      <div v-else-if="recycleErr" class="alert alert-warning py-2 mb-0">
-        {{ recycleErr }} — <button class="btn btn-sm btn-link p-0 align-baseline" @click="openRecycle">thử lại</button>
-      </div>
-      <div v-else-if="!recycleRows.length" class="text-muted py-3">Không có sản phẩm nào bị ẩn.</div>
-      <div v-else style="max-height:420px;overflow:auto">
-        <table class="table table-sm table-hover align-middle mb-0">
-          <thead><tr><th style="width:44px">STT</th><th>Mã</th><th>Tên sản phẩm</th><th>Thương hiệu</th><th></th></tr></thead>
-          <tbody>
-            <tr v-for="(r, i) in recycleRows" :key="r.id ?? r.ma">
-              <td>{{ i + 1 }}</td>
-              <td class="fw-semibold">{{ r.ma }}</td>
-              <td>{{ r.ten }}</td>
-              <td>{{ r.thuongHieu }}</td>
-              <td class="text-end">
-                <button class="btn btn-sm btn-primary py-0 px-2" @click="restoreSP(r)">
-                  <i class="bi bi-arrow-counterclockwise"></i> Khôi phục
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </AppModal>
+    <!-- Thùng rác: biến thể / sản phẩm đã ẩn (xóa mềm) -->
+    <ThungRacModal ref="ctThungRac" tieu-de="Biến thể đã ẩn" rong="Không có biến thể nào bị ẩn."
+                   loi-tai="Không tải được danh sách biến thể bị ẩn" :tai="bienTheApi.recycle" :khoi-phuc="r => bienTheApi.restore(r.id)" @da-khoi-phuc="load">
+      <template #dau><th>Mã biến thể</th><th>Sản phẩm</th><th>Màu</th><th>Cỡ</th><th class="text-end">Đơn giá</th><th class="text-end">Tồn</th></template>
+      <template #dong="{ r }">
+        <td class="fw-semibold">{{ r.ma }}</td><td>{{ r.tenSanPham || '—' }}</td>
+        <td>{{ r.mau || '—' }}</td><td>{{ r.size || '—' }}</td>
+        <td class="text-end">{{ vnd(r.gia) }}</td><td class="text-end">{{ r.ton }}</td>
+      </template>
+    </ThungRacModal>
+    <ThungRacModal ref="spThungRac" tieu-de="Sản phẩm đã ẩn" rong="Không có sản phẩm nào bị ẩn."
+                   :tai="sanPhamApi.recycle" :khoi-phuc="r => sanPhamApi.restore(r.ma)" :khoa="r => r.id ?? r.ma" @da-khoi-phuc="load">
+      <template #dau><th>Mã</th><th>Tên sản phẩm</th><th>Thương hiệu</th></template>
+      <template #dong="{ r }"><td class="fw-semibold">{{ r.ma }}</td><td>{{ r.ten }}</td><td>{{ r.thuongHieu }}</td></template>
+    </ThungRacModal>
   </AppShell>
 </template>
 
@@ -811,18 +572,6 @@ async function ctAn() {
 .ins-static.chua-co { font-weight: 400; opacity: .75; font-style: italic; }
 .ct-hint { margin: 10px 0 0; font-size: 12px; line-height: 1.45; opacity: .9; }
 
-/* tóm tắt chỉ đọc trong modal chi tiết sản phẩm cha (nền trắng) */
-.sp-rollup { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c-border); font-size: 13px; }
-.sp-rollup-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
-.sp-rollup-warn { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--c-danger); }
-.sp-modal-img { border: 1px solid var(--c-border); }
-.sp-anh { border-top: 1px solid var(--c-border); }
-.sp-anh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
-.sp-anh-item { position: relative; border: 1px solid var(--c-border); border-radius: 8px; padding: 6px; background: #fff; }
-.sp-anh-item.dau { border-color: var(--c-primary); }
-.sp-anh-item img { width: 100%; height: 90px; object-fit: contain; background: #f7f9fb; border-radius: 6px; }
-.sp-anh-tag { position: absolute; top: 8px; left: 8px; background: var(--c-primary); color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 4px; }
-.sp-modal-img img { max-height: 180px; }
 .btn-eye { color: var(--c-primary); border: 1px solid var(--c-border); background: #fff; }
 .btn-eye:hover { background: var(--c-primary-subtle); color: var(--c-primary); }
 .row-active .btn-eye { border-color: #fff; }

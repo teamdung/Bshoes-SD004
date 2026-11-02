@@ -73,3 +73,10 @@ export function moiNhat() {
     }
   }
 }
+
+/** `@error` của ảnh sản phẩm: đường dẫn ảnh hỏng → ảnh mặc định (chỉ 1 lần, tránh lặp vô hạn nếu ảnh mặc định cũng lỗi). */
+export function anhDuPhong(e) {
+  if (e.target.dataset.duPhong) return
+  e.target.dataset.duPhong = '1'
+  e.target.src = ANH_MAC_DINH
+}
