@@ -28,7 +28,7 @@ onMounted(async () => {
   <div class="tgl">
     <div class="tgl-the">
       <div class="tgl-thuong-hieu"><i class="bi bi-bag-heart-fill"></i> BShoes</div>
-      <div class="small text-muted mb-3">Thanh toán chuyển khoản — <b>mô phỏng</b> (đồ án tốt nghiệp)</div>
+      <div class="small text-muted mb-3">Thanh toán chuyển khoản</div>
 
       <div v-if="dangXuLy" class="py-4"><div class="spinner-border text-success" role="status"></div><div class="mt-2">Đang thanh toán…</div></div>
 

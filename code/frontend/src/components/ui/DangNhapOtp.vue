@@ -63,7 +63,7 @@ async function xacNhan() {
   <div class="dn-otp">
     <!-- tin nhắn SMS mô phỏng (đồ án) -->
     <div v-if="smsMoPhong" class="sms-mo-phong" role="status" data-testid="sms-mo-phong">
-      <div class="small text-muted"><i class="bi bi-chat-dots-fill"></i> Tin nhắn SMS <b>(mô phỏng)</b> · BShoes</div>
+      <div class="small text-muted"><i class="bi bi-chat-dots-fill"></i> Tin nhắn SMS · BShoes</div>
       <div>Mã xác nhận đăng nhập BShoes của bạn là <b class="ma">{{ smsMoPhong }}</b>. Mã có hiệu lực 5 phút.</div>
       <button type="button" class="btn btn-link btn-sm p-0" @click="otp = smsMoPhong">Điền mã</button>
     </div>

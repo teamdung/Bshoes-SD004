@@ -127,7 +127,7 @@ onMounted(async () => {
       <div class="gg-hop">
         <div class="text-center mb-2">
           <div class="fs-5">Chọn tài khoản</div>
-          <div class="small text-muted">để tiếp tục tới <b>BShoes</b> · <span class="badge text-bg-light border">mô phỏng</span></div>
+          <div class="small text-muted">để tiếp tục tới <b>BShoes</b></div>
         </div>
         <button v-for="t in ggDaDung" :key="t.id" type="button" class="gg-tk" :disabled="dangGui" @click="chonGoogle(t.id, t.ten)">
           <span class="gg-av">{{ (t.ten || t.id).charAt(0).toUpperCase() }}</span>
@@ -147,7 +147,7 @@ onMounted(async () => {
     <!-- hộp đăng nhập Zalo mô phỏng -->
     <AppModal :open="moZalo" @update:open="v => (moZalo = v)" title="Đăng nhập với Zalo">
       <div class="zl-hop">
-        <div class="zl-dau"><span class="zalo-logo lon">Zalo</span><div class="small">BShoes muốn truy cập <b>tên</b> và <b>ảnh đại diện</b> Zalo của bạn · <span class="badge text-bg-light border">mô phỏng</span></div></div>
+        <div class="zl-dau"><span class="zalo-logo lon">Zalo</span><div class="small">BShoes muốn truy cập <b>tên</b> và <b>ảnh đại diện</b> Zalo của bạn</div></div>
         <button v-for="t in zlDaDung" :key="t.id" type="button" class="gg-tk" :disabled="dangGui" @click="chonZalo(t.id, t.ten)">
           <span class="gg-av zl">{{ (t.ten || 'Z').charAt(0).toUpperCase() }}</span>
           <span class="text-start"><span class="d-block fw-semibold">{{ t.ten }}</span><span class="small text-muted">{{ t.id }}</span></span>
