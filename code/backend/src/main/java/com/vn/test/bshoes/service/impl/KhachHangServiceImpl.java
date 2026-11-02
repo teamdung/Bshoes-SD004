@@ -256,7 +256,8 @@ public class KhachHangServiceImpl implements KhachHangService {
     @Transactional
     public void doiMatKhau(int idKhachHang, String matKhauCu, String matKhauMoi) {
         KhachHang e = require(idKhachHang);
-        if (!PasswordHasher.matches(matKhauCu, e.getMatKhau())) {
+        // Tài khoản tạo bằng Google chưa có mật khẩu: khách đã đăng nhập (qua Google) đặt mới luôn.
+        if (e.getMatKhau() != null && !PasswordHasher.matches(matKhauCu, e.getMatKhau())) {
             throw new IllegalArgumentException("Mật khẩu hiện tại không đúng");
         }
         kiemTraMatKhau(matKhauMoi);
@@ -264,5 +265,53 @@ public class KhachHangServiceImpl implements KhachHangService {
         e.setNguoiCapNhat(e.getMaKhachHang());
         e.setNgayCapNhat(Instant.now());
         repo.save(e);
+    }
+
+    // ---------------------------------------------------------------- đăng nhập Google (UC-AD-62)
+
+    @Override
+    @Transactional
+    public KhachHangDto dangNhapGoogle(String googleSub, String email, String ten) {
+        if (clean(googleSub) == null) throw new IllegalArgumentException("Thiếu mã tài khoản Google");
+        String mail = clean(email);
+        if (mail == null) throw new IllegalArgumentException("Tài khoản Google không có email");
+        KhachHang e = repo.findByGoogleSub(googleSub);
+        if (e == null) {
+            e = repo.findActiveByEmail(mail);
+            if (e != null) {
+                if (e.getGoogleSub() != null) {   // email này đã gắn với tài khoản Google khác
+                    throw new IllegalStateException("Email này đã liên kết với một tài khoản Google khác");
+                }
+                e.setGoogleSub(googleSub);
+                e.setNguoiCapNhat("Google");
+                e.setNgayCapNhat(Instant.now());
+                e = repo.save(e);
+            } else {
+                KhachHang moi = new KhachHang();
+                moi.setTenKhachHang(tenTuGoogle(ten, mail));
+                moi.setEmail(mail);
+                moi.setGoogleSub(googleSub);
+                moi.setTrangThai(Boolean.TRUE);
+                e = luuMoi(moi, "Đăng nhập Google");
+            }
+        }
+        if (Boolean.TRUE.equals(e.getTrangThaiXoa()) || Boolean.FALSE.equals(e.getTrangThai())) {
+            throw new IllegalStateException("Tài khoản đã bị khóa, vui lòng liên hệ cửa hàng");
+        }
+        return toDto(e);
+    }
+
+    /** Tên Google có thể chứa số / ký tự lạ hoặc quá dài: không hợp lệ thì dùng "Khách hàng". */
+    static String tenTuGoogle(String ten, String email) {
+        String t = clean(ten);
+        if (t != null && t.length() <= TEN_TOI_DA && TEN.matcher(t).matches()) return t;
+        return "Khách hàng";
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> baoMat(int idKhachHang) {
+        KhachHang e = require(idKhachHang);
+        return java.util.Map.of("coMatKhau", e.getMatKhau() != null, "lienKetGoogle", e.getGoogleSub() != null);
     }
 }

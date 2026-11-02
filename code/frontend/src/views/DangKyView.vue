@@ -42,6 +42,7 @@
             {{ dangGui ? 'Đang tạo tài khoản...' : 'Đăng ký' }}
           </button>
         </form>
+        <NutDangNhapGoogle @xong="router.push(duongDanQuayLai(route.query.redirect))" />
         <div class="mt-3 small text-center">Đã có tài khoản? <router-link :to="linkDangNhap">Đăng nhập</router-link></div>
       </div>
     </div>
@@ -51,6 +52,7 @@
 
 <script setup>
 import StoreFooter from '../components/ui/StoreFooter.vue'
+import NutDangNhapGoogle from '../components/ui/NutDangNhapGoogle.vue'
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authApi } from '../api/auth'

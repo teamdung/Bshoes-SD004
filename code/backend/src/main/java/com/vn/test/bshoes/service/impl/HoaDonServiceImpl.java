@@ -904,7 +904,8 @@ public class HoaDonServiceImpl implements HoaDonService {
             activeLines(idHoaDon).forEach(hoaDonChiTietRepository::delete);
         }
         if (nhatKyThaoTacService != null) {
-            nhatKyThaoTacService.ghiLog(null, "HUY_DON", "HOA_DON", h.getMaHoaDon(), "Chờ xác nhận", "Đã hủy", "Hủy hóa đơn: " + h.getMaHoaDon());
+            nhatKyThaoTacService.ghiLog(null, "HUY_DON", "HOA_DON", h.getMaHoaDon(), tt == DA_XAC_NHAN ? "Đã xác nhận" : "Chờ xác nhận",
+                    "Đã hủy", ghiChuLichSu != null ? ghiChuLichSu : "Hủy hóa đơn: " + h.getMaHoaDon());
         }
         return chuyenTrangThai(h, DA_HUY, idNhanVien,
                 ghiChuLichSu != null ? ghiChuLichSu : "Huỷ hóa đơn: " + h.getMaHoaDon());

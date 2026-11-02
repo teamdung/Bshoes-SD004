@@ -66,6 +66,13 @@ public class KhachProfileController {
         return asKhach(token, id -> khachService.updateProfile(id, dto));
     }
 
+    /** UC-AD-62: đã có mật khẩu chưa (tài khoản tạo bằng Google thì chưa) / đã liên kết Google chưa. */
+    @GetMapping("/bao-mat")
+    public ResponseEntity<?> baoMat(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        return asKhach(token, khachService::baoMat);
+    }
+
+    /** Đổi mật khẩu; tài khoản chưa có mật khẩu (tạo bằng Google) thì đặt mới, bỏ qua mật khẩu cũ. */
     @PutMapping("/mat-khau")
     public ResponseEntity<?> doiMatKhau(@RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token,
                                         @RequestBody DoiMatKhauRequest req) {

@@ -146,4 +146,14 @@ class PhieuTraHangXuLyTest {
         phieu.setTrangThai(TraHangCodes.TT_CHO_DUYET);
         assertThatThrownBy(() -> service.nhanHangTra(3, "NV002")).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    @DisplayName("UC-AD-66: hoàn tiền phiếu trả hàng ghi nhật ký thao tác (người làm, số tiền); trả lại khách thì không")
+    void hoanTienGhiNhatKy() {
+        NhatKyThaoTacService nk = mock(NhatKyThaoTacService.class);
+        service.setNhatKyThaoTacService(nk);
+        service.xuLy(3, hinhThuc(TraHangCodes.XL_HOAN_TIEN), 2, "NV002");
+        verify(nk).ghiLog(eq("NV002"), eq("HOAN_TIEN"), eq("PHIEU_TRA_HANG"), eq("PT00003"), eq("Hợp lệ"),
+                eq("Đã hoàn 9370000 đ"), anyString());
+    }
 }

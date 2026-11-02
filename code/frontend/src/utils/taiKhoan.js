@@ -57,7 +57,9 @@ export function loiHoSo(f) {
 }
 
 /** Form đổi mật khẩu: bắt buộc mật khẩu hiện tại. */
-export function loiDoiMatKhau({ matKhauCu, matKhauMoi, nhapLai }) {
+export function loiDoiMatKhau({ matKhauCu, matKhauMoi, nhapLai }, coMatKhau = true) {
+  // UC-AD-62: tài khoản tạo bằng Google chưa có mật khẩu → đặt mới, không hỏi mật khẩu hiện tại
+  if (!coMatKhau) return loiMatKhauMoi(matKhauMoi, nhapLai)
   if (!matKhauCu) return 'Nhập mật khẩu hiện tại'
   const loi = loiMatKhauMoi(matKhauMoi, nhapLai)
   if (loi) return loi

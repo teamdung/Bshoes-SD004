@@ -657,6 +657,16 @@ CREATE TABLE khach_hang
 );
 GO
 
+/*
+    UC-AD-62: đăng nhập Google — google_sub là mã tài khoản Google ("sub" trong ID token),
+    mỗi tài khoản Google gắn với đúng một khách. Tài khoản tạo bằng Google có mat_khau NULL,
+    khách đặt mật khẩu sau ở trang Tài khoản.
+*/
+ALTER TABLE khach_hang ADD google_sub VARCHAR(64) NULL;
+GO
+CREATE UNIQUE INDEX UQ_khach_hang_google_sub ON khach_hang(google_sub) WHERE google_sub IS NOT NULL;
+GO
+
 
 CREATE TABLE dia_chi
 (
@@ -3251,10 +3261,10 @@ VALUES
 (
     4, 3, 3,
     'HD004',
-    8580000,
+    9370000,
     300000,
-    8280000,
-    8280000,
+    9070000,
+    9070000,
     0,
     N'Phạm Ngọc Lan',
     '0911000004',
@@ -3299,18 +3309,19 @@ INSERT INTO hoa_don_chi_tiet
 VALUES
 
 -- HD001
+-- Dòng hàng ghi giá trước voucher (giống đơn tạo từ app); voucher trừ ở tổng hóa đơn.
 (1, 1, 'AF1-WHT-40',
  N'Nike Air Force 1 White',
- 2890000, 1, 100000, 2790000),
+ 2890000, 1, 0, 2890000),
 
 -- HD002: 2 sản phẩm
 (2, 5, 'DUNK-PANDA-40',
  N'Nike Dunk Low Panda',
- 3190000, 1, 319000, 2871000),
+ 3190000, 1, 0, 3190000),
 
 (2, 6, 'DUNK-PANDA-41',
  N'Nike Dunk Low Panda',
- 3190000, 1, 319000, 2871000),
+ 3190000, 1, 0, 3190000),
 
 -- HD003
 (3, 8, 'PEG-BLU-41',
@@ -3320,11 +3331,11 @@ VALUES
 -- HD004
 (4, 11, 'UB-BLK-41',
  N'Adidas Ultraboost',
- 3890000, 1, 150000, 3740000),
+ 3890000, 1, 0, 3890000),
 
 (4, 12, 'UB-BLK-42',
  N'Adidas Ultraboost',
- 3890000, 1, 150000, 3740000),
+ 3890000, 1, 0, 3890000),
 
 (4, 17, 'CON-WHT-40',
  N'Converse Chuck Taylor',
@@ -3455,7 +3466,7 @@ INSERT INTO thanh_toan_hoa_don
     nguoi_tao
 )
 VALUES
-(4, 2, 4280000,
+(4, 2, 5070000,
  'BANK-HD004-001',
  1,
  N'Thanh toán chuyển khoản', N'NV003');

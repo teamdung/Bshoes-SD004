@@ -70,6 +70,14 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         this.diemThuongService = diemThuongService;
     }
 
+    // UC-AD-66: hoàn tiền qua phiếu trả hàng ghi nhật ký thao tác (ai, lúc nào, bao nhiêu).
+    private com.vn.test.bshoes.service.NhatKyThaoTacService nhatKyThaoTacService;
+
+    @Autowired(required = false)
+    public void setNhatKyThaoTacService(com.vn.test.bshoes.service.NhatKyThaoTacService nhatKyThaoTacService) {
+        this.nhatKyThaoTacService = nhatKyThaoTacService;
+    }
+
     private void baoKetQua(PhieuTraHang p, String ketQua) {
         if (thongBaoService != null) thongBaoService.ketQuaDoiTra(p.getIdHoaDon(), p.getMaPhieuTra(), ketQua);
     }
@@ -326,6 +334,10 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         }
         if (hinhThuc == XL_HOAN_TIEN && tongHoan.signum() > 0 && diemThuongService != null) {
             diemThuongService.hoanTienMotPhan(p.getIdHoaDon(), tongHoan);
+        }
+        if (hinhThuc == XL_HOAN_TIEN && tongHoan.signum() > 0 && nhatKyThaoTacService != null) {
+            nhatKyThaoTacService.ghiLog(nguoiCapNhat, "HOAN_TIEN", "PHIEU_TRA_HANG", p.getMaPhieuTra(), "Hợp lệ",
+                    "Đã hoàn " + tongHoan.toPlainString() + " đ", "Hoàn tiền phiếu " + p.getMaPhieuTra());
         }
         if (hinhThuc == XL_HOAN_TIEN && tongHoan.signum() > 0) {
             khoWriter.ghiHoanTien(p.getIdHoaDon(), tongHoan, "Hoàn tiền phiếu " + p.getMaPhieuTra(), cat(nguoiCapNhat, 50));

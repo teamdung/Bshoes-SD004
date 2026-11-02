@@ -15,6 +15,10 @@ export const authApi = {
   khachLogout: (token) => http.post('/auth/khach/logout', null, asKhach(token)).then(r => r.data).catch(() => null),
   khachRegister: (data) => http.post('/auth/khach/register', data).then(r => r.data),
   khachMe: (token) => http.get('/auth/khach/me', asKhach(token)).then(r => r.data),
+  // UC-AD-62: đăng nhập Google — cấu hình (Client ID) và gửi ID token; trạng thái mật khẩu / liên kết
+  khachGoogleCauHinh: () => http.get('/auth/khach/google/cau-hinh').then(r => r.data),
+  khachGoogle: (idToken) => http.post('/auth/khach/google', { idToken }).then(r => r.data),
+  khachBaoMat: (token) => http.get('/khach/bao-mat', asKhach(token)).then(r => r.data),
   khachUpdateProfile: (token, data) => http.put('/khach/profile', data, asKhach(token)).then(r => r.data),
   khachDoiMatKhau: (token, matKhauCu, matKhauMoi) =>
     http.put('/khach/mat-khau', { matKhauCu, matKhauMoi }, asKhach(token)).then(r => r.data),
