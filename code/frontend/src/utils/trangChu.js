@@ -110,3 +110,17 @@ export function gomMau(khop, tatCa = khop) {
 export function demMau(ds, idLoai) {
   return new Set((ds || []).filter(p => p.idLoaiSanPham === idLoai).map(khoaSp)).size
 }
+
+/** Nhóm hiển thị: 0 = đang bán, 1 = đặt trước (sắp bán), 2 = hết hàng. */
+export const nhomBan = m => (m.coTheMua ? 0 : m.datTruoc ? 1 : 2)
+
+/**
+ * Sắp xếp thẻ mẫu (UC-AD-77): mẫu đang bán luôn đứng trước, rồi mẫu đặt trước, cuối cùng hết hàng;
+ * trong từng nhóm theo lựa chọn của khách — 'asc' / 'desc' theo giá "Từ", mặc định bán chạy.
+ */
+export function sapXepMau(ds, kieu = 'hot') {
+  const tieuChi = kieu === 'asc' ? (x, y) => x.giaTu - y.giaTu
+    : kieu === 'desc' ? (x, y) => y.giaTu - x.giaTu
+      : (x, y) => y.ban - x.ban
+  return [...ds].sort((x, y) => nhomBan(x) - nhomBan(y) || tieuChi(x, y))
+}
