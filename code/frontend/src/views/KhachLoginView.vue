@@ -2,7 +2,7 @@
   <div class="auth-page">
     <div class="auth-card card shadow-sm">
       <div class="card-body p-4">
-        <router-link to="/home" class="brand"><i class="bi bi-bag-heart-fill"></i> BShoes</router-link>
+        <router-link to="/home" class="brand"><BrandLogo :size="36" /></router-link>
         <h4 class="fw-bold mt-2 mb-3">Đăng nhập</h4>
         <div v-if="tuGioHang" class="alert alert-info py-2 small">
           Vui lòng đăng nhập để mua hàng. Chưa có tài khoản? <router-link :to="linkDangKy">Đăng ký ngay</router-link>
@@ -90,14 +90,14 @@ async function submit() {
 </script>
 
 <style scoped>
-.auth-page { min-height: 100vh; background: #f4f6f8; display: flex; flex-direction: column; }
+.auth-page { min-height: 100vh; background: var(--bg-store); display: flex; flex-direction: column; }
 /* form ở giữa phần trên, footer chung (StoreFooter) nằm dưới, full ngang */
 .auth-page > .auth-card { margin: 32px auto; }
 .auth-card { width: calc(100% - 32px); max-width: 400px; border: none; border-radius: 14px; }
-.brand { color: #0B895A; font-weight: 800; font-size: 22px; text-decoration: none; }
-.btn-brand { background: #0B895A; color: #fff; font-weight: 600; }
-.btn-brand:hover { background: #0E9F67; color: #fff; }
+.brand { color: #0F52BA; font-weight: 800; font-size: 22px; text-decoration: none; }
+.btn-brand { background: #0F52BA; color: #fff; font-weight: 600; }
+.btn-brand:hover { background: #0C4399; color: #fff; }
 .dn-tab { display: flex; border-bottom: 1px solid #e5e9ef; }
 .dn-tab-nut { flex: 1; border: none; background: none; padding: 8px; color: #6b7280; font-weight: 600; border-bottom: 2px solid transparent; }
-.dn-tab-nut.on { color: #0B895A; border-bottom-color: #0B895A; }
+.dn-tab-nut.on { color: #0F52BA; border-bottom-color: #0F52BA; }
 </style>

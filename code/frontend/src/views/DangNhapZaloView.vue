@@ -30,12 +30,12 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="d-flex align-items-center justify-content-center" style="min-height:100vh;background:#f4f6f8">
+  <div class="d-flex align-items-center justify-content-center" style="min-height:100vh;background: var(--bg-store)">
     <div class="card p-4 text-center" style="max-width:380px;border:none;border-radius:14px">
       <template v-if="!loi"><div class="spinner-border text-primary mx-auto"></div><div class="mt-2">Đang đăng nhập bằng Zalo…</div></template>
       <template v-else>
         <div class="text-danger mb-3">{{ loi }}</div>
-        <router-link to="/dang-nhap" class="btn btn-success">Về trang đăng nhập</router-link>
+        <router-link to="/dang-nhap" class="btn btn-primary">Về trang đăng nhập</router-link>
       </template>
     </div>
   </div>

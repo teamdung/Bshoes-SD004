@@ -89,7 +89,7 @@ async function gui() {
     </template>
     <template #footer>
       <button class="btn btn-outline-secondary" @click="mo = false; emit('close')">Để sau</button>
-      <button class="btn btn-success" :disabled="dangGui || dangTai" @click="gui"><i class="bi bi-send"></i> {{ dangGui ? 'Đang gửi…' : 'Gửi đánh giá' }}</button>
+      <button class="btn btn-primary" :disabled="dangGui || dangTai" @click="gui"><i class="bi bi-send"></i> {{ dangGui ? 'Đang gửi…' : 'Gửi đánh giá' }}</button>
     </template>
   </AppModal>
 </template>
@@ -101,7 +101,7 @@ async function gui() {
 .dg-anh { position:relative; width:72px; height:72px; border-radius:8px; overflow:hidden; border:1px solid #e5e9ef; }
 .dg-anh img { width:100%; height:100%; object-fit:cover; }
 .dg-xoa { position:absolute; top:2px; right:2px; border:none; border-radius:50%; width:20px; height:20px; padding:0; line-height:1; background:rgba(0,0,0,.55); color:#fff; }
-.dg-them { width:72px; height:72px; border:1px dashed #0B895A; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#0B895A; cursor:pointer; font-size:12px; }
+.dg-them { width:72px; height:72px; border:1px dashed #0F52BA; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#0F52BA; cursor:pointer; font-size:12px; }
 .dg-them .bi { font-size:20px; }
 .dg-them.dis { opacity:.5; cursor:wait; }
 </style>

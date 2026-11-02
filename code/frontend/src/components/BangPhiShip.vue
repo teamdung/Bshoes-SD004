@@ -52,7 +52,7 @@ onMounted(tai)
                 <div class="small text-muted text-end">{{ vnd(v.phiShip) }}</div></td>
               <td><input type="number" min="0" step="100000" class="form-control form-control-sm text-end f-mien" v-model="v.mienPhiTu"></td>
               <td><input type="number" min="0" max="60" class="form-control form-control-sm text-end f-ngay" v-model.number="v.soNgayGiao"></td>
-              <td><button class="btn btn-sm btn-success" :disabled="dangLuu === v.id" @click="luu(v)">Lưu</button></td>
+              <td><button class="btn btn-sm btn-primary" :disabled="dangLuu === v.id" @click="luu(v)">Lưu</button></td>
             </tr>
           </tbody>
         </table>

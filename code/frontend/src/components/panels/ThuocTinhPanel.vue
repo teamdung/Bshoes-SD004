@@ -114,7 +114,7 @@ onMounted(load)
           <button class="btn btn-sm btn-outline-secondary" @click="exportCsv"><i class="bi bi-download"></i> Export</button>
           <input ref="fileInput" type="file" accept=".csv" class="d-none" @change="importCsv">
           <span class="badge bg-light text-dark border">{{ activeLabel }} · {{ filtered.length }}</span>
-          <button class="btn btn-sm btn-success ms-auto" @click="reset"><i class="bi bi-plus-lg"></i> Thêm</button>
+          <button class="btn btn-sm btn-primary ms-auto" @click="reset"><i class="bi bi-plus-lg"></i> Thêm</button>
         </div>
 
         <div class="d-flex gap-3">
@@ -138,8 +138,8 @@ onMounted(load)
           </div>
           <!-- type filter buttons (5_pannel: Tất cả / Màu sắc / Hãng / ...) -->
           <div class="tt-filters d-flex flex-column gap-1">
-            <button class="btn btn-sm" :class="filterKey === 'all' ? 'btn-success' : 'btn-outline-secondary'" @click="pickFilter('all')">Tất cả</button>
-            <button v-for="t in ATTR_TYPES" :key="t.key" class="btn btn-sm text-nowrap" :class="filterKey === t.key ? 'btn-success' : 'btn-outline-secondary'" @click="pickFilter(t.key)">{{ t.label }}</button>
+            <button class="btn btn-sm" :class="filterKey === 'all' ? 'btn-primary' : 'btn-outline-secondary'" @click="pickFilter('all')">Tất cả</button>
+            <button v-for="t in ATTR_TYPES" :key="t.key" class="btn btn-sm text-nowrap" :class="filterKey === t.key ? 'btn-primary' : 'btn-outline-secondary'" @click="pickFilter(t.key)">{{ t.label }}</button>
           </div>
         </div>
       </div></div>
@@ -167,8 +167,8 @@ onMounted(load)
         </div>
         <div class="d-flex gap-2">
           <button class="btn btn-outline-secondary flex-fill" @click="reset">Làm mới</button>
-          <button class="btn btn-success flex-fill" @click="taoMoi">Tạo mới</button>
-          <button class="btn btn-success flex-fill" :disabled="!form.id" @click="save">Lưu (Sửa)</button>
+          <button class="btn btn-primary flex-fill" @click="taoMoi">Tạo mới</button>
+          <button class="btn btn-primary flex-fill" :disabled="!form.id" @click="save">Lưu (Sửa)</button>
         </div>
       </div></div>
     </div>
@@ -181,10 +181,10 @@ onMounted(load)
 .ma-static.chua-co { font-weight: 400; opacity: .7; font-style: italic; }
 
 .tt-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
-.tt-table thead th { position: sticky; top: 0; background: var(--c-primary, #0B895A); color: #fff; font-size: 12px; white-space: nowrap; }
-.tt-table tbody tr.sel > td { background: var(--c-primary-subtle, #E7F4EF); }
+.tt-table thead th { position: sticky; top: 0; background: var(--c-primary, #0F52BA); color: #fff; font-size: 12px; white-space: nowrap; }
+.tt-table tbody tr.sel > td { background: var(--c-primary-subtle, #E8F0FC); }
 .tt-filters { min-width: 132px; }
-.badge.bg-primary-subtle { background: #E7F4EF; }
-.text-primary-emphasis { color: #0A6E48; }
+.badge.bg-primary-subtle { background: #E8F0FC; }
+.text-primary-emphasis { color: #0B3E8F; }
 @media (max-width: 992px) { .tt-grid { grid-template-columns: 1fr; } }
 </style>

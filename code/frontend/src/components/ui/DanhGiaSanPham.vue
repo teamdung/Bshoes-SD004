@@ -50,10 +50,10 @@ function ngay(iso) { return iso ? new Date(iso).toLocaleDateString('vi-VN') : ''
         </div>
       </div>
       <div class="dgsp-loc mb-2" role="group" aria-label="Lọc đánh giá">
-        <button class="btn btn-sm" :class="!loc.soSao && !loc.coAnh ? 'btn-success' : 'btn-outline-secondary'" @click="chonLoc(null)">Tất cả</button>
-        <button v-for="s in [5, 4, 3, 2, 1]" :key="s" class="btn btn-sm" :class="loc.soSao === s ? 'btn-success' : 'btn-outline-secondary'"
+        <button class="btn btn-sm" :class="!loc.soSao && !loc.coAnh ? 'btn-primary' : 'btn-outline-secondary'" @click="chonLoc(null)">Tất cả</button>
+        <button v-for="s in [5, 4, 3, 2, 1]" :key="s" class="btn btn-sm" :class="loc.soSao === s ? 'btn-primary' : 'btn-outline-secondary'"
                 @click="chonLoc(s)">{{ s }} sao ({{ tt.phanBo[s] || 0 }})</button>
-        <button class="btn btn-sm" :class="loc.coAnh ? 'btn-success' : 'btn-outline-secondary'" @click="chonLoc(null, true)">Có ảnh ({{ tt.soCoAnh }})</button>
+        <button class="btn btn-sm" :class="loc.coAnh ? 'btn-primary' : 'btn-outline-secondary'" @click="chonLoc(null, true)">Có ảnh ({{ tt.soCoAnh }})</button>
       </div>
       <div v-if="!ds.length" class="text-muted small py-2">Không có đánh giá phù hợp.</div>
       <div v-for="d in ds" :key="d.id" class="dgsp-muc">
@@ -87,7 +87,7 @@ function ngay(iso) { return iso ? new Date(iso).toLocaleDateString('vi-VN') : ''
 .dgsp-phan-bo .n { width:24px; text-align:right; }
 .dgsp-loc { display:flex; gap:6px; flex-wrap:wrap; }
 .dgsp-muc { border-top:1px solid #f0f2f5; padding:10px 0; }
-.avatar { width:32px; height:32px; border-radius:50%; background:#E7F4EF; color:#0B895A; display:flex; align-items:center; justify-content:center; font-weight:700; }
+.avatar { width:32px; height:32px; border-radius:50%; background:#E8F0FC; color:#0F52BA; display:flex; align-items:center; justify-content:center; font-weight:700; }
 .dgsp-nd { white-space:pre-line; }
 .dgsp-anh { width:72px; height:72px; padding:0; border:1px solid #e5e9ef; border-radius:8px; overflow:hidden; background:#fff; }
 .dgsp-anh img { width:100%; height:100%; object-fit:cover; }

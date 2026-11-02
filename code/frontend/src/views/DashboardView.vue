@@ -10,7 +10,7 @@ import { vnd } from '../utils/format'
 import { locTonKho, tonKhoXlsHtml } from '../utils/tonKho'
 
 // dataviz palette (validated colorblind-safe): blue / green / magenta + brand green
-const S = { blue: '#2a78d6', green: '#008300', magenta: '#e87ba4', brand: '#0B895A' }
+const S = { blue: '#2a78d6', green: '#008300', magenta: '#e87ba4', brand: '#0F52BA' }
 const GRID = '#e1e0d9', MUTED = '#898781'
 
 const IMG = n => `/images/shoes/img_shoe_${n}.png`
@@ -371,12 +371,12 @@ function onYearChange() { reload() }
 
       <!-- featured / upcoming -->
       <div class="card-x mb-4">
-        <div class="hd"><span><i class="bi bi-stars text-warning"></i> Sản phẩm nổi bật &amp; sắp ra mắt</span><router-link to="/san-pham" class="small text-decoration-none" style="color:#0B895A">Quản lý sản phẩm →</router-link></div>
+        <div class="hd"><span><i class="bi bi-stars text-warning"></i> Sản phẩm nổi bật &amp; sắp ra mắt</span><router-link to="/san-pham" class="small text-decoration-none" style="color:#0F52BA">Quản lý sản phẩm →</router-link></div>
         <div class="bd"><div class="row row-cols-2 row-cols-md-4 g-3">
           <div class="col" v-for="f in featured" :key="f.ten">
             <div class="feat-card h-100">
               <div class="ph"><span class="soon" v-if="f.soon">{{ f.soon }}</span><img :src="f.img"></div>
-              <div class="p-2"><div class="small text-muted">{{ f.brand }}</div><div class="fw-semibold" style="font-size:13.5px">{{ f.ten }}</div><div class="fw-bold" style="color:#0B895A">{{ f.gia }}</div></div>
+              <div class="p-2"><div class="small text-muted">{{ f.brand }}</div><div class="fw-semibold" style="font-size:13.5px">{{ f.ten }}</div><div class="fw-bold" style="color:#0F52BA">{{ f.gia }}</div></div>
             </div>
           </div>
         </div></div>
@@ -386,15 +386,15 @@ function onYearChange() { reload() }
 </template>
 
 <style scoped>
-.viz { --brand:#0B895A; --good:#0ca30c; }
+.viz { --brand:#0F52BA; --good:#0ca30c; }
 .card-x { background:#fff; border:1px solid #e9edf2; border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.05); }
 .card-x .hd { padding:12px 16px; border-bottom:1px solid #eef1f4; font-weight:700; font-size:14px; display:flex; justify-content:space-between; align-items:center; }
 .card-x .bd { padding:14px 16px; }
 .kpi { border-left:4px solid var(--brand); }
 .kpi .lbl { color:#6b7280; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.3px; }
 .kpi .val { font-size:22px; font-weight:800; color:#1f2933; font-variant-numeric:tabular-nums; }
-.kpi .ic { width:38px; height:38px; border-radius:10px; background:#E7F4EF; color:var(--brand); display:flex; align-items:center; justify-content:center; font-size:18px; }
-.btn-green { background:var(--brand); color:#fff; } .btn-green:hover { background:#0E9F67; color:#fff; }
+.kpi .ic { width:38px; height:38px; border-radius:10px; background:#E8F0FC; color:var(--brand); display:flex; align-items:center; justify-content:center; font-size:18px; }
+.btn-green { background:var(--brand); color:#fff; } .btn-green:hover { background:#0C4399; color:#fff; }
 .legend { display:flex; gap:14px; font-size:12px; color:#52514e; }
 .legend i { width:10px; height:10px; border-radius:2px; display:inline-block; margin-right:5px; vertical-align:middle; }
 table.mini { font-size:13px; } table.mini td { padding:6px 4px; }

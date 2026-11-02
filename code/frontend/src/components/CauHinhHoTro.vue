@@ -56,7 +56,7 @@ onMounted(tai)
           <input id="ht-messenger" class="form-control form-control-sm" v-model="f.messenger" placeholder="https://m.me/ten-trang">
         </div>
         <div class="col-md-4 d-flex align-items-end">
-          <button class="btn btn-sm btn-success w-100" :disabled="dangLuu" @click="luu"><i class="bi bi-save"></i> Lưu</button>
+          <button class="btn btn-sm btn-primary w-100" :disabled="dangLuu" @click="luu"><i class="bi bi-save"></i> Lưu</button>
         </div>
       </div>
       <div v-if="loi" class="alert alert-danger py-1 px-2 small mt-2 mb-0" role="alert">{{ loi }}</div>

@@ -1,4 +1,5 @@
 <script setup>
+import BrandLogo from '../ui/BrandLogo.vue'
 import { RouterLink } from 'vue-router'
 import { useLayout } from '../../composables/useLayout'
 import { useAuth } from '../../composables/useAuth'
@@ -12,10 +13,7 @@ const { user } = useAuth()
       <button class="hamburger" type="button" title="Thu gọn / mở menu" @click="toggleSidebar">
         <i class="bi bi-list"></i>
       </button>
-      <div class="d-flex flex-column justify-content-center">
-        <span class="brand">BShoes</span>
-        <span class="subtitle">Quản lý cửa hàng giày</span>
-      </div>
+      <RouterLink to="/" class="text-decoration-none"><BrandLogo :size="32" toi khau-hieu="Quản lý cửa hàng giày" /></RouterLink>
     </div>
 
     <div class="d-flex align-items-center gap-2">
@@ -52,19 +50,6 @@ const { user } = useAuth()
   transition: background-color var(--transition);
 }
 .hamburger:hover { background: rgba(255, 255, 255, 0.15); }
-
-.brand {
-  color: #fff;
-  font-weight: 700;
-  font-size: 1.05rem;
-  line-height: 1.1;
-}
-
-.subtitle {
-  color: rgba(255, 255, 255, 0.75);
-  font-size: 0.72rem;
-  line-height: 1.1;
-}
 
 .user-chip {
   color: rgba(255, 255, 255, 0.9);

@@ -21,7 +21,7 @@ function anhLoi(e) { if (!e.target.dataset.duPhong) { e.target.dataset.duPhong =
 <template>
   <section v-if="ds.length" class="spc" :aria-label="tieuDe">
     <div class="d-flex align-items-center mb-2">
-      <h6 class="fw-bold mb-0"><i class="bi" :class="icon" style="color:#0B895A"></i> {{ tieuDe }}</h6>
+      <h6 class="fw-bold mb-0"><i class="bi" :class="icon" style="color:#0F52BA"></i> {{ tieuDe }}</h6>
       <button v-if="xoaDuoc" type="button" class="btn btn-sm btn-link ms-auto p-0 text-muted" @click="emit('xoa')">Xóa</button>
     </div>
     <div class="spc-row">
@@ -49,5 +49,5 @@ function anhLoi(e) { if (!e.target.dataset.duPhong) { e.target.dataset.duPhong =
 .spc-body { padding:8px 10px 10px; }
 .spc-brand { font-size:11px; color:#9aa4b2; }
 .spc-ten { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.spc-gia { color:#0B895A; font-weight:800; font-size:14px; }
+.spc-gia { color:#0F52BA; font-weight:800; font-size:14px; }
 </style>

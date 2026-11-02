@@ -103,7 +103,7 @@ defineExpose({ themBienThe })
                   <td class="small"><b>{{ r.tenSanPham }}</b><div class="text-muted">{{ r.sku }} · {{ r.mau }} · size {{ r.size }}</div></td>
                   <td class="text-end text-nowrap"><b :class="r.ton === 0 ? 'text-danger' : 'text-warning'">{{ r.ton }}</b> / {{ r.tonToiThieu }}</td>
                   <td class="text-end text-nowrap">
-                    <button class="btn btn-sm btn-outline-success py-0" @click="themTuSapHet(r)" :aria-label="`Thêm ${r.sku} vào phiếu nhập`"><i class="bi bi-plus-lg"></i> Nhập</button>
+                    <button class="btn btn-sm btn-outline-primary py-0" @click="themTuSapHet(r)" :aria-label="`Thêm ${r.sku} vào phiếu nhập`"><i class="bi bi-plus-lg"></i> Nhập</button>
                     <button class="btn btn-sm btn-light py-0 ms-1" @click="xemLichSu(r.idSanPhamChiTiet, r.sku)" :aria-label="`Lịch sử tồn ${r.sku}`"><i class="bi bi-clock-history"></i></button>
                   </td>
                 </tr>
@@ -146,7 +146,7 @@ defineExpose({ themBienThe })
             <div class="d-flex align-items-center gap-2 flex-wrap">
               <span class="small">Tổng: <b>{{ tong.tongSl }}</b> sản phẩm<template v-if="tong.tongTien"> · <b>{{ vnd(tong.tongTien) }}</b></template></span>
               <button class="btn btn-sm btn-outline-secondary ms-auto" :disabled="!dong.length" @click="lamMoi">Làm mới</button>
-              <button class="btn btn-sm btn-success" :disabled="dangLuu || !dong.length" @click="luuPhieu"><i class="bi bi-check-lg"></i> Lưu phiếu nhập</button>
+              <button class="btn btn-sm btn-primary" :disabled="dangLuu || !dong.length" @click="luuPhieu"><i class="bi bi-check-lg"></i> Lưu phiếu nhập</button>
             </div>
           </div>
         </div>

@@ -88,9 +88,9 @@ async function submit() {
 
       <!-- xong: chuyển khoản tiền cọc -->
       <div v-if="done" class="pre-body text-center py-3">
-        <i class="bi bi-check-circle-fill" style="font-size:40px;color:#0B895A"></i>
+        <i class="bi bi-check-circle-fill" style="font-size:40px;color:#0F52BA"></i>
         <h5 class="fw-bold mt-2 mb-1">Đã giữ chỗ cho bạn!</h5>
-        <p class="text-muted mb-2">Mã phiếu: <span class="fw-bold" style="color:#0B895A">{{ done.ma }}</span></p>
+        <p class="text-muted mb-2">Mã phiếu: <span class="fw-bold" style="color:#0F52BA">{{ done.ma }}</span></p>
         <div class="pre-step text-start mb-2">
           <b>Bước cuối:</b> chuyển khoản <b>{{ vnd(done.tienCoc) }}</b> tiền cọc, nội dung <b>{{ done.ma }}</b>.
         </div>
@@ -175,18 +175,18 @@ async function submit() {
 <style scoped>
 .pre-back { position: fixed; inset: 0; background: rgba(15,28,23,.55); display: flex; align-items: center; justify-content: center; z-index: 1080; padding: 16px; }
 .pre-modal { background: #fff; border-radius: 14px; width: 100%; max-width: 440px; max-height: 92vh; overflow: auto; box-shadow: 0 18px 48px rgba(0,0,0,.28); }
-.pre-head { background: #0B895A; color: #fff; padding: 12px 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; border-radius: 14px 14px 0 0; }
+.pre-head { background: #0F52BA; color: #fff; padding: 12px 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; border-radius: 14px 14px 0 0; }
 .pre-head .btn-x { background: none; border: 0; color: #fff; opacity: .85; }
 .pre-body { padding: 16px; }
 .pre-prod { display: flex; gap: 12px; align-items: center; background: #f7f9fb; border-radius: 10px; padding: 10px; }
 .pre-prod img { width: 72px; height: 72px; object-fit: contain; flex-shrink: 0; }
-.pre-price { color: #0B895A; font-weight: 800; font-size: 15px; }
+.pre-price { color: #0F52BA; font-weight: 800; font-size: 15px; }
 .pre-note { background: #FFF4E0; color: #7a5b00; font-size: 12.5px; border-radius: 8px; padding: 8px 10px; }
 .pre-money { background: #f7f9fb; border: 1px solid #e5e9ef; border-radius: 8px; padding: 10px; font-size: 13px; }
-.pre-step { background: #E7F4EF; color: #0B5E3F; font-size: 13px; border-radius: 8px; padding: 8px 10px; }
+.pre-step { background: #E8F0FC; color: #0B5E3F; font-size: 13px; border-radius: 8px; padding: 8px 10px; }
 .pre-qr { width: 220px; max-width: 100%; border-radius: 8px; border: 1px solid #e5e9ef; }
 .lbl { font-size: 12px; font-weight: 600; color: #6b7280; margin-bottom: 2px; }
-.btn-pre-ok { background: #0B895A; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; }
-.btn-pre-ok:hover { background: #0E9F67; color: #fff; }
-.btn-pre-ok:disabled { background: #7fb9a2; }
+.btn-pre-ok { background: #0F52BA; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; }
+.btn-pre-ok:hover { background: #0C4399; color: #fff; }
+.btn-pre-ok:disabled { background: #8FAEDF; }
 </style>

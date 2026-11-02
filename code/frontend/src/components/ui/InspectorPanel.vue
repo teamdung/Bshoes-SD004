@@ -43,8 +43,8 @@ defineProps({
 .ins-fields { display: flex; flex-direction: column; gap: 8px; margin: 0; }
 
 .ins-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
-.ins-actions :deep(.btn-success) { background: #fff; color: var(--c-primary); border-color: #fff; font-weight: 600; }
-.ins-actions :deep(.btn-success:hover:not(:disabled)) { background: #f0f0f0; }
+.ins-actions :deep(.btn-primary) { background: #fff; color: var(--c-primary); border-color: #fff; font-weight: 600; }
+.ins-actions :deep(.btn-primary:hover:not(:disabled)) { background: #f0f0f0; }
 .ins-actions :deep(.btn-outline-danger) { background: #fff; color: var(--c-danger); border-color: var(--c-danger); font-weight: 600; }
 .ins-actions :deep(.btn:disabled) { opacity: .5; }
 

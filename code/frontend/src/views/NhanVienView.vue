@@ -203,9 +203,9 @@ async function doDelete() {
         </InspectorField>
 
         <template #actions>
-          <button class="btn btn-success w-100" @click="taoMoi">Tạo mới</button>
-          <button class="btn btn-success w-100" :disabled="!form.id" @click="luuSua">Lưu (Sửa)</button>
-          <button class="btn btn-success w-100" @click="lamMoi">Làm mới</button>
+          <button class="btn btn-primary w-100" @click="taoMoi">Tạo mới</button>
+          <button class="btn btn-primary w-100" :disabled="!form.id" @click="luuSua">Lưu (Sửa)</button>
+          <button class="btn btn-primary w-100" @click="lamMoi">Làm mới</button>
           <button class="btn btn-outline-danger w-100" :disabled="!form.id" @click="askDelete(form)">Xoá</button>
         </template>
       </InspectorPanel>
@@ -226,7 +226,7 @@ async function doDelete() {
   border: 1px solid #e5e9ef; background: #eef1f4; color: #6b7280;
   border-radius: 8px; padding: 8px 20px; font-size: 13px; font-weight: 600; cursor: pointer;
 }
-.nv-tab.active { background: var(--c-primary, #0B895A); color: #fff; border-color: var(--c-primary, #0B895A); }
+.nv-tab.active { background: var(--c-primary, #0F52BA); color: #fff; border-color: var(--c-primary, #0F52BA); }
 
 .nv-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
 .nv-master { min-width: 0; }

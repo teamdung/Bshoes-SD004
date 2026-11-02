@@ -22,11 +22,11 @@ export function buildWarrantyHtml(phieu) {
       body{width:320px;margin:0 auto;padding:12px;color:#111}
       h1{font-size:18px;text-align:center;margin:0 0 2px}
       .sub{text-align:center;font-size:11px;color:#555;margin-bottom:8px}
-      .tag{text-align:center;margin:6px 0;font-weight:700;color:#0B895A}
+      .tag{text-align:center;margin:6px 0;font-weight:700;color:#0F52BA}
       .meta{font-size:12px;margin-bottom:8px;border-bottom:1px dashed #999;padding-bottom:6px}
       .meta div{display:flex;justify-content:space-between;padding:1px 0;gap:8px}
       .meta .ly-do{color:#555;font-style:italic}
-      .grp{font-weight:700;font-size:12px;margin:8px 0 4px;color:#0B895A;text-transform:uppercase}
+      .grp{font-weight:700;font-size:12px;margin:8px 0 4px;color:#0F52BA;text-transform:uppercase}
       .thanks{text-align:center;font-size:11px;margin-top:10px;color:#555}
     </style></head><body>
     <h1>BShoes</h1>

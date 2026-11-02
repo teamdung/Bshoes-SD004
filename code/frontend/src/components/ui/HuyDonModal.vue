@@ -65,6 +65,6 @@ async function xacNhan() {
 
 <style scoped>
 .hd-ly-do { border:1px solid #e5e9ef; border-radius:8px; padding:7px 10px; font-size:14px; cursor:pointer; }
-.hd-ly-do.on { border-color:#0B895A; background:#E7F4EF; }
+.hd-ly-do.on { border-color:#0F52BA; background:#E8F0FC; }
 .hd-ly-do input { margin-right:6px; }
 </style>

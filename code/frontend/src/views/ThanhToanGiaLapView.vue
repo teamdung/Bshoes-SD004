@@ -1,6 +1,7 @@
 <script setup>
 // /thanh-toan-gia-lap/:id?k=… — trang mở ra khi khách quét QR thanh toán mô phỏng bằng điện thoại
 // (UC-AD-69, đồ án — không phải cổng thanh toán thật). Mở trang là ghi nhận đơn đã thanh toán.
+import BrandLogo from '../components/ui/BrandLogo.vue'
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { gioHangApi } from '../api/gioHang'
@@ -27,7 +28,7 @@ onMounted(async () => {
 <template>
   <div class="tgl">
     <div class="tgl-the">
-      <div class="tgl-thuong-hieu"><i class="bi bi-bag-heart-fill"></i> BShoes</div>
+      <div class="tgl-thuong-hieu"><BrandLogo :size="38" /></div>
       <div class="small text-muted mb-3">Thanh toán chuyển khoản</div>
 
       <div v-if="dangXuLy" class="py-4"><div class="spinner-border text-success" role="status"></div><div class="mt-2">Đang thanh toán…</div></div>
@@ -55,9 +56,9 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.tgl { min-height: 100vh; background: #f4f6f8; display: flex; align-items: center; justify-content: center; padding: 20px 16px; }
+.tgl { min-height: 100vh; background: var(--bg-store); display: flex; align-items: center; justify-content: center; padding: 20px 16px; }
 .tgl-the { width: 100%; max-width: 420px; background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(16,24,40,.08); padding: 24px 20px; text-align: center; }
-.tgl-thuong-hieu { color: #0B895A; font-weight: 800; font-size: 26px; }
+.tgl-thuong-hieu { color: #0F52BA; font-weight: 800; font-size: 26px; }
 .tgl-ket { border-radius: 12px; padding: 18px 14px; }
 .tgl-ket .bi { font-size: 56px; display: block; margin-bottom: 6px; }
 .tgl-ket.ok { background: #E6F4EA; color: #157347; }

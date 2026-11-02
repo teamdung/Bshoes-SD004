@@ -168,7 +168,7 @@ onMounted(load)
   <AppShell>
     <div class="d-flex justify-content-between align-items-center">
       <PageHeader title="Đơn giao hàng" />
-      <button class="btn btn-sm btn-success" @click="showAddKH = true"><i class="bi bi-person-plus"></i> Thêm khách hàng</button>
+      <button class="btn btn-sm btn-primary" @click="showAddKH = true"><i class="bi bi-person-plus"></i> Thêm khách hàng</button>
     </div>
     <div class="dh-tabs mb-2">
       <button v-for="t in tabs" :key="t.key" class="dh-tab" :class="{ active: tab === t.key }" @click="tab = t.key">
@@ -205,7 +205,7 @@ onMounted(load)
                 <td class="text-end text-nowrap">
                   <button v-if="tt(r).xacNhan" class="btn btn-sm btn-primary py-0 px-2 me-1" @click.stop="xacNhan(r)" title="Xác nhận"><i class="bi bi-clipboard-check"></i></button>
                   <button v-if="tt(r).dangGiao" class="btn btn-sm btn-outline-primary py-0 px-2 me-1" @click.stop="dangGiao(r)" title="Bắt đầu giao"><i class="bi bi-truck"></i></button>
-                  <button v-if="tt(r).daGiao" class="btn btn-sm btn-success py-0 px-2 me-1" @click.stop="daGiao(r)" title="Hoàn thành"><i class="bi bi-check2"></i></button>
+                  <button v-if="tt(r).daGiao" class="btn btn-sm btn-primary py-0 px-2 me-1" @click.stop="daGiao(r)" title="Hoàn thành"><i class="bi bi-check2"></i></button>
                   <button v-if="tt(r).huy" class="btn btn-sm btn-outline-secondary py-0 px-2 me-1" @click.stop="huy(r)" title="Hủy đơn"><i class="bi bi-x-lg"></i></button>
                   <button v-if="tt(r).traHang" class="btn btn-sm btn-outline-danger py-0 px-2" @click.stop="traHang(r)" title="Trả hàng"><i class="bi bi-arrow-return-left"></i></button>
                 </td>
@@ -243,17 +243,17 @@ onMounted(load)
               · {{ t.phuongThuc }} {{ vnd(t.soTien) }}
               <span class="text-muted">({{ trangThaiThanhToan(t.trangThai) }}<template v-if="t.ghiChu"> — {{ t.ghiChu }}</template>)</span>
               <span v-if="t.trangThai === 0" class="d-inline-flex gap-1 ms-1">
-                <button class="btn btn-sm btn-success py-0 px-2" @click="xacNhanCK(t)">Đã nhận tiền</button>
+                <button class="btn btn-sm btn-primary py-0 px-2" @click="xacNhanCK(t)">Đã nhận tiền</button>
                 <button class="btn btn-sm btn-outline-secondary py-0 px-2" @click="ckThatBai(t)">Không nhận được</button>
               </span>
             </li>
-            <li class="fw-bold" style="color:#0B895A"><b>Tổng phải trả:</b> {{ vnd(sel.tongTien) }}</li>
+            <li class="fw-bold" style="color:#0F52BA"><b>Tổng phải trả:</b> {{ vnd(sel.tongTien) }}</li>
           </ul>
           <div class="d-flex gap-2">
             <button class="btn btn-outline-secondary flex-fill" @click="inHoaDon"><i class="bi bi-printer"></i> In hóa đơn</button>
             <button v-if="tt(sel).xacNhan" class="btn btn-primary flex-fill" @click="xacNhan(sel)"><i class="bi bi-clipboard-check"></i> Xác nhận</button>
             <button v-if="tt(sel).dangGiao" class="btn btn-outline-primary flex-fill" @click="dangGiao(sel)"><i class="bi bi-truck"></i> Giao</button>
-            <button v-if="tt(sel).daGiao" class="btn btn-success flex-fill" @click="daGiao(sel)"><i class="bi bi-check2"></i> Hoàn thành</button>
+            <button v-if="tt(sel).daGiao" class="btn btn-primary flex-fill" @click="daGiao(sel)"><i class="bi bi-check2"></i> Hoàn thành</button>
             <button v-if="tt(sel).huy" class="btn btn-outline-secondary flex-fill" @click="huy(sel)"><i class="bi bi-x-lg"></i> Hủy</button>
             <button v-if="tt(sel).traHang" class="btn btn-outline-danger flex-fill" @click="traHang(sel)"><i class="bi bi-arrow-return-left"></i> Trả hàng</button>
           </div>
@@ -269,11 +269,11 @@ onMounted(load)
 .dh-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
 .dh-tab { border: 1px solid #e5e9ef; background: #eef1f4; color: #6b7280; border-radius: 8px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
 .dh-tab .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px; border-radius: 999px; background: #d5dbe2; color: #374151; font-size: 11px; }
-.dh-tab.active { background: #0B895A; color: #fff; border-color: #0B895A; }
-.dh-tab.active .n { background: #fff; color: #0B895A; }
+.dh-tab.active { background: #0F52BA; color: #fff; border-color: #0F52BA; }
+.dh-tab.active .n { background: #fff; color: #0F52BA; }
 .dh-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
-.dh-table thead th { position: sticky; top: 0; background: #0B895A; color: #fff; font-size: 12px; white-space: nowrap; }
-.dh-table tbody tr.sel > td { background: #E7F4EF; }
+.dh-table thead th { position: sticky; top: 0; background: #0F52BA; color: #fff; font-size: 12px; white-space: nowrap; }
+.dh-table tbody tr.sel > td { background: #E8F0FC; }
 .badge-soft { font-weight: 600; font-size: 11px; padding: 4px 8px; border-radius: 999px; }
 .b-wait { background: #FFF4E0; color: #9A6700; } .b-done { background: #E6F4EA; color: #157347; }
 .b-fail { background: #FDECEA; color: #B42318; } .b-exp { background: #eceff3; color: #556; }

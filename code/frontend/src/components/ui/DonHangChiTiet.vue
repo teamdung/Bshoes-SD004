@@ -64,5 +64,5 @@ const TT_THANH_TOAN = { 0: 'Chờ xác nhận', 1: 'Thành công', 2: 'Thất b�
 
 <style scoped>
 .don-ct { border-top: 1px dashed #e5e7eb; padding-top: 8px; }
-.tong { color: #0B895A; }
+.tong { color: #0F52BA; }
 </style>

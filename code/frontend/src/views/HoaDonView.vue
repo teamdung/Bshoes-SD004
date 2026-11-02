@@ -357,7 +357,7 @@ function donMoi() {
                   <td>{{ p.size }}</td>
                   <td class="text-end">{{ p.ton }}</td>
                   <td class="text-end">
-                    <button class="btn btn-sm btn-success py-0 px-2" :disabled="p.ton === 0" title="Thêm vào giỏ" @click="themVaLoc(p)">
+                    <button class="btn btn-sm btn-primary py-0 px-2" :disabled="p.ton === 0" title="Thêm vào giỏ" @click="themVaLoc(p)">
                       <i class="bi bi-plus-lg"></i>
                     </button>
                   </td>
@@ -403,7 +403,7 @@ function donMoi() {
                       <button class="btn btn-sm btn-outline-danger" @click.stop="bumpQty(dec, l)">−</button>
                       <input type="number" min="1" :max="l.ton" class="form-control form-control-sm text-center"
                              v-model.number="l.soLuong" @change="bumpQty(clampLine, l)" @click.stop>
-                      <button class="btn btn-sm btn-outline-success" @click.stop="bumpQty(inc, l)">+</button>
+                      <button class="btn btn-sm btn-outline-primary" @click.stop="bumpQty(inc, l)">+</button>
                     </div>
                   </td>
                   <td class="text-end">{{ vnd(l.gia) }}</td>
@@ -430,7 +430,7 @@ function donMoi() {
         <section class="card pos-panel">
           <header class="pos-panel-head">
             <h6 class="pos-title">ĐƠN ĐANG MỞ</h6>
-            <button class="btn btn-sm btn-success" @click="donMoi"><i class="bi bi-plus-lg"></i> Đơn mới</button>
+            <button class="btn btn-sm btn-primary" @click="donMoi"><i class="bi bi-plus-lg"></i> Đơn mới</button>
           </header>
           <div class="table-scroll" style="height: 150px">
             <table class="table table-sm table-hover align-middle pos-table mb-0">
@@ -515,7 +515,7 @@ function donMoi() {
               <div class="input-group input-group-sm">
                 <input id="pos-diem" type="number" min="0" :max="toiDaDiem" class="form-control text-end" v-model.number="active.diemSuDung"
                        :disabled="!toiDaDiem" placeholder="0" aria-label="Số điểm dùng">
-                <button type="button" class="btn btn-outline-success" :disabled="!toiDaDiem" @click="active.diemSuDung = toiDaDiem">Tối đa</button>
+                <button type="button" class="btn btn-outline-primary" :disabled="!toiDaDiem" @click="active.diemSuDung = toiDaDiem">Tối đa</button>
               </div>
               <div class="small text-muted fw-normal">Có {{ diemKhach.diem }} điểm · hạng {{ diemKhach.tenHang }} · dùng tối đa {{ toiDaDiem }}
                 <span v-if="tienDiem" class="text-danger">· −{{ vnd(tienDiem) }}</span></div>
@@ -537,7 +537,7 @@ function donMoi() {
           </div>
 
           <div class="green-actions">
-            <button class="btn btn-success w-100 btn-lg" :disabled="gio.length === 0 || paying" @click="taoHoaDon">
+            <button class="btn btn-primary w-100 btn-lg" :disabled="gio.length === 0 || paying" @click="taoHoaDon">
               <i class="bi bi-receipt"></i> {{ paying ? 'Đang tạo...' : 'Tạo hóa đơn' }}
             </button>
             <div class="d-flex gap-2">
@@ -556,12 +556,12 @@ function donMoi() {
       <div class="bs-modal text-center">
         <h5 class="mb-1">Chuyển khoản VietQR</h5>
         <div class="text-muted small mb-2">Quét mã để thanh toán <b>{{ vnd(qrAmount) }}</b></div>
-        <div v-if="qrLabel" class="small mb-2" style="color:#0B895A">{{ qrLabel }}</div>
+        <div v-if="qrLabel" class="small mb-2" style="color:#0F52BA">{{ qrLabel }}</div>
         <img :src="qrUrl" alt="VietQR" style="width:240px;height:240px;object-fit:contain" @error="e => e.target.style.opacity = .2" />
         <div class="small text-muted mb-3">BShoes • VCB • 1234567890 • ND: {{ active.ma }}</div>
         <div class="d-flex gap-2">
           <button class="btn btn-outline-secondary flex-fill" @click="showQR = false">Huỷ</button>
-          <button class="btn btn-success flex-fill" @click="confirmQR">Đã chuyển khoản</button>
+          <button class="btn btn-primary flex-fill" @click="confirmQR">Đã chuyển khoản</button>
         </div>
       </div>
     </div>
@@ -576,7 +576,7 @@ function donMoi() {
         </div>
         <div class="d-flex gap-2">
           <button class="btn btn-outline-secondary flex-fill" @click="showManual = false">Đóng</button>
-          <button class="btn btn-success flex-fill" @click="confirmManual">Thêm</button>
+          <button class="btn btn-primary flex-fill" @click="confirmManual">Thêm</button>
         </div>
       </div>
     </div>
@@ -595,7 +595,7 @@ function donMoi() {
         <div class="mb-3"><label class="form-label small mb-1">Địa chỉ</label><input class="form-control form-control-sm" v-model="newKH.diaChi"></div>
         <div class="d-flex gap-2">
           <button class="btn btn-outline-secondary flex-fill" @click="showAddKH = false">Huỷ</button>
-          <button class="btn btn-success flex-fill" @click="saveKH">Lưu &amp; gán</button>
+          <button class="btn btn-primary flex-fill" @click="saveKH">Lưu &amp; gán</button>
         </div>
       </div>
     </div>
@@ -671,7 +671,7 @@ function donMoi() {
 .green-box { background: rgba(255,255,255,.12); border-radius: var(--radius-sm); padding: 10px; }
 .green-box .input-group-text { background: #fff; }
 
-/* Actions inside the green panel: white on green. `btn-success` here was the same
+/* Actions inside the green panel: white on green. `btn-primary` here was the same
    green as the panel behind it, so "Thêm khách hàng mới" / "Khách vãng lai" /
    "Nhập sdt" read as flat text with no visible button edge. */
 .btn-white {
@@ -707,8 +707,8 @@ function donMoi() {
 .gf-note { grid-template-columns: 130px 1fr; align-items: start; }
 
 .green-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
-.green-actions .btn-success { background: #fff; color: var(--c-primary); border-color: #fff; font-weight: 600; }
-.green-actions .btn-success:hover:not(:disabled) { background: #f0f0f0; }
+.green-actions .btn-primary { background: #fff; color: var(--c-primary); border-color: #fff; font-weight: 600; }
+.green-actions .btn-primary:hover:not(:disabled) { background: #f0f0f0; }
 .green-actions .btn-outline-danger { background: transparent; color: #ffdede; border-color: #ffb3b3; }
 .green-actions .btn-light:disabled { opacity: .5; }
 

@@ -1,6 +1,7 @@
 <script setup>
 // Giỏ hàng + đơn của khách. Trang công khai (khách chưa có đăng nhập) nên
 // không dùng AppShell — tự gắn ToastHost như HomeView.
+import BrandLogo from '../components/ui/BrandLogo.vue'
 import { doiChieu } from '../utils/doiChieuGio'
 import { duongDanSanPham } from '../utils/slug'
 import HuyDonModal from '../components/ui/HuyDonModal.vue'
@@ -363,13 +364,13 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
   <div class="store">
     <ToastHost />
     <header class="shop-head py-3"><div class="container d-flex align-items-center gap-4">
-      <router-link to="/home" class="brand text-nowrap"><i class="bi bi-bag-heart-fill"></i> BShoes</router-link>
+      <router-link to="/home" class="brand text-nowrap"><BrandLogo :size="36" /></router-link>
       <div class="flex-grow-1"></div>
       <template v-if="isAuthed">
         <router-link :to="{ path: '/tai-khoan', query: { tab: 'don-hang' } }" class="small text-nowrap text-success d-none d-md-inline"><i class="bi bi-receipt"></i> Đơn hàng của tôi</router-link>
         <router-link :to="{ path: '/tai-khoan', query: { tab: 'dia-chi' } }" class="small text-nowrap text-success d-none d-md-inline"><i class="bi bi-geo-alt"></i> Địa chỉ của tôi</router-link>
       </template>
-      <router-link to="/home" class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-left"></i> Tiếp tục mua sắm</router-link>
+      <router-link to="/home" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-left"></i> Tiếp tục mua sắm</router-link>
     </div></header>
 
     <div class="container py-4" style="max-width:1000px">
@@ -395,10 +396,10 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <h5 class="fw-bold mt-2 mb-1">Đơn hàng đã hủy</h5>
           </template>
           <template v-else>
-            <i class="bi bi-check-circle-fill" style="font-size:44px;color:#0B895A"></i>
+            <i class="bi bi-check-circle-fill" style="font-size:44px;color:#0F52BA"></i>
             <h5 class="fw-bold mt-2 mb-1">Đặt hàng thành công!</h5>
           </template>
-          <p class="text-muted mb-1">Mã đơn: <b style="color:#0B895A">{{ donVuaTao.ma }}</b> — {{ vnd(donVuaTao.tongTien) }}</p>
+          <p class="text-muted mb-1">Mã đơn: <b style="color:#0F52BA">{{ donVuaTao.ma }}</b> — {{ vnd(donVuaTao.tongTien) }}</p>
           <template v-if="ttDonVuaTao">
             <ThanhToanChuyenKhoan :don="donVuaTao" :tai-lai="() => taiLaiDon(donVuaTao)" class="my-3 mx-auto" style="max-width:560px"
                                   @cap-nhat="d => (donVuaTao = d)" />
@@ -462,7 +463,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                               @click="() => { const r = setQty(i.id, i.soLuong + 1); if (!r.ok) notify(r.message, 'warning') }">+</button>
                     </div>
                   </td>
-                  <td class="text-end fw-bold" style="color:#0B895A"><template v-if="muaDuoc(i)">{{ vnd(giaBan(i) * i.soLuong) }}</template><span v-else class="text-muted fw-normal small">Không tính</span></td>
+                  <td class="text-end fw-bold" style="color:#0F52BA"><template v-if="muaDuoc(i)">{{ vnd(giaBan(i) * i.soLuong) }}</template><span v-else class="text-muted fw-normal small">Không tính</span></td>
                   <td class="text-end">
                     <button class="btn btn-sm btn-outline-danger py-0 px-2" @click="remove(i.id)"><i class="bi bi-trash"></i></button>
                   </td>
@@ -512,7 +513,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <div v-if="moPhieu" class="mb-2">
               <div class="input-group input-group-sm mb-1">
                 <input class="form-control" v-model="maGiamGia" placeholder="VD: SALE10" :disabled="!!phieu" @keyup.enter="apDungMa">
-                <button v-if="!phieu" class="btn btn-outline-success" :disabled="!maGiamGia.trim()" @click="apDungMa">Áp dụng</button>
+                <button v-if="!phieu" class="btn btn-outline-primary" :disabled="!maGiamGia.trim()" @click="apDungMa">Áp dụng</button>
                 <button v-else class="btn btn-outline-secondary" @click="boMa">Bỏ mã</button>
               </div>
               <div v-if="loiPhieu" class="text-danger small mb-1">{{ loiPhieu }}</div>
@@ -528,7 +529,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                     <div v-if="!p.conHieuLuc" class="text-danger">{{ p.lyDo }}</div>
                   </div>
                   <span v-if="phieu && phieu.ma === p.ma" class="badge text-bg-success">Đang dùng</span>
-                  <button v-else-if="p.conHieuLuc" class="btn btn-sm btn-outline-success" @click="chonPhieu(p)">Dùng</button>
+                  <button v-else-if="p.conHieuLuc" class="btn btn-sm btn-outline-primary" @click="chonPhieu(p)">Dùng</button>
                   <span v-else class="badge text-bg-secondary">Hết hiệu lực</span>
                 </div>
               </div>
@@ -563,7 +564,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
               <div class="input-group input-group-sm">
                 <input id="gh-diem" type="number" min="0" :max="toiDaDiem" class="form-control text-end" v-model.number="diemNhap"
                        :disabled="!toiDaDiem" aria-label="Số điểm dùng">
-                <button type="button" class="btn btn-outline-success" :disabled="!toiDaDiem" @click="diemNhap = toiDaDiem">Dùng tối đa</button>
+                <button type="button" class="btn btn-outline-primary" :disabled="!toiDaDiem" @click="diemNhap = toiDaDiem">Dùng tối đa</button>
               </div>
             </div>
             <div class="d-flex justify-content-between mb-1 small phi-ship"><span class="text-muted">Phí vận chuyển<span v-if="baoGia?.tenVung"> ({{ baoGia.tenVung }})</span></span><span>{{ baoGia ? vnd(baoGia.phiShip) : 'Nhập địa chỉ để tính' }}</span></div>
@@ -573,7 +574,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <div v-if="goiYMienPhi(baoGia, tongTien)" class="small text-success mb-1 goi-y-ship">{{ goiYMienPhi(baoGia, tongTien) }}</div>
             <div v-if="baoGia" class="small text-muted mb-1 ngay-giao"><i class="bi bi-truck"></i> Giao dự kiến: {{ moTaNgayGiao(baoGia.ngayGiaoDuKien) }}</div>
             <div class="d-flex justify-content-between fw-bold mb-3" style="font-size:16px">
-              <span>Tổng cộng</span><span style="color:#0B895A">{{ vnd(tongCong) }}</span>
+              <span>Tổng cộng</span><span style="color:#0F52BA">{{ vnd(tongCong) }}</span>
             </div>
             <label class="lbl">Thanh toán</label>
             <div class="d-flex gap-3 mb-3 small">
@@ -607,7 +608,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
           <div class="input-group input-group-sm" style="max-width:520px">
             <input class="form-control" v-model="tra.sdt" placeholder="SĐT: 09xxxxxxxx" @keyup.enter="traCuu">
             <input class="form-control" v-model="tra.ma" placeholder="Mã đơn: HD12 (nhiều mã cách nhau dấu phẩy)" @keyup.enter="traCuu">
-            <button class="btn btn-success" :disabled="tra.dangTra" @click="traCuu">
+            <button class="btn btn-primary" :disabled="tra.dangTra" @click="traCuu">
               <i class="bi bi-search"></i> {{ tra.dangTra ? 'Đang tra...' : 'Tra cứu' }}
             </button>
           </div>
@@ -623,8 +624,8 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                 <div class="text-muted small">{{ o.diaChi }}</div>
               </div>
               <div class="text-end">
-                <div class="fw-bold" style="color:#0B895A">{{ vnd(o.tongTien) }}</div>
-                <button class="btn btn-sm btn-success py-0 px-2 mt-1" @click="daNhan(o)">Đã nhận hàng</button>
+                <div class="fw-bold" style="color:#0F52BA">{{ vnd(o.tongTien) }}</div>
+                <button class="btn btn-sm btn-primary py-0 px-2 mt-1" @click="daNhan(o)">Đã nhận hàng</button>
               </div>
             </div>
           </div>
@@ -650,7 +651,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                         <button class="btn btn-sm btn-outline-secondary py-0" @click="doiCod(o)">Đổi sang COD</button>
                       </div></td>
                     <td class="text-end">
-                      <button class="btn btn-sm btn-outline-success py-0 px-2 text-nowrap" :aria-expanded="donMo === o.id" @click="donMo = donMo === o.id ? null : o.id">
+                      <button class="btn btn-sm btn-outline-primary py-0 px-2 text-nowrap" :aria-expanded="donMo === o.id" @click="donMo = donMo === o.id ? null : o.id">
                         <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> Chi tiết
                       </button>
                       <button v-if="khachHuyDuoc(o)" class="btn btn-sm btn-outline-danger py-0 px-2 mt-1 text-nowrap" @click="donHuy = o">
@@ -689,16 +690,16 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 </template>
 
 <style scoped>
-.store { background:#f4f6f8; min-height:100vh; }
+.store { background: var(--bg-store); min-height:100vh; }
 .store a { text-decoration:none; }
 .shop-head { background:#fff; border-bottom:1px solid #e5e9ef; }
-.brand { color:#0B895A; font-weight:800; font-size:24px; }
+.brand { color:#0F52BA; font-weight:800; font-size:24px; }
 .sec { background:#fff; border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
 .gh-tabs { display:flex; gap:4px; }
 .gh-tab { border:1px solid #e5e9ef; background:#eef1f4; color:#6b7280; border-radius:8px; padding:6px 16px; font-size:13px; font-weight:600; cursor:pointer; }
 .gh-tab .n { display:inline-block; min-width:18px; padding:0 5px; margin-left:6px; border-radius:999px; background:#d5dbe2; color:#374151; font-size:11px; }
-.gh-tab.active { background:#0B895A; color:#fff; border-color:#0B895A; }
-.gh-tab.active .n { background:#fff; color:#0B895A; }
+.gh-tab.active { background:#0F52BA; color:#fff; border-color:#0F52BA; }
+.gh-tab.active .n { background:#fff; color:#0F52BA; }
 .gh-grid { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; align-items:start; }
 .gh-img { width:52px; height:52px; object-fit:contain; background:#f7f9fb; border-radius:8px; }
 .lbl { font-size:12px; font-weight:600; color:#6b7280; margin-bottom:2px; }
@@ -706,17 +707,17 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 .phieu-dong { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px dashed #e5e7eb; }
 .phieu-dong:last-child { border-bottom: 0; }
 .phieu-dong.het { opacity: .6; }
-.phieu-dong.chon { background: #E7F4EF; }
+.phieu-dong.chon { background: #E8F0FC; }
 .ds-phieu-ship .phieu-dong.chon { background: #E7F1FB; }
 .ship-badge { font-weight: 600; }
-.phieu-gon { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border: 1px dashed #0B895A; border-radius: 8px; background: #F3FAF7; color: #1f2937; font-size: 13px; text-align: left; }
-.phieu-gon:hover, .phieu-gon.mo { background: #E7F4EF; }
-.phieu-gon > .bi-ticket-perforated { color: #0B895A; }
+.phieu-gon { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border: 1px dashed #0F52BA; border-radius: 8px; background: #F3F7FE; color: #1f2937; font-size: 13px; text-align: left; }
+.phieu-gon:hover, .phieu-gon.mo { background: #E8F0FC; }
+.phieu-gon > .bi-ticket-perforated { color: #0F52BA; }
 .qty-input { -moz-appearance: textfield; }
 .qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.btn-cart { background:#0B895A; color:#fff; border-radius:8px; font-size:13px; font-weight:600; }
-.btn-cart:hover { background:#0E9F67; color:#fff; }
-.btn-cart:disabled { background:#7fb9a2; }
+.btn-cart { background:#0F52BA; color:#fff; border-radius:8px; font-size:13px; font-weight:600; }
+.btn-cart:hover { background:#0C4399; color:#fff; }
+.btn-cart:disabled { background:#8FAEDF; }
 .badge-soft { font-weight:600; font-size:11px; padding:4px 8px; border-radius:999px; white-space:nowrap; }
 .b-wait { background:#FFF4E0; color:#9A6700; } .b-done { background:#E6F4EA; color:#157347; }
 .b-fail { background:#FDECEA; color:#B42318; } .b-exp { background:#eceff3; color:#556; }

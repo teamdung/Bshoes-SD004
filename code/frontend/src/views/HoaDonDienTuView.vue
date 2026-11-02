@@ -38,7 +38,7 @@ if (ma.value) traCuu()
       <div class="alert alert-warning py-2 small">Đây là hóa đơn điện tử <b>mô phỏng</b> phục vụ đồ án — không kết nối nhà cung cấp hóa đơn hay cơ quan thuế thật.</div>
       <div class="input-group mb-3" style="max-width:420px">
         <input class="form-control" v-model="ma" placeholder="Mã tra cứu (10 ký tự)" @keyup.enter="traCuu" aria-label="Mã tra cứu">
-        <button class="btn btn-success" :disabled="dangTra" @click="traCuu">Tra cứu</button>
+        <button class="btn btn-primary" :disabled="dangTra" @click="traCuu">Tra cứu</button>
       </div>
       <div v-if="loi" class="alert alert-danger py-2 small">{{ loi }}</div>
 

@@ -223,7 +223,7 @@ function inHoaDon() {
             <div :class="hddt.trangThai === 'Hợp lệ' ? 'text-success' : 'text-danger fw-semibold'">Trạng thái: {{ hddt.trangThai }}</div>
             <div class="d-flex gap-2 mt-1">
               <AppButton size="sm" variant="outline-secondary" @click="inHddt">In / Lưu PDF</AppButton>
-              <router-link class="btn btn-sm btn-outline-success" :to="`/hoa-don-dien-tu/${hddt.maTraCuu}`" target="_blank">Trang tra cứu</router-link>
+              <router-link class="btn btn-sm btn-outline-primary" :to="`/hoa-don-dien-tu/${hddt.maTraCuu}`" target="_blank">Trang tra cứu</router-link>
             </div>
           </div>
           <div v-else-if="chon.trangThaiCode === 3" class="hddt-form">

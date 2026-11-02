@@ -17,7 +17,7 @@ onMounted(async () => {
     <div class="sh-hd">
       <span><i class="bi bi-exclamation-triangle-fill text-warning"></i> Sắp hết hàng
         <span v-if="ds.length" class="badge text-bg-warning ms-1">{{ ds.length }}</span></span>
-      <router-link :to="{ path: '/san-pham', query: { tab: 'nhapkho' } }" class="btn btn-sm btn-outline-success">
+      <router-link :to="{ path: '/san-pham', query: { tab: 'nhapkho' } }" class="btn btn-sm btn-outline-primary">
         <i class="bi bi-box-arrow-in-down"></i> Nhập kho
       </router-link>
     </div>

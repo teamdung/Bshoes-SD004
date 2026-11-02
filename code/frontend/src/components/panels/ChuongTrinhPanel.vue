@@ -95,7 +95,7 @@ onMounted(async () => {
     <div class="card"><div class="card-body">
       <div class="d-flex gap-2 mb-2">
         <input class="form-control form-control-sm" v-model="kw" placeholder="Tìm mã / tên chương trình...">
-        <button class="btn btn-sm btn-success text-nowrap" @click="moi"><i class="bi bi-plus-lg"></i> Mới</button>
+        <button class="btn btn-sm btn-primary text-nowrap" @click="moi"><i class="bi bi-plus-lg"></i> Mới</button>
       </div>
       <div class="list-group mb-3" style="max-height:240px;overflow:auto">
         <button v-for="c in dsLoc" :key="c.id" class="list-group-item list-group-item-action py-2"
@@ -122,7 +122,7 @@ onMounted(async () => {
         <div class="col-12 form-check ms-2"><input id="ct-tt" type="checkbox" class="form-check-input" v-model="form.trangThai"><label for="ct-tt" class="form-check-label">Bật chương trình</label></div>
       </div>
       <div class="d-flex gap-2 mt-2">
-        <button class="btn btn-sm btn-success flex-fill" @click="luu"><i class="bi bi-save"></i> Lưu</button>
+        <button class="btn btn-sm btn-primary flex-fill" @click="luu"><i class="bi bi-save"></i> Lưu</button>
         <button v-if="form.id" class="btn btn-sm btn-outline-danger" @click="xoa"><i class="bi bi-trash"></i></button>
       </div>
     </div></div>
@@ -139,7 +139,7 @@ onMounted(async () => {
             <option v-for="o in chuaGan" :key="o.id" :value="o.id">{{ o.nhan }}</option>
           </select>
           <input type="number" min="0" class="form-control form-control-sm" style="width:120px" v-model="ganForm.gioiHan" placeholder="Giới hạn suất">
-          <button class="btn btn-sm btn-success text-nowrap" :disabled="!ganForm.idSanPhamChiTiet" @click="ganBienThe">Gán</button>
+          <button class="btn btn-sm btn-primary text-nowrap" :disabled="!ganForm.idSanPhamChiTiet" @click="ganBienThe">Gán</button>
         </div>
         <table class="table table-sm align-middle mb-0">
           <thead><tr class="small"><th>SKU</th><th>Sản phẩm</th><th class="text-end">Giá gốc</th><th class="text-end">Sau giảm</th><th class="text-end">Đã bán / suất</th><th></th></tr></thead>

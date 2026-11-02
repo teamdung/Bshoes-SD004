@@ -47,7 +47,7 @@ async function bamLuu(p) {
 <template>
   <section v-if="dsHien.length" class="vs" aria-label="Mã giảm giá">
     <div class="d-flex align-items-center mb-2">
-      <h6 class="fw-bold mb-0"><i class="bi bi-ticket-perforated" style="color:#0B895A"></i> Mã giảm giá</h6>
+      <h6 class="fw-bold mb-0"><i class="bi bi-ticket-perforated" style="color:#0F52BA"></i> Mã giảm giá</h6>
       <router-link :to="{ path: '/tai-khoan', query: { tab: 'vi-voucher' } }" class="ms-auto small">Ví voucher của tôi</router-link>
     </div>
     <div class="vs-row">
@@ -62,7 +62,7 @@ async function bamLuu(p) {
           <button v-if="daLuu(p.id)" type="button" class="btn btn-sm btn-light vs-btn" disabled>
             <i class="bi bi-check2"></i> Đã lưu
           </button>
-          <button v-else type="button" class="btn btn-sm btn-success vs-btn" :disabled="dangLuu === p.id" @click="bamLuu(p)">
+          <button v-else type="button" class="btn btn-sm btn-primary vs-btn" :disabled="dangLuu === p.id" @click="bamLuu(p)">
             Lưu
           </button>
         </div>
@@ -74,7 +74,7 @@ async function bamLuu(p) {
 <style scoped>
 .vs-row { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(260px, 290px); gap:12px; overflow-x:auto; padding-bottom:6px; }
 .vs-card { display:flex; background:#fff; border:1px solid #d3eadf; border-radius:10px; overflow:hidden; min-width:0; }
-.vs-stub { flex:none; width:58px; display:flex; align-items:center; justify-content:center; background:#0B895A; color:#fff; font-size:22px;
+.vs-stub { flex:none; width:58px; display:flex; align-items:center; justify-content:center; background:#0F52BA; color:#fff; font-size:22px;
   -webkit-mask: radial-gradient(circle 6px at right 0 top 50%, transparent 98%, #000); mask: radial-gradient(circle 6px at right 0 top 50%, transparent 98%, #000); }
 .vs-card.ship { border-color:#c5e3ef; }
 .vs-card.ship .vs-stub { background:#1c7ed6; }

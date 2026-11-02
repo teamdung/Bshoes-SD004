@@ -95,9 +95,9 @@ async function xacNhan() {
 </template>
 
 <style scoped>
-.btn-brand { background: #0B895A; color: #fff; font-weight: 600; }
-.btn-brand:hover { background: #0E9F67; color: #fff; }
+.btn-brand { background: #0F52BA; color: #fff; font-weight: 600; }
+.btn-brand:hover { background: #0C4399; color: #fff; }
 .otp-o { font-size: 24px; letter-spacing: 12px; text-align: center; font-variant-numeric: tabular-nums; }
-.sms-mo-phong { background: #F1F3F5; border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; font-size: 14px; border-left: 4px solid #0B895A; }
-.sms-mo-phong .ma { font-size: 18px; letter-spacing: 2px; color: #0B895A; }
+.sms-mo-phong { background: #F1F3F5; border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; font-size: 14px; border-left: 4px solid #0F52BA; }
+.sms-mo-phong .ma { font-size: 18px; letter-spacing: 2px; color: #0F52BA; }
 </style>

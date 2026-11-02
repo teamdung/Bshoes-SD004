@@ -4,6 +4,7 @@
 //   trạng thái Đặt trước / tồn 0 -> đặt trước (cùng điều kiện với server, xem utils/bienThe)
 // Nút bám theo BIẾN THỂ đang chọn, không phải theo sản phẩm — cùng một mẫu có thể
 // hết size 42 nhưng còn size 40.
+import BrandLogo from '../components/ui/BrandLogo.vue'
 import { useChinhSach } from '../composables/useChinhSach'
 import { tien, mienPhiThapNhat } from '../utils/chinhSach'
 import StoreFooter from '../components/ui/StoreFooter.vue'
@@ -263,9 +264,9 @@ watch(() => route.params.id, moi => {
   <div class="store">
     <ToastHost />
     <header class="shop-head py-3"><div class="container d-flex align-items-center gap-3">
-      <router-link to="/home" class="brand text-nowrap"><i class="bi bi-bag-heart-fill"></i> BShoes</router-link>
+      <router-link to="/home" class="brand text-nowrap"><BrandLogo :size="36" /></router-link>
       <div class="flex-grow-1"></div>
-      <router-link to="/home" class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-left"></i> Tiếp tục mua sắm</router-link>
+      <router-link to="/home" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-left"></i> Tiếp tục mua sắm</router-link>
       <router-link to="/gio-hang" class="icon-btn ms-2">
         <i class="bi bi-cart3"></i><span class="dot" v-if="cartCount">{{ cartCount }}</span>
       </router-link>
@@ -281,7 +282,7 @@ watch(() => route.params.id, moi => {
 
       <div v-else class="sec p-3 p-md-4">
         <nav class="small text-muted mb-3">
-          <router-link to="/home" style="color:#0B895A">Trang chủ</router-link>
+          <router-link to="/home" style="color:#0F52BA">Trang chủ</router-link>
           <span class="mx-1">/</span><span>{{ sp.loaiSP || 'Sản phẩm' }}</span>
           <span class="mx-1">/</span><span class="text-dark">{{ sp.ten }}</span>
         </nav>
@@ -385,7 +386,7 @@ watch(() => route.params.id, moi => {
                 <span class="text-muted small">còn {{ ton }} sản phẩm</span>
               </div>
               <div class="d-flex gap-2">
-                <button class="btn btn-outline-success flex-fill" data-cta @click="themGio">
+                <button class="btn btn-outline-primary flex-fill" data-cta @click="themGio">
                   <i class="bi bi-cart-plus"></i> Thêm vào giỏ
                 </button>
                 <button class="btn btn-cart flex-fill" data-cta @click="muaNgay">
@@ -411,8 +412,8 @@ watch(() => route.params.id, moi => {
             <div v-else class="alert alert-secondary py-2 small">Màu / size này đã ngừng bán.</div>
 
             <div class="mt-3 pt-3 border-top small text-muted">
-              <div><i class="bi bi-truck" style="color:#0B895A"></i> <template v-if="mienPhiShip">Freeship đơn từ {{ tien(mienPhiShip) }} · </template>thanh toán khi nhận hàng · <router-link to="/chinh-sach/van-chuyen" class="cs-link">phí vận chuyển</router-link></div>
-              <div><i class="bi bi-shield-check" style="color:#0B895A"></i> {{ baoHanh || 'Bảo hành theo chính sách cửa hàng' }}<template v-if="chinhSach"> · <router-link to="/chinh-sach/doi-tra" class="cs-link">đổi trả {{ chinhSach.hanTraHangNgay }} ngày</router-link></template></div>
+              <div><i class="bi bi-truck" style="color:#0F52BA"></i> <template v-if="mienPhiShip">Freeship đơn từ {{ tien(mienPhiShip) }} · </template>thanh toán khi nhận hàng · <router-link to="/chinh-sach/van-chuyen" class="cs-link">phí vận chuyển</router-link></div>
+              <div><i class="bi bi-shield-check" style="color:#0F52BA"></i> {{ baoHanh || 'Bảo hành theo chính sách cửa hàng' }}<template v-if="chinhSach"> · <router-link to="/chinh-sach/doi-tra" class="cs-link">đổi trả {{ chinhSach.hanTraHangNgay }} ngày</router-link></template></div>
             </div>
           </div>
         </div>
@@ -452,45 +453,45 @@ watch(() => route.params.id, moi => {
 .btn-tim { border:1px solid #eef1f4; background:#fff; border-radius:50%; width:40px; height:40px; flex:none; color:#9aa4b2; font-size:20px; line-height:1; }
 .btn-tim:hover, .btn-tim.on { color:#e03131; border-color:#ffc9c9; }
 .so-thich .bi { color:#e03131; }
-.store { background:#f4f6f8; min-height:100vh; }
+.store { background: var(--bg-store); min-height:100vh; }
 /* ô số lượng đã có nút −/+, ẩn mũi tên spinner của trình duyệt */
 .qty-input { -moz-appearance:textfield; }
 .qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
 .store a { text-decoration:none; }
 .shop-head { background:#fff; border-bottom:1px solid #e5e9ef; }
-.brand { color:#0B895A; font-weight:800; font-size:24px; }
+.brand { color:#0F52BA; font-weight:800; font-size:24px; }
 .icon-btn { color:#374151; font-size:20px; position:relative; }
-.icon-btn .dot { position:absolute; top:-4px; right:-8px; background:#0B895A; color:#fff; font-size:10px; border-radius:999px; padding:0 5px; }
+.icon-btn .dot { position:absolute; top:-4px; right:-8px; background:#0F52BA; color:#fff; font-size:10px; border-radius:999px; padding:0 5px; }
 .sec { background:#fff; border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
 .detail-img { position:relative; background:#f7f9fb; border-radius:12px; aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; }
 .detail-img img { width:86%; height:86%; object-fit:contain; }
 .zoom-btn { border:0; background:none; padding:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; cursor:zoom-in; }
 .nav-anh { position:absolute; top:50%; transform:translateY(-50%); width:36px; height:36px; border-radius:50%; border:1px solid #e5e9ef; background:rgba(255,255,255,.92); color:#374151; display:flex; align-items:center; justify-content:center; }
-.nav-anh:hover { color:#0B895A; border-color:#0B895A; }
+.nav-anh:hover { color:#0F52BA; border-color:#0F52BA; }
 .nav-anh.trai { left:10px; } .nav-anh.phai { right:10px; }
 .dem-anh { position:absolute; bottom:10px; right:12px; background:rgba(0,0,0,.55); color:#fff; font-size:11px; padding:2px 8px; border-radius:999px; }
 .thumbs { display:flex; gap:8px; margin-top:10px; overflow-x:auto; padding-bottom:4px; }
 .thumb { flex:0 0 64px; height:64px; border:2px solid transparent; border-radius:8px; background:#f7f9fb; padding:2px; }
 .thumb img { width:100%; height:100%; object-fit:contain; }
-.thumb.on { border-color:#0B895A; }
-.size-link { color:#0B895A; font-size:12px; text-decoration:none; }
+.thumb.on { border-color:#0F52BA; }
+.size-link { color:#0F52BA; font-size:12px; text-decoration:none; }
 .cs-link { color:inherit; text-decoration:underline dotted; }
 .lightbox { position:relative; display:flex; align-items:center; justify-content:center; background:#f7f9fb; border-radius:10px; min-height:60vh; outline:none; }
 .lightbox img { max-width:100%; max-height:75vh; object-fit:contain; }
 .tag-out { position:absolute; top:12px; left:12px; background:#556; color:#fff; font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; }
-.price-box { color:#0B895A; font-weight:800; font-size:26px; }
+.price-box { color:#0F52BA; font-weight:800; font-size:26px; }
 .price-old { color:#aab; text-decoration:line-through; font-size:16px; }
 .p-star { color:#E8A317; font-size:12px; }
 .lbl { font-size:12px; font-weight:600; color:#6b7280; }
 .opt { border:1px solid #d5dbe2; background:#fff; border-radius:8px; padding:5px 14px; font-size:13px; font-weight:600; color:#374151; cursor:pointer; }
-.opt.on { border-color:#0B895A; background:#E7F4EF; color:#0A6E48; }
+.opt.on { border-color:#0F52BA; background:#E8F0FC; color:#0B3E8F; }
 .opt.out { opacity:.45; text-decoration:line-through; }
-.opt.pre { border-style:dashed; border-color:#0B895A; }
-.opt small { font-weight:500; color:#0B895A; }
+.opt.pre { border-style:dashed; border-color:#0F52BA; }
+.opt small { font-weight:500; color:#0F52BA; }
 .pre-note { background:#FFF4E0; color:#7a5b00; font-size:12.5px; border-radius:8px; padding:8px 10px; }
-.btn-cart { background:#0B895A; color:#fff; border-radius:8px; font-weight:600; }
-.btn-cart:hover { background:#0E9F67; color:#fff; }
-.btn-pre { background:#fff; color:#0B895A; border:1.5px solid #0B895A; border-radius:8px; font-weight:600; }
-.btn-pre:hover { background:#0B895A; color:#fff; }
+.btn-cart { background:#0F52BA; color:#fff; border-radius:8px; font-weight:600; }
+.btn-cart:hover { background:#0C4399; color:#fff; }
+.btn-pre { background:#fff; color:#0F52BA; border:1.5px solid #0F52BA; border-radius:8px; font-weight:600; }
+.btn-pre:hover { background:#0F52BA; color:#fff; }
 @media (max-width: 860px) { .d-grid { grid-template-columns:1fr !important; } }
 </style>

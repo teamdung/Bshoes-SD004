@@ -60,15 +60,15 @@ onBeforeUnmount(() => {
 <style scoped>
 .nht { position:fixed; right:16px; bottom:16px; z-index:1040; display:flex; flex-direction:column; align-items:flex-end; gap:8px; transition:opacity .15s; }
 .nht.bi { opacity:0; pointer-events:none; }
-.nht-nut { display:flex; align-items:center; gap:6px; border:none; border-radius:999px; padding:10px 16px; background:#0B895A; color:#fff;
-  font-weight:600; box-shadow:0 6px 18px rgba(11,137,90,.35); }
+.nht-nut { display:flex; align-items:center; gap:6px; border:none; border-radius:999px; padding:10px 16px; background:#0F52BA; color:#fff;
+  font-weight:600; box-shadow:0 6px 18px rgba(15,82,186,.35); }
 .nht-nut .bi { font-size:18px; }
 .nht-menu { background:#fff; border-radius:12px; box-shadow:0 10px 30px rgba(16,24,40,.18); padding:6px; min-width:220px; }
 .nht-muc { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; color:#1f2937; text-decoration:none; font-size:14px; }
 .nht-muc:hover { background:#f3f4f6; }
 .nht-muc .bi { font-size:18px; }
 .nht-muc.zalo .bi { color:#0068FF; } .nht-muc.messenger .bi { color:#A033FF; }
-.nht-muc.hotline .bi { color:#0B895A; } .nht-muc.hoi-dap .bi { color:#f59f00; }
+.nht-muc.hotline .bi { color:#0F52BA; } .nht-muc.hoi-dap .bi { color:#f59f00; }
 /* điện thoại: nút tròn gọn, chỉ còn biểu tượng */
 @media (max-width: 767.98px) {
   .nht { right:12px; bottom:12px; }

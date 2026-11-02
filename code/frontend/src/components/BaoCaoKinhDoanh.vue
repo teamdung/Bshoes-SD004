@@ -46,7 +46,7 @@ onMounted(tai)
         </select>
         <button class="btn btn-sm btn-outline-secondary" :disabled="dangTai" @click="tai">Xem</button>
         <button class="btn btn-sm btn-green" :disabled="!bc" @click="xuatExcel"><i class="bi bi-file-earmark-excel"></i> Excel</button>
-        <button class="btn btn-sm btn-outline-success" :disabled="!bc" @click="xuatCsv"><i class="bi bi-filetype-csv"></i> CSV</button>
+        <button class="btn btn-sm btn-outline-primary" :disabled="!bc" @click="xuatCsv"><i class="bi bi-filetype-csv"></i> CSV</button>
       </div>
     </div>
     <div class="bd">
@@ -125,8 +125,8 @@ onMounted(tai)
 .card-x { background:#fff; border:1px solid #e9edf2; border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.05); }
 .card-x .hd { padding:12px 16px; border-bottom:1px solid #eef1f4; font-weight:700; font-size:14px; display:flex; justify-content:space-between; align-items:center; }
 .card-x .bd { padding:14px 16px; }
-.btn-green { background:#0B895A; color:#fff; } .btn-green:hover { background:#0E9F67; color:#fff; }
-.tile { border:1px solid #eef1f4; border-left:4px solid #0B895A; border-radius:10px; padding:8px 12px; height:100%; }
+.btn-green { background:#0F52BA; color:#fff; } .btn-green:hover { background:#0C4399; color:#fff; }
+.tile { border:1px solid #eef1f4; border-left:4px solid #0F52BA; border-radius:10px; padding:8px 12px; height:100%; }
 .tile .lbl { color:#6b7280; font-size:12px; font-weight:600; text-transform:uppercase; }
 .tile .val { font-size:18px; font-weight:800; font-variant-numeric:tabular-nums; }
 .tile .sub { color:#6b7280; font-size:12px; }

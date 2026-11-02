@@ -1,4 +1,5 @@
 <script setup>
+import BrandLogo from '../components/ui/BrandLogo.vue'
 import { useChinhSach } from '../composables/useChinhSach'
 import { camKetNgan } from '../utils/chinhSach'
 import StoreFooter from '../components/ui/StoreFooter.vue'
@@ -308,8 +309,8 @@ function xemChiTiet(p) {
       <DemoDataBanner what="danh sách sản phẩm" @retry="loadProducts" />
     </div>
     <!-- utility -->
-    <div class="util"><div class="container d-flex justify-content-between py-1">
-      <div class="d-flex gap-3"><a href="#">bshoes.vn</a><a href="#">Tải ứng dụng</a><a href="#">Kết nối</a></div>
+    <div class="util"><div class="container d-flex justify-content-center justify-content-md-between py-1">
+      <div class="d-none d-md-flex gap-3"><a href="#">bshoes.vn</a><a href="#">Tải ứng dụng</a><a href="#">Kết nối</a></div>
       <div class="d-flex gap-3">
         <ChuongThongBao /><router-link to="/hoi-dap"><i class="bi bi-question-circle"></i> Hỗ trợ</router-link>
         <template v-if="isAuthed">
@@ -328,7 +329,7 @@ function xemChiTiet(p) {
 
     <!-- header -->
     <header class="shop-head py-3"><div class="container head-row d-flex align-items-center gap-4">
-      <router-link to="/home" class="brand text-nowrap"><i class="bi bi-bag-heart-fill"></i> BShoes <small class="d-block">giày chính hãng</small></router-link>
+      <router-link to="/home" class="brand text-nowrap"><BrandLogo :size="42" khau-hieu="Bee Shoes · giày chính hãng" /></router-link>
       <div class="search-box flex-grow-1">
         <div class="search-wrap input-group">
           <input class="form-control" v-model="kwInput" @keydown="phimTimKiem" @focus="moGoiY = true" @input="moGoiY = true" @blur="roiO"
@@ -347,7 +348,7 @@ function xemChiTiet(p) {
                  @mousedown.prevent="chonGoiY(g)">
               <img :src="g.img" :alt="g.ten" loading="lazy" @error="anhDuPhong">
               <span class="flex-grow-1 text-truncate">{{ g.ten }}</span>
-              <b class="text-nowrap" style="color:#0B895A">{{ vnd(g.gia) }}</b>
+              <b class="text-nowrap" style="color:#0F52BA">{{ vnd(g.gia) }}</b>
             </div>
             <div v-if="!goiYDs.length" class="suggest-row text-muted">Không có gợi ý cho "{{ kwInput.trim() }}"</div>
             <div class="suggest-row suggest-all" @mousedown.prevent="timKiem()"><i class="bi bi-search"></i> Tìm "{{ kwInput.trim() }}"</div>
@@ -361,7 +362,7 @@ function xemChiTiet(p) {
     </div></header>
 
     <!-- category nav -->
-    <nav class="catnav"><div class="container d-flex flex-wrap">
+    <nav class="catnav"><div class="container d-flex">
       <a href="#products" :class="{active:activeCat===0}" @click.prevent="activeCat=0">Tất cả</a>
       <a v-for="c in categories" :key="c.id" href="#products" :class="{active:c.id===activeCat}" @click.prevent="activeCat=c.id">{{ c.name }}</a>
     </div></nav>
@@ -369,7 +370,7 @@ function xemChiTiet(p) {
     <div class="container py-4">
       <!-- hero -->
       <div class="hero p-4 p-md-5 mb-4 d-flex align-items-center justify-content-between flex-wrap">
-        <div style="max-width:520px">
+        <div class="hero-text" style="max-width:540px">
           <template v-if="flashNoiBat">
             <a href="#flash-sale" class="badge badge-sale mb-2 text-decoration-none"><i class="bi bi-lightning-charge-fill"></i> FLASH SALE · {{ flashNoiBat.ten }}</a>
             <h1 class="fw-bold mb-2">Giày chính hãng<br>giảm đến <span class="text-warning">{{ flashNoiBat.phanTramToiDa }}%</span></h1>
@@ -379,9 +380,17 @@ function xemChiTiet(p) {
             <h1 class="fw-bold mb-2">Giày chính hãng<br>giá tốt mỗi ngày</h1>
           </template>
           <p class="mb-3 opacity-75">Nike · Adidas · Puma · New Balance · Converse · Hoka<template v-if="camKet"> — {{ camKet }}</template>.</p>
-          <a href="#products" class="btn btn-light px-4">Mua ngay <i class="bi bi-arrow-right"></i></a>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="#products" class="btn btn-mua px-4">Mua ngay <i class="bi bi-arrow-right"></i></a>
+            <a href="#flash-sale" v-if="flashNoiBat" class="btn btn-hero-phu px-4"><i class="bi bi-lightning-charge"></i> Xem flash sale</a>
+          </div>
+          <div class="hero-cam-ket d-flex flex-wrap gap-3 mt-4">
+            <span><i class="bi bi-patch-check-fill"></i> 100% chính hãng</span>
+            <span><i class="bi bi-arrow-repeat"></i> Đổi trả dễ dàng</span>
+            <span><i class="bi bi-truck"></i> Giao hàng toàn quốc</span>
+          </div>
         </div>
-        <img class="hero-img d-none d-md-block" :src="IMG('10005')" alt="Giày nổi bật">
+        <div class="hero-san-khau d-none d-md-flex"><img class="hero-img" :src="IMG('10005')" alt="Giày nổi bật"></div>
       </div>
 
       <!-- flash sale (UC-AD-55) — ẩn khi không có chương trình nào đang / sắp chạy -->
@@ -391,7 +400,7 @@ function xemChiTiet(p) {
       <div class="sec p-3 p-md-4 mb-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h5 class="fw-bold mb-0">Danh mục giày</h5>
-          <a href="#products" class="text-decoration-none" style="color:#0B895A">Xem tất cả <i class="bi bi-chevron-right"></i></a>
+          <a href="#products" class="text-decoration-none" style="color:#0F52BA">Xem tất cả <i class="bi bi-chevron-right"></i></a>
         </div>
         <div class="row row-cols-3 row-cols-md-6 g-2">
           <div class="col" v-for="c in categories" :key="c.id">
@@ -539,12 +548,13 @@ function xemChiTiet(p) {
 </template>
 
 <style scoped>
-.store { background:#f4f6f8; min-height:100vh; }
+.store { background: var(--bg-store); min-height:100vh; }
 .store a { text-decoration:none; }
-.util { background:#eef1f4; font-size:12px; color:#556; }
-.util a { color:#556; } .util a:hover { color:#0B895A; }
-.shop-head { background:#fff; border-bottom:1px solid #e5e9ef; }
-.brand { color:#0B895A; font-weight:800; font-size:26px; letter-spacing:.3px; }
+.util { background:#EEF2F8; font-size:12px; color:#556; }
+.util .d-flex { flex-wrap:wrap; row-gap:2px; }
+.util a { color:#556; } .util a:hover { color:#0F52BA; }
+.shop-head { position:sticky; top:0; z-index:40; background:rgba(255,255,255,.86); backdrop-filter:saturate(180%) blur(12px); -webkit-backdrop-filter:saturate(180%) blur(12px); border-bottom:1px solid rgba(15,82,186,.08); box-shadow:0 6px 24px rgba(11,52,133,.06); }
+.brand { color:#0F52BA; font-weight:800; font-size:26px; letter-spacing:.3px; }
 .brand small { color:#9aa4b2; font-weight:500; font-size:12px; }
 .search-box { position:relative; }
 @media (max-width: 576px) {
@@ -552,36 +562,62 @@ function xemChiTiet(p) {
   .head-row .brand { margin-right:auto; }
   .head-row .search-box { order:3; flex-basis:100%; }
 }
-.search-wrap .form-control { border-radius:999px 0 0 999px; }
+.search-wrap .form-control { border-radius:999px 0 0 999px; background:#F3F6FB; border-color:#E2E8F2; padding-left:18px; }
+.search-wrap .form-control:focus { background:#fff; }
 .suggest { position:absolute; z-index:30; top:calc(100% + 4px); left:0; right:0; background:#fff; border:1px solid #e5e9ef; border-radius:12px; box-shadow:0 12px 28px rgba(16,24,40,.14); overflow:hidden; }
 .suggest-head { display:flex; justify-content:space-between; padding:8px 14px 4px; font-size:12px; color:#6b7280; }
-.suggest-head a { color:#0B895A; }
+.suggest-head a { color:#0F52BA; }
 .suggest-row { display:flex; align-items:center; gap:10px; padding:8px 14px; font-size:14px; cursor:pointer; }
 .suggest-row img { width:36px; height:36px; object-fit:contain; background:#f7f9fb; border-radius:6px; }
-.suggest-row:hover, .suggest-row.on { background:#E7F4EF; }
-.suggest-all { border-top:1px solid #eef1f4; color:#0B895A; font-weight:600; }
-.search-wrap .btn { border-radius:0 999px 999px 0; background:#0B895A; color:#fff; }
+.suggest-row:hover, .suggest-row.on { background:#E8F0FC; }
+.suggest-all { border-top:1px solid #eef1f4; color:#0F52BA; font-weight:600; }
+.search-wrap .btn { border-radius:0 999px 999px 0; background:linear-gradient(135deg,#2E6FD6,#0F52BA); color:#fff; }
+.search-wrap .btn:hover { background:#0B3485; color:#fff; }
 .icon-btn { color:#374151; font-size:20px; position:relative; }
-.icon-btn .dot { position:absolute; top:-4px; right:-8px; background:#0B895A; color:#fff; font-size:10px; border-radius:999px; padding:0 5px; }
-.catnav { background:#0B895A; }
-.catnav a { color:#eafff5; padding:12px 16px; font-weight:600; font-size:14px; display:inline-block; white-space:nowrap; }
-.catnav a:hover, .catnav a.active { background:#fff; color:#0B895A; }
-.hero { background:linear-gradient(120deg,#0B895A,#086B45); color:#fff; border-radius:14px; overflow:hidden; }
-.hero .badge-sale { background:#ffe08a; color:#7a5b00; font-weight:700; }
-.hero .btn-light { color:#0B895A; font-weight:700; }
-.hero-img { width:100%; max-width:360px; filter:drop-shadow(0 18px 26px rgba(0,0,0,.35)); transform:rotate(-8deg); }
-.sec { background:#fff; border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
+.icon-btn:hover { color:#0F52BA; }
+.icon-btn .dot { position:absolute; top:-4px; right:-8px; background:#F5B301; color:#3D2C00; font-weight:700; font-size:10px; border-radius:999px; padding:0 5px; }
+.catnav .container { overflow-x:auto; scrollbar-width:none; }
+.catnav .container::-webkit-scrollbar { display:none; }
+.catnav { background:linear-gradient(90deg,#0B3485,#0F52BA 55%,#1A5FCB); box-shadow:inset 0 -1px 0 rgba(255,255,255,.08); }
+.catnav a { position:relative; color:rgba(255,255,255,.86); padding:12px 16px; font-weight:600; font-size:14px; display:inline-block; white-space:nowrap; transition:color .15s; }
+.catnav a::after { content:""; position:absolute; left:16px; right:16px; bottom:6px; height:3px; border-radius:3px; background:#F5B301; transform:scaleX(0); transition:transform .2s; }
+.catnav a:hover, .catnav a.active { color:#fff; }
+.catnav a:hover::after, .catnav a.active::after { transform:scaleX(1); }
+.hero { position:relative; color:#fff; border-radius:22px; overflow:hidden; isolation:isolate; min-height:340px;
+  background:
+    radial-gradient(520px 320px at 82% 40%, rgba(46,111,214,.75), transparent 70%),
+    radial-gradient(420px 260px at 0% 100%, rgba(245,179,1,.22), transparent 70%),
+    linear-gradient(125deg,#0B3485 0%,#0F52BA 55%,#1D63D0 100%);
+  box-shadow:0 24px 48px -18px rgba(11,52,133,.55); }
+.hero::before { content:""; position:absolute; inset:0; z-index:-1; background:var(--honeycomb-sang); background-size:42px 75px; mask-image:linear-gradient(90deg,transparent 30%,#000); -webkit-mask-image:linear-gradient(90deg,transparent 30%,#000); }
+.hero h1 { font-size:clamp(28px,4.2vw,46px); line-height:1.12; letter-spacing:-.02em; }
+.hero h1 .text-warning { color:#F5B301 !important; }
+.hero .badge-sale { background:rgba(245,179,1,.18); color:#FFD666; border:1px solid rgba(245,179,1,.45); font-weight:700; letter-spacing:.08em; padding:6px 12px; border-radius:999px; }
+.btn-mua { background:#F5B301; color:#2B1F00; font-weight:700; border-radius:999px; padding-top:10px; padding-bottom:10px; box-shadow:0 8px 20px -6px rgba(245,179,1,.7); }
+.btn-mua:hover { background:#FFC21A; color:#2B1F00; transform:translateY(-1px); }
+.btn-hero-phu { color:#fff; border:1px solid rgba(255,255,255,.45); border-radius:999px; padding-top:10px; padding-bottom:10px; font-weight:600; }
+.btn-hero-phu:hover { background:rgba(255,255,255,.12); color:#fff; }
+.hero-cam-ket span { font-size:13px; color:rgba(255,255,255,.85); }
+.hero-cam-ket i { color:#F5B301; margin-right:4px; }
+.hero-san-khau { position:relative; width:360px; height:340px; align-items:center; justify-content:center; }
+.hero-san-khau::before { content:""; position:absolute; width:330px; height:330px; border-radius:50%; border:1px dashed rgba(245,179,1,.55); animation:xoay 40s linear infinite; }
+@keyframes xoay { to { transform:rotate(360deg); } }
+.hero-san-khau::after { content:""; position:absolute; bottom:-6px; width:220px; height:22px; border-radius:50%; background:rgba(4,20,60,.5); filter:blur(12px); }
+.hero-img { position:relative; z-index:1; width:290px; height:290px; object-fit:contain; padding:26px; background:#fff; border-radius:50%; border:6px solid rgba(255,255,255,.25); background-clip:padding-box; box-shadow:0 0 0 1px rgba(255,255,255,.4), 0 26px 50px -12px rgba(4,20,60,.6); animation:giay-bay 5s ease-in-out infinite; }
+@keyframes giay-bay { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { .hero-img, .hero-san-khau::before { animation:none; } }
+.sec { background:#fff; border-radius:16px; border:1px solid rgba(15,82,186,.06); box-shadow:0 1px 2px rgba(16,24,40,.04), 0 10px 30px -18px rgba(11,52,133,.25); }
 .cat-tile { text-align:center; padding:10px 6px; border-radius:10px; transition:.15s; display:block; color:#1f2933; }
-.cat-tile:hover { background:#f0faf5; transform:translateY(-2px); }
-.cat-thumb { position:relative; width:96px; height:96px; margin:0 auto 8px; border-radius:50%; background:radial-gradient(circle at 50% 35%, #E7F4EF, #d5ebe1); display:flex; align-items:center; justify-content:center; }
+.cat-tile:hover { background:#F3F7FE; transform:translateY(-2px); }
+.cat-thumb { position:relative; width:96px; height:96px; margin:0 auto 8px; border-radius:50%; background:radial-gradient(circle at 50% 35%, #FFFFFF, #E8F0FC 60%, #D6E3F8); display:flex; align-items:center; justify-content:center; }
 .cat-thumb img { width:78px; height:78px; object-fit:contain; }
 .cat-thumb .sale { position:absolute; bottom:2px; left:50%; transform:translateX(-50%); background:#E5484D; color:#fff; font-size:10px; font-weight:700; padding:1px 6px; border-radius:4px; white-space:nowrap; }
 .cat-name { font-size:13px; font-weight:600; }
 .sortbar a { color:#556; font-weight:600; font-size:14px; padding:0 4px; }
-.sortbar a.active, .sortbar a:hover { color:#0B895A; }
-.p-card { background:#fff; border:1px solid #eef1f4; border-radius:12px; overflow:hidden; transition:.15s; height:100%; }
-.p-card:hover { box-shadow:0 8px 22px rgba(16,24,40,.12); transform:translateY(-3px); }
-.p-thumb { position:relative; aspect-ratio:1/1; background:#f7f9fb; display:flex; align-items:center; justify-content:center; }
+.sortbar a.active, .sortbar a:hover { color:#0F52BA; }
+.p-card { background:#fff; border:1px solid #eef1f4; border-radius:14px; overflow:hidden; transition:.15s; height:100%; }
+.p-card:hover { border-color:rgba(15,82,186,.25); box-shadow:0 14px 30px -12px rgba(11,52,133,.3); transform:translateY(-4px); }
+.p-thumb { position:relative; aspect-ratio:1/1; background:radial-gradient(circle at 50% 40%, #fff, #F1F5FB); display:flex; align-items:center; justify-content:center; }
 .p-thumb img { width:82%; height:82%; object-fit:contain; }
 .p-thumb .sale { position:absolute; top:8px; left:8px; background:#E5484D; color:#fff; font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; }
 .p-thumb .wish { position:absolute; top:6px; right:6px; z-index:2; color:#9aa4b2; font-size:18px; border:none; background:rgba(255,255,255,.85); border-radius:50%; width:32px; height:32px; line-height:1; padding:0; }
@@ -590,21 +626,21 @@ function xemChiTiet(p) {
 .p-body { padding:10px 12px 12px; }
 .p-name { font-size:13.5px; font-weight:600; line-height:1.3; height:2.6em; overflow:hidden; }
 .p-brand { font-size:11px; color:#9aa4b2; }
-.p-price { color:#0B895A; font-weight:800; font-size:15px; }
+.p-price { color:#0F52BA; font-weight:800; font-size:15px; }
 .p-old { color:#aab; text-decoration:line-through; font-size:12px; }
 .p-km { color:#d9480f; font-size:11px; font-weight:600; }
 .p-star { color:#E8A317; font-size:12px; }
-.btn-cart { background:#0B895A; color:#fff; border-radius:8px; font-size:12px; font-weight:600; }
-.btn-cart:hover { background:#0E9F67; color:#fff; }
-.btn-cart:disabled { background:#7fb9a2; }
+.btn-cart { background:#0F52BA; color:#fff; border-radius:8px; font-size:12px; font-weight:600; }
+.btn-cart:hover { background:#0C4399; color:#fff; }
+.btn-cart:disabled { background:#8FAEDF; }
 /* hết hàng → đặt trước */
 .p-card.soldout .p-thumb img { filter:grayscale(.75); opacity:.75; }
 .p-thumb .tag-pre { position:absolute; top:8px; left:8px; background:#556; color:#fff; font-size:10px; font-weight:700; padding:2px 7px; border-radius:6px; }
-.btn-pre { background:#fff; color:#0B895A; border:1.5px solid #0B895A; border-radius:8px; font-size:12px; font-weight:600; }
-.btn-pre:hover { background:#0B895A; color:#fff; }
-.pre-sec { border: 1.5px dashed #0B895A; }
-.pre-sec .tag-pre { background:#0B895A; }
+.btn-pre { background:#fff; color:#0F52BA; border:1.5px solid #0F52BA; border-radius:8px; font-size:12px; font-weight:600; }
+.btn-pre:hover { background:#0F52BA; color:#fff; }
+.pre-sec { border: 1.5px dashed #0F52BA; }
+.pre-sec .tag-pre { background:#0F52BA; }
 /* CSS của modal đặt trước đã chuyển sang components/ui/DatTruocModal.vue */
 .p-link { cursor:pointer; }
-.p-link:hover { color:#0B895A; }
+.p-link:hover { color:#0F52BA; }
 </style>
