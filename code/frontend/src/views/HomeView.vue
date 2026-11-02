@@ -606,7 +606,7 @@ function xemChiTiet(p) {
 .hero-img { position:relative; z-index:1; width:290px; height:290px; object-fit:contain; padding:26px; background:#fff; border-radius:50%; border:6px solid rgba(255,255,255,.25); background-clip:padding-box; box-shadow:0 0 0 1px rgba(255,255,255,.4), 0 26px 50px -12px rgba(4,20,60,.6); animation:giay-bay 5s ease-in-out infinite; }
 @keyframes giay-bay { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-10px); } }
 @media (prefers-reduced-motion: reduce) { .hero-img, .hero-san-khau::before { animation:none; } }
-.sec { background:#fff; border-radius:16px; border:1px solid rgba(15,82,186,.06); box-shadow:0 1px 2px rgba(16,24,40,.04), 0 10px 30px -18px rgba(11,52,133,.25); }
+.sec { background:rgba(255,255,255,.86); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); border-radius:16px; border:1px solid rgba(15,82,186,.06); box-shadow:0 1px 2px rgba(16,24,40,.04), 0 10px 30px -18px rgba(11,52,133,.25); }
 .cat-tile { text-align:center; padding:10px 6px; border-radius:10px; transition:.15s; display:block; color:#1f2933; }
 .cat-tile:hover { background:#F3F7FE; transform:translateY(-2px); }
 .cat-thumb { position:relative; width:96px; height:96px; margin:0 auto 8px; border-radius:50%; background:radial-gradient(circle at 50% 35%, #FFFFFF, #E8F0FC 60%, #D6E3F8); display:flex; align-items:center; justify-content:center; }

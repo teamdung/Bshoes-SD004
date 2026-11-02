@@ -462,7 +462,7 @@ watch(() => route.params.id, moi => {
 .brand { color:#0F52BA; font-weight:800; font-size:24px; }
 .icon-btn { color:#374151; font-size:20px; position:relative; }
 .icon-btn .dot { position:absolute; top:-4px; right:-8px; background:#0F52BA; color:#fff; font-size:10px; border-radius:999px; padding:0 5px; }
-.sec { background:#fff; border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
+.sec { background:rgba(255,255,255,.86); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
 .detail-img { position:relative; background:#f7f9fb; border-radius:12px; aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; }
 .detail-img img { width:86%; height:86%; object-fit:contain; }
 .zoom-btn { border:0; background:none; padding:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; cursor:zoom-in; }

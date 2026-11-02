@@ -87,7 +87,7 @@ function anhLoi(e) { if (!e.target.dataset.duPhong) { e.target.dataset.duPhong =
 </template>
 
 <style scoped>
-.fs { border:1.5px solid #ffd2c2; background:linear-gradient(180deg,#fff4ef,#fff 120px); }
+.fs { border:1.5px solid #ffd2c2; background:linear-gradient(180deg,rgba(255,244,239,.94),rgba(255,255,255,.86) 120px); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
 .fs-title { color:#e5484d; font-weight:800; letter-spacing:.5px; }
 .fs-clock { display:flex; align-items:center; gap:6px; color:#374151; }
 .fs-time { background:#1f2933; color:#fff; border-radius:6px; padding:2px 8px; font-variant-numeric:tabular-nums; }
