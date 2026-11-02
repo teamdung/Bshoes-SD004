@@ -1,6 +1,7 @@
 // Dữ liệu cho trang chủ kiểu trang chiến dịch (UC-AD-72): xu hướng mua sắm, thẻ khuyến mãi,
 // các slide banner trượt, ô cam kết — đều suy ra từ dữ liệu thật đã tải (sản phẩm, chính sách, flash sale).
 import { giaHienThi } from './catalog'
+import { choPhepMua, choPhepDatTruoc } from './bienThe'
 
 const khoaSp = p => p.idSanPham ?? p.id
 
@@ -70,4 +71,42 @@ export function slideTrangChu({ flash, danhMuc = [], soMau = () => 0, anhDanhMuc
     moTa: 'Hàng chính hãng, hoàn tiền nếu phát hiện hàng giả', nut: 'Xem chính sách', den: { path: '/chinh-sach/doi-tra' }, img: anhMacDinh,
     tab: { ten: 'Cam kết', phu: `Đổi trả ${ngay} ngày` } })
   return s
+}
+
+const khongTrung = ds => [...new Set(ds.filter(x => x != null && x !== ''))]
+const soTruoc = (a, b) => (Number(a) - Number(b)) || String(a).localeCompare(String(b), 'vi')
+
+/**
+ * Lưới sản phẩm cửa hàng: mỗi mẫu một thẻ (UC-AD-76) thay vì mỗi biến thể (màu × size).
+ * `khop`: biến thể đã qua bộ lọc — quyết định mẫu nào hiện, giá "Từ" và % giảm.
+ * `tatCa`: mọi biến thể — để thẻ liệt kê đủ màu / size của mẫu. Thứ tự theo lần xuất hiện đầu trong `khop`.
+ * Giá / giảm giá ưu tiên biến thể mua được; mẫu không còn biến thể nào mua được thì xét tất cả.
+ */
+export function gomMau(khop, tatCa = khop) {
+  const theo = ds => ds.reduce((m, v) => { const k = khoaSp(v); (m.get(k) || m.set(k, []).get(k)).push(v); return m }, new Map())
+  const moiBienThe = theo(tatCa || [])
+  return [...theo(khop || [])].map(([k, ds]) => {
+    const muaDuoc = ds.filter(choPhepMua)
+    const xet = muaDuoc.length ? muaDuoc : ds
+    const re = xet.reduce((a, b) => (giaHienThi(b) < giaHienThi(a) ? b : a))
+    const du = moiBienThe.get(k) || ds
+    return {
+      ...re, khoa: k, idSanPham: k,
+      giaTu: giaHienThi(re),
+      nhieuGia: new Set(xet.map(giaHienThi)).size > 1,
+      saleToiDa: Math.max(0, ...xet.map(v => v.sale || 0)),
+      ban: Math.max(0, ...ds.map(v => v.ban || 0)),
+      coTheMua: muaDuoc.length > 0,
+      datTruoc: !muaDuoc.length && ds.some(choPhepDatTruoc),
+      ngayDuKienCoHang: ds.map(v => v.ngayDuKienCoHang).filter(Boolean).sort()[0] || null,
+      maus: khongTrung(du.map(v => v.mau)),
+      sizes: khongTrung(du.map(v => v.size)).sort(soTruoc),
+      soBienThe: ds.length,
+    }
+  })
+}
+
+/** Số mẫu (không phải số biến thể) của một danh mục. */
+export function demMau(ds, idLoai) {
+  return new Set((ds || []).filter(p => p.idLoaiSanPham === idLoai).map(khoaSp)).size
 }
