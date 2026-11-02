@@ -124,6 +124,12 @@ public class SanPhamServiceImpl implements SanPhamService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<SanPhamDto> findActiveByIds(java.util.Collection<Integer> ids) {
+        return ids == null || ids.isEmpty() ? List.of() : repo.findActiveByIds(ids).stream().map(this::toDto).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<SanPhamDto> findRecycle() {
         return repo.findRecycle().stream().map(this::toDto).toList();
     }

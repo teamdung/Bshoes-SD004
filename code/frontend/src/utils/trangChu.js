@@ -45,10 +45,10 @@ export function oCamKet(cs) {
 }
 
 /**
- * Slide banner trượt. Mỗi slide: { ma, mau, nhan, dong1, dong2, nhanManh, moTa, nut, den, img, tab: { ten, phu } }
+ * Slide banner trượt. `datTruoc`: vài thẻ hàng đặt trước (lấy ảnh), `soDatTruoc`: tổng số mẫu sắp về. Mỗi slide: { ma, mau, nhan, dong1, dong2, nhanManh, moTa, nut, den, img, tab: { ten, phu } }
  * `den`: { hash } cuộn trong trang, { danhMuc } lọc danh mục, { path } sang trang khác.
  */
-export function slideTrangChu({ flash, danhMuc = [], soMau = () => 0, anhDanhMuc = () => null, datTruoc = [], cs, camKet = '', anhMacDinh }) {
+export function slideTrangChu({ flash, danhMuc = [], soMau = () => 0, anhDanhMuc = () => null, datTruoc = [], soDatTruoc = datTruoc.length, cs, camKet = '', anhMacDinh }) {
   const s = []
   s.push(flash
     ? { ma: 'flash', mau: 'sapphire', nhan: `FLASH SALE · ${flash.ten}`, dong1: 'Giày chính hãng', dong2: 'giảm đến', nhanManh: `${flash.phanTramToiDa}%`,
@@ -61,9 +61,9 @@ export function slideTrangChu({ flash, danhMuc = [], soMau = () => 0, anhDanhMuc
     moTa: `${n} mẫu đang bán tại BShoes`, nut: 'Xem bộ sưu tập', den: { danhMuc: c.id }, img: anhDanhMuc(c.id) || c.img,
     tab: { ten: c.name, phu: `${n} mẫu` },
   }))
-  if (datTruoc.length) {
+  if (soDatTruoc > 0) {
     s.push({ ma: 'dat-truoc', mau: 'dem', nhan: 'SẮP RA MẮT', dong1: 'Đặt trước mẫu mới', dong2: 'chỉ cọc', nhanManh: `${cs?.tyLeCocPhanTram || 15}%`,
-      moTa: `${datTruoc.length} mẫu sắp về — giữ hàng trước khi mở bán`, nut: 'Đặt trước', den: { hash: 'dat-truoc' }, img: datTruoc[0].img,
+      moTa: `${soDatTruoc} mẫu sắp về — giữ hàng trước khi mở bán`, nut: 'Đặt trước', den: { hash: 'dat-truoc' }, img: datTruoc[0]?.img || anhMacDinh,
       tab: { ten: 'Đặt trước', phu: `Cọc ${cs?.tyLeCocPhanTram || 15}%` } })
   }
   const ngay = cs?.hanTraHangNgay || 30, thang = cs?.baoHanhMacDinhThang || 12

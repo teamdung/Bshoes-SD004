@@ -31,6 +31,8 @@ import DanhGiaSanPham from '../components/ui/DanhGiaSanPham.vue'
 import SaoDiem from '../components/ui/SaoDiem.vue'
 import { diemVN } from '../utils/danhGia'
 import { themDaXem, docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
+import { cuaHangApi } from '../api/cuaHang'
+import { conBanTuServer } from '../utils/cuaHang'
 import { docThamSo, duongDanSanPham, duongDanDanhMuc } from '../utils/slug'
 import { metaSanPham, apDungMeta } from '../utils/seo'
 import { vnd } from '../utils/format'
@@ -240,9 +242,9 @@ function ghiNhanDaXem() {
 }
 async function loadConBan() {
   try {
-    const ds = await sanPhamPublicApi.findAll()
-    conBan.value = new Map((ds || []).filter(p => p.dangBan && (p.tongTon || 0) > 0)
-      .map(p => [p.id, { ten: p.ten, imageUrl: p.imageUrl, giaTu: p.giaTu, giaDen: p.giaDen, thuongHieu: p.thuongHieu }]))
+    // chỉ tra các mẫu đã xem (server trả mẫu còn bán), không tải cả danh sách sản phẩm (UC-AD-78)
+    const ids = daXemLuu.value.map(x => x.id)
+    conBan.value = ids.length ? conBanTuServer(await cuaHangApi.theoId(ids)) : new Map()
   } catch (e) { conBan.value = null }
 }
 const daXem = computed(() => locDaXem(daXemLuu.value, conBan.value, sp.value?.id ?? null))

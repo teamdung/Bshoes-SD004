@@ -6,6 +6,9 @@ import java.util.List;
 
 public interface SanPhamService {
     List<SanPhamDto> findAllActive();
+
+    /** Sản phẩm chưa ẩn trong danh sách id (thiếu / đã ẩn thì vắng). */
+    List<SanPhamDto> findActiveByIds(java.util.Collection<Integer> ids);
     List<SanPhamDto> findRecycle();
     SanPhamDto findById(int id);
 
