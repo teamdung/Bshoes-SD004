@@ -75,6 +75,12 @@ PR [#37](https://github.com/teamdung/Bshoes-SD004/pull/37) từ `feature/01-auth
    cd code/backend
    ./mvnw spring-boot:run        # http://localhost:8085
    ```
+   Kết nối CSDL đọc từ biến môi trường `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`. Không đặt thì dùng
+   mặc định cho máy dev (`localhost:1433`, database `BShoes`, `sa` / `123`). Khi triển khai, đặt biến
+   thay vì sửa `application.properties`, ví dụ:
+   ```bash
+   DB_URL='jdbc:sqlserver://db-host:1433;databaseName=BShoes;encrypt=true' DB_USERNAME=bshoes DB_PASSWORD='<mật khẩu>' ./mvnw spring-boot:run
+   ```
 3. Frontend:
    ```bash
    cd code/frontend
