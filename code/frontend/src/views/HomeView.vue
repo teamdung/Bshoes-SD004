@@ -28,6 +28,9 @@ import { sanPhamPublicApi } from '../api/sanPham'
 import FlashSaleBlock from '../components/ui/FlashSaleBlock.vue'
 import { duongDanSanPham } from '../utils/slug'
 import SanPhamCuon from '../components/ui/SanPhamCuon.vue'
+import BannerTruot from '../components/ui/BannerTruot.vue'
+import { xuHuong, theKhuyenMai, oCamKet, slideTrangChu } from '../utils/trangChu'
+import { CUA_HANG } from '../config/cuaHang'
 import { docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 import { goiY, themLichSu, docLichSu, ghiLichSu, debounce } from '../utils/timKiem'
@@ -300,6 +303,35 @@ function anhDuPhong(e) {
 function xemChiTiet(p) {
   if (p.idSanPham) router.push(duongDanSanPham(p))
 }
+
+// ---- trang chủ kiểu trang chiến dịch (UC-AD-72) ----
+// Mọi khối đều lấy từ dữ liệu thật đã tải: sản phẩm còn bán, chương trình giảm giá, chính sách.
+const hangDangBan = computed(() => productsKm.value.filter(p => !laHangDatTruoc(p) && choPhepMua(p)))
+const xuHuongDs = computed(() => xuHuong(hangDangBan.value, 8))
+const theKm = computed(() => theKhuyenMai(hangDangBan.value, 3))
+const camKetO = computed(() => oCamKet(chinhSach.value))
+const thangNay = new Date().getMonth() + 1
+const anhDanhMuc = id => products.value.find(p => p.idLoaiSanPham === id)?.img
+const slides = computed(() => slideTrangChu({
+  flash: flashNoiBat.value, danhMuc: categories.value, soMau: categoryCount, anhDanhMuc,
+  datTruoc: hangDatTruoc.value, cs: chinhSach.value, camKet: camKet.value, anhMacDinh: IMG('10005'),
+}))
+// Lối tắt cuối dải danh mục nhanh — chỉ hiện khi khối tương ứng có trên trang.
+const loiTat = computed(() => [
+  flashNoiBat.value && { ten: 'Flash sale', phu: `Giảm đến ${flashNoiBat.value.phanTramToiDa}%`, icon: 'bi-lightning-charge-fill', den: { hash: 'flash-sale' } },
+  hangDatTruoc.value.length && { ten: 'Đặt trước', phu: `Cọc ${chinhSach.value?.tyLeCocPhanTram || 15}%`, icon: 'bi-bookmark-star-fill', den: { hash: 'dat-truoc' } },
+  { ten: 'Mã giảm giá', phu: 'Lưu vào ví', icon: 'bi-ticket-perforated-fill', den: { hash: 'ma-giam-gia' } },
+  { ten: 'Đổi trả', phu: `${chinhSach.value?.hanTraHangNgay || 30} ngày`, icon: 'bi-arrow-repeat', den: { path: '/doi-tra' } },
+].filter(Boolean))
+function cuonToi(id) {
+  (document.getElementById(id) || document.getElementById('products'))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+function chonDanhMuc(id) { activeCat.value = id; cuonToi('products') }
+function denMuc(den) {
+  if (den?.path) router.push(den.path)
+  else if (den?.danhMuc != null) chonDanhMuc(den.danhMuc)
+  else if (den?.hash) cuonToi(den.hash)
+}
 </script>
 
 <template>
@@ -308,9 +340,21 @@ function xemChiTiet(p) {
     <div v-if="isDemo" class="container pt-2">
       <DemoDataBanner what="danh sách sản phẩm" @retry="loadProducts" />
     </div>
+    <!-- dải chiến dịch trên cùng (UC-AD-72) -->
+    <a href="#flash-sale" class="top-ad" @click.prevent="denMuc({ hash: flashNoiBat ? 'flash-sale' : 'products' })">
+      <div class="container d-flex align-items-center justify-content-center gap-2 gap-md-3">
+        <BrandLogo :size="26" :chu="false" />
+        <span class="ta-chu text-truncate"><b>BEE SALE</b> · {{ flashNoiBat ? `Giày chính hãng giảm đến ${flashNoiBat.phanTramToiDa}%` : 'Giày chính hãng giá tốt mỗi ngày' }}<span v-if="camKet" class="d-none d-lg-inline"> · {{ camKet }}</span></span>
+        <span class="ta-nut d-none d-sm-inline">Săn ngay <i class="bi bi-chevron-right"></i></span>
+        <span class="ta-giay d-none d-xxl-flex" aria-hidden="true"><img v-for="k in ['10005', '10012', '10016']" :key="k" :src="IMG(k)" alt=""></span>
+      </div>
+    </a>
     <!-- utility -->
     <div class="util"><div class="container d-flex justify-content-center justify-content-md-between py-1">
-      <div class="d-none d-md-flex gap-3"><a href="#">bshoes.vn</a><a href="#">Tải ứng dụng</a><a href="#">Kết nối</a></div>
+      <div class="d-none d-md-flex gap-3">
+        <span><i class="bi bi-telephone"></i> Hotline: <a :href="`tel:${CUA_HANG.hotlineTel}`"><b>{{ CUA_HANG.hotline }}</b></a> (miễn phí)</span>
+        <router-link to="/bao-hanh">Tra cứu bảo hành</router-link><router-link to="/doi-tra">Đổi trả</router-link>
+      </div>
       <div class="d-flex gap-3">
         <ChuongThongBao /><router-link to="/hoi-dap"><i class="bi bi-question-circle"></i> Hỗ trợ</router-link>
         <template v-if="isAuthed">
@@ -355,6 +399,10 @@ function xemChiTiet(p) {
           </template>
         </div>
       </div>
+      <div class="cam-ket d-none d-xxl-flex">
+        <div v-for="o in camKetO" :key="o.don" class="ck"><span class="ck-so">{{ o.so }}</span><span class="ck-chu"><b>{{ o.don }}</b>{{ o.nhan }}</span></div>
+      </div>
+      <a href="#ma-giam-gia" class="uu-dai d-none d-lg-inline-flex" @click.prevent="denMuc({ hash: 'ma-giam-gia' })">ƯU ĐÃI<small>tháng {{ String(thangNay).padStart(2, '0') }}</small></a>
       <router-link to="/" class="icon-btn" title="Trang quản trị"><i class="bi bi-speedometer2"></i></router-link>
       <router-link to="/gio-hang" class="icon-btn" title="Giỏ hàng của tôi">
         <i class="bi bi-cart3"></i><span class="dot" v-if="cartCount">{{ cartCount }}</span>
@@ -365,51 +413,58 @@ function xemChiTiet(p) {
     <nav class="catnav"><div class="container d-flex">
       <a href="#products" :class="{active:activeCat===0}" @click.prevent="activeCat=0">Tất cả</a>
       <a v-for="c in categories" :key="c.id" href="#products" :class="{active:c.id===activeCat}" @click.prevent="activeCat=c.id">{{ c.name }}</a>
+      <div class="nav-phu ms-auto d-none d-lg-flex">
+        <router-link to="/doi-tra"><i class="bi bi-arrow-repeat"></i> Đổi trả &amp; bảo hành</router-link>
+        <router-link to="/hoi-dap"><i class="bi bi-question-circle"></i> Hỏi đáp</router-link>
+      </div>
     </div></nav>
 
-    <div class="container py-4">
-      <!-- hero -->
-      <div class="hero p-4 p-md-5 mb-4 d-flex align-items-center justify-content-between flex-wrap">
-        <div class="hero-text" style="max-width:540px">
-          <template v-if="flashNoiBat">
-            <a href="#flash-sale" class="badge badge-sale mb-2 text-decoration-none"><i class="bi bi-lightning-charge-fill"></i> FLASH SALE · {{ flashNoiBat.ten }}</a>
-            <h1 class="fw-bold mb-2">Giày chính hãng<br>giảm đến <span class="text-warning">{{ flashNoiBat.phanTramToiDa }}%</span></h1>
-          </template>
-          <template v-else>
-            <span class="badge badge-sale mb-2">HÀNG CHÍNH HÃNG</span>
-            <h1 class="fw-bold mb-2">Giày chính hãng<br>giá tốt mỗi ngày</h1>
-          </template>
-          <p class="mb-3 opacity-75">Nike · Adidas · Puma · New Balance · Converse · Hoka<template v-if="camKet"> — {{ camKet }}</template>.</p>
-          <div class="d-flex flex-wrap gap-2">
-            <a href="#products" class="btn btn-mua px-4">Mua ngay <i class="bi bi-arrow-right"></i></a>
-            <a href="#flash-sale" v-if="flashNoiBat" class="btn btn-hero-phu px-4"><i class="bi bi-lightning-charge"></i> Xem flash sale</a>
-          </div>
-          <div class="hero-cam-ket d-flex flex-wrap gap-3 mt-4">
-            <span><i class="bi bi-patch-check-fill"></i> 100% chính hãng</span>
-            <span><i class="bi bi-arrow-repeat"></i> Đổi trả dễ dàng</span>
-            <span><i class="bi bi-truck"></i> Giao hàng toàn quốc</span>
+    <!-- vùng chiến dịch (UC-AD-72): nền sapphire tràn màn hình, xu hướng | banner trượt | thẻ khuyến mãi -->
+    <section class="chien-dich">
+      <img class="cd-tia trai d-none d-xxl-block" src="/tia-vang.svg" alt="">
+      <img class="cd-tia phai d-none d-xxl-block" src="/tia-vang.svg" alt="">
+      <div class="container">
+        <div class="cd-luoi">
+          <aside class="xu-huong d-none d-lg-flex" aria-labelledby="xh-tieu-de">
+            <h6 id="xh-tieu-de"><i class="bi bi-fire"></i> XU HƯỚNG MUA SẮM</h6>
+            <ol>
+              <li v-for="x in xuHuongDs" :key="x.khoa">
+                <router-link :to="duongDanSanPham(x.p)">
+                  <span class="xh-so">#{{ x.hang }}</span>
+                  <span class="xh-chu"><b>{{ x.ten }}</b><small>{{ x.brand }} · từ {{ vnd(x.giaTu) }}</small></span>
+                </router-link>
+              </li>
+            </ol>
+          </aside>
+          <BannerTruot :slides="slides" @chon="s => denMuc(s.den)" />
+          <div class="the-km">
+            <router-link v-for="t in theKm" :key="t.khoa" :to="duongDanSanPham(t.p)" class="tk">
+              <span class="tk-chu">
+                <span class="tk-giam" :class="{ hot: !t.sale }">{{ t.sale ? `-${t.sale}%` : 'BÁN CHẠY' }}</span>
+                <b>{{ t.ten }}</b><span class="tk-gia">{{ vnd(t.giaTu) }}</span>
+              </span>
+              <img :src="t.img" :alt="t.ten" loading="lazy" @error="anhDuPhong">
+            </router-link>
           </div>
         </div>
-        <div class="hero-san-khau d-none d-md-flex"><img class="hero-img" :src="IMG('10005')" alt="Giày nổi bật"></div>
+        <!-- dải danh mục nhanh -->
+        <nav class="dai-nhanh" aria-label="Danh mục nhanh">
+          <a v-for="c in categories" :key="c.id" href="#products" :class="{ on: activeCat === c.id }" @click.prevent="chonDanhMuc(c.id)">
+            <span class="dn-anh"><img :src="anhDanhMuc(c.id) || c.img" :alt="c.name" loading="lazy" @error="anhDuPhong"></span>
+            <b>{{ c.name }}</b><small>{{ categoryCount(c.id) }} mẫu</small>
+          </a>
+          <a v-for="l in loiTat" :key="l.ten" href="#" @click.prevent="denMuc(l.den)">
+            <span class="dn-anh icon"><i class="bi" :class="l.icon"></i></span><b>{{ l.ten }}</b><small>{{ l.phu }}</small>
+          </a>
+        </nav>
       </div>
+    </section>
 
+    <div class="container pb-4 sau-chien-dich">
       <!-- flash sale (UC-AD-55) — ẩn khi không có chương trình nào đang / sắp chạy -->
-      <FlashSaleBlock :du-lieu="flashSale" @doi-gio="flashDoiGio" />
-
-      <!-- categories -->
-      <div class="sec p-3 p-md-4 mb-4">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h5 class="fw-bold mb-0">Danh mục giày</h5>
-          <a href="#products" class="text-decoration-none" style="color:#0F52BA">Xem tất cả <i class="bi bi-chevron-right"></i></a>
-        </div>
-        <div class="row row-cols-3 row-cols-md-6 g-2">
-          <div class="col" v-for="c in categories" :key="c.id">
-            <a href="#products" class="cat-tile" @click.prevent="activeCat=c.id">
-              <div class="cat-thumb"><img :src="c.img" :alt="c.name" loading="lazy"><span class="sale">SALE -{{ c.sale }}%</span></div>
-              <div class="cat-name">{{ c.name }}</div><div class="text-muted" style="font-size:11px">{{ categoryCount(c.id) }} mẫu</div>
-            </a>
-          </div>
-        </div>
+      <div class="khung-sale mb-4">
+        <div class="ks-dau" aria-hidden="true"><span class="ks-hoa-van"></span><span class="ks-tieu-de">HỘI ONG SĂN SALE</span><span class="ks-hoa-van"></span></div>
+        <FlashSaleBlock :du-lieu="flashSale" @doi-gio="flashDoiGio" />
       </div>
 
       <!-- hàng chỉ bán qua đặt trước, cọc 15% (UC-AD-31) -->
@@ -446,7 +501,7 @@ function xemChiTiet(p) {
       </div>
 
       <!-- mã giảm giá, lưu vào ví (UC-AD-54) -->
-      <VoucherStrip class="sec p-3 p-md-4 mb-3" />
+      <VoucherStrip id="ma-giam-gia" class="sec p-3 p-md-4 mb-3" />
 
       <!-- đã xem gần đây (UC-AD-59) -->
       <div v-if="daXem.length" class="sec p-3 p-md-4 mb-3">
@@ -550,9 +605,10 @@ function xemChiTiet(p) {
 <style scoped>
 .store { background: var(--bg-store); min-height:100vh; }
 .store a { text-decoration:none; }
-.util { background:#EEF2F8; font-size:12px; color:#556; }
+.util { background:#0B3485; font-size:12px; color:rgba(255,255,255,.75); }
 .util .d-flex { flex-wrap:wrap; row-gap:2px; }
-.util a { color:#556; } .util a:hover { color:#0F52BA; }
+.util a, .util :deep(.btn-link) { color:rgba(255,255,255,.88); } .util a:hover { color:#F5B301; }
+.util b { color:#fff; }
 .shop-head { position:sticky; top:0; z-index:40; background:rgba(255,255,255,.86); backdrop-filter:saturate(180%) blur(12px); -webkit-backdrop-filter:saturate(180%) blur(12px); border-bottom:1px solid rgba(15,82,186,.08); box-shadow:0 6px 24px rgba(11,52,133,.06); }
 .brand { color:#0F52BA; font-weight:800; font-size:26px; letter-spacing:.3px; }
 .brand small { color:#9aa4b2; font-weight:500; font-size:12px; }
@@ -583,36 +639,7 @@ function xemChiTiet(p) {
 .catnav a::after { content:""; position:absolute; left:16px; right:16px; bottom:6px; height:3px; border-radius:3px; background:#F5B301; transform:scaleX(0); transition:transform .2s; }
 .catnav a:hover, .catnav a.active { color:#fff; }
 .catnav a:hover::after, .catnav a.active::after { transform:scaleX(1); }
-.hero { position:relative; color:#fff; border-radius:22px; overflow:hidden; isolation:isolate; min-height:340px;
-  background:
-    radial-gradient(520px 320px at 82% 40%, rgba(46,111,214,.75), transparent 70%),
-    radial-gradient(420px 260px at 0% 100%, rgba(245,179,1,.22), transparent 70%),
-    linear-gradient(125deg,#0B3485 0%,#0F52BA 55%,#1D63D0 100%);
-  box-shadow:0 24px 48px -18px rgba(11,52,133,.55); }
-.hero::before { content:""; position:absolute; inset:0; z-index:-1; background:var(--honeycomb-sang); background-size:42px 75px; mask-image:linear-gradient(90deg,transparent 30%,#000); -webkit-mask-image:linear-gradient(90deg,transparent 30%,#000); }
-.hero h1 { font-size:clamp(28px,4.2vw,46px); line-height:1.12; letter-spacing:-.02em; }
-.hero h1 .text-warning { color:#F5B301 !important; }
-.hero .badge-sale { background:rgba(245,179,1,.18); color:#FFD666; border:1px solid rgba(245,179,1,.45); font-weight:700; letter-spacing:.08em; padding:6px 12px; border-radius:999px; }
-.btn-mua { background:#F5B301; color:#2B1F00; font-weight:700; border-radius:999px; padding-top:10px; padding-bottom:10px; box-shadow:0 8px 20px -6px rgba(245,179,1,.7); }
-.btn-mua:hover { background:#FFC21A; color:#2B1F00; transform:translateY(-1px); }
-.btn-hero-phu { color:#fff; border:1px solid rgba(255,255,255,.45); border-radius:999px; padding-top:10px; padding-bottom:10px; font-weight:600; }
-.btn-hero-phu:hover { background:rgba(255,255,255,.12); color:#fff; }
-.hero-cam-ket span { font-size:13px; color:rgba(255,255,255,.85); }
-.hero-cam-ket i { color:#F5B301; margin-right:4px; }
-.hero-san-khau { position:relative; width:360px; height:340px; align-items:center; justify-content:center; }
-.hero-san-khau::before { content:""; position:absolute; width:330px; height:330px; border-radius:50%; border:1px dashed rgba(245,179,1,.55); animation:xoay 40s linear infinite; }
-@keyframes xoay { to { transform:rotate(360deg); } }
-.hero-san-khau::after { content:""; position:absolute; bottom:-6px; width:220px; height:22px; border-radius:50%; background:rgba(4,20,60,.5); filter:blur(12px); }
-.hero-img { position:relative; z-index:1; width:290px; height:290px; object-fit:contain; padding:26px; background:#fff; border-radius:50%; border:6px solid rgba(255,255,255,.25); background-clip:padding-box; box-shadow:0 0 0 1px rgba(255,255,255,.4), 0 26px 50px -12px rgba(4,20,60,.6); animation:giay-bay 5s ease-in-out infinite; }
-@keyframes giay-bay { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-10px); } }
-@media (prefers-reduced-motion: reduce) { .hero-img, .hero-san-khau::before { animation:none; } }
 .sec { background:rgba(255,255,255,.86); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); border-radius:16px; border:1px solid rgba(15,82,186,.06); box-shadow:0 1px 2px rgba(16,24,40,.04), 0 10px 30px -18px rgba(11,52,133,.25); }
-.cat-tile { text-align:center; padding:10px 6px; border-radius:10px; transition:.15s; display:block; color:#1f2933; }
-.cat-tile:hover { background:#F3F7FE; transform:translateY(-2px); }
-.cat-thumb { position:relative; width:96px; height:96px; margin:0 auto 8px; border-radius:50%; background:radial-gradient(circle at 50% 35%, #FFFFFF, #E8F0FC 60%, #D6E3F8); display:flex; align-items:center; justify-content:center; }
-.cat-thumb img { width:78px; height:78px; object-fit:contain; }
-.cat-thumb .sale { position:absolute; bottom:2px; left:50%; transform:translateX(-50%); background:#E5484D; color:#fff; font-size:10px; font-weight:700; padding:1px 6px; border-radius:4px; white-space:nowrap; }
-.cat-name { font-size:13px; font-weight:600; }
 .sortbar a { color:#556; font-weight:600; font-size:14px; padding:0 4px; }
 .sortbar a.active, .sortbar a:hover { color:#0F52BA; }
 .p-card { background:#fff; border:1px solid #eef1f4; border-radius:14px; overflow:hidden; transition:.15s; height:100%; }
@@ -643,4 +670,103 @@ function xemChiTiet(p) {
 /* CSS của modal đặt trước đã chuyển sang components/ui/DatTruocModal.vue */
 .p-link { cursor:pointer; }
 .p-link:hover { color:#0F52BA; }
+
+/* ---- trang chủ kiểu trang chiến dịch (UC-AD-72) ---- */
+.top-ad { display:block; position:relative; isolation:isolate; overflow:hidden; color:#fff; font-size:13.5px;
+  background:linear-gradient(90deg,#06173F,#0B3485 28%,#0F52BA 72%,#06173F); }
+.top-ad::before { content:""; position:absolute; inset:0; z-index:-1; background:var(--honeycomb-sang); background-size:28px 50px; }
+.top-ad .container { position:relative; min-height:44px; }
+.top-ad b { color:#F5B301; letter-spacing:.08em; }
+.top-ad:hover { color:#fff; }
+.ta-nut { flex:none; background:#F5B301; color:#2B1F00; font-weight:700; font-size:12px; border-radius:999px; padding:3px 12px; }
+.ta-giay { position:absolute; right:12px; top:50%; transform:translateY(-50%); }
+.ta-giay img { width:38px; height:38px; object-fit:contain; background:#fff; border-radius:50%; padding:3px; margin-left:-10px; border:2px solid #F5B301; }
+
+.cam-ket { flex:none; gap:18px; }
+.ck { display:flex; align-items:center; gap:6px; }
+.ck-so { font-size:30px; font-weight:800; line-height:1; color:#0F52BA; letter-spacing:-.03em; }
+.ck-chu { display:flex; flex-direction:column; font-size:11px; line-height:1.25; color:#6B7280; }
+.ck-chu b { font-size:12px; color:#0B3485; }
+.uu-dai { flex:none; flex-direction:column; align-items:center; text-align:center; line-height:1.15; padding:7px 14px; border-radius:12px;
+  background:linear-gradient(135deg,#F5B301,#FFC21A); color:#2B1F00; font-weight:800; font-size:12.5px; box-shadow:0 6px 16px -6px rgba(245,179,1,.8); }
+.uu-dai small { font-weight:600; font-size:11px; }
+.uu-dai:hover { color:#2B1F00; filter:brightness(1.05); }
+.nav-phu a { font-size:13px; font-weight:500; }
+.nav-phu a + a { border-left:1px solid rgba(255,255,255,.2); }
+
+.chien-dich { position:relative; isolation:isolate; overflow-x:clip; padding-top:20px;
+  background:
+    radial-gradient(620px 320px at 10% 0%, rgba(245,179,1,.24), transparent 70%),
+    radial-gradient(720px 380px at 92% 12%, rgba(46,111,214,.65), transparent 70%),
+    url("/nen-giay-sang.svg") 0 0 / 680px 560px,
+    var(--honeycomb-sang),
+    linear-gradient(180deg,#0B3485 0%,#0F52BA 70%,#1A5FCB 100%);
+  border-bottom-left-radius:50% 56px; border-bottom-right-radius:50% 56px; }
+.cd-tia { position:absolute; z-index:-1; top:24px; width:210px; opacity:.85; pointer-events:none; }
+.cd-tia.trai { left:max(-80px, calc(50% - 660px - 230px)); }
+.cd-tia.phai { right:max(-80px, calc(50% - 660px - 230px)); top:200px; width:170px; }
+.cd-luoi { display:grid; grid-template-columns:250px minmax(0,1fr) 250px; gap:14px; }
+.xu-huong { flex-direction:column; background:#fff; border-radius:16px; padding:12px 6px 6px; box-shadow:0 18px 40px -18px rgba(4,20,60,.55); }
+.xu-huong h6 { margin:0 8px 4px; padding-bottom:8px; border-bottom:2px solid #F5B301; font-size:12.5px; font-weight:800; letter-spacing:.06em; color:#0B3485; }
+.xu-huong h6 i { color:#E5484D; }
+.xu-huong ol { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; flex:1; justify-content:space-between; }
+.xu-huong li a { display:flex; gap:8px; padding:6px 8px; border-radius:10px; color:#1F2933; }
+.xu-huong li a:hover { background:#F3F7FE; }
+.xh-so { flex:none; width:24px; font-weight:800; font-size:13px; color:#0F52BA; }
+.xu-huong li:nth-child(-n+3) .xh-so { color:#E8A317; }
+.xh-chu { min-width:0; display:flex; flex-direction:column; }
+.xh-chu b { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.xh-chu small { font-size:11.5px; color:#6B7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.the-km { display:flex; flex-direction:column; gap:12px; }
+.tk { flex:1; display:flex; align-items:center; gap:8px; min-height:104px; padding:12px 12px 12px 16px; border-radius:16px; overflow:hidden;
+  color:#fff; background:linear-gradient(135deg,#0F52BA,#06173F); border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 18px 36px -18px rgba(4,20,60,.6); transition:transform .15s; }
+.tk:nth-child(2) { color:#2B1F00; background:linear-gradient(135deg,#F5B301,#FFD666); }
+.tk:nth-child(3) { color:#0B3485; background:linear-gradient(135deg,#fff,#E8F0FC); }
+.tk:hover { transform:translateY(-2px); color:inherit; }
+.tk:nth-child(1):hover { color:#fff; }
+.tk-chu { flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:3px; }
+.tk-chu b { font-size:13.5px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.tk-giam { background:#E5484D; color:#fff; font-weight:800; font-size:11.5px; border-radius:6px; padding:1px 7px; }
+.tk-giam.hot { background:#F5B301; color:#2B1F00; }
+.tk:nth-child(2) .tk-giam.hot { background:#0B3485; color:#fff; }
+.tk-gia { font-weight:800; font-size:15px; }
+.tk:nth-child(1) .tk-gia { color:#FFD666; }
+.tk:nth-child(3) .tk-gia { color:#0F52BA; }
+.tk img { flex:none; width:82px; height:82px; object-fit:contain; background:#fff; border-radius:50%; padding:6px; box-shadow:0 8px 18px -8px rgba(0,0,0,.45); }
+.dai-nhanh { position:relative; z-index:2; display:flex; gap:4px; margin:16px 0 -52px; padding:12px; overflow-x:auto; scrollbar-width:none;
+  background:#fff; border-radius:16px; border:1px solid rgba(15,82,186,.08); box-shadow:0 18px 40px -20px rgba(4,20,60,.45); }
+.dai-nhanh::-webkit-scrollbar { display:none; }
+.dai-nhanh a { flex:1 0 96px; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 4px; border-radius:12px; text-align:center; color:#1F2933; }
+.dai-nhanh a:hover, .dai-nhanh a.on { background:#F3F7FE; }
+.dai-nhanh a.on b { color:#0F52BA; }
+.dn-anh { width:58px; height:58px; margin-bottom:4px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(circle at 50% 35%,#fff,#E8F0FC 65%,#D6E3F8); }
+.dn-anh img { width:48px; height:48px; object-fit:contain; }
+.dn-anh.icon { background:linear-gradient(135deg,#F5B301,#FFD666); color:#2B1F00; font-size:24px; }
+.dai-nhanh b { font-size:12.5px; font-weight:600; white-space:nowrap; }
+.dai-nhanh small { font-size:11px; color:#6B7280; white-space:nowrap; }
+.sau-chien-dich { padding-top:76px; }
+.khung-sale { position:relative; isolation:isolate; padding:0 10px 10px; border-radius:20px;
+  background:linear-gradient(160deg,#0B3485,#0F52BA 60%,#1D63D0); box-shadow:0 24px 48px -24px rgba(11,52,133,.6); }
+.khung-sale::before { content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit; background:var(--honeycomb-sang); background-size:42px 75px; }
+.khung-sale:not(:has(#flash-sale)) { display:none; }
+.khung-sale :deep(.fs) { margin-bottom:0 !important; background:linear-gradient(180deg,#fff4ef,#fff 120px) !important; backdrop-filter:none; }
+.ks-dau { display:flex; align-items:center; gap:14px; padding:12px 6px; }
+.ks-tieu-de { color:#F5B301; font-weight:900; letter-spacing:.14em; font-size:clamp(16px,2.2vw,24px); white-space:nowrap; text-shadow:0 2px 0 rgba(0,0,0,.25); }
+.ks-hoa-van { flex:1; height:22px; opacity:.9;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='22'%3E%3Cpath d='M13 1l10 6v8l-10 6-10-6V7z' fill='none' stroke='%23F5B301' stroke-width='1.5'/%3E%3Cpath d='M13 7l4 2.5v3L13 15l-4-2.5v-3z' fill='%23F5B301'/%3E%3C/svg%3E") repeat-x center / auto 22px; }
+@media (max-width: 991.98px) {
+  .cd-luoi { grid-template-columns:minmax(0,1fr); }
+  .the-km { flex-direction:row; overflow-x:auto; scrollbar-width:none; }
+  .the-km::-webkit-scrollbar { display:none; }
+  .tk { flex:0 0 260px; }
+}
+@media (max-width: 576px) {
+  .chien-dich { padding-top:12px; border-bottom-left-radius:50% 28px; border-bottom-right-radius:50% 28px; }
+  .dai-nhanh { padding:8px; }
+  .dai-nhanh a { flex-basis:80px; }
+  .ks-hoa-van { display:none; }
+  .ks-dau { justify-content:center; }
+}
 </style>

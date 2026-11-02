@@ -1,0 +1,73 @@
+// Dữ liệu cho trang chủ kiểu trang chiến dịch (UC-AD-72): xu hướng mua sắm, thẻ khuyến mãi,
+// các slide banner trượt, ô cam kết — đều suy ra từ dữ liệu thật đã tải (sản phẩm, chính sách, flash sale).
+import { giaHienThi } from './catalog'
+
+const khoaSp = p => p.idSanPham ?? p.id
+
+/** Gom biến thể theo sản phẩm: giữ biến thể đại diện + giá thấp nhất + % giảm lớn nhất. */
+function gomTheoSanPham(ds) {
+  const m = new Map()
+  for (const p of ds || []) {
+    const k = khoaSp(p)
+    const gia = giaHienThi(p)
+    const cu = m.get(k)
+    if (!cu) { m.set(k, { p, giaTu: gia, sale: p.sale || 0, ban: p.ban || 0 }); continue }
+    cu.giaTu = Math.min(cu.giaTu, gia)
+    cu.ban = Math.max(cu.ban, p.ban || 0)
+    if ((p.sale || 0) > cu.sale) { cu.sale = p.sale; cu.p = p }
+  }
+  return [...m.values()]
+}
+
+/** Top `n` sản phẩm bán chạy (một dòng / mẫu) cho cột "Xu hướng mua sắm". */
+export function xuHuong(ds, n = 8) {
+  return gomTheoSanPham(ds).sort((a, b) => b.ban - a.ban).slice(0, n)
+    .map((g, i) => ({ hang: i + 1, khoa: khoaSp(g.p), ten: g.p.ten, brand: g.p.brand, giaTu: g.giaTu, sale: g.sale, p: g.p }))
+}
+
+/** `n` thẻ khuyến mãi: ưu tiên mẫu đang giảm sâu nhất, thiếu thì bù bằng mẫu bán chạy. */
+export function theKhuyenMai(ds, n = 3) {
+  const nhom = gomTheoSanPham(ds)
+  const giam = nhom.filter(g => g.sale > 0).sort((a, b) => b.sale - a.sale)
+  const bu = nhom.filter(g => !(g.sale > 0)).sort((a, b) => b.ban - a.ban)
+  return [...giam, ...bu].slice(0, n)
+    .map(g => ({ khoa: khoaSp(g.p), ten: g.p.ten, img: g.p.img, giaTu: g.giaTu, sale: g.sale, p: g.p }))
+}
+
+/** 3 ô cam kết trên header — số lấy từ chính sách (UC-AD-48), thiếu thì dùng mặc định cửa hàng. */
+export function oCamKet(cs) {
+  return [
+    { so: String(cs?.hanTraHangNgay || 30).padStart(2, '0'), don: 'NGÀY', nhan: 'đổi trả dễ dàng' },
+    { so: String(cs?.baoHanhMacDinhThang || 12).padStart(2, '0'), don: 'THÁNG', nhan: 'bảo hành' },
+    { so: '100', don: '%', nhan: 'chính hãng' },
+  ]
+}
+
+/**
+ * Slide banner trượt. Mỗi slide: { ma, mau, nhan, dong1, dong2, nhanManh, moTa, nut, den, img, tab: { ten, phu } }
+ * `den`: { hash } cuộn trong trang, { danhMuc } lọc danh mục, { path } sang trang khác.
+ */
+export function slideTrangChu({ flash, danhMuc = [], soMau = () => 0, anhDanhMuc = () => null, datTruoc = [], cs, camKet = '', anhMacDinh }) {
+  const s = []
+  s.push(flash
+    ? { ma: 'flash', mau: 'sapphire', nhan: `FLASH SALE · ${flash.ten}`, dong1: 'Giày chính hãng', dong2: 'giảm đến', nhanManh: `${flash.phanTramToiDa}%`,
+        moTa: camKet, nut: 'Săn sale ngay', den: { hash: 'flash-sale' }, img: anhMacDinh, tab: { ten: 'Flash sale', phu: `Giảm đến ${flash.phanTramToiDa}%` } }
+    : { ma: 'chinh-hang', mau: 'sapphire', nhan: 'HÀNG CHÍNH HÃNG', dong1: 'Giày chính hãng', dong2: 'giá tốt', nhanManh: 'mỗi ngày',
+        moTa: camKet, nut: 'Mua ngay', den: { hash: 'products' }, img: anhMacDinh, tab: { ten: 'Chính hãng', phu: 'Giá tốt mỗi ngày' } })
+  const top = [...danhMuc].map(c => ({ c, n: soMau(c.id) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 2)
+  top.forEach(({ c, n }, i) => s.push({
+    ma: `dm-${c.id}`, mau: i ? 'troi' : 'vang', nhan: 'BỘ SƯU TẬP', dong1: c.name, dong2: 'êm chân,', nhanManh: 'bền dáng',
+    moTa: `${n} mẫu đang bán tại BShoes`, nut: 'Xem bộ sưu tập', den: { danhMuc: c.id }, img: anhDanhMuc(c.id) || c.img,
+    tab: { ten: c.name, phu: `${n} mẫu` },
+  }))
+  if (datTruoc.length) {
+    s.push({ ma: 'dat-truoc', mau: 'dem', nhan: 'SẮP RA MẮT', dong1: 'Đặt trước mẫu mới', dong2: 'chỉ cọc', nhanManh: `${cs?.tyLeCocPhanTram || 15}%`,
+      moTa: `${datTruoc.length} mẫu sắp về — giữ hàng trước khi mở bán`, nut: 'Đặt trước', den: { hash: 'dat-truoc' }, img: datTruoc[0].img,
+      tab: { ten: 'Đặt trước', phu: `Cọc ${cs?.tyLeCocPhanTram || 15}%` } })
+  }
+  const ngay = cs?.hanTraHangNgay || 30, thang = cs?.baoHanhMacDinhThang || 12
+  s.push({ ma: 'cam-ket', mau: 'dem', nhan: 'CAM KẾT BSHOES', dong1: `Đổi trả ${ngay} ngày`, dong2: 'bảo hành', nhanManh: `${thang} tháng`,
+    moTa: 'Hàng chính hãng, hoàn tiền nếu phát hiện hàng giả', nut: 'Xem chính sách', den: { path: '/chinh-sach/doi-tra' }, img: anhMacDinh,
+    tab: { ten: 'Cam kết', phu: `Đổi trả ${ngay} ngày` } })
+  return s
+}
