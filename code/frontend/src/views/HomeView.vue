@@ -3,8 +3,8 @@ import BrandLogo from '../components/ui/BrandLogo.vue'
 import { useChinhSach } from '../composables/useChinhSach'
 import { camKetNgan } from '../utils/chinhSach'
 import StoreFooter from '../components/ui/StoreFooter.vue'
-import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { bienTheApi } from '../api/bienThe'
 import { loaiSanPhamApi } from '../api/catalog'
 import { useCart } from '../composables/useCart'
@@ -26,7 +26,7 @@ import { filterByCategory, filterByKeyword, filterByAttrs, uniqueValues, giaHien
 import { gioHangApi } from '../api/gioHang'
 import { sanPhamPublicApi } from '../api/sanPham'
 import FlashSaleBlock from '../components/ui/FlashSaleBlock.vue'
-import { duongDanSanPham } from '../utils/slug'
+import { duongDanSanPham, duongDanDanhMuc, timDanhMuc } from '../utils/slug'
 import SanPhamCuon from '../components/ui/SanPhamCuon.vue'
 import BannerTruot from '../components/ui/BannerTruot.vue'
 import { xuHuong, theKhuyenMai, oCamKet, slideTrangChu } from '../utils/trangChu'
@@ -36,9 +36,15 @@ import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 import { goiY, themLichSu, docLichSu, ghiLichSu, debounce } from '../utils/timKiem'
 
 const router = useRouter()
+const route = useRoute()
 
 const IMG = n => `/images/shoes/img_shoe_${n}.png`
-const activeCat = ref(0)   // 0 = "Tất cả" (không lọc)
+// Danh mục đang xem lấy từ URL /home?danh-muc=<slug> (UC-AD-73): chia sẻ / F5 / Back giữ đúng danh mục.
+// 0 = "Tất cả" (không lọc).
+const slugDm = computed(() => String(route.query['danh-muc'] || ''))
+const dmDangChon = computed(() => timDanhMuc(categories.value, slugDm.value))
+const activeCat = computed(() => dmDangChon.value?.id ?? 0)
+const dmKhongCo = computed(() => !!slugDm.value && categories.value.length > 0 && !dmDangChon.value)
 const sort = ref('hot')
 // `kwInput` is what is typed, `kw` is what the grid is filtered by — committed
 // by the search button or Enter.
@@ -137,7 +143,12 @@ const danhGiaSp = ref(new Map())
 async function loadDanhGia() {
   try { danhGiaSp.value = new Map(((await danhGiaApi.tongHop()) || []).map(t => [t.idSanPham, t])) } catch { danhGiaSp.value = new Map() }
 }
-onMounted(() => { loadProducts(); loadCategories(); loadFlashSale(); loadDanhGia() })
+onMounted(async () => {
+  loadDanhGia()
+  await Promise.all([loadProducts(), loadCategories(), loadFlashSale()])
+  // mở thẳng link danh mục (từ trang chi tiết, link chia sẻ) → đưa tới lưới sản phẩm đã lọc
+  if (slugDm.value) { await nextTick(); cuonToi('products') }
+})
 // Cam kết freeship / đổi trả lấy từ chính sách thật (UC-AD-48), không ghi cứng.
 const { chinhSach } = useChinhSach()
 const camKet = computed(() => camKetNgan(chinhSach.value))
@@ -276,7 +287,9 @@ const hangDatTruoc = computed(() => {
 })
 const sorted = computed(() => {
   const a = filterByAttrs(
-    filterByKeyword(filterByCategory(productsKm.value.filter(p => !laHangDatTruoc(p)), activeCat.value), kw.value),
+    // Xem tất cả: hàng đặt trước đã có khối riêng nên không lặp lại. Xem một danh mục: hiện đủ mẫu của danh mục,
+    // kể cả hàng đặt trước (thẻ có nhãn ĐẶT TRƯỚC) — không thì danh mục toàn hàng sắp về sẽ trống.
+    filterByKeyword(filterByCategory(productsKm.value.filter(p => activeCat.value || !laHangDatTruoc(p)), activeCat.value), kw.value),
     loc.value)
   if (sort.value === 'asc') return [...a].sort((x, y) => giaHienThi(x) - giaHienThi(y))
   if (sort.value === 'desc') return [...a].sort((x, y) => giaHienThi(y) - giaHienThi(x))
@@ -326,7 +339,15 @@ const loiTat = computed(() => [
 function cuonToi(id) {
   (document.getElementById(id) || document.getElementById('products'))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
-function chonDanhMuc(id) { activeCat.value = id; cuonToi('products') }
+const hrefDanhMuc = c => router.resolve(duongDanDanhMuc(c?.name)).href
+// Bấm danh mục: đổi URL (lịch sử trình duyệt ghi lại) rồi cuộn tới lưới; bấm lại danh mục đang xem thì chỉ cuộn.
+function chonDanhMuc(id) {
+  const den = duongDanDanhMuc(categories.value.find(c => c.id === id)?.name)
+  if ((den.query?.['danh-muc'] || '') === slugDm.value) cuonToi('products')
+  else router.push(den)
+}
+// Đổi danh mục bằng nút Back / Forward hay bằng chonDanhMuc → cuộn tới lưới đã lọc.
+watch(slugDm, () => nextTick(() => cuonToi('products')))
 function denMuc(den) {
   if (den?.path) router.push(den.path)
   else if (den?.danhMuc != null) chonDanhMuc(den.danhMuc)
@@ -411,8 +432,9 @@ function denMuc(den) {
 
     <!-- category nav -->
     <nav class="catnav"><div class="container d-flex">
-      <a href="#products" :class="{active:activeCat===0}" @click.prevent="activeCat=0">Tất cả</a>
-      <a v-for="c in categories" :key="c.id" href="#products" :class="{active:c.id===activeCat}" @click.prevent="activeCat=c.id">{{ c.name }}</a>
+      <a :href="hrefDanhMuc(null)" :class="{active:activeCat===0}" :aria-current="activeCat===0 ? 'page' : undefined" @click.prevent="chonDanhMuc(0)">Tất cả</a>
+      <a v-for="c in categories" :key="c.id" :href="hrefDanhMuc(c)" :class="{active:c.id===activeCat}"
+         :aria-current="c.id===activeCat ? 'page' : undefined" @click.prevent="chonDanhMuc(c.id)">{{ c.name }}</a>
       <div class="nav-phu ms-auto d-none d-lg-flex">
         <router-link to="/doi-tra"><i class="bi bi-arrow-repeat"></i> Đổi trả &amp; bảo hành</router-link>
         <router-link to="/hoi-dap"><i class="bi bi-question-circle"></i> Hỏi đáp</router-link>
@@ -449,7 +471,7 @@ function denMuc(den) {
         </div>
         <!-- dải danh mục nhanh -->
         <nav class="dai-nhanh" aria-label="Danh mục nhanh">
-          <a v-for="c in categories" :key="c.id" href="#products" :class="{ on: activeCat === c.id }" @click.prevent="chonDanhMuc(c.id)">
+          <a v-for="c in categories" :key="c.id" :href="hrefDanhMuc(c)" :class="{ on: activeCat === c.id }" @click.prevent="chonDanhMuc(c.id)">
             <span class="dn-anh"><img :src="anhDanhMuc(c.id) || c.img" :alt="c.name" loading="lazy" @error="anhDuPhong"></span>
             <b>{{ c.name }}</b><small>{{ categoryCount(c.id) }} mẫu</small>
           </a>
@@ -510,8 +532,18 @@ function denMuc(den) {
 
       <!-- products -->
       <div class="sec p-3 p-md-4" id="products">
+        <nav v-if="dmDangChon" class="small text-muted mb-2" aria-label="Đường dẫn">
+          <a :href="hrefDanhMuc(null)" @click.prevent="chonDanhMuc(0)">Trang chủ</a><span class="mx-1">/</span><span class="text-dark">{{ dmDangChon.name }}</span>
+        </nav>
+        <div v-if="dmKhongCo" class="alert alert-warning py-2 small d-flex align-items-center gap-2">
+          <i class="bi bi-exclamation-triangle"></i> Không tìm thấy danh mục "{{ slugDm }}" — đang hiện tất cả sản phẩm.
+        </div>
         <div class="sortbar d-flex align-items-center gap-2 mb-3 flex-wrap">
-          <span class="fw-bold me-2">Sản phẩm</span><span class="text-muted">Sắp xếp theo:</span>
+          <h2 class="dm-tieu-de me-2 mb-0">{{ dmDangChon ? dmDangChon.name : 'Sản phẩm' }}</h2>
+          <button v-if="dmDangChon" type="button" class="btn btn-sm btn-outline-primary rounded-pill me-2" @click="chonDanhMuc(0)">
+            <i class="bi bi-x"></i> Xem tất cả
+          </button>
+          <span class="text-muted">Sắp xếp theo:</span>
           <a href="#" :class="{active:sort==='hot'}" @click.prevent="sort='hot'">Bán chạy</a> |
           <a href="#" :class="{active:sort==='asc'}" @click.prevent="sort='asc'">Giá thấp → cao</a> |
           <a href="#" :class="{active:sort==='desc'}" @click.prevent="sort='desc'">Giá cao → thấp</a>
@@ -520,6 +552,12 @@ function denMuc(den) {
         <div v-if="kw" class="d-flex align-items-center gap-2 mb-2 small">
           <span>Kết quả cho <b>"{{ kw }}"</b></span>
           <button class="btn btn-sm btn-link p-0" @click="xoaTimKiem">Bỏ tìm kiếm</button>
+        </div>
+        <div v-if="!kw && sorted.length === 0 && products.length" class="text-center py-4">
+          <i class="bi bi-box-seam" style="font-size:32px;color:#c3ccd6"></i>
+          <div class="fw-semibold mt-2">{{ dmDangChon ? `Danh mục ${dmDangChon.name} chưa có sản phẩm phù hợp` : 'Chưa có sản phẩm phù hợp' }}</div>
+          <div class="text-muted small mb-3">{{ dangLoc ? 'Thử bỏ bớt bộ lọc.' : 'Hàng mới sẽ sớm được cập nhật.' }}</div>
+          <button v-if="dmDangChon" type="button" class="btn btn-sm btn-primary rounded-pill px-3" @click="chonDanhMuc(0)">Xem tất cả sản phẩm</button>
         </div>
         <div v-if="kw && sorted.length === 0" class="not-found text-center py-4">
           <i class="bi bi-search" style="font-size:32px;color:#c3ccd6"></i>
@@ -561,7 +599,7 @@ function denMuc(den) {
             <div class="p-card" :class="{ soldout: !choPhepMua(p) }">
               <div class="p-thumb" @click="xemChiTiet(p)" style="cursor:pointer">
                 <span class="sale" v-if="p.sale && p.ton > 0">-{{ p.sale }}%</span>
-                <span class="tag-pre" v-if="!choPhepMua(p)">{{ choPhepDatTruoc(p) && p.ton > 0 ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
+                <span class="tag-pre" v-if="!choPhepMua(p)">{{ laHangDatTruoc(p) || (choPhepDatTruoc(p) && p.ton > 0) ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
                 <button type="button" class="wish" :class="{ on: laThich(p.idSanPham ?? p.id) }" @click.stop="bamTim(p)"
                         :aria-pressed="laThich(p.idSanPham ?? p.id)" :aria-label="laThich(p.idSanPham ?? p.id) ? `Bỏ ${p.ten} khỏi Yêu thích` : `Thêm ${p.ten} vào Yêu thích`">
                   <i class="bi" :class="laThich(p.idSanPham ?? p.id) ? 'bi-heart-fill' : 'bi-heart'"></i>
@@ -769,4 +807,8 @@ function denMuc(den) {
   .ks-hoa-van { display:none; }
   .ks-dau { justify-content:center; }
 }
+
+/* UC-AD-73: cuộn tới khối không bị header dính che */
+#products, #flash-sale, #dat-truoc, #ma-giam-gia { scroll-margin-top:100px; }
+.dm-tieu-de { font-size:18px; font-weight:800; color:#0B3485; }
 </style>

@@ -38,7 +38,16 @@ const routes = [
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
 
-const router = createRouter({ history: createWebHistory(), routes })
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+  // Trang mới mở từ đầu; Back / Forward về đúng chỗ đang xem. Đổi danh mục ngay trên trang chủ (UC-AD-73)
+  // thì HomeView tự cuộn tới lưới sản phẩm — router không cuộn chồng lên.
+  scrollBehavior(to, from, saved) {
+    if (to.name === 'home' && from.name === 'home') return false
+    return saved || { top: 0 }
+  },
+})
 
 // Public routes bypass auth; storefront + chi tiết SP + giỏ hàng + login are open to everyone.
 const PUBLIC = ['login', 'home', 'gio-hang', 'thanh-toan-vnpay', 'san-pham-detail', 'doi-tra', 'doi-tra-chi-tiet', 'style-guide', 'dang-ky', 'dang-nhap', 'tai-khoan', 'hoa-don-dien-tu', 'chinh-sach', 'hoi-dap', 'thanh-toan-gia-lap', 'dang-nhap-zalo']
