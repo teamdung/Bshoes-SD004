@@ -16,8 +16,7 @@ import SaoDiem from '../components/ui/SaoDiem.vue'
 import { danhGiaApi } from '../api/danhGia'
 import { diemVN } from '../utils/danhGia'
 import ToastHost from '../components/ui/ToastHost.vue'   // storefront không nằm trong AppShell nên phải tự gắn
-import DatTruocModal from '../components/ui/DatTruocModal.vue'
-import { choPhepDatTruoc, choPhepMua, ngayVN, trangThaiSo, TT_DAT_TRUOC } from '../utils/bienThe'
+import { choPhepMua, ngayVN, trangThaiSo, TT_DAT_TRUOC } from '../utils/bienThe'
 import { tienCocToiThieu } from '../utils/datTruoc'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import ChuongThongBao from '../components/ui/ChuongThongBao.vue'
@@ -32,7 +31,7 @@ import BannerTruot from '../components/ui/BannerTruot.vue'
 import BoLocSanPham from '../components/ui/BoLocSanPham.vue'
 import PhanTrang from '../components/ui/PhanTrang.vue'
 import { catTrang, docTrang } from '../utils/phanTrang'
-import { xuHuong, theKhuyenMai, oCamKet, slideTrangChu } from '../utils/trangChu'
+import { xuHuong, theKhuyenMai, oCamKet, slideTrangChu, gomMau, demMau } from '../utils/trangChu'
 import { CUA_HANG } from '../config/cuaHang'
 import { docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
@@ -57,7 +56,7 @@ const kw = ref('')
 const isDemo = ref(false)
 // Thẻ sản phẩm không có nút thêm giỏ (UC-AD-35): khách vào trang chi tiết chọn size/màu, số lượng rồi mới thêm.
 const { soLuong: cartCount } = useCart()
-const { customer, isAuthed, logout, canDangNhap } = useCustomerAuth()
+const { customer, isAuthed, logout } = useCustomerAuth()
 const { notify } = useToast()
 // Nút tim (UC-AD-56): khách vãng lai lưu trên máy, đã đăng nhập lưu ở tài khoản.
 const { ids: yeuThichIds, laThich, batTatThich } = useYeuThich()
@@ -91,9 +90,7 @@ async function loadCategories() {
     categories.value = []
   }
 }
-function categoryCount(id) {
-  return products.value.filter(p => p.idLoaiSanPham === id).length
-}
+function categoryCount(id) { return demMau(products.value, id) }   // số mẫu, không phải số biến thể (UC-AD-76)
 
 const mockProducts = [
   { id: 1, ten: 'Giày thể thao Nike Air Zoom', brand: 'Nike', gia: 200000, sale: 50, ban: 120, ton: 12, img: IMG('10007') },
@@ -310,24 +307,21 @@ watch([locDt, loaiDt], () => { trangDt.value = 1 }, { deep: true })
 function doiTrangDt(t) { trangDt.value = t; cuonToi('dat-truoc') }
 function xoaLocDt() { locDt.value = LOC_TRONG(); loaiDt.value = 0 }
 
+// Lưới sản phẩm: mỗi mẫu một thẻ (UC-AD-76) — lọc trên biến thể (màu / size / giá), rồi gom theo sản phẩm.
 const sorted = computed(() => {
-  const a = filterByAttrs(
+  const khop = filterByAttrs(
     // Xem tất cả: hàng đặt trước đã có khối riêng nên không lặp lại. Xem một danh mục: hiện đủ mẫu của danh mục,
     // kể cả hàng đặt trước (thẻ có nhãn ĐẶT TRƯỚC) — không thì danh mục toàn hàng sắp về sẽ trống.
     filterByKeyword(filterByCategory(productsKm.value.filter(p => activeCat.value || !laHangDatTruoc(p)), activeCat.value), kw.value),
     loc.value)
-  if (sort.value === 'asc') return [...a].sort((x, y) => giaHienThi(x) - giaHienThi(y))
-  if (sort.value === 'desc') return [...a].sort((x, y) => giaHienThi(y) - giaHienThi(x))
-  return [...a].sort((x, y) => y.ban - x.ban)
+  const a = gomMau(khop, productsKm.value)
+  if (sort.value === 'asc') return a.sort((x, y) => x.giaTu - y.giaTu)
+  if (sort.value === 'desc') return a.sort((x, y) => y.giaTu - x.giaTu)
+  return a.sort((x, y) => y.ban - x.ban)
 })
 // Giá gạch ngang: có chương trình thật thì là đơn giá gốc; dữ liệu demo thì suy từ % trang trí.
 const oldPrice = p => p.km ? p.gia : Math.round(p.gia / (1 - p.sale / 100))
 
-// ---- đặt trước (pre-order) ----
-const preOrder = ref(null)      // biến thể đang đặt, null = đóng modal
-// Đặt trước phải đăng nhập (UC-AD-31) — cọc gắn với tài khoản khách.
-function openPreOrder(p) { if (canDangNhap(router)) preOrder.value = p }
-function closePreOrder() { preOrder.value = null }
 
 // image_url trong dữ liệu có thể trỏ tới file không tồn tại → thay bằng ảnh mẫu (chỉ 1 lần
 // để không lặp vô hạn nếu chính ảnh mẫu cũng lỗi).
@@ -598,7 +592,7 @@ function denMuc(den) {
           <a href="#" :class="{active:sort==='hot'}" @click.prevent="sort='hot'">Bán chạy</a> |
           <a href="#" :class="{active:sort==='asc'}" @click.prevent="sort='asc'">Giá thấp → cao</a> |
           <a href="#" :class="{active:sort==='desc'}" @click.prevent="sort='desc'">Giá cao → thấp</a>
-          <span class="ms-auto text-muted small">{{ sorted.length }} sản phẩm</span>
+          <span class="ms-auto text-muted small">{{ sorted.length }} mẫu</span>
         </div>
         <div v-if="kw" class="d-flex align-items-center gap-2 mb-2 small">
           <span>Kết quả cho <b>"{{ kw }}"</b></span>
@@ -626,48 +620,49 @@ function denMuc(den) {
         <BoLocSanPham v-model="loc" :loai="activeCat" @update:loai="chonDanhMuc" :danh-muc="categories"
                       :thuong-hieu="brandOptions" :mau="mauOptions" :size="sizeOptions" @xoa="xoaLoc" />
         <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
-          <div class="col" v-for="p in sanPhamTrang" :key="p.id">
-            <div class="p-card" :class="{ soldout: !choPhepMua(p) }">
+          <div class="col" v-for="p in sanPhamTrang" :key="p.khoa">
+            <div class="p-card" :class="{ soldout: !p.coTheMua }">
               <div class="p-thumb" @click="xemChiTiet(p)" style="cursor:pointer">
-                <span class="sale" v-if="p.sale && p.ton > 0">-{{ p.sale }}%</span>
-                <span class="tag-pre" v-if="!choPhepMua(p)">{{ laHangDatTruoc(p) || (choPhepDatTruoc(p) && p.ton > 0) ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
-                <button type="button" class="wish" :class="{ on: laThich(p.idSanPham ?? p.id) }" @click.stop="bamTim(p)"
-                        :aria-pressed="laThich(p.idSanPham ?? p.id)" :aria-label="laThich(p.idSanPham ?? p.id) ? `Bỏ ${p.ten} khỏi Yêu thích` : `Thêm ${p.ten} vào Yêu thích`">
-                  <i class="bi" :class="laThich(p.idSanPham ?? p.id) ? 'bi-heart-fill' : 'bi-heart'"></i>
+                <span class="sale" v-if="p.saleToiDa && p.coTheMua">-{{ p.saleToiDa }}%</span>
+                <span class="tag-pre" v-if="!p.coTheMua">{{ p.datTruoc ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
+                <button type="button" class="wish" :class="{ on: laThich(p.idSanPham) }" @click.stop="bamTim(p)"
+                        :aria-pressed="laThich(p.idSanPham)" :aria-label="laThich(p.idSanPham) ? `Bỏ ${p.ten} khỏi Yêu thích` : `Thêm ${p.ten} vào Yêu thích`">
+                  <i class="bi" :class="laThich(p.idSanPham) ? 'bi-heart-fill' : 'bi-heart'"></i>
                 </button>
                 <img :src="p.img" :alt="p.ten" loading="lazy" @error="anhDuPhong">
               </div>
               <div class="p-body">
                 <div class="p-brand">{{ p.brand }}</div>
                 <div class="p-name p-link" @click="xemChiTiet(p)">{{ p.ten }}</div>
+                <div class="p-bien-the text-truncate" :title="`Màu: ${p.maus.join(', ')} · Size: ${p.sizes.join(', ')}`">
+                  <span v-if="p.maus.length">{{ p.maus.length }} màu</span><span v-if="p.maus.length && p.sizes.length"> · </span><span v-if="p.sizes.length">Size {{ p.sizes.length > 1 ? `${p.sizes[0]}–${p.sizes[p.sizes.length - 1]}` : p.sizes[0] }}</span>
+                </div>
                 <div class="p-star my-1" v-if="danhGiaSp.get(p.idSanPham)">
                   <SaoDiem :diem="danhGiaSp.get(p.idSanPham).trungBinh" co="12px" />
                   <span class="text-muted ms-1" style="font-size:11px">{{ diemVN(danhGiaSp.get(p.idSanPham).trungBinh) }} ({{ danhGiaSp.get(p.idSanPham).soLuot }})</span>
                 </div>
                 <div class="p-star my-1 text-muted" v-else style="font-size:11px">Chưa có đánh giá</div>
-                <div class="d-flex align-items-baseline gap-2">
-                  <span class="p-price">{{ vnd(giaHienThi(p)) }}</span>
-                  <span class="p-old" v-if="p.sale && p.ton > 0">{{ vnd(oldPrice(p)) }}</span>
+                <div class="d-flex align-items-baseline gap-2 flex-wrap">
+                  <span class="p-price"><span v-if="p.nhieuGia" class="p-tu">Từ </span>{{ vnd(p.giaTu) }}</span>
+                  <span class="p-old" v-if="p.sale && p.coTheMua">{{ vnd(oldPrice(p)) }}</span>
                 </div>
-                <div v-if="p.km" class="p-km small text-truncate" :title="p.km.tenChuongTrinh">
+                <div v-if="p.km && p.coTheMua" class="p-km small text-truncate" :title="p.km.tenChuongTrinh">
                   <i class="bi bi-lightning-charge-fill"></i> {{ p.km.tenChuongTrinh }}
                 </div>
-                <button v-if="!choPhepMua(p) && choPhepDatTruoc(p)" class="btn btn-pre w-100 mt-2" @click="openPreOrder(p)">
-                  <i class="bi bi-bookmark-star"></i> Đặt trước – cọc 15%
+                <button v-if="p.datTruoc" type="button" class="btn btn-pre w-100 mt-2" @click="xemChiTiet(p)">
+                  <i class="bi bi-bookmark-star"></i> Chọn size &amp; đặt trước
                 </button>
-                <div v-if="choPhepDatTruoc(p) && p.ngayDuKienCoHang" class="small text-muted mt-1 text-center">
+                <div v-if="p.datTruoc && p.ngayDuKienCoHang" class="small text-muted mt-1 text-center">
                   Dự kiến có hàng {{ ngayVN(p.ngayDuKienCoHang) }}
                 </div>
               </div>
             </div>
           </div>
         </div>
-        <PhanTrang :trang="trangSp" :so-muc="sorted.length" :moi-trang="MOI_TRANG_SP" nhan="Phân trang sản phẩm" @doi="doiTrangSp" />
+        <PhanTrang :trang="trangSp" :so-muc="sorted.length" :moi-trang="MOI_TRANG_SP" don-vi="mẫu" nhan="Phân trang sản phẩm" @doi="doiTrangSp" />
       </div>
     </div>
 
-    <!-- modal đặt trước (dùng chung với trang chi tiết) -->
-    <DatTruocModal :product="preOrder" @close="closePreOrder" @done="loadProducts" />
     <StoreFooter />
   </div>
 </template>
@@ -737,7 +732,6 @@ function denMuc(den) {
 .btn-pre:hover { background:#0F52BA; color:#fff; }
 .pre-sec { border: 1.5px dashed #0F52BA; }
 .pre-sec .tag-pre { background:#0F52BA; }
-/* CSS của modal đặt trước đã chuyển sang components/ui/DatTruocModal.vue */
 .p-link { cursor:pointer; }
 .p-link:hover { color:#0F52BA; }
 
@@ -843,4 +837,6 @@ function denMuc(den) {
 /* UC-AD-73: cuộn tới khối không bị header dính che */
 #products, #flash-sale, #dat-truoc, #ma-giam-gia { scroll-margin-top:100px; }
 .dm-tieu-de { font-size:18px; font-weight:800; color:#0B3485; }
+.p-bien-the { font-size:11.5px; color:#6B7280; margin-top:2px; }
+.p-tu { font-size:12px; font-weight:500; color:#6B7280; }
 </style>
