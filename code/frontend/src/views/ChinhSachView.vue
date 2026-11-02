@@ -8,6 +8,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useChinhSach } from '../composables/useChinhSach'
 import { tien, moTaVung, mienPhiThapNhat, TRANG_CHINH_SACH } from '../utils/chinhSach'
 import { CUA_HANG } from '../config/cuaHang'
+import { apDungMeta, metaTrang } from '../utils/seo'
 import StoreFooter from '../components/ui/StoreFooter.vue'
 
 const route = useRoute()
@@ -18,7 +19,8 @@ const trang = computed(() => TRANG_CHINH_SACH.find(t => t.ma === route.params.tr
 watch(() => route.params.trang, ma => {
   if (ma && !TRANG_CHINH_SACH.some(t => t.ma === ma)) router.replace('/chinh-sach/doi-tra')
 }, { immediate: true })
-watch(trang, t => { document.title = `${t.ten} | ${CUA_HANG.ten}` }, { immediate: true })
+// tiêu đề tab + meta mô tả / Open Graph (UC-AD-82)
+watch(trang, t => apDungMeta(metaTrang({ tieuDe: t.ten, moTa: `${t.ten} của ${CUA_HANG.ten}: điều kiện, thời hạn và cách thực hiện.`, duongDan: route.fullPath }, window.location.origin)), { immediate: true })
 
 const mienPhi = computed(() => mienPhiThapNhat(cs.value?.phiShip))
 </script>

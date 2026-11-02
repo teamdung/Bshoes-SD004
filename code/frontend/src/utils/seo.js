@@ -1,10 +1,59 @@
-// Thẻ SEO / chia sẻ mạng xã hội cho trang chi tiết sản phẩm (UC-AD-63).
+// Thẻ SEO / chia sẻ mạng xã hội: trang chi tiết sản phẩm (UC-AD-63), mọi trang khác (UC-AD-82).
 // Hàm thuần, dùng chung cho trình duyệt (cập nhật <head> khi mở trang) và plugin Vite phía
 // server (chèn sẵn vào HTML để Zalo / Facebook — vốn không chạy JavaScript — đọc được).
 import { duongDanSanPham } from './slug.js'
 
 export const TEN_CUA_HANG = 'BShoes'
 const ANH_MAC_DINH = '/images/shoes/img_shoe_10001.png'
+export const MO_TA_MAC_DINH = 'BShoes — giày chính hãng Nike, Adidas, Biti\'s, Kamito, Li-Ning, Anta… Đổi trả 30 ngày, bảo hành 12 tháng, đặt trước mẫu mới chỉ cọc 15%.'
+
+/**
+ * Tiêu đề (và mô tả cho trang công khai) theo tên route (UC-AD-82). Trang chủ, chi tiết sản phẩm và
+ * chính sách tự đặt meta theo nội dung (route.meta.tuDatMeta). `rieng`: trang công khai nhưng riêng tư
+ * (giỏ, tài khoản, đăng nhập quản trị…) → không cho công cụ tìm kiếm lập chỉ mục.
+ */
+export const TRANG = {
+  'gio-hang': { tieuDe: 'Giỏ hàng', rieng: true },
+  'thanh-toan-vnpay': { tieuDe: 'Kết quả thanh toán', rieng: true },
+  'thanh-toan-gia-lap': { tieuDe: 'Thanh toán chuyển khoản', rieng: true },
+  'doi-tra': { tieuDe: 'Đổi trả & bảo hành', moTa: 'Gửi yêu cầu đổi trả, bảo hành giày đã mua tại BShoes và theo dõi đến khi hoàn tiền.' },
+  'doi-tra-chi-tiet': { tieuDe: 'Theo dõi yêu cầu đổi trả', rieng: true },
+  'dang-ky': { tieuDe: 'Đăng ký tài khoản', moTa: 'Tạo tài khoản BShoes để tích điểm, lưu địa chỉ và theo dõi đơn hàng.' },
+  'dang-nhap': { tieuDe: 'Đăng nhập', moTa: 'Đăng nhập BShoes bằng số điện thoại, Google hoặc Zalo.' },
+  'dang-nhap-zalo': { tieuDe: 'Đăng nhập Zalo', rieng: true },
+  'tai-khoan': { tieuDe: 'Tài khoản của tôi', rieng: true },
+  'hoa-don-dien-tu': { tieuDe: 'Tra cứu hóa đơn điện tử', moTa: 'Tra cứu hóa đơn điện tử của đơn hàng BShoes theo mã hóa đơn.' },
+  'hoi-dap': { tieuDe: 'Hỏi đáp', moTa: 'Câu hỏi thường gặp khi mua giày tại BShoes: chọn size, giao hàng, đổi trả, đặt trước.' },
+  login: { tieuDe: 'Đăng nhập quản trị', rieng: true },
+  dashboard: { tieuDe: 'Tổng quan' },
+  'san-pham': { tieuDe: 'Quản lý sản phẩm' },
+  'nhan-vien': { tieuDe: 'Nhân viên' },
+  'khach-hang': { tieuDe: 'Khách hàng' },
+  'hoa-don': { tieuDe: 'Bán tại quầy' },
+  'don-hang': { tieuDe: 'Đơn hàng' },
+  'dat-truoc': { tieuDe: 'Đơn đặt trước' },
+  'lich-su': { tieuDe: 'Lịch sử hóa đơn' },
+  'bao-hanh': { tieuDe: 'Bảo hành' },
+  'tra-hang': { tieuDe: 'Phiếu trả hàng' },
+  'phieu-giam-gia': { tieuDe: 'Phiếu giảm giá' },
+  'he-thong': { tieuDe: 'Hệ thống' },
+  'style-guide': { tieuDe: 'Style guide', rieng: true },
+}
+
+/**
+ * Bộ meta của một trang thường. `anTimKiem`: trang quản trị / riêng tư → robots noindex.
+ * @param {{ tieuDe?: string, moTa?: string, anh?: string, duongDan?: string, anTimKiem?: boolean }} t
+ */
+export function metaTrang(t, origin) {
+  return {
+    title: t?.tieuDe ? `${t.tieuDe} | ${TEN_CUA_HANG}` : TEN_CUA_HANG,
+    description: t?.moTa || MO_TA_MAC_DINH,
+    image: tuyetDoi(origin, t?.anh || ANH_MAC_DINH),
+    url: tuyetDoi(origin, t?.duongDan || '/home'),
+    type: 'website',
+    robots: t?.anTimKiem ? 'noindex, nofollow' : '',
+  }
+}
 
 const so = n => Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 
@@ -40,7 +89,7 @@ export function metaSanPham(sp, origin) {
 export function danhSachThe(meta) {
   return [
     { key: 'name', ten: 'description', noiDung: meta.description },
-    { key: 'property', ten: 'og:type', noiDung: 'product' },
+    { key: 'property', ten: 'og:type', noiDung: meta.type || 'product' },
     { key: 'property', ten: 'og:site_name', noiDung: TEN_CUA_HANG },
     { key: 'property', ten: 'og:locale', noiDung: 'vi_VN' },
     { key: 'property', ten: 'og:title', noiDung: meta.title },
@@ -50,6 +99,7 @@ export function danhSachThe(meta) {
     { key: 'name', ten: 'twitter:card', noiDung: 'summary_large_image' },
     { key: 'name', ten: 'twitter:title', noiDung: meta.title },
     { key: 'name', ten: 'twitter:image', noiDung: meta.image },
+    ...(meta.robots ? [{ key: 'name', ten: 'robots', noiDung: meta.robots }] : []),
   ]
 }
 
@@ -57,6 +107,7 @@ const thoat = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;'
 
 /** Chèn tiêu đề + thẻ meta + canonical vào HTML (thay <title> có sẵn). Dùng phía server. */
 export function chenVaoHtml(html, meta) {
+  html = html.replace(/[ \t]*<meta[^>]*\bdata-seo\b[^>]*>\r?\n?/gi, '')     // bỏ meta mặc định của index.html
   const the = danhSachThe(meta).map(t => `<meta ${t.key}="${t.ten}" content="${thoat(t.noiDung)}" data-seo>`).join('\n    ')
   const khoi = `<title>${thoat(meta.title)}</title>\n    ${the}\n    <link rel="canonical" href="${thoat(meta.url)}" data-seo>`
   return /<title>[\s\S]*?<\/title>/i.test(html)

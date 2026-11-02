@@ -31,6 +31,7 @@ import { slideTrangChu } from '../utils/trangChu'
 import { thamSoMau, trangTuServer, theTuServer, moiNhat, conBanTuServer } from '../utils/cuaHang'
 import { docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
 import { debounce } from '../utils/timKiem'
+import { apDungMeta, metaTrang } from '../utils/seo'
 
 const router = useRouter()
 const route = useRoute()
@@ -284,6 +285,15 @@ watch([loc, sort, kw], () => {
   khongCuonKhiDoiTrang = true
   router.replace({ query: { ...route.query, trang: undefined } })
 }, { deep: true })
+
+// Tiêu đề tab + meta mô tả / Open Graph theo danh mục đang xem (UC-AD-82): chia sẻ link /home?danh-muc=running
+// hiện "Giày Running chính hãng | BShoes" cùng ảnh danh mục.
+watch([dmDangChon, tongQuan], ([dm]) => {
+  const n = dm ? categoryCount(dm.id) : 0
+  apDungMeta(metaTrang(dm
+    ? { tieuDe: `Giày ${dm.name} chính hãng`, moTa: `${n ? n + ' mẫu giày' : 'Giày'} ${dm.name} chính hãng tại BShoes: Nike, Adidas, Biti's, Kamito, Li-Ning… Đổi trả 30 ngày, giao toàn quốc.`, anh: anhDanhMuc(dm.id), duongDan: route.fullPath }
+    : { tieuDe: 'Giày chính hãng giá tốt', duongDan: '/home' }, window.location.origin))
+}, { immediate: true })
 
 function denMuc(den) {
   if (den?.path) router.push(den.path)
