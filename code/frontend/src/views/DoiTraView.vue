@@ -270,7 +270,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 .store a { text-decoration:none; }
 .shop-head { background:#fff; border-bottom:1px solid #e5e9ef; }
 .brand { color:#0F52BA; font-weight:800; font-size:24px; }
-.sec { background:#fff; border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
+.sec { background:rgba(255,255,255,.86); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
 .lbl { font-size:12px; font-weight:600; color:#6b7280; margin-bottom:2px; }
 .btn-cart { background:#0F52BA; color:#fff; border-radius:8px; font-size:13px; font-weight:600; }
 .btn-cart:hover { background:#0C4399; color:#fff; }

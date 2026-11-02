@@ -694,7 +694,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 .store a { text-decoration:none; }
 .shop-head { background:#fff; border-bottom:1px solid #e5e9ef; }
 .brand { color:#0F52BA; font-weight:800; font-size:24px; }
-.sec { background:#fff; border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
+.sec { background:rgba(255,255,255,.86); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
 .gh-tabs { display:flex; gap:4px; }
 .gh-tab { border:1px solid #e5e9ef; background:#eef1f4; color:#6b7280; border-radius:8px; padding:6px 16px; font-size:13px; font-weight:600; cursor:pointer; }
 .gh-tab .n { display:inline-block; min-width:18px; padding:0 5px; margin-left:6px; border-radius:999px; background:#d5dbe2; color:#374151; font-size:11px; }

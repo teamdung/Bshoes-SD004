@@ -160,7 +160,7 @@ const mienPhi = computed(() => mienPhiThapNhat(cs.value?.phiShip))
 .store a { text-decoration:none; }
 .shop-head { background:#fff; border-bottom:1px solid #e5e9ef; }
 .brand { color:#0F52BA; font-weight:800; font-size:24px; }
-.sec { background:#fff; border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
+.sec { background:rgba(255,255,255,.86); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
 .cs-nav a { display:block; padding:8px 12px; border-radius:8px; color:#374151; font-size:14px; }
 .cs-nav a:hover { background:#F3F7FE; }
 .cs-nav a.on { background:#E8F0FC; color:#0B3E8F; font-weight:700; }
