@@ -19,10 +19,12 @@ watch(() => props.open, (v) => { v ? modal?.show() : modal?.hide() })
 // (seen in logs/bshoes.log via the CLIENT logger when navigating away from a
 // screen with an open modal). Dropping `fade` first makes bootstrap tear down
 // synchronously, so no callback survives the unmount.
+// hide() cũng không an toàn: backdrop của bootstrap vẫn tắt dần (có animation) rồi gọi
+// _resetAdjustments trên modal đã dispose → cùng lỗi trên khi rời trang lúc hộp đang mở (vd. đăng nhập
+// Zalo / Google mô phỏng xong chuyển trang ngay). dispose() gỡ luôn backdrop nên không còn callback nào.
 onBeforeUnmount(() => {
   try {
     el.value?.classList.remove('fade')
-    modal?.hide()
     modal?.dispose()
   } catch {
     // teardown must never throw during unmount

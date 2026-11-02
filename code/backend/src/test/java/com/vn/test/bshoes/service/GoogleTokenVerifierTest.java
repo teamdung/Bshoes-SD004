@@ -50,13 +50,17 @@ class GoogleTokenVerifierTest {
     }
 
     @Test
-    @DisplayName("Chế độ giả lập: tắt mặc định; bật thì chỉ nhận email @gia-lap.test")
+    @DisplayName("Mô phỏng (UC-AD-70): chỉ khi chưa có Client ID; cùng email → cùng tài khoản; có Client ID thì không nhận token mô phỏng")
     void giaLap() {
         GoogleTokenVerifier tat = new GoogleTokenVerifier("", false);
         assertThat(tat.batDung()).isFalse();
-        assertThatThrownBy(() -> tat.verify("gia-lap:1:a@gia-lap.test:A")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> tat.verify("gia-lap:a@gmail.com:A")).isInstanceOf(IllegalStateException.class);
         GoogleTokenVerifier bat = new GoogleTokenVerifier("", true);
-        assertThat(bat.verify("gia-lap:7:an@gia-lap.test:An")).isEqualTo(new GoogleTokenVerifier.GoogleUser("gia-lap-7", "an@gia-lap.test", "An"));
-        assertThatThrownBy(() -> bat.verify("gia-lap:7:that@gmail.com:An")).hasMessageContaining("@gia-lap.test");
+        assertThat(bat.giaLap()).isTrue();
+        assertThat(bat.verify("gia-lap: An@Gmail.com :Nguyễn An")).isEqualTo(new GoogleTokenVerifier.GoogleUser("gia-lap-an@gmail.com", "an@gmail.com", "Nguyễn An"));
+        assertThatThrownBy(() -> bat.verify("gia-lap:khong-phai-email:An")).hasMessageContaining("không hợp lệ");
+        GoogleTokenVerifier that = new GoogleTokenVerifier(CID, true);
+        assertThat(that.giaLap()).isFalse();
+        assertThatThrownBy(() -> that.verify("gia-lap:an@gmail.com:An")).isNotNull();
     }
 }

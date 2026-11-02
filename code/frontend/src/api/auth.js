@@ -19,6 +19,12 @@ export const authApi = {
   khachGoogleCauHinh: () => http.get('/auth/khach/google/cau-hinh').then(r => r.data),
   khachGoogle: (idToken) => http.post('/auth/khach/google', { idToken }).then(r => r.data),
   khachBaoMat: (token) => http.get('/khach/bao-mat', asKhach(token)).then(r => r.data),
+  // UC-AD-70: cấu hình trang đăng nhập (Google / Zalo / SMS thật hay mô phỏng), OTP qua SMS, Zalo
+  khachDangNhapCauHinh: () => http.get('/auth/khach/dang-nhap/cau-hinh').then(r => r.data),
+  khachOtpGui: (soDienThoai) => http.post('/auth/khach/otp/gui', { soDienThoai }).then(r => r.data),
+  khachOtpXacNhan: (soDienThoai, otp) => http.post('/auth/khach/otp/xac-nhan', { soDienThoai, otp }).then(r => r.data),
+  khachZalo: (code, codeVerifier) => http.post('/auth/khach/zalo', { code, codeVerifier }).then(r => r.data),
+  khachZaloGiaLap: (soDienThoai, ten) => http.post('/auth/khach/zalo/gia-lap', { soDienThoai, ten }).then(r => r.data),
   khachUpdateProfile: (token, data) => http.put('/khach/profile', data, asKhach(token)).then(r => r.data),
   khachDoiMatKhau: (token, matKhauCu, matKhauMoi) =>
     http.put('/khach/mat-khau', { matKhauCu, matKhauMoi }, asKhach(token)).then(r => r.data),

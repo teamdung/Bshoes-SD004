@@ -329,8 +329,9 @@ onMounted(async () => {
         <div class="col-md-5"><div class="card"><div class="card-body">
           <h6 class="fw-bold mb-1">{{ baoMat.coMatKhau ? 'Đổi mật khẩu' : 'Đặt mật khẩu' }}</h6>
           <div v-if="baoMat.lienKetGoogle" class="small text-muted mb-1"><i class="bi bi-google"></i> Đã liên kết tài khoản Google</div>
+          <div v-if="baoMat.lienKetZalo" class="small text-muted mb-1"><i class="bi bi-chat-dots"></i> Đã liên kết tài khoản Zalo</div>
           <div v-if="!baoMat.coMatKhau" class="small text-muted mb-2 dat-mk">
-            Tài khoản tạo bằng Google chưa có mật khẩu. Đặt mật khẩu để đăng nhập thêm bằng email / số điện thoại.
+            Tài khoản tạo bằng Google / Zalo / SMS chưa có mật khẩu. Đặt mật khẩu để đăng nhập thêm bằng email / số điện thoại + mật khẩu.
           </div>
           <form @submit.prevent="doiMatKhau" novalidate class="mt-2">
             <div v-if="baoMat.coMatKhau" class="mb-2">

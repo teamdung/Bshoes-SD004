@@ -667,6 +667,12 @@ GO
 CREATE UNIQUE INDEX UQ_khach_hang_google_sub ON khach_hang(google_sub) WHERE google_sub IS NOT NULL;
 GO
 
+/* UC-AD-70: đăng nhập Zalo — zalo_id là id người dùng Zalo của app BShoes, mỗi id đúng một khách. */
+ALTER TABLE khach_hang ADD zalo_id VARCHAR(64) NULL;
+GO
+CREATE UNIQUE INDEX UQ_khach_hang_zalo_id ON khach_hang(zalo_id) WHERE zalo_id IS NOT NULL;
+GO
+
 
 CREATE TABLE dia_chi
 (

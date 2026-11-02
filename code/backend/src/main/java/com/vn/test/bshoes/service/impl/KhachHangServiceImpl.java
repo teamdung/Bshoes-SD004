@@ -238,8 +238,9 @@ public class KhachHangServiceImpl implements KhachHangService {
         KhachHang e = require(idKhachHang);
         String email = clean(dto.getEmail());
         String sdt = clean(dto.getSdt());
-        // Còn ít nhất một tên đăng nhập, không thì khách tự khóa mình ngoài.
-        if (email == null && sdt == null) {
+        // Còn ít nhất một tên đăng nhập, không thì khách tự khóa mình ngoài (tài khoản Google / Zalo thì
+        // vẫn đăng nhập được qua Google / Zalo).
+        if (email == null && sdt == null && e.getGoogleSub() == null && e.getZaloId() == null) {
             throw new IllegalArgumentException("Cần giữ lại email hoặc số điện thoại để đăng nhập");
         }
         kiemTraLienHe(email, sdt, e.getId());
@@ -301,6 +302,44 @@ public class KhachHangServiceImpl implements KhachHangService {
         return toDto(e);
     }
 
+    // ---------------------------------------------------------------- SĐT + OTP, Zalo (UC-AD-70)
+
+    @Override
+    @Transactional
+    public KhachHangDto dangNhapOtp(String soDienThoai) {
+        String sdt = clean(soDienThoai);
+        if (sdt == null || !SDT.matcher(sdt).matches()) throw new IllegalArgumentException("Số điện thoại không hợp lệ");
+        KhachHang e = repo.findActiveBySoDienThoai(sdt);
+        if (e == null) {
+            // Như Shopee / Tiki: SĐT chưa có tài khoản thì xác minh OTP xong là tạo luôn.
+            KhachHang moi = new KhachHang();
+            moi.setTenKhachHang("Khách hàng");
+            moi.setSoDienThoai(sdt);
+            moi.setTrangThai(Boolean.TRUE);
+            e = luuMoi(moi, "Đăng nhập SĐT");
+        }
+        if (Boolean.FALSE.equals(e.getTrangThai())) throw new IllegalStateException("Tài khoản đã bị khóa, vui lòng liên hệ cửa hàng");
+        return toDto(e);
+    }
+
+    @Override
+    @Transactional
+    public KhachHangDto dangNhapZalo(String zaloId, String ten) {
+        if (clean(zaloId) == null) throw new IllegalArgumentException("Thiếu mã tài khoản Zalo");
+        KhachHang e = repo.findByZaloId(zaloId);
+        if (e == null) {
+            KhachHang moi = new KhachHang();
+            moi.setTenKhachHang(tenTuGoogle(ten, null));
+            moi.setZaloId(zaloId);
+            moi.setTrangThai(Boolean.TRUE);
+            e = luuMoi(moi, "Đăng nhập Zalo");
+        }
+        if (Boolean.TRUE.equals(e.getTrangThaiXoa()) || Boolean.FALSE.equals(e.getTrangThai())) {
+            throw new IllegalStateException("Tài khoản đã bị khóa, vui lòng liên hệ cửa hàng");
+        }
+        return toDto(e);
+    }
+
     /** Tên Google có thể chứa số / ký tự lạ hoặc quá dài: không hợp lệ thì dùng "Khách hàng". */
     static String tenTuGoogle(String ten, String email) {
         String t = clean(ten);
@@ -312,6 +351,7 @@ public class KhachHangServiceImpl implements KhachHangService {
     @Transactional(readOnly = true)
     public java.util.Map<String, Object> baoMat(int idKhachHang) {
         KhachHang e = require(idKhachHang);
-        return java.util.Map.of("coMatKhau", e.getMatKhau() != null, "lienKetGoogle", e.getGoogleSub() != null);
+        return java.util.Map.of("coMatKhau", e.getMatKhau() != null, "lienKetGoogle", e.getGoogleSub() != null,
+                "lienKetZalo", e.getZaloId() != null, "coSdt", e.getSoDienThoai() != null, "coEmail", e.getEmail() != null);
     }
 }

@@ -33,6 +33,7 @@ const routes = [
   // trang chính sách storefront (UC-AD-48): đổi trả, bảo hành, vận chuyển, thanh toán, bảo mật, điều khoản, liên hệ
   { path: '/chinh-sach/:trang?', name: 'chinh-sach', component: () => import('../views/ChinhSachView.vue') },
   { path: '/hoi-dap', name: 'hoi-dap', component: () => import('../views/HoiDapView.vue') },
+  { path: '/dang-nhap/zalo', name: 'dang-nhap-zalo', component: () => import('../views/DangNhapZaloView.vue') },
   { path: '/thanh-toan-gia-lap/:id', name: 'thanh-toan-gia-lap', component: () => import('../views/ThanhToanGiaLapView.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
@@ -40,7 +41,7 @@ const routes = [
 const router = createRouter({ history: createWebHistory(), routes })
 
 // Public routes bypass auth; storefront + chi tiết SP + giỏ hàng + login are open to everyone.
-const PUBLIC = ['login', 'home', 'gio-hang', 'thanh-toan-vnpay', 'san-pham-detail', 'doi-tra', 'doi-tra-chi-tiet', 'style-guide', 'dang-ky', 'dang-nhap', 'tai-khoan', 'hoa-don-dien-tu', 'chinh-sach', 'hoi-dap', 'thanh-toan-gia-lap']
+const PUBLIC = ['login', 'home', 'gio-hang', 'thanh-toan-vnpay', 'san-pham-detail', 'doi-tra', 'doi-tra-chi-tiet', 'style-guide', 'dang-ky', 'dang-nhap', 'tai-khoan', 'hoa-don-dien-tu', 'chinh-sach', 'hoi-dap', 'thanh-toan-gia-lap', 'dang-nhap-zalo']
 
 router.beforeEach((to) => {
   const { isAuthed, allowed, landingRoute } = useAuth()
