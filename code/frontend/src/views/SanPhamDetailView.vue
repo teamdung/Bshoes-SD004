@@ -31,7 +31,7 @@ import DanhGiaSanPham from '../components/ui/DanhGiaSanPham.vue'
 import SaoDiem from '../components/ui/SaoDiem.vue'
 import { diemVN } from '../utils/danhGia'
 import { themDaXem, docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
-import { docThamSo, duongDanSanPham } from '../utils/slug'
+import { docThamSo, duongDanSanPham, duongDanDanhMuc } from '../utils/slug'
 import { metaSanPham, apDungMeta } from '../utils/seo'
 import { vnd } from '../utils/format'
 import { kepSoLuong } from '../utils/gioHang'
@@ -283,7 +283,7 @@ watch(() => route.params.id, moi => {
       <div v-else class="sec p-3 p-md-4">
         <nav class="small text-muted mb-3">
           <router-link to="/home" style="color:#0F52BA">Trang chủ</router-link>
-          <span class="mx-1">/</span><span>{{ sp.loaiSP || 'Sản phẩm' }}</span>
+          <span class="mx-1">/</span><router-link v-if="sp.loaiSP" :to="duongDanDanhMuc(sp.loaiSP)" style="color:#0F52BA">{{ sp.loaiSP }}</router-link><span v-else>Sản phẩm</span>
           <span class="mx-1">/</span><span class="text-dark">{{ sp.ten }}</span>
         </nav>
 
@@ -340,7 +340,7 @@ watch(() => route.params.id, moi => {
             <div class="row g-2 small mb-3">
               <div class="col-6" v-if="sp.chatLieu"><span class="text-muted">Chất liệu:</span> <b>{{ sp.chatLieu }}</b></div>
               <div class="col-6" v-if="sp.kieuDang"><span class="text-muted">Kiểu dáng:</span> <b>{{ sp.kieuDang }}</b></div>
-              <div class="col-6" v-if="sp.loaiSP"><span class="text-muted">Danh mục:</span> <b>{{ sp.loaiSP }}</b></div>
+              <div class="col-6" v-if="sp.loaiSP"><span class="text-muted">Danh mục:</span> <router-link :to="duongDanDanhMuc(sp.loaiSP)" class="fw-bold" style="color:#0F52BA">{{ sp.loaiSP }}</router-link></div>
               <div class="col-6" v-if="sp.thoiHanBaoHanh != null"><span class="text-muted">Bảo hành:</span> <b>{{ Number(sp.thoiHanBaoHanh) > 0 ? `${sp.thoiHanBaoHanh} tháng` : 'Không' }}</b>
               </div>
               <div class="col-6"><span class="text-muted">Tồn kho:</span> <b :class="conHang ? 'text-success' : 'text-danger'">{{ ton }}</b>

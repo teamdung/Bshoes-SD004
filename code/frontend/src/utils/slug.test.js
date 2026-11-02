@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { taoSlug, duongDanSanPham, docThamSo } from './slug'
+import { taoSlug, duongDanSanPham, docThamSo, duongDanDanhMuc, timDanhMuc } from './slug'
 
 describe('slug sản phẩm (UC-AD-63)', () => {
   it('tên không dấu + mã', () => {
@@ -31,5 +31,21 @@ describe('slug sản phẩm (UC-AD-63)', () => {
   })
   it('đi một vòng: tạo slug rồi đọc lại đúng mã', () => {
     expect(docThamSo(taoSlug('Puma Deviate Nitro 3', 'SP014'))).toEqual({ ma: 'SP014' })
+  })
+})
+
+describe('đường dẫn danh mục (UC-AD-73)', () => {
+  it('tên danh mục → /home?danh-muc=<slug không dấu>; "Tất cả" → /home', () => {
+    expect(duongDanDanhMuc('Tennis & Pickleball')).toEqual({ path: '/home', query: { 'danh-muc': 'tennis-pickleball' } })
+    expect(duongDanDanhMuc('Giày chạy bộ')).toEqual({ path: '/home', query: { 'danh-muc': 'giay-chay-bo' } })
+    expect(duongDanDanhMuc('')).toEqual({ path: '/home' })
+    expect(duongDanDanhMuc(null)).toEqual({ path: '/home' })
+  })
+  it('tìm danh mục theo slug trên URL', () => {
+    const ds = [{ id: 1, name: 'Sneaker' }, { id: 2, name: 'Tennis & Pickleball' }]
+    expect(timDanhMuc(ds, 'tennis-pickleball').id).toBe(2)
+    expect(timDanhMuc(ds, 'khong-co')).toBeNull()
+    expect(timDanhMuc(ds, '')).toBeNull()
+    expect(timDanhMuc([{ ten: 'Running' }], 'running', c => c.ten).ten).toBe('Running')
   })
 })
