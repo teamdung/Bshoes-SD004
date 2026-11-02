@@ -65,6 +65,14 @@ public class HoaDonServiceImpl implements HoaDonService {
     /** UC-AD-42 / UC-AD-68: số phút khách có để chuyển khoản trước khi đơn tự hủy (bshoes.don.han-chuyen-khoan-phut). */
     @org.springframework.beans.factory.annotation.Value("${bshoes.don.han-chuyen-khoan-phut:60}")
     private long hanChuyenKhoanPhut = 60;
+    /** UC-AD-69: QR thanh toán mô phỏng (setter để test dựng bằng constructor không phải đổi). */
+    private com.vn.test.bshoes.service.QrGiaLap qrGiaLap;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setQrGiaLap(com.vn.test.bshoes.service.QrGiaLap qrGiaLap) {
+        this.qrGiaLap = qrGiaLap;
+    }
+
     /** Ghi chú lịch sử khi job tự hủy đơn quá hạn — ThongBaoService dựa vào để báo đúng lý do cho khách. */
     public static final String TU_HUY_QUA_HAN = "Tự hủy: quá hạn chuyển khoản - ";
 
@@ -195,6 +203,12 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setThanhToans(tts);
         Instant han = hanThanhToan(h, dongTT);
         dto.setHanThanhToan(han != null ? han.toString() : null);
+        // UC-AD-69: QR mô phỏng cho khoản chuyển khoản đang chờ của đơn còn hạn
+        if (qrGiaLap != null && qrGiaLap.bat() && han != null) {
+            dongTT.stream().filter(t -> Integer.valueOf(ThanhToanHoaDon.CHO_THANH_TOAN).equals(t.getTrangThai())
+                            && t.getIdPhuongThucThanhToan() != null && "BANK".equals(t.getIdPhuongThucThanhToan().getMaPhuongThuc()))
+                    .findFirst().ifPresent(t -> dto.setQrGiaLap(qrGiaLap.duongDan(t.getId())));
+        }
         // UC-AD-51: hạn yêu cầu trả hàng = ngày hoàn thành + HAN_TRA_HANG_NGAY (đơn Hoàn thành
         // không còn sửa gì nên ngay_cap_nhat chính là lúc hoàn thành).
         if (Integer.valueOf(HOAN_THANH).equals(h.getTrangThai()) && h.getNgayCapNhat() != null) {

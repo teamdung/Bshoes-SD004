@@ -25,6 +25,10 @@ export const gioHangApi = {
   chinhSach: () => http.get('/gio-hang/chinh-sach').then(r => r.data),
   // Kênh hỗ trợ khách: hotline, Zalo, Messenger (UC-AD-61)
   hoTro: () => http.get('/gio-hang/ho-tro').then(r => r.data),
+  // UC-AD-69: QR thanh toán mô phỏng — cấu hình (bật / IP LAN), xem và thanh toán theo đường dẫn trong QR
+  qrGiaLapCauHinh: () => http.get('/gio-hang/thanh-toan-gia-lap/cau-hinh').then(r => r.data),
+  qrGiaLapXem: (duongDan) => http.get('/gio-hang' + duongDan).then(r => r.data),
+  qrGiaLapThanhToan: (duongDan) => http.post('/gio-hang' + duongDan).then(r => r.data),
   kiemTraPhieu: (ma, tongTien) => http.get('/gio-hang/phieu-giam-gia', { params: { ma, tongTien } }).then(r => r.data),
   // Mã còn / hết hiệu lực để khách chọn (UC-AD-29): [{ ma, ten, ..., conHieuLuc, lyDo }].
   dsPhieu: () => http.get('/gio-hang/phieu-giam-gia/danh-sach').then(r => r.data),

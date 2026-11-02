@@ -120,6 +120,17 @@ export function trangThaiChuyenKhoan(don) {
   return ck.some(t => t.trangThai === 0) ? 'cho' : null
 }
 
+/**
+ * UC-AD-69: địa chỉ đầy đủ để in vào QR thanh toán mô phỏng. Điện thoại không mở được "localhost"
+ * nên thay bằng IP LAN server báo về (giữ cổng của trang đang mở). Tắt / không có QR → null.
+ */
+export function linkQrGiaLap(don, cauHinh, loc = globalThis.location) {
+  if (!don?.qrGiaLap || !cauHinh?.bat || !loc) return null
+  const laMayNay = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(loc.hostname)
+  const host = laMayNay && cauHinh.ipLan ? cauHinh.ipLan : loc.hostname
+  return `${loc.protocol}//${host}${loc.port ? ':' + loc.port : ''}${don.qrGiaLap}`
+}
+
 /** UC-AD-68: đồng hồ đếm ngược tới hạn thanh toán, dạng "mm:ss" (≥ 1 giờ thì "h:mm:ss"). */
 export function demNguoc(don, now = Date.now()) {
   const han = don?.hanThanhToan ? Date.parse(don.hanThanhToan) : NaN

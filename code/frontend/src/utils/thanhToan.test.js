@@ -133,6 +133,16 @@ describe('UC-AD-68 chuyển khoản: trạng thái + đếm ngược 60 phút', 
     expect(trangThaiChuyenKhoan({ trangThaiCode: 0, thanhToans: [] })).toBeNull()
     expect(trangThaiChuyenKhoan({ trangThaiCode: 0, thanhToans: [{ maPhuongThuc: 'VNPAY', trangThai: 0 }] })).toBeNull()
   })
+  it('UC-AD-69: link QR mô phỏng dùng IP LAN thay localhost, giữ cổng; tắt / chưa có thì null', async () => {
+    const { linkQrGiaLap } = await import('./thanhToan')
+    const don = { qrGiaLap: '/thanh-toan-gia-lap/7?k=abc' }
+    const loc = { protocol: 'http:', hostname: 'localhost', port: '5173' }
+    expect(linkQrGiaLap(don, { bat: true, ipLan: '192.168.0.101' }, loc)).toBe('http://192.168.0.101:5173/thanh-toan-gia-lap/7?k=abc')
+    expect(linkQrGiaLap(don, { bat: true, ipLan: '192.168.0.101' }, { protocol: 'http:', hostname: '10.0.0.5', port: '5173' }))
+      .toBe('http://10.0.0.5:5173/thanh-toan-gia-lap/7?k=abc')
+    expect(linkQrGiaLap(don, { bat: false }, loc)).toBeNull()
+    expect(linkQrGiaLap({}, { bat: true }, loc)).toBeNull()
+  })
   it('đồng hồ mm:ss, hết hạn thì quaHan', () => {
     const now = Date.parse('2026-11-03T10:00:00Z')
     expect(demNguoc({ hanThanhToan: '2026-11-03T11:00:00Z' }, now)).toMatchObject({ text: '1:00:00', quaHan: false })
