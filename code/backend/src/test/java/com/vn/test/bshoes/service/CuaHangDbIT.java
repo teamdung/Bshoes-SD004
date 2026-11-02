@@ -147,6 +147,12 @@ class CuaHangDbIT {
         List<CuaHangDto.TheMau> g = cuaHang.goiY("nike").sanPham();
         assertThat(g).hasSizeLessThanOrEqualTo(CuaHangService.GOI_Y_TOI_DA).isNotEmpty();
         assertThat(g.get(0).ten().toLowerCase()).startsWith("nike");
+        // UC-AD-81: gợi ý thương hiệu + loại giày
+        CuaHangDto.GoiY bitis = cuaHang.goiY("biti");
+        assertThat(bitis.thuongHieu()).extracting(CuaHangDto.GoiYNhom::ten).containsExactly("Biti's");
+        assertThat(bitis.thuongHieu().get(0).soMau()).isPositive();
+        assertThat(cuaHang.goiY("runn").danhMuc()).extracting(CuaHangDto.GoiYNhom::ten).containsExactly("Running");
+        assertThat(cuaHang.goiY("runn").danhMuc().get(0).id()).isNotNull();
     }
 
     @Test

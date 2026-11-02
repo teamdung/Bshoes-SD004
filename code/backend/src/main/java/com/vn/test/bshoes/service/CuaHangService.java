@@ -42,6 +42,8 @@ public class CuaHangService {
     /** Số thẻ tối đa mỗi trang — chặn yêu cầu kéo cả kho một lần. */
     public static final int MOI_TRANG_TOI_DA = 48;
     public static final int GOI_Y_TOI_DA = 6;
+    /** Số thương hiệu / loại giày tối đa trong gợi ý. */
+    public static final int GOI_Y_NHOM_TOI_DA = 3;
     /** Số mẫu đã xem gần đây tối đa được tra một lần. */
     public static final int THEO_ID_TOI_DA = 50;
 
@@ -76,13 +78,30 @@ public class CuaHangService {
         return new CuaHangDto.Trang<>(boSung(dong), tong, t, n);
     }
 
-    /** Gợi ý khi gõ: tối đa 6 mẫu (cả hàng đặt trước), tên bắt đầu bằng từ khóa đứng trước. Dưới 2 ký tự thì không gợi ý. */
+    /**
+     * Gợi ý khi gõ: tối đa 6 mẫu (cả hàng đặt trước), tên bắt đầu bằng từ khóa đứng trước; cùng tối đa 3 thương hiệu
+     * và 3 loại giày có tên chứa mọi từ của từ khóa (UC-AD-81). Dưới 2 ký tự thì không gợi ý.
+     */
     @Transactional(readOnly = true)
     public CuaHangDto.GoiY goiY(String q) {
         List<String> tu = tachTu(q);
-        if (String.join(" ", tu).length() < 2) return new CuaHangDto.GoiY(List.of());
+        if (String.join(" ", tu).length() < 2) return new CuaHangDto.GoiY(List.of(), List.of(), List.of());
         DieuKien d = new DieuKien(PhamVi.TAT_CA, null, tu, null, null, null, null, null, null, SapXep.TEN);
-        return new CuaHangDto.GoiY(boSung(reader.timMau(d, 0, GOI_Y_TOI_DA, Instant.now())));
+        return new CuaHangDto.GoiY(boSung(reader.timMau(d, 0, GOI_Y_TOI_DA, Instant.now())),
+                nhomKhop(reader.thuongHieuBay(), tu), nhomKhop(reader.danhMucBay(), tu));
+    }
+
+    /** Thương hiệu / loại giày có tên (bỏ dấu) chứa mọi từ; tên bắt đầu bằng từ khóa trước, rồi nhiều mẫu trước. */
+    static List<CuaHangDto.GoiYNhom> nhomKhop(List<CuaHangReader.DongNhom> ds, List<String> tu) {
+        String dau = String.join(" ", tu);
+        return ds.stream()
+                .filter(x -> StringUtils.hasText(x.ten()))
+                .filter(x -> { String t = String.join(" ", tachTu(x.ten())); return tu.stream().allMatch(t::contains); })
+                .sorted(Comparator.comparing((CuaHangReader.DongNhom x) -> String.join(" ", tachTu(x.ten())).startsWith(dau) ? 0 : 1)
+                        .thenComparing(x -> -x.soMau()).thenComparing(CuaHangReader.DongNhom::ten, VI))
+                .limit(GOI_Y_NHOM_TOI_DA)
+                .map(x -> new CuaHangDto.GoiYNhom(x.id(), x.ten(), x.soMau()))
+                .toList();
     }
 
     /** Thẻ của các mẫu cho trước còn mua được (khối "Đã xem gần đây") — mẫu hết hàng / đã ẩn thì vắng. */

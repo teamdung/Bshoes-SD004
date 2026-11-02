@@ -47,7 +47,11 @@ public final class CuaHangDto {
     public record TongQuan(List<DanhMuc> danhMuc, LuaChon locLuoi, LuaChon locDatTruoc, int soMauDatTruoc) {
     }
 
-    /** Gợi ý khi gõ ô tìm kiếm. */
-    public record GoiY(List<TheMau> sanPham) {
+    /** Gợi ý khi gõ ô tìm kiếm (UC-AD-81): mẫu khớp, thương hiệu và loại giày có tên khớp từ khóa. */
+    public record GoiY(List<TheMau> sanPham, List<GoiYNhom> thuongHieu, List<GoiYNhom> danhMuc) {
+    }
+
+    /** Một thương hiệu / loại giày được gợi ý; {@code id} null với thương hiệu (lọc theo tên). */
+    public record GoiYNhom(Integer id, String ten, int soMau) {
     }
 }

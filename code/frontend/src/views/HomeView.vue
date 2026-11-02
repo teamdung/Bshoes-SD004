@@ -156,6 +156,12 @@ function timKiem(tu) {
   if (tu) document.getElementById('products')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 function xoaTimKiem() { kwInput.value = ''; kw.value = '' }
+// Gợi ý thương hiệu (UC-AD-81): bỏ từ khóa, lọc lưới theo hãng rồi đưa tới lưới.
+function locThuongHieu(ten) {
+  kw.value = ''
+  loc.value = { ...loc.value, thuongHieu: ten }
+  nextTick(() => cuonToi('products'))
+}
 
 // ---- xu hướng / thẻ khuyến mãi / bán chạy (UC-AD-72): vài thẻ đầu do server xếp sẵn ----
 const xuHuongThe = ref([])
@@ -293,7 +299,7 @@ function denMuc(den) {
       <DemoDataBanner what="danh sách sản phẩm" @retry="taiLai" />
     </div>
     <HeaderCuaHang v-model:tu-khoa="kwInput" :danh-muc="categories" :dang-chon="activeCat" :flash="flashNoiBat"
-                   @tim="timKiem" @chon-danh-muc="chonDanhMuc" @den="denMuc" />
+                   @tim="timKiem" @chon-danh-muc="chonDanhMuc" @den="denMuc" @loc-thuong-hieu="locThuongHieu" />
 
     <ChienDich :xu-huong="xuHuongDs" :the-km="theKm" :slides="slides" :danh-muc="categories" :dang-chon="activeCat"
                :loi-tat="loiTat" :so-mau="categoryCount" :anh-danh-muc="anhDanhMuc" @den="denMuc" @chon-danh-muc="chonDanhMuc" />

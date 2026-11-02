@@ -183,6 +183,23 @@ public class CuaHangReader {
                 new MapSqlParameterSource(), (rs, i) -> new DongDanhMuc(rs.getInt(1), rs.getInt(2), rs.getInt(3)));
     }
 
+    /** Một thương hiệu / danh mục đang có hàng bày: id (danh mục), tên, số mẫu. */
+    public record DongNhom(Integer id, String ten, int soMau) {
+    }
+
+    /** Thương hiệu và danh mục đang có hàng bày, kèm số mẫu — cho gợi ý tìm kiếm. */
+    public List<DongNhom> thuongHieuBay() {
+        return jdbc.query("SELECT th.ten_thuong_hieu, COUNT(DISTINCT v.id_san_pham) AS so " + TU_BANG + " WHERE " + DIEU_KIEN_BAY
+                        + " GROUP BY th.ten_thuong_hieu", new MapSqlParameterSource(),
+                (rs, i) -> new DongNhom(null, rs.getString(1), rs.getInt(2)));
+    }
+
+    public List<DongNhom> danhMucBay() {
+        return jdbc.query("SELECT ls.id_loai_san_pham, ls.ten_loai_san_pham, COUNT(DISTINCT v.id_san_pham) AS so " + TU_BANG + " WHERE "
+                        + DIEU_KIEN_BAY + " AND ls.trang_thai = 1 GROUP BY ls.id_loai_san_pham, ls.ten_loai_san_pham",
+                new MapSqlParameterSource(), (rs, i) -> new DongNhom(rs.getInt(1), rs.getString(2), rs.getInt(3)));
+    }
+
     /** Số mẫu có hàng đặt trước. */
     public int soMauDatTruoc() {
         Integer n = jdbc.queryForObject("SELECT COUNT(DISTINCT v.id_san_pham) " + TU_BANG + " WHERE v.trang_thai = 3 AND " + DIEU_KIEN_BAY,

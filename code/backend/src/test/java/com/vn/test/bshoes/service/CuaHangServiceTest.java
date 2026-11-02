@@ -73,4 +73,25 @@ class CuaHangServiceTest {
         assertThat(CuaHangService.sapXepGiaTri(List.of("41.5", "39", "40", "39"))).containsExactly("39", "40", "41.5");
         assertThat(CuaHangService.sapXepGiaTri(List.of("Xanh", "Đen", "Be", "Trắng"))).containsExactly("Be", "Đen", "Trắng", "Xanh");
     }
+
+    @Test
+    @DisplayName("UC-AD-81: gợi ý thương hiệu / loại giày — khớp mọi từ, không dấu; bắt đầu bằng từ khóa trước; tối đa 3")
+    void goiYNhom() {
+        List<com.vn.test.bshoes.repository.CuaHangReader.DongNhom> ds = List.of(
+                new com.vn.test.bshoes.repository.CuaHangReader.DongNhom(null, "Li-Ning", 20),
+                new com.vn.test.bshoes.repository.CuaHangReader.DongNhom(null, "Biti's", 9),
+                new com.vn.test.bshoes.repository.CuaHangReader.DongNhom(null, "Nike", 12),
+                new com.vn.test.bshoes.repository.CuaHangReader.DongNhom(6, "Tennis & Pickleball", 25),
+                new com.vn.test.bshoes.repository.CuaHangReader.DongNhom(7, "Giày bóng đá", 3));
+        assertThat(CuaHangService.nhomKhop(ds, CuaHangService.tachTu("biti")))
+                .extracting(com.vn.test.bshoes.dto.CuaHangDto.GoiYNhom::ten).containsExactly("Biti's");
+        assertThat(CuaHangService.nhomKhop(ds, CuaHangService.tachTu("bong da")))
+                .extracting(com.vn.test.bshoes.dto.CuaHangDto.GoiYNhom::id).containsExactly(7);
+        assertThat(CuaHangService.nhomKhop(ds, CuaHangService.tachTu("pickle"))).hasSize(1);
+        // "n" khớp Li-Ning, Nike, Tennis & Pickleball, Giày bóng đá → Nike bắt đầu bằng "n" nên đứng đầu, tối đa 3
+        assertThat(CuaHangService.nhomKhop(ds, CuaHangService.tachTu("n")))
+                .hasSizeLessThanOrEqualTo(CuaHangService.GOI_Y_NHOM_TOI_DA)
+                .extracting(com.vn.test.bshoes.dto.CuaHangDto.GoiYNhom::ten).startsWith("Nike");
+        assertThat(CuaHangService.nhomKhop(ds, CuaHangService.tachTu("xyz"))).isEmpty();
+    }
 }

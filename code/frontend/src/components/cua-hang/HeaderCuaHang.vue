@@ -13,7 +13,7 @@ import { camKetNgan } from '../../utils/chinhSach'
 import { oCamKet } from '../../utils/trangChu'
 import { cuaHangApi } from '../../api/cuaHang'
 import { theTuServer, moiNhat, anhDuPhong } from '../../utils/cuaHang'
-import { themLichSu, docLichSu, ghiLichSu, debounce } from '../../utils/timKiem'
+import { themLichSu, docLichSu, ghiLichSu, debounce, doanKhop } from '../../utils/timKiem'
 import { duongDanSanPham, duongDanDanhMuc } from '../../utils/slug'
 import { vnd } from '../../utils/format'
 import { CUA_HANG } from '../../config/cuaHang'
@@ -25,7 +25,8 @@ const props = defineProps({
 })
 // v-model:tu-khoa = chữ đang gõ; 'tim' = từ khóa khách chốt (Enter / nút tìm / lịch sử)
 const tuKhoa = defineModel('tuKhoa', { type: String, default: '' })
-const emit = defineEmits(['tim', 'chon-danh-muc', 'den'])
+// 'loc-thuong-hieu': khách chọn dòng gợi ý thương hiệu → lưới lọc theo hãng đó
+const emit = defineEmits(['tim', 'chon-danh-muc', 'den', 'loc-thuong-hieu'])
 const router = useRouter()
 
 const IMG = n => `/images/shoes/img_shoe_${n}.png`
@@ -54,6 +55,7 @@ function timKiem(tu) {
 // Server tìm (không dấu, từng từ); debounce để gõ nhanh không gọi API mỗi phím.
 const lichSu = ref(docLichSu())
 const moGoiY = ref(false)
+// Các dòng gợi ý theo thứ tự hiển thị: mẫu, rồi thương hiệu, rồi loại giày (UC-AD-81) — phím lên / xuống đi qua cả ba.
 const goiYDs = ref([])
 const viTri = ref(-1)          // dòng đang chọn bằng phím lên / xuống
 const layGoiY = moiNhat()
@@ -62,7 +64,11 @@ const tinhGoiY = debounce(async v => {
   try {
     const kq = await layGoiY()(cuaHangApi.goiY(v.trim()))
     if (kq.cu) return
-    goiYDs.value = (kq.v?.sanPham || []).map(theTuServer)
+    goiYDs.value = [
+      ...(kq.v?.sanPham || []).map(d => ({ kieu: 'sp', khoa: 'sp' + d.idSanPham, ...theTuServer(d) })),
+      ...(kq.v?.thuongHieu || []).map(t => ({ kieu: 'th', khoa: 'th' + t.ten, ten: t.ten, soMau: t.soMau })),
+      ...(kq.v?.danhMuc || []).map(t => ({ kieu: 'dm', khoa: 'dm' + t.id, id: t.id, ten: t.ten, soMau: t.soMau })),
+    ]
   } catch { goiYDs.value = [] }
   viTri.value = -1
 }, 250)
@@ -87,8 +93,13 @@ function chonGoiY(g) {
   lichSu.value = themLichSu(lichSu.value, tuKhoa.value)
   ghiLichSu(lichSu.value)
   dongGoiY()
-  router.push(duongDanSanPham(g))
+  if (g.kieu === 'th') { tuKhoa.value = ''; emit('loc-thuong-hieu', g.ten) }
+  else if (g.kieu === 'dm') { tuKhoa.value = ''; emit('chon-danh-muc', g.id) }
+  else router.push(duongDanSanPham(g))
 }
+const dauNhom = { th: 'Thương hiệu', dm: 'Loại giày' }
+// dòng đầu tiên của mỗi nhóm thương hiệu / loại giày có tiêu đề nhóm
+const coTieuDe = i => goiYDs.value[i].kieu !== 'sp' && goiYDs.value[i - 1]?.kieu !== goiYDs.value[i].kieu
 function xoaLichSu() { lichSu.value = []; ghiLichSu([]) }
 </script>
 
@@ -141,12 +152,20 @@ function xoaLichSu() { lichSu.value = []; ghiLichSu([]) }
                @mousedown.prevent="timKiem(h)"><i class="bi bi-clock-history text-muted"></i> {{ h }}</div>
         </template>
         <template v-else>
-          <div v-for="(g, i) in goiYDs" :key="g.idSanPham" class="suggest-row" :class="{ on: i === viTri }" role="option"
-               @mousedown.prevent="chonGoiY(g)">
-            <img :src="g.img" :alt="g.ten" loading="lazy" @error="anhDuPhong">
-            <span class="flex-grow-1 text-truncate">{{ g.ten }}</span>
-            <b class="text-nowrap" style="color:#0F52BA">{{ vnd(g.giaTu) }}</b>
-          </div>
+          <template v-for="(g, i) in goiYDs" :key="g.khoa">
+            <div v-if="coTieuDe(i)" class="suggest-head"><span>{{ dauNhom[g.kieu] }}</span></div>
+            <div class="suggest-row" :class="{ on: i === viTri, nhom: g.kieu !== 'sp' }" role="option" :aria-selected="i === viTri"
+                 @mousedown.prevent="chonGoiY(g)">
+              <img v-if="g.kieu === 'sp'" :src="g.img" :alt="g.ten" loading="lazy" @error="anhDuPhong">
+              <i v-else class="bi suggest-icon" :class="g.kieu === 'th' ? 'bi-award' : 'bi-grid'"></i>
+              <span class="flex-grow-1 min-w-0">
+                <span class="d-block text-truncate"><template v-for="(d, k) in doanKhop(g.ten, tuKhoa)" :key="k"><b v-if="d.khop" class="khop">{{ d.chu }}</b><template v-else>{{ d.chu }}</template></template></span>
+                <small v-if="g.kieu === 'sp'" class="text-muted">{{ g.brand }}</small>
+              </span>
+              <b v-if="g.kieu === 'sp'" class="text-nowrap" style="color:#0F52BA"><small v-if="g.nhieuGia" class="fw-normal text-muted">Từ </small>{{ vnd(g.giaTu) }}</b>
+              <small v-else class="text-muted text-nowrap">{{ g.soMau }} mẫu</small>
+            </div>
+          </template>
           <div v-if="!goiYDs.length" class="suggest-row text-muted">Không có gợi ý cho "{{ tuKhoa.trim() }}"</div>
           <div class="suggest-row suggest-all" @mousedown.prevent="timKiem()"><i class="bi bi-search"></i> Tìm "{{ tuKhoa.trim() }}"</div>
         </template>
@@ -198,6 +217,10 @@ a { text-decoration:none; }
 .suggest-row img { width:36px; height:36px; object-fit:contain; background:#f7f9fb; border-radius:6px; }
 .suggest-row:hover, .suggest-row.on { background:#E8F0FC; }
 .suggest-all { border-top:1px solid #eef1f4; color:#0F52BA; font-weight:600; }
+.suggest-row .khop { color:#0F52BA; font-weight:700; }
+.suggest-row.nhom { padding-top:6px; padding-bottom:6px; }
+.suggest-icon { width:36px; text-align:center; font-size:18px; color:#0F52BA; }
+.min-w-0 { min-width:0; }
 .search-wrap .btn { border-radius:0 999px 999px 0; background:linear-gradient(135deg,#2E6FD6,#0F52BA); color:#fff; }
 .search-wrap .btn:hover { background:#0B3485; color:#fff; }
 .icon-btn { color:#374151; font-size:20px; position:relative; }

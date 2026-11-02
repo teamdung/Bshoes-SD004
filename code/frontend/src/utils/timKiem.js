@@ -83,3 +83,26 @@ export function debounce(fn, ms = 250) {
   wrapped.cancel = () => { clearTimeout(t); t = null }
   return wrapped
 }
+
+/**
+ * Tách `text` thành các đoạn để tô đậm phần khớp từ khóa (UC-AD-81): [{ chu, khop }].
+ * So khớp không dấu nhưng giữ nguyên chữ có dấu khi hiển thị. Mỗi từ của từ khóa tô mọi chỗ xuất hiện.
+ */
+export function doanKhop(text, keyword) {
+  const goc = String(text ?? '')
+  // bỏ dấu TỪNG ký tự để vị trí trong chuỗi bỏ dấu trùng vị trí trong chuỗi gốc
+  const thuong = [...goc].map(c => boDau(c) || c).join('')
+  if (thuong.length !== goc.length) return [{ chu: goc, khop: false }]
+  const tu = boDau(keyword).split(' ').filter(Boolean)
+  const dam = new Array(goc.length).fill(false)
+  for (const w of tu) {
+    for (let i = thuong.indexOf(w); i >= 0; i = thuong.indexOf(w, i + 1)) dam.fill(true, i, i + w.length)
+  }
+  const kq = []
+  for (let i = 0; i < goc.length; i++) {
+    const cuoi = kq[kq.length - 1]
+    if (cuoi && cuoi.khop === dam[i]) cuoi.chu += goc[i]
+    else kq.push({ chu: goc[i], khop: dam[i] })
+  }
+  return kq
+}
