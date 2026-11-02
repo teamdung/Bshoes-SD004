@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { xuHuong, theKhuyenMai, oCamKet, slideTrangChu, gomMau, demMau } from './trangChu'
+import { xuHuong, theKhuyenMai, oCamKet, slideTrangChu, gomMau, demMau, sapXepMau } from './trangChu'
 
 const bt = (id, idSanPham, gia, ban, extra = {}) => ({ id, idSanPham, ten: 'SP' + idSanPham, brand: 'Nike', gia, ban, sale: 0, img: `/a${id}.png`, ...extra })
 
@@ -75,5 +75,20 @@ describe('gomMau — mỗi mẫu một thẻ (UC-AD-76)', () => {
   })
   it('đếm số mẫu của danh mục', () => {
     expect(demMau([v(1, 10, { idLoaiSanPham: 1 }), v(2, 10, { idLoaiSanPham: 1 }), v(3, 11, { idLoaiSanPham: 1 }), v(4, 12, { idLoaiSanPham: 2 })], 1)).toBe(2)
+  })
+})
+
+describe('sapXepMau — đang bán trước, đặt trước sau (UC-AD-77)', () => {
+  const m = (khoa, giaTu, ban, nhom) => ({ khoa, giaTu, ban, coTheMua: nhom === 'ban', datTruoc: nhom === 'dat' })
+  const ds = [m('A', 500, 99, 'dat'), m('B', 300, 10, 'ban'), m('C', 100, 50, 'het'), m('D', 900, 80, 'ban'), m('E', 200, 5, 'dat')]
+  it('mặc định bán chạy: đang bán → đặt trước → hết hàng', () => {
+    expect(sapXepMau(ds).map(x => x.khoa)).toEqual(['D', 'B', 'A', 'E', 'C'])
+  })
+  it('giá tăng / giảm dần vẫn giữ đang bán đứng trước', () => {
+    expect(sapXepMau(ds, 'asc').map(x => x.khoa)).toEqual(['B', 'D', 'E', 'A', 'C'])
+    expect(sapXepMau(ds, 'desc').map(x => x.khoa)).toEqual(['D', 'B', 'A', 'E', 'C'])
+  })
+  it('không đổi mảng gốc', () => {
+    const ban = ds.map(x => x.khoa); sapXepMau(ds, 'asc'); expect(ds.map(x => x.khoa)).toEqual(ban)
   })
 })

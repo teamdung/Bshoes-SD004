@@ -31,7 +31,7 @@ import BannerTruot from '../components/ui/BannerTruot.vue'
 import BoLocSanPham from '../components/ui/BoLocSanPham.vue'
 import PhanTrang from '../components/ui/PhanTrang.vue'
 import { catTrang, docTrang } from '../utils/phanTrang'
-import { xuHuong, theKhuyenMai, oCamKet, slideTrangChu, gomMau, demMau } from '../utils/trangChu'
+import { xuHuong, theKhuyenMai, oCamKet, slideTrangChu, gomMau, demMau, sapXepMau } from '../utils/trangChu'
 import { CUA_HANG } from '../config/cuaHang'
 import { docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
@@ -314,10 +314,8 @@ const sorted = computed(() => {
     // kể cả hàng đặt trước (thẻ có nhãn ĐẶT TRƯỚC) — không thì danh mục toàn hàng sắp về sẽ trống.
     filterByKeyword(filterByCategory(productsKm.value.filter(p => activeCat.value || !laHangDatTruoc(p)), activeCat.value), kw.value),
     loc.value)
-  const a = gomMau(khop, productsKm.value)
-  if (sort.value === 'asc') return a.sort((x, y) => x.giaTu - y.giaTu)
-  if (sort.value === 'desc') return a.sort((x, y) => y.giaTu - x.giaTu)
-  return a.sort((x, y) => y.ban - x.ban)
+  // mẫu đang bán luôn đứng trước, mẫu đặt trước (sắp bán) sau (UC-AD-77)
+  return sapXepMau(gomMau(khop, productsKm.value), sort.value)
 })
 // Giá gạch ngang: có chương trình thật thì là đơn giá gốc; dữ liệu demo thì suy từ % trang trí.
 const oldPrice = p => p.km ? p.gia : Math.round(p.gia / (1 - p.sale / 100))
