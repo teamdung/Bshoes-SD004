@@ -253,8 +253,12 @@ const banChay = computed(() => {
 
 // ---- lọc theo thương hiệu / màu / size / khoảng giá (UC-SP-02) ----
 const loc = ref({ thuongHieu: '', mau: '', size: '', giaMin: '', giaMax: '' })
-const dangLoc = computed(() => Object.values(loc.value).some(v => v !== '' && v != null))
-function xoaLoc() { loc.value = { thuongHieu: '', mau: '', size: '', giaMin: '', giaMax: '' } }
+// Loại giày (UC-AD-74) chính là danh mục trên URL — đồng bộ với thanh danh mục, không lưu riêng trong `loc`.
+const dangLoc = computed(() => activeCat.value !== 0 || Object.values(loc.value).some(v => v !== '' && v != null))
+function xoaLoc() {
+  loc.value = { thuongHieu: '', mau: '', size: '', giaMin: '', giaMax: '' }
+  if (activeCat.value) chonDanhMuc(0)
+}
 const brandOptions = computed(() => uniqueValues(products.value, 'brand'))
 const mauOptions = computed(() => uniqueValues(products.value, 'mau'))
 const sizeOptions = computed(() => uniqueValues(products.value, 'size'))
@@ -574,6 +578,10 @@ function denMuc(den) {
         </div>
         <div class="filterbar d-flex align-items-center gap-2 mb-3 flex-wrap">
           <span class="text-muted small"><i class="bi bi-funnel"></i> Lọc:</span>
+          <select class="form-select form-select-sm" style="width:170px" :value="activeCat" @change="chonDanhMuc(Number($event.target.value))" aria-label="Loại giày">
+            <option :value="0">Loại giày</option>
+            <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
+          </select>
           <select class="form-select form-select-sm" style="width:150px" v-model="loc.thuongHieu" aria-label="Thương hiệu">
             <option value="">Thương hiệu</option>
             <option v-for="b in brandOptions" :key="b" :value="b">{{ b }}</option>
