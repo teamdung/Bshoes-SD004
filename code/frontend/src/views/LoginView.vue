@@ -1,4 +1,5 @@
 <script setup>
+import BrandLogo from '../components/ui/BrandLogo.vue'
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
@@ -53,8 +54,7 @@ async function login() {
     <!-- Banner thương hiệu: ẩn trên màn hình hẹp -->
     <aside class="login-hero d-none d-lg-flex">
       <div class="hero-brand">
-        <span class="brand-mark"><i class="bi bi-bag-heart-fill"></i></span>
-        <span class="brand-name">BShoes</span>
+        <BrandLogo :size="46" toi khau-hieu="Quản lý cửa hàng" />
       </div>
 
       <div class="hero-body">
@@ -73,8 +73,7 @@ async function login() {
     <main class="login-main">
       <div class="login-card">
         <div class="d-lg-none mobile-brand">
-          <span class="brand-mark"><i class="bi bi-bag-heart-fill"></i></span>
-          <span class="brand-name">BShoes</span>
+          <BrandLogo :size="42" />
         </div>
 
         <h1 class="login-title">Đăng nhập</h1>
@@ -145,20 +144,15 @@ async function login() {
   color: #fff;
   background:
     radial-gradient(circle at 80% 20%, rgba(255,255,255,.12), transparent 45%),
+    radial-gradient(420px 300px at 0% 100%, rgba(245,179,1,.22), transparent 70%),
+    var(--honeycomb-sang),
     linear-gradient(145deg, var(--c-primary-light), var(--c-primary-darker));
   overflow: hidden;
 }
 .hero-brand, .mobile-brand { display: flex; align-items: center; gap: var(--sp-2); }
-.brand-mark {
-  width: 40px; height: 40px;
-  display: inline-flex; align-items: center; justify-content: center;
-  border-radius: var(--radius);
-  background: rgba(255,255,255,.18);
-  font-size: 20px;
-}
-.brand-name { font-size: 22px; font-weight: 700; letter-spacing: .3px; }
 .hero-body { max-width: 460px; }
 .hero-shoe {
+  border-radius: 28px;
   width: 100%; max-width: 360px;
   transform: rotate(-12deg);
   filter: drop-shadow(0 24px 32px rgba(0,0,0,.3));
@@ -183,7 +177,6 @@ async function login() {
   padding: var(--sp-6) var(--sp-5);
 }
 .mobile-brand { justify-content: center; margin-bottom: var(--sp-4); color: var(--c-primary); }
-.mobile-brand .brand-mark { background: var(--c-primary-subtle); }
 .login-title { font-size: 26px; font-weight: 700; color: var(--c-text); margin-bottom: var(--sp-1); }
 .login-sub { color: var(--c-text-muted); font-size: 14px; margin-bottom: var(--sp-5); }
 

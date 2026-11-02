@@ -83,4 +83,30 @@ class DangNhapGoogleDbIT {
         em.clear();     // như một request mới
         assertThatThrownBy(() -> khach.dangNhapGoogle("sub-004", "khoa.g@gmail.com", "Võ Lan")).hasMessageContaining("bị khóa");
     }
+
+    @Test
+    @DisplayName("UC-AD-70: OTP — SĐT có sẵn (kể cả hồ sơ mua tại quầy) đăng nhập vào đó; SĐT mới tạo một tài khoản, lần sau dùng lại")
+    void otp() {
+        KhachHangDto cu = khach.dangNhapOtp("0911000001");
+        assertThat(cu.getId()).isEqualTo(jdbc.queryForObject("SELECT id_khach_hang FROM khach_hang WHERE so_dien_thoai = '0911000001'", Integer.class));
+        KhachHangDto moi = khach.dangNhapOtp("0987000111");
+        assertThat(moi.getTen()).isEqualTo("Khách hàng");
+        assertThat(khach.dangNhapOtp("0987000111").getId()).isEqualTo(moi.getId());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM khach_hang WHERE so_dien_thoai = '0987000111'", Integer.class)).isEqualTo(1);
+        assertThat(khach.baoMat(moi.getId())).containsEntry("coMatKhau", false).containsEntry("coSdt", true);
+        khach.doiMatKhau(moi.getId(), null, "MatKhau123");
+        assertThat(khach.login("0987000111", "MatKhau123")).isNotNull();
+    }
+
+    @Test
+    @DisplayName("UC-AD-70: Zalo — mỗi zalo id một tài khoản; tài khoản Zalo (không email / SĐT) vẫn sửa hồ sơ, đặt mật khẩu được")
+    void zalo() {
+        KhachHangDto a = khach.dangNhapZalo("zalo-777", "Trần Bình");
+        assertThat(khach.dangNhapZalo("zalo-777", "Tên khác").getId()).isEqualTo(a.getId());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM khach_hang WHERE zalo_id = 'zalo-777'", Integer.class)).isEqualTo(1);
+        assertThat(khach.baoMat(a.getId())).containsEntry("lienKetZalo", true).containsEntry("coMatKhau", false);
+        KhachHangDto sua = new KhachHangDto();
+        sua.setTen("Trần Văn Bình");
+        assertThat(khach.updateProfile(a.getId(), sua).getTen()).isEqualTo("Trần Văn Bình");
+    }
 }

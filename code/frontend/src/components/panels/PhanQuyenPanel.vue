@@ -101,7 +101,7 @@ onMounted(load)
 .pq-table { min-width: 900px; }
 .pq-table thead th {
   position: sticky; top: 0; z-index: 3;
-  background: var(--c-primary, #0B895A); color: #fff;
+  background: var(--c-primary, #0F52BA); color: #fff;
   font-size: 11px; font-weight: 600; text-align: center; white-space: nowrap; vertical-align: middle;
 }
 .pq-table .th-screen { min-width: 76px; font-size: 10.5px; line-height: 1.2; }
@@ -111,14 +111,14 @@ onMounted(load)
 .fx-1 { left: 0; min-width: 78px; }
 .fx-2 { left: 78px; min-width: 160px; }
 .fx-3 { left: 238px; min-width: 120px; box-shadow: 2px 0 0 #e5e9ef; }
-.pq-table thead .fx { z-index: 4; background: var(--c-primary, #0B895A); }
+.pq-table thead .fx { z-index: 4; background: var(--c-primary, #0F52BA); }
 tbody tr.admin .fx, tbody tr.admin > td { background: #F4F7FA; }
 .badge-role { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #eceff3; color: #556; }
-.badge-role.full { background: #E7F4EF; color: #0A6E48; }
+.badge-role.full { background: #E8F0FC; color: #0B3E8F; }
 .cb {
   width: 22px; height: 22px; border-radius: 6px; border: 2px solid #dde3ea;
   background: #fff; color: #fff; display: inline-flex; align-items: center; justify-content: center;
   font-size: 13px;
 }
-.cb.on { background: var(--c-primary, #0B895A); border-color: var(--c-primary, #0B895A); }
+.cb.on { background: var(--c-primary, #0F52BA); border-color: var(--c-primary, #0F52BA); }
 </style>

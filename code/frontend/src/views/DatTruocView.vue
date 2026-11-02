@@ -124,7 +124,7 @@ onMounted(load)
                           @click.stop="xacNhanCoc(r)" title="Xác nhận đã nhận cọc"><i class="bi bi-cash-coin"></i></button>
                   <button v-if="r.trangThai === DT_DANG_CHO && r.ton > 0" class="btn btn-sm btn-outline-primary py-0 px-2 me-1"
                           @click.stop="setStatus(r, DT_DA_THONG_BAO)" title="Báo khách đã có hàng"><i class="bi bi-bell"></i></button>
-                  <button v-if="taoDonDuoc(r)" class="btn btn-sm btn-success py-0 px-2"
+                  <button v-if="taoDonDuoc(r)" class="btn btn-sm btn-primary py-0 px-2"
                           @click.stop="chuyenDon(r)" title="Tạo đơn giao hàng"><i class="bi bi-truck"></i></button>
                 </td>
               </tr>
@@ -162,13 +162,13 @@ onMounted(load)
             <div class="col-6"><dt>Giao tới</dt><dd>{{ sel.diaChi || 'Nhận tại cửa hàng' }}</dd></div>
             <div class="col-12" v-if="sel.email"><dt>Email</dt><dd>{{ sel.email }}</dd></div>
             <div class="col-12" v-if="sel.ghiChu"><dt>Ghi chú</dt><dd>{{ sel.ghiChu }}</dd></div>
-            <div class="col-12" v-if="sel.maHoaDon"><dt>Hóa đơn đã tạo</dt><dd style="color:#0B895A">{{ sel.maHoaDon }}</dd></div>
+            <div class="col-12" v-if="sel.maHoaDon"><dt>Hóa đơn đã tạo</dt><dd style="color:#0F52BA">{{ sel.maHoaDon }}</dd></div>
           </dl>
 
           <div class="grp-title">Đổi trạng thái</div>
           <div class="d-flex flex-wrap gap-1 mb-3">
             <button v-for="s in TRANG_THAI_CHON_DUOC" :key="s.value" class="btn btn-sm"
-                    :class="sel.trangThai === s.value ? 'btn-success' : 'btn-outline-secondary'"
+                    :class="sel.trangThai === s.value ? 'btn-primary' : 'btn-outline-secondary'"
                     :disabled="sel.trangThai === DT_DA_CHUYEN_DON"
                     @click="setStatus(sel, s.value)">{{ s.label }}</button>
           </div>
@@ -176,7 +176,7 @@ onMounted(load)
             <i class="bi bi-cash-coin"></i> Xác nhận đã nhận cọc {{ vnd(sel.tienCoc) }}
           </button>
           <div class="d-flex gap-2">
-            <button class="btn btn-success flex-fill" :disabled="!taoDonDuoc(sel)"
+            <button class="btn btn-primary flex-fill" :disabled="!taoDonDuoc(sel)"
                     @click="chuyenDon(sel)"><i class="bi bi-truck"></i> Tạo đơn giao hàng</button>
             <button class="btn btn-outline-danger" :disabled="!conMo(sel.trangThai)" @click="remove(sel)" title="Hủy phiếu"><i class="bi bi-x-circle"></i></button>
           </div>
@@ -193,21 +193,21 @@ onMounted(load)
 </template>
 
 <style scoped>
-.dt-help { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; background: #E7F4EF; color: #0B5E3F; border-radius: 8px; padding: 8px 12px; font-size: 13px; }
-.dt-help .step { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 50%; background: #0B895A; color: #fff; font-size: 11px; font-weight: 700; margin-right: 4px; }
+.dt-help { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; background: #E8F0FC; color: #0B5E3F; border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+.dt-help .step { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 50%; background: #0F52BA; color: #fff; font-size: 11px; font-weight: 700; margin-right: 4px; }
 .dt-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
 .dt-tab { border: 1px solid #e5e9ef; background: #eef1f4; color: #6b7280; border-radius: 8px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
 .dt-tab .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px; border-radius: 999px; background: #d5dbe2; color: #374151; font-size: 11px; }
-.dt-tab.active { background: #0B895A; color: #fff; border-color: #0B895A; }
-.dt-tab.active .n { background: #fff; color: #0B895A; }
+.dt-tab.active { background: #0F52BA; color: #fff; border-color: #0F52BA; }
+.dt-tab.active .n { background: #fff; color: #0F52BA; }
 .dt-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
-.dt-table thead th { position: sticky; top: 0; background: #0B895A; color: #fff; font-size: 12px; white-space: nowrap; }
-.dt-table tbody tr.sel > td { background: #E7F4EF; }
+.dt-table thead th { position: sticky; top: 0; background: #0F52BA; color: #fff; font-size: 12px; white-space: nowrap; }
+.dt-table tbody tr.sel > td { background: #E8F0FC; }
 .badge-soft { font-weight: 600; font-size: 11px; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
 .b-wait { background: #FFF4E0; color: #9A6700; } .b-proc { background: #E7F1FB; color: #1F6FB2; }
 .b-done { background: #E6F4EA; color: #157347; } .b-fail { background: #FDECEA; color: #B42318; } .b-exp { background: #eceff3; color: #556; }
 .det dt { font-weight: 500; font-size: 12px; color: #6b7280; }
 .det dd { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #1f2933; }
-.grp-title { font-weight: 700; color: #0B895A; font-size: 13px; text-transform: uppercase; letter-spacing: .3px; margin: 12px 0 8px; }
+.grp-title { font-weight: 700; color: #0F52BA; font-size: 13px; text-transform: uppercase; letter-spacing: .3px; margin: 12px 0 8px; }
 @media (max-width: 992px) { .dt-grid { grid-template-columns: 1fr; } }
 </style>

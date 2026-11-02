@@ -3,6 +3,7 @@
 // đã gửi cho hóa đơn đó (UC-DT-02).
 // Trang công khai: khách chưa có đăng nhập (UC-TK-02) nên xác thực bằng mã hóa
 // đơn + SĐT. Không dùng AppShell — tự gắn ToastHost như GioHangView.
+import BrandLogo from '../components/ui/BrandLogo.vue'
 import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref } from 'vue'
 import ToastHost from '../components/ui/ToastHost.vue'
@@ -117,9 +118,9 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
   <div class="store">
     <ToastHost />
     <header class="shop-head py-3"><div class="container d-flex align-items-center gap-4">
-      <router-link to="/home" class="brand text-nowrap"><i class="bi bi-bag-heart-fill"></i> BShoes</router-link>
+      <router-link to="/home" class="brand text-nowrap"><BrandLogo :size="36" /></router-link>
       <div class="flex-grow-1"></div>
-      <router-link to="/home" class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-left"></i> Tiếp tục mua sắm</router-link>
+      <router-link to="/home" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-left"></i> Tiếp tục mua sắm</router-link>
     </div></header>
 
     <div class="container py-4" style="max-width:1000px">
@@ -128,9 +129,9 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 
       <!-- ===== gửi thành công ===== -->
       <div v-if="phieuVuaTao" class="sec p-4 text-center">
-        <i class="bi bi-check-circle-fill" style="font-size:44px;color:#0B895A"></i>
+        <i class="bi bi-check-circle-fill" style="font-size:44px;color:#0F52BA"></i>
         <h5 class="fw-bold mt-2 mb-1">Đã gửi yêu cầu {{ phieuVuaTao.loaiPhieuText.toLowerCase() }}</h5>
-        <p class="text-muted mb-1">Mã phiếu: <b style="color:#0B895A">{{ phieuVuaTao.ma }}</b> — {{ phieuVuaTao.trangThaiText }}</p>
+        <p class="text-muted mb-1">Mã phiếu: <b style="color:#0F52BA">{{ phieuVuaTao.ma }}</b> — {{ phieuVuaTao.trangThaiText }}</p>
         <p class="text-muted small mb-3">Cửa hàng sẽ kiểm tra sản phẩm và liên hệ số {{ tim.sdt }}.</p>
         <router-link class="btn btn-cart px-4 me-2" :to="{ path: `/doi-tra/${phieuVuaTao.ma}` }">Theo dõi yêu cầu</router-link>
         <button class="btn btn-outline-secondary px-4" @click="lamLai">Gửi yêu cầu khác</button>
@@ -170,7 +171,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
               <label class="lbl d-block">Loại yêu cầu</label>
               <div class="btn-group btn-group-sm">
                 <button v-for="l in LOAI_PHIEU" :key="l.value" type="button" class="btn"
-                        :class="loaiPhieu === l.value ? 'btn-success' : 'btn-outline-secondary'"
+                        :class="loaiPhieu === l.value ? 'btn-primary' : 'btn-outline-secondary'"
                         @click="loaiPhieu = l.value">{{ l.label }}</button>
               </div>
             </div>
@@ -265,20 +266,20 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 </template>
 
 <style scoped>
-.store { background:#f4f6f8; min-height:100vh; }
+.store { background: var(--bg-store); min-height:100vh; }
 .store a { text-decoration:none; }
 .shop-head { background:#fff; border-bottom:1px solid #e5e9ef; }
-.brand { color:#0B895A; font-weight:800; font-size:24px; }
+.brand { color:#0F52BA; font-weight:800; font-size:24px; }
 .sec { background:#fff; border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
 .lbl { font-size:12px; font-weight:600; color:#6b7280; margin-bottom:2px; }
-.btn-cart { background:#0B895A; color:#fff; border-radius:8px; font-size:13px; font-weight:600; }
-.btn-cart:hover { background:#0E9F67; color:#fff; }
-.btn-cart:disabled { background:#7fb9a2; }
+.btn-cart { background:#0F52BA; color:#fff; border-radius:8px; font-size:13px; font-weight:600; }
+.btn-cart:hover { background:#0C4399; color:#fff; }
+.btn-cart:disabled { background:#8FAEDF; }
 .bc-tep { position:relative; width:80px; height:80px; border-radius:8px; overflow:hidden; border:1px solid #e5e9ef; background:#000; }
 .bc-tep img, .bc-tep video { width:100%; height:100%; object-fit:cover; }
 .bc-nhan { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:26px; pointer-events:none; }
 .bc-xoa { position:absolute; top:2px; right:2px; border:none; border-radius:50%; width:20px; height:20px; padding:0; line-height:1; background:rgba(0,0,0,.55); color:#fff; }
-.bc-them { width:80px; height:80px; border:1px dashed #0B895A; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#0B895A; cursor:pointer; font-size:12px; }
+.bc-them { width:80px; height:80px; border:1px dashed #0F52BA; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#0F52BA; cursor:pointer; font-size:12px; }
 .bc-them .bi { font-size:22px; }
 .bc-them.dis { opacity:.5; cursor:wait; }
 </style>

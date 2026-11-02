@@ -2,12 +2,18 @@
   <div class="auth-page">
     <div class="auth-card card shadow-sm">
       <div class="card-body p-4">
-        <router-link to="/home" class="brand"><i class="bi bi-bag-heart-fill"></i> BShoes</router-link>
+        <router-link to="/home" class="brand"><BrandLogo :size="36" /></router-link>
         <h4 class="fw-bold mt-2 mb-3">Đăng nhập</h4>
         <div v-if="tuGioHang" class="alert alert-info py-2 small">
           Vui lòng đăng nhập để mua hàng. Chưa có tài khoản? <router-link :to="linkDangKy">Đăng ký ngay</router-link>
         </div>
-        <form @submit.prevent="submit" novalidate>
+        <!-- UC-AD-70: như Shopee / Tiki — mật khẩu hoặc SMS (OTP), bên dưới Google / Zalo -->
+        <div class="dn-tab mb-3" role="tablist">
+          <button type="button" role="tab" class="dn-tab-nut" :class="{ on: cach === 'mat-khau' }" :aria-selected="cach === 'mat-khau'" @click="cach = 'mat-khau'">Mật khẩu</button>
+          <button type="button" role="tab" class="dn-tab-nut" :class="{ on: cach === 'sms' }" :aria-selected="cach === 'sms'" @click="cach = 'sms'" data-testid="tab-sms">SMS</button>
+        </div>
+        <DangNhapOtp v-if="cach === 'sms'" @xong="router.push(dich())" />
+        <form v-else @submit.prevent="submit" novalidate>
           <div class="mb-2">
             <label class="form-label small mb-1" for="kl-tk">Email hoặc số điện thoại</label>
             <input id="kl-tk" class="form-control" v-model="taiKhoan" autocomplete="username" />
@@ -24,7 +30,7 @@
             {{ dangGui ? 'Đang đăng nhập...' : 'Đăng nhập' }}
           </button>
         </form>
-        <NutDangNhapGoogle @xong="router.push(dich())" />
+        <DangNhapMxh @xong="router.push(dich())" />
         <div class="mt-3 small text-center">Chưa có tài khoản? <router-link :to="linkDangKy">Đăng ký</router-link></div>
         <div class="mt-1 small text-center"><router-link to="/home" class="text-muted">← Về cửa hàng</router-link></div>
       </div>
@@ -36,7 +42,8 @@
 
 <script setup>
 import StoreFooter from '../components/ui/StoreFooter.vue'
-import NutDangNhapGoogle from '../components/ui/NutDangNhapGoogle.vue'
+import DangNhapMxh from '../components/ui/DangNhapMxh.vue'
+import DangNhapOtp from '../components/ui/DangNhapOtp.vue'
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
@@ -52,6 +59,7 @@ const matKhau = ref('')
 const error = ref('')
 const dangGui = ref(false)
 const hienQuenMatKhau = ref(false)
+const cach = ref(route.query.cach === 'sms' ? 'sms' : 'mat-khau')
 
 function onDoiMatKhauThanhCong(emailReset) {
   if (emailReset) taiKhoan.value = emailReset
@@ -82,9 +90,14 @@ async function submit() {
 </script>
 
 <style scoped>
-.auth-page { min-height: 100vh; background: #f4f6f8; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
-.auth-card { width: 100%; max-width: 400px; border: none; border-radius: 14px; }
-.brand { color: #0B895A; font-weight: 800; font-size: 22px; text-decoration: none; }
-.btn-brand { background: #0B895A; color: #fff; font-weight: 600; }
-.btn-brand:hover { background: #0E9F67; color: #fff; }
+.auth-page { min-height: 100vh; background: var(--bg-store); display: flex; flex-direction: column; }
+/* form ở giữa phần trên, footer chung (StoreFooter) nằm dưới, full ngang */
+.auth-page > .auth-card { margin: 32px auto; }
+.auth-card { width: calc(100% - 32px); max-width: 400px; border: none; border-radius: 14px; }
+.brand { color: #0F52BA; font-weight: 800; font-size: 22px; text-decoration: none; }
+.btn-brand { background: #0F52BA; color: #fff; font-weight: 600; }
+.btn-brand:hover { background: #0C4399; color: #fff; }
+.dn-tab { display: flex; border-bottom: 1px solid #e5e9ef; }
+.dn-tab-nut { flex: 1; border: none; background: none; padding: 8px; color: #6b7280; font-weight: 600; border-bottom: 2px solid transparent; }
+.dn-tab-nut.on { color: #0F52BA; border-bottom-color: #0F52BA; }
 </style>

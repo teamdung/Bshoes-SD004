@@ -81,6 +81,10 @@ public class KhachHang {
     @Column(name = "google_sub", length = 64)
     private String googleSub;
 
+    /** UC-AD-70: id người dùng Zalo đã liên kết; null = chưa đăng nhập Zalo lần nào. */
+    @Column(name = "zalo_id", length = 64)
+    private String zaloId;
+
     @OneToMany(mappedBy = "idKhachHang")
     private Set<DiaChi> diaChis = new LinkedHashSet<>();
 

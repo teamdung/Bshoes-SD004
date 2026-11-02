@@ -1,6 +1,7 @@
 <script setup>
 // M-19 /tai-khoan: tab Thông tin (UC-TK-03), tab Địa chỉ (UC-TK-04) và tab Đơn hàng
 // (UC-MH-02) của khách đang đăng nhập. Mọi API gửi token khách; server lấy id khách từ token, không từ client.
+import BrandLogo from '../components/ui/BrandLogo.vue'
 import HuyDonModal from '../components/ui/HuyDonModal.vue'
 import { khachHuyDuoc } from '../utils/huyDon'
 import StoreFooter from '../components/ui/StoreFooter.vue'
@@ -21,7 +22,7 @@ import DonHangChiTiet from '../components/ui/DonHangChiTiet.vue'
 import DongThoiGian from '../components/DongThoiGian.vue'
 import { TT, TT_LABEL, trangThaiTone } from '../utils/hoaDonTrangThai'
 import { locDonTheoTrangThai, demTheoTrangThai } from '../utils/gioHang'
-import { dongChoXacNhan, hanConLai, hanTraHangConLai } from '../utils/thanhToan'
+import { dongChoXacNhan, hanConLai, hanTraHangConLai, trangThaiChuyenKhoan } from '../utils/thanhToan'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
@@ -166,6 +167,16 @@ const donHangs = ref([])
 async function taiDonHang() {
   donHangs.value = await gioHangApi.donCuaToi(getToken())
 }
+// UC-AD-68: khối chuyển khoản trong chi tiết đơn hỏi lại đơn để biết đã thanh toán / đã hủy
+async function taiLaiDon(id) {
+  return (await gioHangApi.donCuaToi(getToken())).find(d => d.id === id)
+}
+function capNhatDon(moi) {
+  const cu = donHangs.value.find(d => d.id === moi.id)
+  donHangs.value = donHangs.value.map(d => (d.id === moi.id ? moi : d))
+  if (cu && trangThaiChuyenKhoan(cu) === 'cho' && trangThaiChuyenKhoan(moi) === 'da-tra') notify(`${moi.ma}: Đặt hàng thành công`, 'success')
+  if (cu && trangThaiChuyenKhoan(cu) === 'cho' && trangThaiChuyenKhoan(moi) === 'da-huy') notify(`${moi.ma}: Đơn hàng đã hủy vì quá hạn thanh toán`, 'warning')
+}
 // Khách tự hủy đơn còn Chờ xác nhận (UC-AD-41)
 const donHuy = ref(null)
 async function daHuy(kq) {
@@ -256,7 +267,7 @@ onMounted(async () => {
     <DanhGiaModal :dong="dongDangDanhGia" :token="getToken()" @close="dongDangDanhGia = null" @done="daGuiDanhGia" />
     <ToastHost />
     <header class="tk-head"><div class="container d-flex align-items-center gap-3 py-3">
-      <router-link to="/home" class="brand"><i class="bi bi-bag-heart-fill"></i> BShoes</router-link>
+      <router-link to="/home" class="brand"><BrandLogo :size="36" /></router-link>
       <span class="ms-auto small text-muted d-none d-sm-inline"><i class="bi bi-person-circle"></i> {{ customer?.ten }}</span>
       <button class="btn btn-sm btn-outline-secondary" @click="dangXuat"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>
     </div></header>
@@ -319,8 +330,9 @@ onMounted(async () => {
         <div class="col-md-5"><div class="card"><div class="card-body">
           <h6 class="fw-bold mb-1">{{ baoMat.coMatKhau ? 'Đổi mật khẩu' : 'Đặt mật khẩu' }}</h6>
           <div v-if="baoMat.lienKetGoogle" class="small text-muted mb-1"><i class="bi bi-google"></i> Đã liên kết tài khoản Google</div>
+          <div v-if="baoMat.lienKetZalo" class="small text-muted mb-1"><i class="bi bi-chat-dots"></i> Đã liên kết tài khoản Zalo</div>
           <div v-if="!baoMat.coMatKhau" class="small text-muted mb-2 dat-mk">
-            Tài khoản tạo bằng Google chưa có mật khẩu. Đặt mật khẩu để đăng nhập thêm bằng email / số điện thoại.
+            Tài khoản tạo bằng Google / Zalo / SMS chưa có mật khẩu. Đặt mật khẩu để đăng nhập thêm bằng email / số điện thoại + mật khẩu.
           </div>
           <form @submit.prevent="doiMatKhau" novalidate class="mt-2">
             <div v-if="baoMat.coMatKhau" class="mb-2">
@@ -337,7 +349,7 @@ onMounted(async () => {
               <PasswordInput id="tk-mk-2" v-model="mk.nhapLai" autocomplete="new-password" />
             </div>
             <div v-if="loiMk" class="alert alert-danger py-2 small">{{ loiMk }}</div>
-            <button class="btn btn-outline-success w-100">{{ baoMat.coMatKhau ? 'Đổi mật khẩu' : 'Đặt mật khẩu' }}</button>
+            <button class="btn btn-outline-primary w-100">{{ baoMat.coMatKhau ? 'Đổi mật khẩu' : 'Đặt mật khẩu' }}</button>
           </form>
         </div></div></div>
       </div>
@@ -366,7 +378,7 @@ onMounted(async () => {
                 <template v-else>Bạn đang ở hạng cao nhất.</template>
               </div>
               <div class="d-flex gap-2 flex-wrap mt-2">
-                <span v-for="h in diem.cacHang" :key="h.ma" class="badge text-bg-light border small" :class="{ 'border-success': h.ma === diem.maHang }">
+                <span v-for="h in diem.cacHang" :key="h.ma" class="badge text-bg-light border small" :class="{ 'border-primary': h.ma === diem.maHang }">
                   {{ h.ten }}: từ {{ vnd(h.tuChiTieu) }}, tích {{ diem.phanTramTich * h.heSoTich }}%
                 </span>
               </div>
@@ -396,7 +408,7 @@ onMounted(async () => {
         <div v-if="!dsVi.length" class="text-center text-muted py-5 card">
           <i class="bi bi-ticket-perforated fs-2 d-block mb-2 opacity-50"></i>
           Ví voucher trống. Bấm <b>Lưu</b> ở mục "Mã giảm giá" trên trang chủ để giữ mã dùng sau.
-          <div class="mt-3"><router-link to="/home" class="btn btn-sm btn-success">Tìm mã giảm giá</router-link></div>
+          <div class="mt-3"><router-link to="/home" class="btn btn-sm btn-primary">Tìm mã giảm giá</router-link></div>
         </div>
         <template v-else>
           <h6 class="fw-bold mb-2">Có thể dùng ({{ viConDung.length }})</h6>
@@ -410,7 +422,7 @@ onMounted(async () => {
                   <div class="small"><b>{{ p.ma }}</b> · {{ p.ten }}</div>
                   <div class="small text-muted">{{ dieuKienPhieu(p).join(' · ') }}</div>
                   <div class="d-flex gap-2 mt-1">
-                    <router-link to="/gio-hang" class="btn btn-sm btn-success">Dùng ngay</router-link>
+                    <router-link to="/gio-hang" class="btn btn-sm btn-primary">Dùng ngay</router-link>
                     <button type="button" class="btn btn-sm btn-link text-muted p-0 ms-auto" @click="boVoucher(p)">Bỏ khỏi ví</button>
                   </div>
                 </div>
@@ -441,7 +453,7 @@ onMounted(async () => {
         <div v-if="!yeuThichDs.length" class="text-center text-muted py-5 card">
           <i class="bi bi-heart fs-2 d-block mb-2 opacity-50"></i>
           Chưa có sản phẩm yêu thích. Bấm <i class="bi bi-heart"></i> ở sản phẩm để lưu lại xem sau.
-          <div class="mt-3"><router-link to="/home" class="btn btn-sm btn-success">Xem sản phẩm</router-link></div>
+          <div class="mt-3"><router-link to="/home" class="btn btn-sm btn-primary">Xem sản phẩm</router-link></div>
         </div>
         <div v-else class="row row-cols-2 row-cols-md-3 g-3">
           <div class="col" v-for="p in yeuThichDs" :key="p.id">
@@ -469,7 +481,7 @@ onMounted(async () => {
         <div v-if="!donHangs.length" class="text-center text-muted py-5 card">
           <i class="bi bi-receipt fs-2 d-block mb-2 opacity-50"></i>
           Bạn chưa có đơn hàng nào.
-          <div class="mt-3"><router-link to="/home" class="btn btn-sm btn-success">Mua sắm ngay</router-link></div>
+          <div class="mt-3"><router-link to="/home" class="btn btn-sm btn-primary">Mua sắm ngay</router-link></div>
         </div>
         <template v-else>
           <div class="loc-don mb-2" role="group" aria-label="Lọc đơn theo trạng thái">
@@ -494,14 +506,14 @@ onMounted(async () => {
             </div>
             <div v-if="donMo !== o.id" class="small text-muted mt-1">{{ (o.chiTiet || []).map(c => `${c.ten} ×${c.soLuong}`).join(', ') || '—' }}</div>
             <template v-else>
-              <DonHangChiTiet :don="o" class="mt-2" />
+              <DonHangChiTiet :don="o" class="mt-2" :tai-lai="() => taiLaiDon(o.id)" @cap-nhat="capNhatDon" />
               <DongThoiGian :id-hoa-don="o.id" :token="getToken()" />
             </template>
             <div class="d-flex gap-2 mt-2">
-              <button class="btn btn-sm btn-outline-success" @click="moDon(o)">
+              <button class="btn btn-sm btn-outline-primary" @click="moDon(o)">
                 <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> {{ donMo === o.id ? 'Ẩn chi tiết' : 'Xem chi tiết' }}
               </button>
-              <button v-if="o.trangThaiCode === TT.DANG_GIAO" class="btn btn-sm btn-success" @click="daNhan(o)">Đã nhận hàng</button>
+              <button v-if="o.trangThaiCode === TT.DANG_GIAO" class="btn btn-sm btn-primary" @click="daNhan(o)">Đã nhận hàng</button>
               <button v-if="khachHuyDuoc(o)" class="btn btn-sm btn-outline-danger" @click="donHuy = o"><i class="bi bi-x-circle"></i> Hủy đơn</button>
             </div>
             <div v-if="o.trangThaiCode === TT.HOAN_THANH && dongCuaDon(o).length" class="dg-don mt-2">
@@ -581,18 +593,18 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.diem-so { font-size: 30px; font-weight: 800; color: #0B895A; }
+.diem-so { font-size: 30px; font-weight: 800; color: #0F52BA; }
 .hang-badge { color: #fff; font-weight: 700; font-size: 13px; padding: 3px 10px; border-radius: 999px; }
-.tk-page { min-height: 100vh; background: #f4f6f8; }
+.tk-page { min-height: 100vh; background: var(--bg-store); }
 .tk-head { background: #fff; border-bottom: 1px solid #e5e9ef; }
-.brand { color: #0B895A; font-weight: 800; font-size: 22px; text-decoration: none; }
+.brand { color: #0F52BA; font-weight: 800; font-size: 22px; text-decoration: none; }
 .tk-tabs { display: flex; gap: 4px; border-bottom: 1px solid #e5e9ef; overflow-x: auto; }
 .tk-tab { padding: 8px 14px; white-space: nowrap; border: none; background: none; color: #6b7280; font-weight: 600; border-bottom: 2px solid transparent; }
-.tk-tab.active { color: #0B895A; border-bottom-color: #0B895A; }
+.tk-tab.active { color: #0F52BA; border-bottom-color: #0F52BA; }
 .dg-don { border-top: 1px dashed #e5e9ef; padding-top: 6px; }
 .dg-dong { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .vv-card { display: flex; background: #fff; border: 1px solid #d3eadf; border-radius: 10px; overflow: hidden; height: 100%; }
-.vv-stub { flex: none; width: 56px; display: flex; align-items: center; justify-content: center; background: #0B895A; color: #fff; font-size: 22px; }
+.vv-stub { flex: none; width: 56px; display: flex; align-items: center; justify-content: center; background: #0F52BA; color: #fff; font-size: 22px; }
 .vv-card.ship { border-color: #c5e3ef; }
 .vv-card.ship .vv-stub { background: #1c7ed6; }
 .vv-card.het { opacity: .65; border-color: #e5e7eb; }
@@ -603,17 +615,17 @@ onMounted(async () => {
 .yt-thumb img { width: 82%; height: 82%; object-fit: contain; }
 .yt-bo { position: absolute; top: 8px; right: 8px; border: none; background: #fff; border-radius: 50%; width: 32px; height: 32px; color: #e03131; box-shadow: 0 2px 6px rgba(16,24,40,.12); }
 .yt-ten { font-weight: 600; font-size: 14px; color: inherit; text-decoration: none; }
-.yt-gia { color: #0B895A; font-weight: 800; }
-.don-ma { color: #0B895A; }
+.yt-gia { color: #0F52BA; font-weight: 800; }
+.don-ma { color: #0F52BA; }
 .don-dau { cursor: pointer; }
 .loc-don { display: flex; flex-wrap: wrap; gap: 6px; }
 .loc-btn { border: 1px solid #e5e9ef; background: #fff; color: #4b5563; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
 .loc-btn .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: #eef1f4; font-size: 11px; }
-.loc-btn.active { background: #0B895A; border-color: #0B895A; color: #fff; }
-.loc-btn.active .n { background: #fff; color: #0B895A; }
+.loc-btn.active { background: #0F52BA; border-color: #0F52BA; color: #fff; }
+.loc-btn.active .n { background: #fff; color: #0F52BA; }
 .card { border: none; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,.06); }
-.btn-brand { background: #0B895A; color: #fff; font-weight: 600; }
-.btn-brand:hover { background: #0E9F67; color: #fff; }
-.addr.md { box-shadow: inset 3px 0 0 #0B895A, 0 1px 2px rgba(16,24,40,.06); }
-.badge-md { background: #E7F4EF; color: #0A6E48; font-weight: 600; }
+.btn-brand { background: #0F52BA; color: #fff; font-weight: 600; }
+.btn-brand:hover { background: #0C4399; color: #fff; }
+.addr.md { box-shadow: inset 3px 0 0 #0F52BA, 0 1px 2px rgba(16,24,40,.06); }
+.badge-md { background: #E8F0FC; color: #0B3E8F; font-weight: 600; }
 </style>

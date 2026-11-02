@@ -211,9 +211,9 @@ async function removeAddr(a) {
         </InspectorField>
 
         <template #actions>
-          <button class="btn btn-success w-100" @click="taoMoi">Tạo mới</button>
-          <button class="btn btn-success w-100" :disabled="!form.id" @click="luuSua">Lưu (Sửa)</button>
-          <button class="btn btn-success w-100" @click="lamMoi">Làm mới</button>
+          <button class="btn btn-primary w-100" @click="taoMoi">Tạo mới</button>
+          <button class="btn btn-primary w-100" :disabled="!form.id" @click="luuSua">Lưu (Sửa)</button>
+          <button class="btn btn-primary w-100" @click="lamMoi">Làm mới</button>
           <button class="btn btn-outline-danger w-100" :disabled="!form.id" @click="askDelete(form)">Xoá</button>
         </template>
       </InspectorPanel>
@@ -229,7 +229,7 @@ async function removeAddr(a) {
               <option value="">-- Chọn khách hàng --</option>
               <option v-for="k in filtered" :key="k.id" :value="k.id">{{ k.ma }} · {{ k.ten }}</option>
             </select>
-            <button class="btn btn-sm btn-success ms-auto" :disabled="!addrKhId" @click="newAddr"><i class="bi bi-plus-lg"></i> Thêm địa chỉ</button>
+            <button class="btn btn-sm btn-primary ms-auto" :disabled="!addrKhId" @click="newAddr"><i class="bi bi-plus-lg"></i> Thêm địa chỉ</button>
           </div>
           <div style="max-height:440px;overflow:auto;border:1px solid #e5e9ef;border-radius:8px">
             <table class="table table-sm table-hover align-middle mb-0 kh-addr-table">
@@ -258,8 +258,8 @@ async function removeAddr(a) {
           <div class="form-check mb-3"><input class="form-check-input" type="checkbox" v-model="addrForm.trangThai" id="addr-tt"><label class="form-check-label" for="addr-tt">Hoạt động</label></div>
           <div class="d-flex gap-2">
             <button class="btn btn-outline-secondary flex-fill" @click="newAddr">Làm mới</button>
-            <button class="btn btn-success flex-fill" :disabled="!addrKhId" @click="taoMoiAddr">Tạo mới</button>
-            <button class="btn btn-success flex-fill" :disabled="!addrForm.id" @click="saveAddr">Lưu (Sửa)</button>
+            <button class="btn btn-primary flex-fill" :disabled="!addrKhId" @click="taoMoiAddr">Tạo mới</button>
+            <button class="btn btn-primary flex-fill" :disabled="!addrForm.id" @click="saveAddr">Lưu (Sửa)</button>
           </div>
         </div></div></div>
       </div>
@@ -294,5 +294,5 @@ async function removeAddr(a) {
 @media (max-width: 992px) { .kh-grid { grid-template-columns: 1fr; } }
 .kh-addr-table thead th { position: sticky; top: 0; background: var(--c-primary); color: #fff; font-size: 12px; white-space: nowrap; }
 .kh-addr-table tbody tr.sel > td { background: var(--c-primary-subtle); }
-.kh-md { background: #E7F4EF; color: #0A6E48; font-weight: 600; font-size: 10px; }
+.kh-md { background: #E8F0FC; color: #0B3E8F; font-weight: 600; font-size: 10px; }
 </style>

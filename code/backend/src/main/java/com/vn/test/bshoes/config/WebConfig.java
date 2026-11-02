@@ -23,6 +23,13 @@ public class WebConfig implements WebMvcConfigurer {
     @Value("${app.cors.origins:http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173}")
     private String[] corsOrigins;
 
+    /**
+     * UC-AD-69: điện thoại cùng Wi-Fi mở app qua IP LAN của máy dev (quét QR thanh toán mô phỏng) —
+     * Origin là http://192.168.x.x:5173. Chỉ dải mạng nội bộ, cổng dev; ghi đè bằng app.cors.origin-patterns.
+     */
+    @Value("${app.cors.origin-patterns:http://192.168.*:5173,http://10.*:5173,http://172.*:5173}")
+    private String[] corsOriginPatterns;
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         String location = "file:" + uploadDir + "/";
@@ -46,7 +53,8 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")
-                .allowedOrigins(corsOrigins)
+                .allowedOriginPatterns(java.util.stream.Stream.concat(
+                        java.util.Arrays.stream(corsOrigins), java.util.Arrays.stream(corsOriginPatterns)).toArray(String[]::new))
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("Content-Type", "X-Auth-Token")
                 .allowCredentials(false)

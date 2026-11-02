@@ -146,7 +146,7 @@ watch(isAuthed, (val) => {
           <p class="small text-muted mb-2">Vui lòng đăng nhập để xem thông báo cập nhật đơn hàng của bạn.</p>
           <router-link
             to="/dang-nhap"
-            class="btn btn-sm btn-success px-3"
+            class="btn btn-sm btn-primary px-3"
             @click="moDropdown = false"
           >
             Đăng nhập ngay

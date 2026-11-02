@@ -3,7 +3,7 @@ import { kenhHoTro, dinhDangSo, loiCauHinhHoTro, hoiDap, locHoiDap } from './hoT
 
 const CS = {
   phiShip: [{ tenVung: 'Nội thành Hà Nội', phiShip: 20000, mienPhiTu: 3000000, soNgayGiao: 1 }],
-  hanTraHangNgay: 30, tyLeCocPhanTram: 15, soNgayTuHoanThanh: 7, hanChuyenKhoanGio: 24, baoHanhMacDinhThang: 12,
+  hanTraHangNgay: 30, tyLeCocPhanTram: 15, soNgayTuHoanThanh: 7, hanChuyenKhoanPhut: 60, baoHanhMacDinhThang: 12,
   thanhToanOnline: ['COD'], thanhToanTaiQuay: ['Tiền mặt'],
 }
 
@@ -29,7 +29,7 @@ describe('hỗ trợ khách (UC-AD-61)', () => {
     expect(chu).toContain('3.000.000 ₫')
     expect(chu).toContain('cọc tối thiểu 15%')
     expect(chu).toContain('mặc định 12 tháng')
-    expect(chu).toContain('sau 24 giờ')
+    expect(chu).toContain('sau 60 phút')
     expect(JSON.stringify(hoiDap({ ...CS, hanTraHangNgay: 15 }))).toContain('15 ngày')
     expect(hoiDap(null)).toHaveLength(6)
   })

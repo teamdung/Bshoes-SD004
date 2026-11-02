@@ -141,12 +141,12 @@ class TuHuyDonQuaHanTest {
     }
 
     @Test
-    @DisplayName("Hạn thanh toán: chuyển khoản chờ = lúc tạo + 24 giờ; COD và đã xác nhận → không có hạn")
+    @DisplayName("Hạn thanh toán: chuyển khoản chờ = lúc tạo + 60 phút (UC-AD-68); COD và đã xác nhận → không có hạn")
     void hanThanhToan() {
         datHang("BANK", 1);
         Instant taoLuc = tt.get(0).getNgayTao();
         HoaDonDto ck = service.findById(42);
-        assertThat(Instant.parse(ck.getHanThanhToan())).isEqualTo(taoLuc.plus(Duration.ofHours(24)));
+        assertThat(Instant.parse(ck.getHanThanhToan())).isEqualTo(taoLuc.plus(Duration.ofMinutes(60)));
 
         service.xacNhanThanhToan(1, "FT1", null);           // nhân viên đã nhận tiền
         assertThat(service.findById(42).getHanThanhToan()).isNull();
@@ -157,19 +157,19 @@ class TuHuyDonQuaHanTest {
     }
 
     @Test
-    @DisplayName("Job: mốc quá hạn tính từ đồng hồ giả lập trừ N giờ cấu hình")
+    @DisplayName("Job: mốc quá hạn tính từ đồng hồ giả lập trừ N phút cấu hình")
     void jobDungDongHoGiaLap() {
         Instant bayGio = Instant.parse("2026-10-29T10:00:00Z");
         Clock dongHo = Clock.fixed(bayGio, ZoneOffset.UTC);
         HoaDonService hs = mock(HoaDonService.class);
         when(hs.tuHuyChuyenKhoanQuaHan(any())).thenReturn(3);
 
-        DonQuaHanJob job24 = new DonQuaHanJob(hs, dongHo, 24);
-        assertThat(job24.mocQuaHan()).isEqualTo(Instant.parse("2026-10-28T10:00:00Z"));
-        assertThat(job24.chay()).isEqualTo(3);
-        verify(hs).tuHuyChuyenKhoanQuaHan(Instant.parse("2026-10-28T10:00:00Z"));
+        DonQuaHanJob job60 = new DonQuaHanJob(hs, dongHo, 60);
+        assertThat(job60.mocQuaHan()).isEqualTo(Instant.parse("2026-10-29T09:00:00Z"));
+        assertThat(job60.chay()).isEqualTo(3);
+        verify(hs).tuHuyChuyenKhoanQuaHan(Instant.parse("2026-10-29T09:00:00Z"));
 
-        assertThat(new DonQuaHanJob(hs, dongHo, 2).mocQuaHan()).isEqualTo(Instant.parse("2026-10-29T08:00:00Z"));
+        assertThat(new DonQuaHanJob(hs, dongHo, 15).mocQuaHan()).isEqualTo(Instant.parse("2026-10-29T09:45:00Z"));
     }
 
     @Test
@@ -177,6 +177,6 @@ class TuHuyDonQuaHanTest {
     void jobNuotLoi() {
         HoaDonService hs = mock(HoaDonService.class);
         when(hs.tuHuyChuyenKhoanQuaHan(any())).thenThrow(new IllegalStateException("mất kết nối"));
-        assertThat(new DonQuaHanJob(hs, Clock.systemUTC(), 24).chay()).isZero();
+        assertThat(new DonQuaHanJob(hs, Clock.systemUTC(), 60).chay()).isZero();
     }
 }

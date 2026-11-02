@@ -19,7 +19,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 <template>
   <div class="pth">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-      <b style="color:#0B895A">{{ phieu.ma }}</b>
+      <b style="color:#0F52BA">{{ phieu.ma }}</b>
       <span class="text-muted small">{{ phieu.loaiPhieuText }} · HĐ {{ phieu.maHoaDon }} · gửi {{ d(phieu.ngayYeuCau) }}</span>
       <span class="badge-soft ms-auto" :class="badgeTrangThai(phieu.trangThai)">{{ khach ? NHAN_KHACH[phieu.trangThai] || phieu.trangThaiText : phieu.trangThaiText }}</span>
     </div>
@@ -68,7 +68,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 .steps { display:flex; gap:6px; list-style:none; padding:0; margin:0 0 10px; }
 .steps li { flex:1; font-size:12px; color:#9aa3af; display:flex; align-items:center; gap:6px; border-top:3px solid #e5e9ef; padding-top:6px; }
 .steps .dot { width:18px; height:18px; border-radius:50%; background:#e5e9ef; display:inline-flex; align-items:center; justify-content:center; font-size:13px; color:#fff; }
-.steps li.done { color:#157347; border-color:#0B895A; } .steps li.done .dot { background:#0B895A; }
+.steps li.done { color:#157347; border-color:#0F52BA; } .steps li.done .dot { background:#0F52BA; }
 .steps li.current { color:#9A6700; border-color:#F0B429; font-weight:600; } .steps li.current .dot { background:#F0B429; }
 .steps li.fail { color:#B42318; border-color:#B42318; font-weight:600; } .steps li.fail .dot { background:#B42318; }
 </style>

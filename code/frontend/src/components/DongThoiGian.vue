@@ -55,7 +55,7 @@ watch(() => props.idHoaDon, tai, { immediate: true })
 .dtg-list { list-style: none; padding: 0; margin: 0; }
 .dtg-item { display: flex; gap: 10px; padding: 4px 0 4px 2px; position: relative; }
 .dtg-item > .bi { color: #9aa3ad; font-size: 11px; margin-top: 4px; width: 14px; text-align: center; }
-.dtg-item.trang-thai > .bi { color: #0B895A; }
+.dtg-item.trang-thai > .bi { color: #0F52BA; }
 .dtg-item.thanh-toan > .bi { color: #c58b00; font-size: 13px; margin-top: 2px; }
 .dtg-item.doi-tra > .bi { color: #b42318; font-size: 13px; margin-top: 2px; }
 .dtg-item.cuoi .dtg-tieu-de { font-weight: 700; }

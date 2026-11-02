@@ -31,6 +31,12 @@ public interface KhachHangService {
      */
     KhachHangDto dangNhapGoogle(String googleSub, String email, String ten);
 
+    /** UC-AD-70: đăng nhập bằng SĐT đã xác minh OTP — SĐT mới thì tạo tài khoản (giống các trang TMĐT). */
+    KhachHangDto dangNhapOtp(String soDienThoai);
+
+    /** UC-AD-70: đăng nhập Zalo — đã liên kết zaloId thì dùng lại, chưa thì tạo khách mới. */
+    KhachHangDto dangNhapZalo(String zaloId, String ten);
+
     /** Tài khoản có mật khẩu chưa / đã liên kết Google chưa — trang Tài khoản dùng. */
     java.util.Map<String, Object> baoMat(int idKhachHang);
 }

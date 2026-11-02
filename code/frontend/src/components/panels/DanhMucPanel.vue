@@ -104,9 +104,9 @@ onMounted(async () => { await Promise.all([loadCats(), loadProducts()]) })
 
     <!-- Xem theo: Danh mục (quản lý) / Thương hiệu / Kiểu dáng (xem theo) -->
     <div class="btn-group btn-group-sm mb-3">
-      <button class="btn" :class="dim === 'category' ? 'btn-success' : 'btn-outline-secondary'" @click="pickDim('category')">Danh mục</button>
-      <button class="btn" :class="dim === 'thuongHieu' ? 'btn-success' : 'btn-outline-secondary'" @click="pickDim('thuongHieu')">Thương hiệu (hãng giày)</button>
-      <button class="btn" :class="dim === 'kieuDang' ? 'btn-success' : 'btn-outline-secondary'" @click="pickDim('kieuDang')">Kiểu dáng</button>
+      <button class="btn" :class="dim === 'category' ? 'btn-primary' : 'btn-outline-secondary'" @click="pickDim('category')">Danh mục</button>
+      <button class="btn" :class="dim === 'thuongHieu' ? 'btn-primary' : 'btn-outline-secondary'" @click="pickDim('thuongHieu')">Thương hiệu (hãng giày)</button>
+      <button class="btn" :class="dim === 'kieuDang' ? 'btn-primary' : 'btn-outline-secondary'" @click="pickDim('kieuDang')">Kiểu dáng</button>
     </div>
 
     <div class="dm-grid">
@@ -117,7 +117,7 @@ onMounted(async () => { await Promise.all([loadCats(), loadProducts()]) })
             <input class="form-control form-control-sm" style="max-width:180px" v-model="kw" placeholder="Tìm danh mục...">
             <button class="btn btn-sm btn-outline-secondary" @click="triggerImport" title="Import"><i class="bi bi-upload"></i></button>
             <button class="btn btn-sm btn-outline-secondary" @click="exportCsv" title="Export"><i class="bi bi-download"></i></button>
-            <button class="btn btn-sm btn-success ms-auto" @click="newCat"><i class="bi bi-plus-lg"></i> Thêm</button>
+            <button class="btn btn-sm btn-primary ms-auto" @click="newCat"><i class="bi bi-plus-lg"></i> Thêm</button>
             <input ref="fileInput" type="file" accept=".csv" class="d-none" @change="importCsv">
           </div>
           <div style="max-height:300px;overflow:auto;border:1px solid #e5e9ef;border-radius:8px">
@@ -151,8 +151,8 @@ onMounted(async () => { await Promise.all([loadCats(), loadProducts()]) })
           </div>
           <div class="d-flex gap-2 flex-wrap">
             <button class="btn btn-outline-secondary flex-fill" @click="newCat">Làm mới</button>
-            <button class="btn btn-success flex-fill" @click="taoMoiCat">Tạo mới</button>
-            <button class="btn btn-success flex-fill" :disabled="!form.id" @click="saveCat">Lưu (Sửa)</button>
+            <button class="btn btn-primary flex-fill" @click="taoMoiCat">Tạo mới</button>
+            <button class="btn btn-primary flex-fill" :disabled="!form.id" @click="saveCat">Lưu (Sửa)</button>
             <button class="btn btn-outline-danger flex-fill" :disabled="!form.id" @click="removeCat">Xoá danh mục</button>
           </div>
         </div></div>
@@ -182,7 +182,7 @@ onMounted(async () => { await Promise.all([loadCats(), loadProducts()]) })
           Chọn một danh mục để xếp sản phẩm vào (hiển thị ở trang chủ)
         </div>
         <div v-else>
-          <h6 class="fw-bold mb-1">Sản phẩm thuộc: <span style="color:#0B895A">{{ selectedCat.ten }}</span></h6>
+          <h6 class="fw-bold mb-1">Sản phẩm thuộc: <span style="color:#0F52BA">{{ selectedCat.ten }}</span></h6>
           <div class="text-muted small mb-3">{{ productsInCat.length }} sản phẩm — dùng để xếp danh mục preview ở trang chủ</div>
 
           <!-- add product -->
@@ -191,7 +191,7 @@ onMounted(async () => { await Promise.all([loadCats(), loadProducts()]) })
               <option value="">-- Chọn sản phẩm để thêm --</option>
               <option v-for="p in productsNotInCat" :key="p.id" :value="p.id">{{ p.ma }} · {{ p.ten }}{{ p.loaiSP ? ' (đang ở: ' + p.loaiSP + ')' : '' }}</option>
             </select>
-            <button class="btn btn-sm btn-success text-nowrap" @click="addProductToCat"><i class="bi bi-plus-lg"></i> Thêm sản phẩm</button>
+            <button class="btn btn-sm btn-primary text-nowrap" @click="addProductToCat"><i class="bi bi-plus-lg"></i> Thêm sản phẩm</button>
           </div>
 
           <div style="max-height:420px;overflow:auto;border:1px solid #e5e9ef;border-radius:8px">
@@ -214,7 +214,7 @@ onMounted(async () => { await Promise.all([loadCats(), loadProducts()]) })
           Chọn một {{ dim === 'thuongHieu' ? 'thương hiệu' : 'kiểu dáng' }} để xem sản phẩm
         </div>
         <div v-else>
-          <h6 class="fw-bold mb-1">Sản phẩm — <span style="color:#0B895A">{{ selectedVal }}</span></h6>
+          <h6 class="fw-bold mb-1">Sản phẩm — <span style="color:#0F52BA">{{ selectedVal }}</span></h6>
           <div class="text-muted small mb-3">{{ productsForVal.length }} sản phẩm · gán {{ dim === 'thuongHieu' ? 'hãng' : 'kiểu dáng' }} tại màn Sản phẩm</div>
           <div style="max-height:460px;overflow:auto;border:1px solid #e5e9ef;border-radius:8px">
             <table class="table table-sm table-hover align-middle mb-0 dm-table">
@@ -240,7 +240,7 @@ onMounted(async () => { await Promise.all([loadCats(), loadProducts()]) })
 .ma-static.chua-co { font-weight: 400; opacity: .7; font-style: italic; }
 
 .dm-grid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; align-items: start; }
-.dm-table thead th { position: sticky; top: 0; background: var(--c-primary, #0B895A); color: #fff; font-size: 12px; white-space: nowrap; }
-.dm-table tbody tr.sel > td { background: var(--c-primary-subtle, #E7F4EF); }
+.dm-table thead th { position: sticky; top: 0; background: var(--c-primary, #0F52BA); color: #fff; font-size: 12px; white-space: nowrap; }
+.dm-table tbody tr.sel > td { background: var(--c-primary-subtle, #E8F0FC); }
 @media (max-width: 992px) { .dm-grid { grid-template-columns: 1fr; } }
 </style>

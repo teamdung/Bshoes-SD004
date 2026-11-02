@@ -52,7 +52,7 @@ export function buildReceiptHtml(receipt) {
       .tot{margin-top:8px;border-top:1px dashed #999;padding-top:6px;font-size:12px}
       .tot div{display:flex;justify-content:space-between;padding:1px 0}
       .tot .big{font-weight:700;font-size:14px}
-      .tag{text-align:center;margin:6px 0;font-weight:700;color:${paid ? '#0B895A' : '#b26a00'}}
+      .tag{text-align:center;margin:6px 0;font-weight:700;color:${paid ? '#0F52BA' : '#b26a00'}}
       .thanks{text-align:center;font-size:11px;margin-top:10px;color:#555}
     </style></head><body>
     <h1>BShoes</h1>

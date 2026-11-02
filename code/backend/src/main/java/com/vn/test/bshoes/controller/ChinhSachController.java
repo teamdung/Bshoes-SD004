@@ -25,20 +25,20 @@ public class ChinhSachController {
     }
 
     public record ChinhSach(List<VungShip> phiShip, int hanTraHangNgay, int tyLeCocPhanTram,
-                            long soNgayTuHoanThanh, long hanChuyenKhoanGio, int baoHanhMacDinhThang,
+                            long soNgayTuHoanThanh, long hanChuyenKhoanPhut, int baoHanhMacDinhThang,
                             List<String> thanhToanOnline, List<String> thanhToanTaiQuay) {
     }
 
     private final PhiShipService phiShip;
     private final long soNgayTuHoanThanh;
-    private final long hanChuyenKhoanGio;
+    private final long hanChuyenKhoanPhut;
 
     public ChinhSachController(PhiShipService phiShip,
                                @Value("${bshoes.don.tu-hoan-thanh-ngay:7}") long soNgayTuHoanThanh,
-                               @Value("${bshoes.don.han-chuyen-khoan-gio:24}") long hanChuyenKhoanGio) {
+                               @Value("${bshoes.don.han-chuyen-khoan-phut:60}") long hanChuyenKhoanPhut) {
         this.phiShip = phiShip;
         this.soNgayTuHoanThanh = soNgayTuHoanThanh;
-        this.hanChuyenKhoanGio = hanChuyenKhoanGio;
+        this.hanChuyenKhoanPhut = hanChuyenKhoanPhut;
     }
 
     @GetMapping("/api/gio-hang/chinh-sach")
@@ -47,7 +47,7 @@ public class ChinhSachController {
                 .map(v -> new VungShip(v.getTenVung(), v.getTinhThanh(), v.getPhiShip(), v.getMienPhiTu(), v.getSoNgayGiao()))
                 .toList();
         return new ChinhSach(vung, TraHangCodes.HAN_TRA_HANG_NGAY,
-                DatCocRules.TY_LE.movePointRight(2).intValue(), soNgayTuHoanThanh, hanChuyenKhoanGio, BAO_HANH_MAC_DINH_THANG,
+                DatCocRules.TY_LE.movePointRight(2).intValue(), soNgayTuHoanThanh, hanChuyenKhoanPhut, BAO_HANH_MAC_DINH_THANG,
                 List.of("Thanh toán khi nhận hàng (COD)", "Chuyển khoản ngân hàng (quét mã VietQR)", "VNPay"),
                 List.of("Tiền mặt", "Chuyển khoản", "Thẻ ngân hàng"));
     }

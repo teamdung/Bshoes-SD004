@@ -161,7 +161,7 @@ function dongModal() {
               </div>
             </div>
 
-            <button type="submit" class="btn btn-success w-100 fw-semibold" :disabled="dangGui">
+            <button type="submit" class="btn btn-primary w-100 fw-semibold" :disabled="dangGui">
               <span v-if="dangGui" class="spinner-border spinner-border-sm me-2" role="status"></span>
               {{ dangGui ? 'Đang gửi mã...' : 'Gửi mã xác nhận' }}
             </button>
@@ -227,7 +227,7 @@ function dongModal() {
               </div>
             </div>
 
-            <button type="submit" class="btn btn-success w-100 fw-semibold mb-2" :disabled="dangGui">
+            <button type="submit" class="btn btn-primary w-100 fw-semibold mb-2" :disabled="dangGui">
               <span v-if="dangGui" class="spinner-border spinner-border-sm me-2" role="status"></span>
               {{ dangGui ? 'Đang đổi mật khẩu...' : 'Xác nhận & Đổi mật khẩu' }}
             </button>
@@ -259,7 +259,7 @@ function dongModal() {
           <p class="small text-muted mb-3">
             Mật khẩu mới đã được cập nhật. Bạn có thể sử dụng mật khẩu này để đăng nhập ngay bây giờ.
           </p>
-          <button type="button" class="btn btn-success px-4 fw-semibold" @click="dongModal">
+          <button type="button" class="btn btn-primary px-4 fw-semibold" @click="dongModal">
             Đăng nhập ngay
           </button>
         </div>

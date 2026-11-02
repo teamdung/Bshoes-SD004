@@ -62,9 +62,19 @@ public class HoaDonServiceImpl implements HoaDonService {
     /** Hình thức khách phải trả trước khi giao (quá hạn thì đơn tự hủy — UC-AD-42). */
     private static final java.util.Set<String> THANH_TOAN_TRUOC = java.util.Set.of("BANK", "VNPAY");
 
-    /** UC-AD-42: số giờ khách có để chuyển khoản trước khi đơn tự hủy (bshoes.don.han-chuyen-khoan-gio). */
-    @org.springframework.beans.factory.annotation.Value("${bshoes.don.han-chuyen-khoan-gio:24}")
-    private long hanChuyenKhoanGio = 24;
+    /** UC-AD-42 / UC-AD-68: số phút khách có để chuyển khoản trước khi đơn tự hủy (bshoes.don.han-chuyen-khoan-phut). */
+    @org.springframework.beans.factory.annotation.Value("${bshoes.don.han-chuyen-khoan-phut:60}")
+    private long hanChuyenKhoanPhut = 60;
+    /** UC-AD-69: QR thanh toán mô phỏng (setter để test dựng bằng constructor không phải đổi). */
+    private com.vn.test.bshoes.service.QrGiaLap qrGiaLap;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setQrGiaLap(com.vn.test.bshoes.service.QrGiaLap qrGiaLap) {
+        this.qrGiaLap = qrGiaLap;
+    }
+
+    /** Ghi chú lịch sử khi job tự hủy đơn quá hạn — ThongBaoService dựa vào để báo đúng lý do cho khách. */
+    public static final String TU_HUY_QUA_HAN = "Tự hủy: quá hạn chuyển khoản - ";
 
     /** UC-AD-39: tính phí ship. Không có (test dựng service bằng tay) thì đơn không có phí ship. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -193,6 +203,12 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setThanhToans(tts);
         Instant han = hanThanhToan(h, dongTT);
         dto.setHanThanhToan(han != null ? han.toString() : null);
+        // UC-AD-69: QR mô phỏng cho khoản chuyển khoản đang chờ của đơn còn hạn
+        if (qrGiaLap != null && qrGiaLap.bat() && han != null) {
+            dongTT.stream().filter(t -> Integer.valueOf(ThanhToanHoaDon.CHO_THANH_TOAN).equals(t.getTrangThai())
+                            && t.getIdPhuongThucThanhToan() != null && "BANK".equals(t.getIdPhuongThucThanhToan().getMaPhuongThuc()))
+                    .findFirst().ifPresent(t -> dto.setQrGiaLap(qrGiaLap.duongDan(t.getId())));
+        }
         // UC-AD-51: hạn yêu cầu trả hàng = ngày hoàn thành + HAN_TRA_HANG_NGAY (đơn Hoàn thành
         // không còn sửa gì nên ngay_cap_nhat chính là lúc hoàn thành).
         if (Integer.valueOf(HOAN_THANH).equals(h.getTrangThai()) && h.getNgayCapNhat() != null) {
@@ -687,7 +703,10 @@ public class HoaDonServiceImpl implements HoaDonService {
                     h.getTenNguoiNhan(), "Chờ thanh toán VNPay");
         }
         HoaDon don = h;
-        thongBao(tb -> tb.datDon(don));
+        // UC-AD-68: đơn trả trước (chuyển khoản / VNPay) chưa thanh toán thì báo "chờ thanh toán", chưa
+        // phải "đặt hàng thành công" — báo thành công khi tiền về (daNhanChuyenKhoan).
+        boolean choTraTruoc = !ht.equals("COD") && h.getTongTienPhaiTra().signum() > 0;
+        thongBao(tb -> tb.datDon(don, choTraTruoc ? hanChuyenKhoanPhut : null));
         return toDto(h);
     }
 
@@ -830,7 +849,7 @@ public class HoaDonServiceImpl implements HoaDonService {
             h.setNgayCapNhat(Instant.now());
             h.setNguoiCapNhat(HE_THONG);
             hoaDonRepository.save(h);
-            ghiLichSu(h, cu, null, "Tự hủy: quá hạn chuyển khoản - " + h.getMaHoaDon(), HE_THONG);
+            ghiLichSu(h, cu, null, TU_HUY_QUA_HAN + h.getMaHoaDon(), HE_THONG);
             log.info("Tự hủy đơn {} vì quá hạn chuyển khoản (tạo trước {})", h.getMaHoaDon(), moc);
             if (nhatKyThaoTacService != null) {
                 nhatKyThaoTacService.ghiLog("Hệ thống", "HUY_DON", "HOA_DON", h.getMaHoaDon(), "Chờ thanh toán", "Đã hủy", "Tự hủy đơn quá hạn chuyển khoản: " + h.getMaHoaDon());
@@ -877,7 +896,7 @@ public class HoaDonServiceImpl implements HoaDonService {
                 .filter(t -> Integer.valueOf(ThanhToanHoaDon.CHO_THANH_TOAN).equals(t.getTrangThai())
                         && t.getIdPhuongThucThanhToan() != null && THANH_TOAN_TRUOC.contains(t.getIdPhuongThucThanhToan().getMaPhuongThuc())
                         && t.getNgayTao() != null)
-                .map(t -> t.getNgayTao().plus(java.time.Duration.ofHours(hanChuyenKhoanGio)))
+                .map(t -> t.getNgayTao().plus(java.time.Duration.ofMinutes(hanChuyenKhoanPhut)))
                 .min(Instant::compareTo).orElse(null);
     }
 
@@ -1184,7 +1203,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         ls.setNguoiTao(nv != null ? nv.getTenNhanVien() : tenKhongPhaiNhanVien);
         lichSuHoaDonRepository.save(ls);
         // Mọi lần đổi trạng thái đều đi qua đây: mỗi dòng lịch sử = đúng một thông báo (UC-AD-45).
-        thongBao(tb -> tb.doiTrangThai(h, trangThaiCu));
+        thongBao(tb -> tb.doiTrangThai(h, trangThaiCu, ghiChu));
         if (diemThuongService != null) diemThuongService.doiTrangThai(h, trangThaiCu);
     }
 }

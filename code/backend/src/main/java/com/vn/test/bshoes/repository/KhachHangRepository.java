@@ -36,6 +36,9 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, Integer> {
     /** UC-AD-62: khách đã liên kết tài khoản Google này (kể cả đã xóa — để không tạo trùng). */
     KhachHang findByGoogleSub(String googleSub);
 
+    /** UC-AD-70: khách đã liên kết tài khoản Zalo này. */
+    KhachHang findByZaloId(String zaloId);
+
     /**
      * UC-AD-60: cộng (soDiem > 0) hoặc trừ (soDiem < 0) điểm trong một câu UPDATE, chỉ khi kết quả
      * không âm — hai đơn dùng điểm cùng lúc không thể làm điểm âm. Trả 0 nếu không đủ điểm.

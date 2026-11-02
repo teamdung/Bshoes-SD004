@@ -1,6 +1,7 @@
 <script setup>
 // /hoi-dap — Hỏi đáp thường gặp (UC-AD-61). Câu trả lời dựng từ tham số chính sách (UC-AD-48)
 // nên đổi hạn đổi trả / phí ship / tỉ lệ cọc ở hệ thống thì trang này tự đổi theo.
+import BrandLogo from '../components/ui/BrandLogo.vue'
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import StoreFooter from '../components/ui/StoreFooter.vue'
@@ -27,9 +28,9 @@ function batTat(id) {
 <template>
   <div class="store">
     <header class="shop-head py-3"><div class="container d-flex align-items-center gap-4">
-      <router-link to="/home" class="brand text-nowrap"><i class="bi bi-bag-heart-fill"></i> BShoes</router-link>
+      <router-link to="/home" class="brand text-nowrap"><BrandLogo :size="36" /></router-link>
       <div class="flex-grow-1"></div>
-      <router-link to="/home" class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-left"></i> Tiếp tục mua sắm</router-link>
+      <router-link to="/home" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-left"></i> Tiếp tục mua sắm</router-link>
     </div></header>
 
     <div class="container py-4" style="max-width:900px">
@@ -37,14 +38,14 @@ function batTat(id) {
       <p class="text-muted small mb-3">Không thấy câu trả lời? Liên hệ ngay qua các kênh bên dưới.</p>
       <input v-model="kw" class="form-control mb-3" placeholder="Tìm câu hỏi: size, giao hàng, đổi trả, cọc..." aria-label="Tìm câu hỏi">
       <div class="hd-chu-de mb-3" role="group" aria-label="Chủ đề">
-        <button type="button" class="btn btn-sm" :class="!chuDe ? 'btn-success' : 'btn-outline-secondary'" @click="chuDe = ''">Tất cả</button>
-        <button v-for="c in tatCa" :key="c.ma" type="button" class="btn btn-sm" :class="chuDe === c.ma ? 'btn-success' : 'btn-outline-secondary'"
+        <button type="button" class="btn btn-sm" :class="!chuDe ? 'btn-primary' : 'btn-outline-secondary'" @click="chuDe = ''">Tất cả</button>
+        <button v-for="c in tatCa" :key="c.ma" type="button" class="btn btn-sm" :class="chuDe === c.ma ? 'btn-primary' : 'btn-outline-secondary'"
                 @click="chuDe = c.ma"><i class="bi" :class="c.icon"></i> {{ c.ten }}</button>
       </div>
 
       <div v-if="!ds.length" class="sec p-4 text-center text-muted">Không tìm thấy câu hỏi phù hợp.</div>
       <section v-for="c in ds" :key="c.ma" class="sec p-3 mb-3" :id="`hd-${c.ma}`">
-        <h6 class="fw-bold mb-2"><i class="bi" :class="c.icon" style="color:#0B895A"></i> {{ c.ten }}</h6>
+        <h6 class="fw-bold mb-2"><i class="bi" :class="c.icon" style="color:#0F52BA"></i> {{ c.ten }}</h6>
         <div v-for="(q, i) in c.cau" :key="i" class="hd-cau">
           <button type="button" class="hd-hoi" :aria-expanded="moCau.has(`${c.ma}-${i}`) || !!kw" @click="batTat(`${c.ma}-${i}`)">
             <span>{{ q.hoi }}</span>
@@ -60,7 +61,7 @@ function batTat(id) {
       <div v-if="kenh.length" class="sec p-3 text-center">
         <div class="fw-semibold mb-2">Cần tư vấn thêm?</div>
         <div class="d-flex flex-wrap gap-2 justify-content-center">
-          <a v-for="k in kenh" :key="k.ma" :href="k.href" class="btn btn-outline-success btn-sm"
+          <a v-for="k in kenh" :key="k.ma" :href="k.href" class="btn btn-outline-primary btn-sm"
              :target="k.ngoai ? '_blank' : null" :rel="k.ngoai ? 'noopener noreferrer' : null"><i class="bi" :class="k.icon"></i> {{ k.nhan }}</a>
         </div>
       </div>
@@ -70,9 +71,9 @@ function batTat(id) {
 </template>
 
 <style scoped>
-.store { background:#f4f6f8; min-height:100vh; }
+.store { background: var(--bg-store); min-height:100vh; }
 .shop-head { background:#fff; border-bottom:1px solid #e5e9ef; }
-.brand { color:#0B895A; font-weight:800; font-size:24px; text-decoration:none; }
+.brand { color:#0F52BA; font-weight:800; font-size:24px; text-decoration:none; }
 .sec { background:#fff; border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
 .hd-chu-de { display:flex; flex-wrap:wrap; gap:6px; }
 .hd-cau { border-top:1px solid #f0f2f5; }

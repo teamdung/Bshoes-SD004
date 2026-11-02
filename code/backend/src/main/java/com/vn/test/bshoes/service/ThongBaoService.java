@@ -60,6 +60,11 @@ public class ThongBaoService {
 
     /** Đơn vừa đổi từ {@code trangThaiCu} sang trạng thái hiện tại. Không đổi gì thì bỏ qua. */
     public void doiTrangThai(HoaDon h, Integer trangThaiCu) {
+        doiTrangThai(h, trangThaiCu, null);
+    }
+
+    /** Như trên, kèm ghi chú lịch sử để báo đúng lý do (vd. tự hủy vì quá hạn chuyển khoản — UC-AD-68). */
+    public void doiTrangThai(HoaDon h, Integer trangThaiCu, String ghiChu) {
         Integer moi = h.getTrangThai();
         if (moi == null || Objects.equals(trangThaiCu, moi)) return;
         String ma = h.getMaHoaDon();
@@ -72,8 +77,16 @@ public class ThongBaoService {
             case HOAN_THANH -> ghi(h, online ? "Đơn " + ma + " đã giao thành công" : "Hóa đơn " + ma + " đã thanh toán",
                     online ? "Đơn " + ma + " đã giao tới bạn. Cảm ơn bạn đã mua hàng tại BShoes!"
                            : "Cảm ơn bạn đã mua hàng tại cửa hàng BShoes. Tổng tiền: " + vnd(h.getTongTienPhaiTra()) + ".");
-            case DA_HUY -> ghi(h, "Đơn " + ma + " đã bị hủy",
-                    "Đơn " + ma + " đã bị hủy. Nếu bạn đã chuyển khoản, cửa hàng sẽ liên hệ hoàn tiền.");
+            case DA_HUY -> {
+                if (ghiChu != null && ghiChu.startsWith(com.vn.test.bshoes.service.impl.HoaDonServiceImpl.TU_HUY_QUA_HAN)) {
+                    ghi(h, "Đơn hàng " + ma + " đã hủy",
+                            "Đơn " + ma + " đã tự hủy vì quá thời hạn thanh toán mà cửa hàng chưa nhận được tiền chuyển khoản. "
+                                    + "Nếu bạn đã chuyển khoản, cửa hàng sẽ liên hệ hoàn tiền; bạn có thể đặt lại đơn mới.");
+                } else {
+                    ghi(h, "Đơn " + ma + " đã bị hủy",
+                            "Đơn " + ma + " đã bị hủy. Nếu bạn đã chuyển khoản, cửa hàng sẽ liên hệ hoàn tiền.");
+                }
+            }
             // Đơn mới (Chờ xác nhận) báo riêng bằng datDon() lúc đặt, không qua lịch sử.
             default -> { }
         }
@@ -81,15 +94,30 @@ public class ThongBaoService {
 
     /** Khách vừa đặt đơn online (đơn mới ở trạng thái Chờ xác nhận). */
     public void datDon(HoaDon h) {
+        datDon(h, null);
+    }
+
+    /**
+     * UC-AD-68: {@code hanPhut} khác null = đơn trả trước (chuyển khoản) chưa thanh toán — báo "chờ thanh
+     * toán" kèm hạn; "Đặt hàng thành công" chỉ báo khi tiền về ({@link #daNhanChuyenKhoan}).
+     */
+    public void datDon(HoaDon h, Long hanPhut) {
+        if (hanPhut != null) {
+            ghi(h, "Đơn " + h.getMaHoaDon() + " đang chờ thanh toán",
+                    "Vui lòng chuyển khoản " + vnd(h.getTongTienPhaiTra()) + " với nội dung " + h.getMaHoaDon()
+                            + " trong " + hanPhut + " phút (mã QR có trong chi tiết đơn hàng). Quá hạn chưa thanh toán, đơn sẽ tự hủy.");
+            return;
+        }
         ghi(h, "Đặt hàng thành công — " + h.getMaHoaDon(),
                 "Cửa hàng đã nhận đơn " + h.getMaHoaDon() + ", tổng " + vnd(h.getTongTienPhaiTra())
                         + ". Chúng tôi sẽ xác nhận đơn sớm.");
     }
 
-    /** Nhân viên xác nhận đã nhận tiền chuyển khoản cho đơn. */
+    /** Cửa hàng đã nhận tiền chuyển khoản → đơn trả trước được đặt thành công (UC-AD-68). */
     public void daNhanChuyenKhoan(HoaDon h, BigDecimal soTien) {
-        ghi(h, "Đã nhận chuyển khoản cho đơn " + h.getMaHoaDon(),
-                "Cửa hàng đã nhận " + vnd(soTien) + " chuyển khoản cho đơn " + h.getMaHoaDon() + ".");
+        ghi(h, "Đặt hàng thành công — " + h.getMaHoaDon(),
+                "Cửa hàng đã nhận " + vnd(soTien) + " chuyển khoản cho đơn " + h.getMaHoaDon()
+                        + ". Đơn của bạn đã được đặt thành công, chúng tôi sẽ sớm giao hàng.");
     }
 
     /** Phiếu đổi trả của đơn {@code idHoaDon} có kết quả (duyệt / từ chối / xử lý xong). */

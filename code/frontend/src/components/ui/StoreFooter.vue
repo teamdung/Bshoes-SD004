@@ -1,6 +1,7 @@
 <script setup>
 // Footer chung của storefront (UC-AD-48): link các trang chính sách, hỗ trợ, liên hệ.
 // Số liệu (freeship, đổi trả) lấy từ /api/gio-hang/chinh-sach để khớp luật trong code.
+import BrandLogo from './BrandLogo.vue'
 import { computed } from 'vue'
 import { useChinhSach } from '../../composables/useChinhSach'
 import { camKetNgan, TRANG_CHINH_SACH } from '../../utils/chinhSach'
@@ -18,9 +19,9 @@ const link = ma => `/chinh-sach/${ma}`
     <div class="container pt-4">
       <div class="row g-4 pb-4">
         <div class="col-12 col-md-4">
-          <router-link to="/home" class="sf-brand"><i class="bi bi-bag-heart-fill"></i> {{ CUA_HANG.ten }}</router-link>
+          <router-link to="/home" class="sf-brand"><BrandLogo :size="34" khau-hieu="Bee Shoes · giày chính hãng" /></router-link>
           <p class="text-muted small mb-2 mt-1">{{ CUA_HANG.moTa }}</p>
-          <p v-if="camKet" class="small mb-0"><i class="bi bi-truck" style="color:#0B895A"></i> {{ camKet }}</p>
+          <p v-if="camKet" class="small mb-0"><i class="bi bi-truck" style="color:#0F52BA"></i> {{ camKet }}</p>
         </div>
         <nav class="col-6 col-md-3" aria-label="Chính sách">
           <h6>Chính sách</h6>
@@ -53,12 +54,12 @@ const link = ma => `/chinh-sach/${ma}`
 </template>
 
 <style scoped>
-.sf { background:#fff; border-top:1px solid #e5e9ef; }
+.sf { background:#fff; border-top:3px solid #F5B301; }
 .sf a { text-decoration:none; }
-.sf-brand { color:#0B895A; font-weight:800; font-size:20px; }
+.sf-brand { color:#0F52BA; font-weight:800; font-size:20px; }
 .sf h6 { font-weight:700; font-size:14px; }
 .sf nav a, .sf .col-md-3 > a { color:#6b7280; font-size:13px; display:block; padding:3px 0; }
-.sf nav a:hover, .sf .col-md-3 > a:hover { color:#0B895A; }
-.sf-bar { background:#0f1c17; color:#9fb4a9; font-size:12px; }
-.sf-bar a { color:#cfe3d8; }
+.sf nav a:hover, .sf .col-md-3 > a:hover { color:#0F52BA; }
+.sf-bar { background:linear-gradient(90deg,#08245C,#0B3485); color:rgba(255,255,255,.7); font-size:12px; }
+.sf-bar a { color:#FFD666; }
 </style>

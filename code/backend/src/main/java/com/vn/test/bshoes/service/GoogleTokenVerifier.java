@@ -21,12 +21,12 @@ import java.util.Set;
  * lấy ID token rồi gửi lên; ở đây hỏi Google (tokeninfo) và tự kiểm tra lại: đúng Client ID của
  * BShoes (aud), do Google phát hành (iss), còn hạn, email đã được Google xác minh.
  *
- * Client ID đặt ở biến môi trường GOOGLE_CLIENT_ID (không có thì tắt đăng nhập Google). Luồng
+ * Client ID đặt ở biến môi trường GOOGLE_CLIENT_ID. Luồng
  * ID token không cần client secret.
  *
- * bshoes.google.gia-lap=true chỉ để chạy thử trên máy dev / test giao diện khi không có Client ID
- * thật: nhận token dạng "gia-lap:&lt;sub&gt;:&lt;email&gt;:&lt;tên&gt;", và CHỈ với email đuôi @gia-lap.test — lỡ bật
- * nhầm trên máy thật cũng không đăng nhập / liên kết được vào tài khoản của khách thật. Mặc định tắt.
+ * Mô phỏng (UC-AD-70, đồ án): chưa có Client ID mà {@code bshoes.dang-nhap.gia-lap} bật (mặc định) thì
+ * giao diện hiện hộp "chọn tài khoản Google" mô phỏng, gửi token dạng "gia-lap:&lt;email&gt;:&lt;tên&gt;".
+ * Có Client ID thì chế độ mô phỏng tự tắt, chỉ nhận ID token thật. Không dùng mô phỏng khi chạy thật.
  */
 @Service
 public class GoogleTokenVerifier {
@@ -43,10 +43,11 @@ public class GoogleTokenVerifier {
     private final JsonMapper json = JsonMapper.builder().build();
 
     public GoogleTokenVerifier(@Value("${bshoes.google.client-id:${GOOGLE_CLIENT_ID:}}") String clientId,
-                               @Value("${bshoes.google.gia-lap:false}") boolean giaLap) {
+                               @Value("${bshoes.dang-nhap.gia-lap:true}") boolean giaLap) {
         this.clientId = clientId == null ? "" : clientId.trim();
-        this.giaLap = giaLap;
-        if (giaLap) log.warn("Đăng nhập Google đang ở chế độ GIẢ LẬP (bshoes.google.gia-lap=true) — chỉ dùng khi phát triển");
+        // có Client ID thật thì không bao giờ nhận token mô phỏng
+        this.giaLap = giaLap && this.clientId.isEmpty();
+        if (this.giaLap) log.warn("Đăng nhập Google đang ở chế độ MÔ PHỎNG (chưa có GOOGLE_CLIENT_ID) — chỉ dùng cho demo đồ án");
     }
 
     public String clientId() {
@@ -65,10 +66,10 @@ public class GoogleTokenVerifier {
     public GoogleUser verify(String idToken) {
         if (idToken == null || idToken.isBlank()) throw new IllegalArgumentException("Thiếu thông tin đăng nhập Google");
         if (giaLap && idToken.startsWith("gia-lap:")) {
-            String[] p = idToken.split(":", 4);
-            if (p.length < 4) throw new IllegalArgumentException("Token giả lập sai dạng");
-            if (!p[2].toLowerCase().endsWith("@gia-lap.test")) throw new IllegalArgumentException("Giả lập chỉ nhận email @gia-lap.test");
-            return new GoogleUser("gia-lap-" + p[1], p[2], p[3]);
+            String[] p = idToken.split(":", 3);
+            String email = p.length > 1 ? p[1].trim().toLowerCase() : "";
+            if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) throw new IllegalArgumentException("Email Google không hợp lệ");
+            return new GoogleUser("gia-lap-" + email, email, p.length > 2 ? p[2] : null);
         }
         if (clientId.isEmpty()) throw new IllegalStateException("Chưa cấu hình đăng nhập Google (GOOGLE_CLIENT_ID)");
         Map<String, Object> claims;

@@ -11,7 +11,8 @@ const proxy = { '/api': { target: apiTarget, changeOrigin: true } }
 export default defineConfig({
   // seoSanPham: trang /san-pham/<slug> trả kèm thẻ Open Graph cho Zalo / Facebook (UC-AD-63)
   plugins: [vue(), seoSanPham(apiTarget)],
-  server: { port: 5173, proxy },
+  // host: true — mở cho mạng LAN để điện thoại quét QR thanh toán mô phỏng (UC-AD-69) mở được trang
+  server: { port: 5173, host: true, proxy },
   // `npm run preview` serves the production build — it needs the SAME proxy or
   // every /api call (including the log shipping to /api/logs/client) 404s.
   preview: { port: 4173, proxy },

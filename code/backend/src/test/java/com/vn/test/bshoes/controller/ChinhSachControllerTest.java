@@ -28,14 +28,14 @@ class ChinhSachControllerTest {
         v.setSoNgayGiao(1);
         when(ship.danhSach()).thenReturn(List.of(v));
 
-        ChinhSachController.ChinhSach r = new ChinhSachController(ship, 7, 24).chinhSach();
+        ChinhSachController.ChinhSach r = new ChinhSachController(ship, 7, 60).chinhSach();
         assertThat(r.phiShip()).hasSize(1);
         assertThat(r.phiShip().get(0).phiShip()).isEqualByComparingTo("20000");
         assertThat(r.phiShip().get(0).mienPhiTu()).isEqualByComparingTo("3000000");
         assertThat(r.hanTraHangNgay()).isEqualTo(30);
         assertThat(r.tyLeCocPhanTram()).isEqualTo(15);
         assertThat(r.soNgayTuHoanThanh()).isEqualTo(7);
-        assertThat(r.hanChuyenKhoanGio()).isEqualTo(24);
+        assertThat(r.hanChuyenKhoanPhut()).isEqualTo(60);
         assertThat(r.baoHanhMacDinhThang()).isEqualTo(12);
         assertThat(r.thanhToanOnline()).anyMatch(s -> s.contains("COD")).anyMatch(s -> s.contains("VNPay"));
     }

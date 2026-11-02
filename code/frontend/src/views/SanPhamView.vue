@@ -494,7 +494,7 @@ async function ctAn() {
                 <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
                 <input class="form-control" v-model="spSearch" placeholder="Tìm kiếm sản phẩm" />
               </div>
-              <button class="btn btn-sm btn-success" @click="moThemSP"><i class="bi bi-plus-lg"></i> Thêm sản phẩm</button>
+              <button class="btn btn-sm btn-primary" @click="moThemSP"><i class="bi bi-plus-lg"></i> Thêm sản phẩm</button>
               <button class="btn btn-sm btn-outline-secondary" @click="spXuatJson" title="Xuất json thông tin sản phẩm"><i class="bi bi-download"></i> Xuất JSON</button>
               <button class="btn btn-sm btn-outline-secondary" @click="spTriggerImport" title="Import sản phẩm bằng list json"><i class="bi bi-upload"></i> Import JSON</button>
               <input ref="spJsonInput" type="file" accept=".json,application/json" class="d-none" @change="spNhapJson">
@@ -630,9 +630,9 @@ async function ctAn() {
           </div>
         </div>
         <div class="green-actions">
-          <button class="btn btn-success w-100" @click="ctTaoMoi">Tạo mới</button>
-          <button class="btn btn-success w-100" :disabled="!ctForm.idSpct" @click="ctLuu">Lưu (Sửa)</button>
-          <button class="btn btn-success w-100" @click="ctLamMoi">Làm mới</button>
+          <button class="btn btn-primary w-100" @click="ctTaoMoi">Tạo mới</button>
+          <button class="btn btn-primary w-100" :disabled="!ctForm.idSpct" @click="ctLuu">Lưu (Sửa)</button>
+          <button class="btn btn-primary w-100" @click="ctLamMoi">Làm mới</button>
           <button class="btn btn-outline-danger w-100" :disabled="!ctForm.idSpct" @click="ctAn">Ẩn (Xóa mềm)</button>
         </div>
       </div>
@@ -667,7 +667,7 @@ async function ctAn() {
               Sản phẩm chưa có biến thể nào nên chưa có giá và chưa thể bán.
               Thêm biến thể (màu, kích cỡ, giá, số lượng) để mở bán.
             </p>
-            <button class="btn btn-sm btn-outline-success w-100 mt-2" @click="themBienTheCho(spForm)">
+            <button class="btn btn-sm btn-outline-primary w-100 mt-2" @click="themBienTheCho(spForm)">
               <i class="bi bi-plus-lg"></i> Thêm biến thể
             </button>
             <button class="btn btn-sm btn-outline-secondary w-100 mt-1" @click="spModalOpen = false; openBienThe(spForm)">
@@ -700,7 +700,7 @@ async function ctAn() {
           <b>Ảnh sản phẩm</b>
           <span class="text-muted small">{{ (spForm.anh || []).length }}/{{ TOI_DA_ANH }} · ảnh đầu tiên là ảnh đại diện · gắn màu để trang chi tiết đổi ảnh theo màu</span>
           <span class="ms-auto d-flex gap-2">
-            <button type="button" class="btn btn-sm btn-outline-success" :disabled="spAnhDay" @click="spImgOpen = true"><i class="bi bi-images"></i> Thêm từ thư viện</button>
+            <button type="button" class="btn btn-sm btn-outline-primary" :disabled="spAnhDay" @click="spImgOpen = true"><i class="bi bi-images"></i> Thêm từ thư viện</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="spAnhDay" @click="spAnhFile?.click()"><i class="bi bi-upload"></i> Tải từ máy</button>
             <input ref="spAnhFile" type="file" accept="image/jpeg,image/png" class="d-none" @change="spTaiAnh">
           </span>
@@ -725,8 +725,8 @@ async function ctAn() {
       <template #footer>
         <button v-if="spForm.id" class="btn btn-outline-danger me-auto" @click="spAn">Ẩn (Xóa mềm)</button>
         <button class="btn btn-outline-secondary" @click="spModalOpen = false">Đóng</button>
-        <button v-if="spForm.id" class="btn btn-success" @click="spLuu">Lưu (Sửa)</button>
-        <button v-else class="btn btn-success" @click="spTaoMoi">Tạo mới</button>
+        <button v-if="spForm.id" class="btn btn-primary" @click="spLuu">Lưu (Sửa)</button>
+        <button v-else class="btn btn-primary" @click="spTaoMoi">Tạo mới</button>
       </template>
     </AppModal>
 
@@ -754,7 +754,7 @@ async function ctAn() {
               <td>{{ r.mau || '—' }}</td><td>{{ r.size || '—' }}</td>
               <td class="text-end">{{ vnd(r.gia) }}</td><td class="text-end">{{ r.ton }}</td>
               <td class="text-end">
-                <button class="btn btn-sm btn-success py-0 px-2" @click="restoreCT(r)">
+                <button class="btn btn-sm btn-primary py-0 px-2" @click="restoreCT(r)">
                   <i class="bi bi-arrow-counterclockwise"></i> Khôi phục
                 </button>
               </td>
@@ -781,7 +781,7 @@ async function ctAn() {
               <td>{{ r.ten }}</td>
               <td>{{ r.thuongHieu }}</td>
               <td class="text-end">
-                <button class="btn btn-sm btn-success py-0 px-2" @click="restoreSP(r)">
+                <button class="btn btn-sm btn-primary py-0 px-2" @click="restoreSP(r)">
                   <i class="bi bi-arrow-counterclockwise"></i> Khôi phục
                 </button>
               </td>
@@ -869,7 +869,7 @@ async function ctAn() {
 .img-choose img { max-height: 120px; max-width: 100%; padding: 6px; display: block; }
 .img-choose-overlay {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
-  background: rgba(11, 137, 90, 0.72); color: #fff; font-size: 13px; font-weight: 600;
+  background: rgba(15,82,186, 0.72); color: #fff; font-size: 13px; font-weight: 600;
   opacity: 0; transition: opacity var(--transition);
 }
 .img-choose:hover .img-choose-overlay { opacity: 1; }
@@ -884,8 +884,8 @@ async function ctAn() {
 .green-radio { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
 
 .green-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
-.green-actions .btn-success { background: #fff; color: var(--c-primary); border-color: #fff; font-weight: 600; }
-.green-actions .btn-success:hover:not(:disabled) { background: #f0f0f0; }
+.green-actions .btn-primary { background: #fff; color: var(--c-primary); border-color: #fff; font-weight: 600; }
+.green-actions .btn-primary:hover:not(:disabled) { background: #f0f0f0; }
 .green-actions .btn-outline-danger { background: #fff; color: var(--c-danger); border-color: var(--c-danger); font-weight: 600; }
 .green-actions .btn-light:disabled { opacity: .5; }
 

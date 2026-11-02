@@ -2,7 +2,7 @@
   <div class="auth-page">
     <div class="auth-card card shadow-sm">
       <div class="card-body p-4">
-        <router-link to="/home" class="brand"><i class="bi bi-bag-heart-fill"></i> BShoes</router-link>
+        <router-link to="/home" class="brand"><BrandLogo :size="36" /></router-link>
         <h4 class="fw-bold mt-2 mb-1">Tạo tài khoản</h4>
         <p class="text-muted small mb-3">Đăng nhập bằng email hoặc số điện thoại — cần ít nhất một trong hai.</p>
 
@@ -42,7 +42,8 @@
             {{ dangGui ? 'Đang tạo tài khoản...' : 'Đăng ký' }}
           </button>
         </form>
-        <NutDangNhapGoogle @xong="router.push(duongDanQuayLai(route.query.redirect))" />
+        <div class="small text-center mt-2">Đăng ký nhanh bằng <router-link :to="{ path: '/dang-nhap', query: { ...route.query, cach: 'sms' } }">số điện thoại (SMS)</router-link></div>
+        <DangNhapMxh @xong="router.push(duongDanQuayLai(route.query.redirect))" />
         <div class="mt-3 small text-center">Đã có tài khoản? <router-link :to="linkDangNhap">Đăng nhập</router-link></div>
       </div>
     </div>
@@ -52,7 +53,7 @@
 
 <script setup>
 import StoreFooter from '../components/ui/StoreFooter.vue'
-import NutDangNhapGoogle from '../components/ui/NutDangNhapGoogle.vue'
+import DangNhapMxh from '../components/ui/DangNhapMxh.vue'
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { authApi } from '../api/auth'
@@ -88,9 +89,11 @@ async function submit() {
 </script>
 
 <style scoped>
-.auth-page { min-height: 100vh; background: #f4f6f8; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
-.auth-card { width: 100%; max-width: 420px; border: none; border-radius: 14px; }
-.brand { color: #0B895A; font-weight: 800; font-size: 22px; text-decoration: none; }
-.btn-brand { background: #0B895A; color: #fff; font-weight: 600; }
-.btn-brand:hover { background: #0E9F67; color: #fff; }
+.auth-page { min-height: 100vh; background: var(--bg-store); display: flex; flex-direction: column; }
+/* form ở giữa phần trên, footer chung (StoreFooter) nằm dưới, full ngang */
+.auth-page > .auth-card { margin: 32px auto; }
+.auth-card { width: calc(100% - 32px); max-width: 420px; border: none; border-radius: 14px; }
+.brand { color: #0F52BA; font-weight: 800; font-size: 22px; text-decoration: none; }
+.btn-brand { background: #0F52BA; color: #fff; font-weight: 600; }
+.btn-brand:hover { background: #0C4399; color: #fff; }
 </style>

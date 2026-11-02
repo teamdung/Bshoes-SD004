@@ -2,6 +2,7 @@
 // Trang chính sách (UC-AD-48): đổi trả, bảo hành, vận chuyển, thanh toán, bảo mật, điều khoản,
 // liên hệ. Mọi con số (hạn đổi trả, cọc, phí ship, hạn chuyển khoản…) lấy từ
 // /api/gio-hang/chinh-sach nên trang không mâu thuẫn với luật trong code.
+import BrandLogo from '../components/ui/BrandLogo.vue'
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useChinhSach } from '../composables/useChinhSach'
@@ -25,9 +26,9 @@ const mienPhi = computed(() => mienPhiThapNhat(cs.value?.phiShip))
 <template>
   <div class="store">
     <header class="shop-head py-3"><div class="container d-flex align-items-center gap-3">
-      <router-link to="/home" class="brand text-nowrap"><i class="bi bi-bag-heart-fill"></i> BShoes</router-link>
+      <router-link to="/home" class="brand text-nowrap"><BrandLogo :size="36" /></router-link>
       <div class="flex-grow-1"></div>
-      <router-link to="/home" class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-left"></i> Về cửa hàng</router-link>
+      <router-link to="/home" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-left"></i> Về cửa hàng</router-link>
     </div></header>
 
     <div class="container py-4" style="max-width:1040px">
@@ -106,7 +107,7 @@ const mienPhi = computed(() => mienPhiThapNhat(cs.value?.phiShip))
             <template v-else-if="trang.ma === 'thanh-toan' && cs">
               <h2 class="h6 fw-bold">Mua online</h2>
               <ul><li v-for="t in cs.thanhToanOnline" :key="t">{{ t }}</li></ul>
-              <p>Đơn chuyển khoản / VNPay chưa thanh toán sau <b>{{ cs.hanChuyenKhoanGio }} giờ</b> sẽ tự hủy để trả hàng về kho.</p>
+              <p>Đơn chuyển khoản / VNPay chưa thanh toán sau <b>{{ cs.hanChuyenKhoanPhut }} phút</b> sẽ tự hủy để trả hàng về kho. Mã QR chuyển khoản và đồng hồ đếm ngược luôn có trong chi tiết đơn hàng.</p>
               <h2 class="h6 fw-bold">Mua tại cửa hàng</h2>
               <ul><li v-for="t in cs.thanhToanTaiQuay" :key="t">{{ t }}</li></ul>
               <h2 class="h6 fw-bold">Hàng đặt trước</h2>
@@ -155,14 +156,14 @@ const mienPhi = computed(() => mienPhiThapNhat(cs.value?.phiShip))
 </template>
 
 <style scoped>
-.store { background:#f4f6f8; min-height:100vh; }
+.store { background: var(--bg-store); min-height:100vh; }
 .store a { text-decoration:none; }
 .shop-head { background:#fff; border-bottom:1px solid #e5e9ef; }
-.brand { color:#0B895A; font-weight:800; font-size:24px; }
+.brand { color:#0F52BA; font-weight:800; font-size:24px; }
 .sec { background:#fff; border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
 .cs-nav a { display:block; padding:8px 12px; border-radius:8px; color:#374151; font-size:14px; }
-.cs-nav a:hover { background:#f0faf5; }
-.cs-nav a.on { background:#E7F4EF; color:#0A6E48; font-weight:700; }
+.cs-nav a:hover { background:#F3F7FE; }
+.cs-nav a.on { background:#E8F0FC; color:#0B3E8F; font-weight:700; }
 .cs { line-height:1.65; font-size:15px; }
-.cs a { color:#0B895A; }
+.cs a { color:#0F52BA; }
 </style>

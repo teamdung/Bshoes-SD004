@@ -171,7 +171,7 @@ onMounted(load)
     <template v-if="cheDo === 'tra-ve'">
       <div class="d-flex flex-wrap gap-1 mb-3">
         <button v-for="t in [{ k: 0, l: 'Chờ kiểm tra' }, { k: 1, l: 'Nhập lại kho' }, { k: 2, l: 'Trả nhà máy' }, { k: null, l: 'Tất cả' }]"
-                :key="String(t.k)" class="btn btn-sm" :class="traVeTab === t.k ? 'btn-success' : 'btn-outline-secondary'"
+                :key="String(t.k)" class="btn btn-sm" :class="traVeTab === t.k ? 'btn-primary' : 'btn-outline-secondary'"
                 @click="traVeTab = t.k; loadTraVe()">{{ t.l }}</button>
       </div>
       <DataTable :columns="traVeColumns" :rows="traVe" empty-text="Không có sản phẩm trả về">
@@ -189,7 +189,7 @@ onMounted(load)
     <template v-else>
     <div class="d-flex flex-wrap gap-1 mb-3">
       <button v-for="t in TABS" :key="String(t.key)" class="btn btn-sm"
-              :class="tab === t.key ? 'btn-success' : 'btn-outline-secondary'" @click="chonTab(t.key)">{{ t.label }}</button>
+              :class="tab === t.key ? 'btn-primary' : 'btn-outline-secondary'" @click="chonTab(t.key)">{{ t.label }}</button>
     </div>
 
     <DataTable :columns="columns" :rows="rows" empty-text="Không có phiếu nào">
@@ -216,7 +216,7 @@ onMounted(load)
         <template v-if="buoc === 'kiem-tra'">
           <FormField label="Kết quả kiểm tra">
             <div class="btn-group btn-group-sm">
-              <button type="button" class="btn" :class="form.datDieuKien === true ? 'btn-success' : 'btn-outline-secondary'"
+              <button type="button" class="btn" :class="form.datDieuKien === true ? 'btn-primary' : 'btn-outline-secondary'"
                       @click="form.datDieuKien = true">Đạt điều kiện</button>
               <button type="button" class="btn" :class="form.datDieuKien === false ? 'btn-danger' : 'btn-outline-secondary'"
                       @click="form.datDieuKien = false">Không đạt</button>
@@ -243,7 +243,7 @@ onMounted(load)
           <FormField label="Hình thức xử lý">
             <div class="d-grid gap-1">
               <label v-for="h in HINH_THUC" :key="h.value" class="border rounded px-2 py-1 small"
-                     :class="{ 'border-success': form.hinhThuc === h.value }" style="cursor:pointer">
+                     :class="{ 'border-primary': form.hinhThuc === h.value }" style="cursor:pointer">
                 <input type="radio" class="form-check-input me-1" :value="h.value" v-model="form.hinhThuc">
                 <b>{{ h.label }}</b> — <span class="text-muted">{{ h.moTa }}</span>
               </label>
@@ -263,7 +263,7 @@ onMounted(load)
           <FormField label="Kết quả duyệt">
             <div class="btn-group btn-group-sm">
               <button type="button" class="btn" :disabled="!chon.datDieuKien || !chon.trongHan"
-                      :class="form.ketQua === true ? 'btn-success' : 'btn-outline-secondary'" @click="form.ketQua = true">Chấp nhận</button>
+                      :class="form.ketQua === true ? 'btn-primary' : 'btn-outline-secondary'" @click="form.ketQua = true">Chấp nhận</button>
               <button type="button" class="btn" :class="form.ketQua === false ? 'btn-danger' : 'btn-outline-secondary'"
                       @click="form.ketQua = false">Từ chối</button>
             </div>

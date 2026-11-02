@@ -1,10 +1,14 @@
 :root {
-  --c-primary: #0B895A;
-  --c-primary-dark: #097A4F;
-  --c-primary-darker: #086B45;
-  --c-primary-light: #12A76D;
-  --c-primary-subtle: #E7F4EF;
-  --c-primary-subtle-text: #0A6E48;
+  /* UC-AD-71: nhận diện thương hiệu — xanh sapphire, nhấn vàng mật ong (logo ong + giày) */
+  --c-primary: #0F52BA;
+  --c-primary-dark: #0C4399;
+  --c-primary-darker: #0B3485;
+  --c-primary-light: #2E6FD6;
+  --c-primary-subtle: #E8F0FC;
+  --c-primary-subtle-text: #0B3E8F;
+  --c-accent: #F5B301;
+  --c-accent-dark: #C98F00;
+  --c-accent-subtle: #FFF6D6;
 
   --c-success: #1B9E4B;
   --c-success-subtle: #E6F4EA;
@@ -21,6 +25,15 @@
   --c-info: #2B8CD6;
   --c-info-subtle: #E7F1FB;
   --c-info-text: #1F6FB2;
+
+  /* nền trang cửa hàng: quầng sáng sapphire + mật ong, hoa văn tổ ong rất mờ */
+  --honeycomb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66zm0 34V66' fill='none' stroke='%230F52BA' stroke-opacity='.05'/%3E%3C/svg%3E");
+  --honeycomb-sang: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66zm0 34V66' fill='none' stroke='%23fff' stroke-opacity='.10'/%3E%3C/svg%3E");
+  --bg-store:
+    radial-gradient(1200px 560px at 105% -8%, rgba(46,111,214,.16), transparent 62%),
+    radial-gradient(900px 460px at -8% -4%, rgba(245,179,1,.11), transparent 60%),
+    var(--honeycomb),
+    linear-gradient(180deg, #EEF4FD 0%, #F5F7FB 420px, #F6F7FA 100%);
 
   --c-bg: #F5F7FA;
   --c-surface: #FFFFFF;
@@ -39,7 +52,7 @@
   --shadow: 0 4px 12px rgba(16,24,40,.08);
   --shadow-lg: 0 12px 32px rgba(16,24,40,.16);
 
-  --focus-ring: 0 0 0 3px rgba(11,137,90,.25);
+  --focus-ring: 0 0 0 3px rgba(15,82,186,.25);
   --transition: 150ms ease;
 
   --font-base: "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

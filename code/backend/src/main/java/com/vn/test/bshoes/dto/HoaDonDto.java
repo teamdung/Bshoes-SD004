@@ -44,6 +44,8 @@ public class HoaDonDto {
     private List<ThanhToanDto> thanhToans;
     /** UC-AD-42: hạn chuyển khoản (Instant ISO) — quá hạn đơn tự hủy; null nếu không áp dụng. */
     private String hanThanhToan;
+    /** UC-AD-69: đường dẫn trang thanh toán QR mô phỏng cho khoản chuyển khoản đang chờ (null = tắt / không có). */
+    private String qrGiaLap;
     /** UC-AD-51: hạn khách được yêu cầu trả hàng (Instant ISO) — chỉ có với đơn Hoàn thành. */
     private String hanTraHang;
 }

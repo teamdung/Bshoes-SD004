@@ -85,7 +85,7 @@ function ngay(iso) { return iso ? new Date(iso).toLocaleString('vi-VN') : '' }
         <div class="ms-auto d-flex gap-1">
           <button class="btn btn-sm btn-outline-primary" @click="moTraLoi(d)"><i class="bi bi-reply"></i> {{ d.traLoi ? 'Sửa trả lời' : 'Trả lời' }}</button>
           <button v-if="!d.an" class="btn btn-sm btn-outline-danger" @click="moAn(d)"><i class="bi bi-eye-slash"></i> Ẩn</button>
-          <button v-else class="btn btn-sm btn-outline-success" @click="hienLai(d)"><i class="bi bi-eye"></i> Hiện lại</button>
+          <button v-else class="btn btn-sm btn-outline-primary" @click="hienLai(d)"><i class="bi bi-eye"></i> Hiện lại</button>
         </div>
       </div>
       <div v-if="d.noiDung" class="small mt-1 dgp-nd">{{ d.noiDung }}</div>

@@ -125,7 +125,7 @@ onMounted(load)
 
     <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
       <button v-for="t in TABS" :key="String(t.key)" class="btn btn-sm"
-              :class="tab === t.key ? 'btn-success' : 'btn-outline-secondary'" @click="tab = t.key; load()">{{ t.label }}</button>
+              :class="tab === t.key ? 'btn-primary' : 'btn-outline-secondary'" @click="tab = t.key; load()">{{ t.label }}</button>
       <input class="form-control form-control-sm ms-auto" style="max-width:260px" v-model="kw" placeholder="Mã phiếu / hóa đơn / SĐT / SKU...">
     </div>
 
