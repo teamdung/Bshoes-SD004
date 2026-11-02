@@ -29,6 +29,9 @@ import FlashSaleBlock from '../components/ui/FlashSaleBlock.vue'
 import { duongDanSanPham, duongDanDanhMuc, timDanhMuc } from '../utils/slug'
 import SanPhamCuon from '../components/ui/SanPhamCuon.vue'
 import BannerTruot from '../components/ui/BannerTruot.vue'
+import BoLocSanPham from '../components/ui/BoLocSanPham.vue'
+import PhanTrang from '../components/ui/PhanTrang.vue'
+import { catTrang, docTrang } from '../utils/phanTrang'
 import { xuHuong, theKhuyenMai, oCamKet, slideTrangChu } from '../utils/trangChu'
 import { CUA_HANG } from '../config/cuaHang'
 import { docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
@@ -146,8 +149,8 @@ async function loadDanhGia() {
 onMounted(async () => {
   loadDanhGia()
   await Promise.all([loadProducts(), loadCategories(), loadFlashSale()])
-  // mở thẳng link danh mục (từ trang chi tiết, link chia sẻ) → đưa tới lưới sản phẩm đã lọc
-  if (slugDm.value) { await nextTick(); cuonToi('products') }
+  // mở thẳng link danh mục / trang (từ trang chi tiết, link chia sẻ, F5) → đưa tới lưới sản phẩm
+  if (slugDm.value || route.query.trang) { await nextTick(); cuonToi('products') }
 })
 // Cam kết freeship / đổi trả lấy từ chính sách thật (UC-AD-48), không ghi cứng.
 const { chinhSach } = useChinhSach()
@@ -262,10 +265,6 @@ function xoaLoc() {
 const brandOptions = computed(() => uniqueValues(products.value, 'brand'))
 const mauOptions = computed(() => uniqueValues(products.value, 'mau'))
 const sizeOptions = computed(() => uniqueValues(products.value, 'size'))
-const giaSai = computed(() => {
-  const { giaMin, giaMax } = loc.value
-  return giaMin !== '' && giaMax !== '' && Number(giaMin) > Number(giaMax)
-})
 
 // Hàng chỉ bán qua đặt trước (trạng thái biến thể = Đặt trước) có hàng riêng ở trên,
 // không lặp lại trong lưới sản phẩm (UC-AD-31).
@@ -289,6 +288,28 @@ const hangDatTruoc = computed(() => {
     }
   })
 })
+// ---- khối hàng đặt trước: bộ lọc riêng + phân trang 5 mẫu / trang (UC-AD-75) ----
+const LOC_TRONG = () => ({ thuongHieu: '', mau: '', size: '', giaMin: '', giaMax: '' })
+const locDt = ref(LOC_TRONG())
+const loaiDt = ref(0)
+const bienTheDatTruoc = computed(() => productsKm.value.filter(laHangDatTruoc))
+const danhMucDt = computed(() => categories.value.filter(c => bienTheDatTruoc.value.some(v => v.idLoaiSanPham === c.id)))
+const thuongHieuDt = computed(() => uniqueValues(bienTheDatTruoc.value, 'brand'))
+const mauDt = computed(() => uniqueValues(bienTheDatTruoc.value, 'mau'))
+const sizeDt = computed(() => uniqueValues(bienTheDatTruoc.value, 'size'))
+// Mẫu khớp khi có ít nhất 1 biến thể khớp; thẻ vẫn liệt kê đủ màu / size của mẫu. Mẫu sắp về sớm nhất đứng trước.
+const hangDatTruocLoc = computed(() => {
+  const khop = new Set(filterByAttrs(filterByCategory(bienTheDatTruoc.value, loaiDt.value), locDt.value).map(v => v.idSanPham ?? v.id))
+  return hangDatTruoc.value.filter(g => khop.has(g.idSanPham))
+    .sort((a, b) => String(a.ngayDuKienCoHang || '9999').localeCompare(String(b.ngayDuKienCoHang || '9999')))
+})
+const MOI_TRANG_DT = 5
+const trangDt = ref(1)
+const hangDatTruocTrang = computed(() => catTrang(hangDatTruocLoc.value, trangDt.value, MOI_TRANG_DT))
+watch([locDt, loaiDt], () => { trangDt.value = 1 }, { deep: true })
+function doiTrangDt(t) { trangDt.value = t; cuonToi('dat-truoc') }
+function xoaLocDt() { locDt.value = LOC_TRONG(); loaiDt.value = 0 }
+
 const sorted = computed(() => {
   const a = filterByAttrs(
     // Xem tất cả: hàng đặt trước đã có khối riêng nên không lặp lại. Xem một danh mục: hiện đủ mẫu của danh mục,
@@ -352,6 +373,24 @@ function chonDanhMuc(id) {
 }
 // Đổi danh mục bằng nút Back / Forward hay bằng chonDanhMuc → cuộn tới lưới đã lọc.
 watch(slugDm, () => nextTick(() => cuonToi('products')))
+// ---- phân trang sản phẩm đang bán: 10 / trang, trang nằm trên URL ?trang= (UC-AD-75) ----
+const MOI_TRANG_SP = 10
+const trangSp = computed(() => docTrang(route.query.trang))
+const sanPhamTrang = computed(() => catTrang(sorted.value, trangSp.value, MOI_TRANG_SP))
+let khongCuonKhiDoiTrang = false
+function doiTrangSp(t) { router.push({ query: { ...route.query, trang: t > 1 ? String(t) : undefined } }) }
+// Chuyển trang (kể cả Back / Forward) → cuộn lên đầu lưới.
+watch(() => route.query.trang, () => {
+  if (khongCuonKhiDoiTrang) { khongCuonKhiDoiTrang = false; return }
+  nextTick(() => cuonToi('products'))
+})
+// Đổi bộ lọc / sắp xếp / từ khóa → về trang 1 (replace: không thêm lịch sử, không giật cuộn khi đang gõ giá).
+watch([loc, sort, kw], () => {
+  if (!route.query.trang) return
+  khongCuonKhiDoiTrang = true
+  router.replace({ query: { ...route.query, trang: undefined } })
+}, { deep: true })
+
 function denMuc(den) {
   if (den?.path) router.push(den.path)
   else if (den?.danhMuc != null) chonDanhMuc(den.danhMuc)
@@ -499,9 +538,15 @@ function denMuc(den) {
           <span class="fw-bold fs-6"><i class="bi bi-bookmark-star-fill"></i> Hàng đặt trước – sắp ra mắt</span>
           <span class="ms-auto text-muted small">{{ hangDatTruoc.length }} mẫu</span>
         </div>
-        <p class="text-muted small mb-3">Chưa mở bán: đặt cọc <b>15%</b> để giữ hàng, trả phần còn lại khi nhận.</p>
+        <p class="text-muted small mb-3">Chưa mở bán: đặt cọc <b>{{ chinhSach?.tyLeCocPhanTram || 15 }}%</b> để giữ hàng, trả phần còn lại khi nhận.</p>
+        <BoLocSanPham v-model="locDt" v-model:loai="loaiDt" :danh-muc="danhMucDt" :thuong-hieu="thuongHieuDt" :mau="mauDt" :size="sizeDt" @xoa="xoaLocDt" />
+        <div v-if="!hangDatTruocLoc.length" class="text-center py-4">
+          <i class="bi bi-bookmark-x" style="font-size:30px;color:#c3ccd6"></i>
+          <div class="fw-semibold mt-2">Không có mẫu sắp ra mắt nào khớp bộ lọc</div>
+          <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 mt-2" @click="xoaLocDt">Xóa lọc</button>
+        </div>
         <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
-          <div class="col" v-for="p in hangDatTruoc" :key="p.idSanPham">
+          <div class="col" v-for="p in hangDatTruocTrang" :key="p.idSanPham">
             <div class="p-card">
               <div class="p-thumb" @click="xemChiTiet(p)" style="cursor:pointer">
                 <span class="tag-pre">ĐẶT TRƯỚC</span>
@@ -524,6 +569,8 @@ function denMuc(den) {
             </div>
           </div>
         </div>
+        <PhanTrang :trang="trangDt" :so-muc="hangDatTruocLoc.length" :moi-trang="MOI_TRANG_DT" don-vi="mẫu sắp ra mắt"
+                   nhan="Phân trang hàng đặt trước" @doi="doiTrangDt" />
       </div>
 
       <!-- mã giảm giá, lưu vào ví (UC-AD-54) -->
@@ -576,34 +623,10 @@ function denMuc(den) {
             </div>
           </div>
         </div>
-        <div class="filterbar d-flex align-items-center gap-2 mb-3 flex-wrap">
-          <span class="text-muted small"><i class="bi bi-funnel"></i> Lọc:</span>
-          <select class="form-select form-select-sm" style="width:170px" :value="activeCat" @change="chonDanhMuc(Number($event.target.value))" aria-label="Loại giày">
-            <option :value="0">Loại giày</option>
-            <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
-          <select class="form-select form-select-sm" style="width:150px" v-model="loc.thuongHieu" aria-label="Thương hiệu">
-            <option value="">Thương hiệu</option>
-            <option v-for="b in brandOptions" :key="b" :value="b">{{ b }}</option>
-          </select>
-          <select class="form-select form-select-sm" style="width:130px" v-model="loc.mau" aria-label="Màu sắc">
-            <option value="">Màu sắc</option>
-            <option v-for="m in mauOptions" :key="m" :value="m">{{ m }}</option>
-          </select>
-          <select class="form-select form-select-sm" style="width:110px" v-model="loc.size" aria-label="Kích cỡ">
-            <option value="">Size</option>
-            <option v-for="s in sizeOptions" :key="s" :value="s">{{ s }}</option>
-          </select>
-          <input type="number" min="0" step="10000" class="form-control form-control-sm" style="width:120px"
-                 :class="{ 'is-invalid': giaSai }" v-model="loc.giaMin" placeholder="Giá từ">
-          <span class="text-muted">–</span>
-          <input type="number" min="0" step="10000" class="form-control form-control-sm" style="width:120px"
-                 :class="{ 'is-invalid': giaSai }" v-model="loc.giaMax" placeholder="Giá đến">
-          <button v-if="dangLoc" class="btn btn-sm btn-outline-secondary" @click="xoaLoc">Xóa lọc</button>
-          <span v-if="giaSai" class="small text-danger">Giá từ lớn hơn giá đến</span>
-        </div>
+        <BoLocSanPham v-model="loc" :loai="activeCat" @update:loai="chonDanhMuc" :danh-muc="categories"
+                      :thuong-hieu="brandOptions" :mau="mauOptions" :size="sizeOptions" @xoa="xoaLoc" />
         <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
-          <div class="col" v-for="p in sorted" :key="p.id">
+          <div class="col" v-for="p in sanPhamTrang" :key="p.id">
             <div class="p-card" :class="{ soldout: !choPhepMua(p) }">
               <div class="p-thumb" @click="xemChiTiet(p)" style="cursor:pointer">
                 <span class="sale" v-if="p.sale && p.ton > 0">-{{ p.sale }}%</span>
@@ -639,6 +662,7 @@ function denMuc(den) {
             </div>
           </div>
         </div>
+        <PhanTrang :trang="trangSp" :so-muc="sorted.length" :moi-trang="MOI_TRANG_SP" nhan="Phân trang sản phẩm" @doi="doiTrangSp" />
       </div>
     </div>
 
