@@ -179,6 +179,18 @@ class KhachHangServiceImplTest {
         assertThat(service.login(null, "x")).isNull();
     }
 
+    @Test
+    @DisplayName("UC-AD-84: đăng nhập bằng tên đăng nhập khi không khớp SĐT; có '@' thì không tra tên đăng nhập")
+    void dangNhapTenDangNhap() {
+        KhachHang k = khach(11, "nhathuy@gmail.com", "0911000011", "123456");
+        when(repo.findActiveByTenDangNhap("nhathuy")).thenReturn(k);
+
+        assertThat(service.login(" nhathuy ", "123456").getId()).isEqualTo(11);
+        assertThat(service.login("nhathuy", "sai")).isNull();
+        assertThat(service.login("ai@gmail.com", "123456")).isNull();
+        org.mockito.Mockito.verify(repo, org.mockito.Mockito.never()).findActiveByTenDangNhap("ai@gmail.com");
+    }
+
     // ---------- UC-TK-03 hồ sơ ----------
 
     @Test

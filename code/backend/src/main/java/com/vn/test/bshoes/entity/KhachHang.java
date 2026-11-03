@@ -85,6 +85,10 @@ public class KhachHang {
     @Column(name = "zalo_id", length = 64)
     private String zaloId;
 
+    /** UC-AD-84: tên đăng nhập (tùy chọn, không trùng) — đăng nhập ngoài email / số điện thoại. */
+    @Column(name = "ten_dang_nhap", length = 50)
+    private String tenDangNhap;
+
     @OneToMany(mappedBy = "idKhachHang")
     private Set<DiaChi> diaChis = new LinkedHashSet<>();
 

@@ -627,7 +627,7 @@ CREATE TABLE khach_hang
     email VARCHAR(100),
 
     /*
-        Tài khoản khách (UC-TK-01): đăng nhập bằng email hoặc so_dien_thoai.
+        Tài khoản khách (UC-TK-01): đăng nhập bằng email, so_dien_thoai hoặc ten_dang_nhap (UC-AD-84).
         BCrypt hash; NULL = khách chưa đăng ký (mua tại quầy / đặt trước).
     */
     mat_khau VARCHAR(255),
@@ -671,6 +671,12 @@ GO
 ALTER TABLE khach_hang ADD zalo_id VARCHAR(64) NULL;
 GO
 CREATE UNIQUE INDEX UQ_khach_hang_zalo_id ON khach_hang(zalo_id) WHERE zalo_id IS NOT NULL;
+GO
+
+/* UC-AD-84: tên đăng nhập của khách (tùy chọn, không trùng) — thêm cách đăng nhập ngoài email / SĐT. */
+ALTER TABLE khach_hang ADD ten_dang_nhap VARCHAR(50) NULL;
+GO
+CREATE UNIQUE INDEX UQ_khach_hang_ten_dang_nhap ON khach_hang(ten_dang_nhap) WHERE ten_dang_nhap IS NOT NULL;
 GO
 
 
@@ -2359,6 +2365,12 @@ VALUES
 
 ('KH010', N'Đặng Mỹ Linh', N'Nữ', '0911000010',
  'mylinh@gmail.com', N'Hà Nội');
+GO
+
+/* UC-AD-84: tài khoản khách mặc định để chạy thử — đăng nhập "nhathuy" / "123456" (cũng được bằng SĐT / email). */
+INSERT INTO khach_hang (ma_khach_hang, ten_khach_hang, gioi_tinh, so_dien_thoai, email, dia_chi, mat_khau, ten_dang_nhap)
+VALUES ('KH011', N'Nhật Huy', N'Nam', '0911000011', 'nhathuy@gmail.com', N'Hà Nội',
+        '$2a$12$mSSwUZHCW.V0Cc4z2XsfduV1elyN6giMW7RexUJi2W13ozwh4l3NO', 'nhathuy');
 GO
 
 

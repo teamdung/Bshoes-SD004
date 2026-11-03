@@ -15,7 +15,7 @@
         <DangNhapOtp v-if="cach === 'sms'" @xong="router.push(dich())" />
         <form v-else @submit.prevent="submit" novalidate>
           <div class="mb-2">
-            <label class="form-label small mb-1" for="kl-tk">Email hoặc số điện thoại</label>
+            <label class="form-label small mb-1" for="kl-tk">Email, số điện thoại hoặc tên đăng nhập</label>
             <input id="kl-tk" class="form-control" v-model="taiKhoan" autocomplete="username" />
           </div>
           <div class="mb-3">

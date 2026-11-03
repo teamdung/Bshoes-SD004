@@ -128,7 +128,7 @@ public class AuthController {
     @PostMapping("/khach/login")
     public ResponseEntity<?> loginKhach(@RequestBody LoginRequest req) {
         if (req == null || req.getTaiKhoan() == null) {
-            return ResponseEntity.status(401).body(Map.of("error", true, "message", "Nhập email hoặc số điện thoại và mật khẩu"));
+            return ResponseEntity.status(401).body(Map.of("error", true, "message", "Nhập email, số điện thoại hoặc tên đăng nhập và mật khẩu"));
         }
         String taiKhoan = req.getTaiKhoan().trim();
         if (loginLockService.isLocked(taiKhoan)) {

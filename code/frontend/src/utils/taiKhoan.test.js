@@ -6,13 +6,13 @@ describe('duongDanQuayLai (UC-AD-27)', () => {
     expect(duongDanQuayLai('/san-pham/3')).toBe('/san-pham/3')
   })
 
-  it('falls back to /tai-khoan when there is no redirect', () => {
-    expect(duongDanQuayLai(undefined)).toBe('/tai-khoan')
+  it('UC-AD-85: không có redirect → về cửa hàng /home', () => {
+    expect(duongDanQuayLai(undefined)).toBe('/home')
   })
 
   it('never follows a redirect off the site', () => {
-    expect(duongDanQuayLai('//evil.com')).toBe('/tai-khoan')
-    expect(duongDanQuayLai('https://evil.com')).toBe('/tai-khoan')
+    expect(duongDanQuayLai('//evil.com')).toBe('/home')
+    expect(duongDanQuayLai('https://evil.com')).toBe('/home')
   })
 })
 

@@ -33,6 +33,10 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, Integer> {
     @Query("select k from KhachHang k where k.soDienThoai = ?1 and (k.trangThaiXoa = false or k.trangThaiXoa is null)")
     KhachHang findActiveBySoDienThoai(String sdt);
 
+    /** UC-AD-84: tên đăng nhập không phân biệt hoa thường. */
+    @Query("select k from KhachHang k where lower(k.tenDangNhap) = lower(?1) and (k.trangThaiXoa = false or k.trangThaiXoa is null)")
+    KhachHang findActiveByTenDangNhap(String tenDangNhap);
+
     /** UC-AD-62: khách đã liên kết tài khoản Google này (kể cả đã xóa — để không tạo trùng). */
     KhachHang findByGoogleSub(String googleSub);
 
