@@ -35,13 +35,24 @@ public class GoiYSanPhamService {
 
     @Transactional(readOnly = true)
     public GoiYSanPhamDto goiY(int idSanPham) {
-        List<SanPhamDto> tatCa = sanPhamService.findAllActive();
-        SanPhamDto goc = tatCa.stream().filter(p -> Objects.equals(p.getId(), idSanPham)).findFirst().orElse(null);
-        if (goc == null) return new GoiYSanPhamDto(List.of(), List.of());
         Map<Integer, Integer> muaCung = new LinkedHashMap<>();
         jdbc.query(SQL_MUA_CUNG, rs -> { muaCung.put(rs.getInt(1), rs.getInt(2)); }, idSanPham, idSanPham);
+        // Chỉ nạp ứng viên: cùng danh mục / cùng thương hiệu (sản phẩm khác đều 0 điểm) + sản phẩm mua cùng —
+        // không nạp cả kho mỗi lần mở trang chi tiết (UC-AD-78).
+        Set<Integer> ungVien = new LinkedHashSet<>(jdbc.queryForList(SQL_UNG_VIEN, Integer.class, idSanPham, idSanPham));
+        ungVien.add(idSanPham);
+        ungVien.addAll(muaCung.keySet());
+        List<SanPhamDto> tatCa = sanPhamService.findActiveByIds(ungVien);
+        SanPhamDto goc = tatCa.stream().filter(p -> Objects.equals(p.getId(), idSanPham)).findFirst().orElse(null);
+        if (goc == null) return new GoiYSanPhamDto(List.of(), List.of());
         return new GoiYSanPhamDto(tuongTu(goc, tatCa), muaCung(goc, tatCa, muaCung));
     }
+
+    /** Sản phẩm chưa ẩn cùng danh mục hoặc cùng thương hiệu với sản phẩm đang xem. */
+    static final String SQL_UNG_VIEN =
+            "SELECT p.id_san_pham FROM san_pham p JOIN san_pham g ON g.id_san_pham = ? "
+            + "WHERE ISNULL(p.trang_thai_xoa, 0) = 0 AND p.id_san_pham <> ? "
+            + "AND (p.id_loai_san_pham = g.id_loai_san_pham OR p.id_thuong_hieu = g.id_thuong_hieu)";
 
     /** Các sản phẩm khác nằm chung hóa đơn với sản phẩm này, kèm số hóa đơn; nhiều đơn trước. */
     static final String SQL_MUA_CUNG =

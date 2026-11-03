@@ -32,6 +32,8 @@ public final class ScreenPermissions {
             // storefront browsing
             "GET /api/san-pham",
             "GET /api/san-pham-chi-tiet/store",
+            // lưới / gợi ý / tổng quan trang chủ, phân trang ở server (UC-AD-78)
+            "GET /api/cua-hang/",
             "GET /api/san-pham-chi-tiet/available",
             "GET /api/san-pham-chi-tiet/by-product/",
             "GET /api/san-pham-chi-tiet/by-ma/",

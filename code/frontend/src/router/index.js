@@ -1,14 +1,16 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { nextTick } from 'vue'
 import { useAuth } from '../composables/useAuth'
+import { apDungMeta, metaTrang, TRANG } from '../utils/seo'
 
 const routes = [
   { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },
-  { path: '/home', name: 'home', component: () => import('../views/HomeView.vue') },
+  { path: '/home', name: 'home', component: () => import('../views/HomeView.vue'), meta: { tuDatMeta: true } },
   { path: '/gio-hang', name: 'gio-hang', component: () => import('../views/GioHangView.vue') },
   { path: '/thanh-toan/vnpay', name: 'thanh-toan-vnpay', component: () => import('../views/VnPayKetQuaView.vue') },
   // chi tiết SP ở storefront (công khai). Không đụng /san-pham của màn quản trị:
   // '/san-pham' và '/san-pham/:id' là 2 path khác nhau nên không che nhau.
-  { path: '/san-pham/:id', name: 'san-pham-detail', component: () => import('../views/SanPhamDetailView.vue') },
+  { path: '/san-pham/:id', name: 'san-pham-detail', component: () => import('../views/SanPhamDetailView.vue'), meta: { tuDatMeta: true } },
   // M-20 đổi trả / bảo hành phía khách (công khai, xác thực bằng mã HĐ + SĐT)
   { path: '/doi-tra', name: 'doi-tra', component: () => import('../views/DoiTraView.vue') },
   { path: '/doi-tra/:ma', name: 'doi-tra-chi-tiet', component: () => import('../views/DoiTraChiTietView.vue') },
@@ -31,7 +33,7 @@ const routes = [
   // UC-AD-67: tra cứu hóa đơn điện tử mô phỏng theo mã — công khai
   { path: '/hoa-don-dien-tu/:ma?', name: 'hoa-don-dien-tu', component: () => import('../views/HoaDonDienTuView.vue') },
   // trang chính sách storefront (UC-AD-48): đổi trả, bảo hành, vận chuyển, thanh toán, bảo mật, điều khoản, liên hệ
-  { path: '/chinh-sach/:trang?', name: 'chinh-sach', component: () => import('../views/ChinhSachView.vue') },
+  { path: '/chinh-sach/:trang?', name: 'chinh-sach', component: () => import('../views/ChinhSachView.vue'), meta: { tuDatMeta: true } },
   { path: '/hoi-dap', name: 'hoi-dap', component: () => import('../views/HoiDapView.vue') },
   { path: '/dang-nhap/zalo', name: 'dang-nhap-zalo', component: () => import('../views/DangNhapZaloView.vue') },
   { path: '/thanh-toan-gia-lap/:id', name: 'thanh-toan-gia-lap', component: () => import('../views/ThanhToanGiaLapView.vue') },
@@ -62,6 +64,13 @@ router.beforeEach((to) => {
     return landingRoute.value
   }
   return true
+})
+
+// Tiêu đề tab + meta mô tả / Open Graph theo trang (UC-AD-82). Đợi nextTick: trang cũ (vd chi tiết sản phẩm)
+// trả meta về mặc định lúc unmount — đặt sau đó để không bị ghi đè. Trang quản trị: robots noindex.
+router.afterEach((to) => {
+  if (to.meta?.tuDatMeta) return
+  nextTick(() => apDungMeta(metaTrang({ ...TRANG[to.name], duongDan: to.fullPath, anTimKiem: !PUBLIC.includes(to.name) || !!TRANG[to.name]?.rieng }, window.location.origin)))
 })
 
 export default router

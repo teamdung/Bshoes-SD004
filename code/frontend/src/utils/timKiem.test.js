@@ -101,3 +101,17 @@ describe('debounce — gõ nhanh chỉ tính lần cuối', () => {
     expect(fn).not.toHaveBeenCalled()
   })
 })
+
+describe('doanKhop (UC-AD-81)', () => {
+  it('tô đậm không dấu nhưng giữ chữ có dấu', async () => {
+    const { doanKhop } = await import('./timKiem')
+    expect(doanKhop('Giày Đen Nike', 'den')).toEqual([{ chu: 'Giày ', khop: false }, { chu: 'Đen', khop: true }, { chu: ' Nike', khop: false }])
+  })
+  it('nhiều từ, nhiều chỗ; không khớp → một đoạn', async () => {
+    const { doanKhop } = await import('./timKiem')
+    expect(doanKhop('Nike Air Nike', 'nike').filter(d => d.khop).map(d => d.chu)).toEqual(['Nike', 'Nike'])
+    expect(doanKhop('Biti\'s Hunter', 'biti hun').filter(d => d.khop).map(d => d.chu)).toEqual(['Biti', 'Hun'])
+    expect(doanKhop('Vans', 'xyz')).toEqual([{ chu: 'Vans', khop: false }])
+    expect(doanKhop('', 'a')).toEqual([])
+  })
+})

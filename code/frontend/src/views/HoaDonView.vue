@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { ref, reactive } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
 import AppSelect from '../components/ui/AppSelect.vue'
@@ -9,16 +9,21 @@ import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import { useHoaDon } from '../composables/useHoaDon'
 import { useToast } from '../composables/useToast'
 import { vnd } from '../utils/format'
-import { moTaNgayGiao } from '../utils/phiShip'
 import { khachHangApi } from '../api/khachHang'
 import { printReceipt as printReceiptDoc } from '../utils/receipt'
 import { downloadJson, stamp } from '../utils/csv'
 import { xuLyTaoHoaDon, ketQuaTaoHoaDon } from '../utils/banTaiQuay'
+import BangThanhToan from '../components/ban-hang/BangThanhToan.vue'
+import QrChuyenKhoan from '../components/ban-hang/QrChuyenKhoan.vue'
+import HopThoaiQuay from '../components/ban-hang/HopThoaiQuay.vue'
 
 // The "Thuộc tính sản phẩm" tab has no panel behind it yet — flip to true once one
 // exists (the button is hidden, `leftTab` stays wired up).
 const SHOW_THUOC_TINH_TAB = false
 
+// `pos`: cùng trạng thái, gói reactive để truyền xuống BangThanhToan (ref tự mở trong template con)
+const posState = useHoaDon()
+const pos = reactive(posState)
 const {
   sanPham, khachHangOptions, voucherOptions, hinhThucOptions, isDemo, load,
   loadKhachHang, chonKhachVangLai,
@@ -31,7 +36,7 @@ const {
   soLuong, tamTinh, giamGia, phiShip, baoGiaShip, phaiTra, tienThua,
   diemKhach, toiDaDiem, diemDung, tienDiem,
   thanhToan, checkout,
-} = useHoaDon()
+} = posState
 const { notify } = useToast()
 
 // ---- xuất / nhập JSON danh mục sản phẩm bán tại quầy ----
@@ -123,14 +128,6 @@ async function timHoiVien() {
   }
 }
 
-const voucherSelectOptions = computed(() =>
-  voucherOptions.value.map(v => ({ value: v.value, label: v.label }))
-)
-const voucherModel = computed({
-  get: () => active.value.voucher,
-  set: v => { active.value.voucher = Number(v) },
-})
-
 // Adding a product narrows DANH SÁCH SẢN PHẨM to that product's name, so every
 // other biến thể (màu / kích thước) of the same shoe is on screen ready to add too.
 async function themVaLoc(p) {
@@ -178,8 +175,6 @@ async function hoanTraLine() {
 const showQR = ref(false)
 const qrAmount = ref(0)
 const qrLabel = ref('')
-const qrUrl = computed(() =>
-  `https://img.vietqr.io/image/970436-1234567890-compact2.png?amount=${qrAmount.value}&addInfo=${encodeURIComponent(active.value.ma || 'BShoes')}&accountName=BShoes`)
 
 // ---- UC-AD-32: một nút "Tạo hóa đơn" cho cả bán tại quầy lẫn giao hàng tận nơi ----
 async function taoHoaDon() {
@@ -232,20 +227,6 @@ async function doCheckout() {
 function huy() {
   if (confirm(`Huỷ hoá đơn ${active.value.ma}?`)) removeHoaDon(active.value.id)
 }
-
-// Bật "Giao hàng tận nơi": người nhận / SĐT mặc định lấy của khách đã chọn (nếu có).
-function batGiaoHang(on) {
-  const a = active.value
-  a.giaoHang = on
-  if (on) {
-    if (!a.nguoiNhan && a.idKhachHang) a.nguoiNhan = a.khachHang
-    if (!a.sdtNhan && a.sdt) a.sdtNhan = a.sdt
-  }
-}
-function boKhach() { chonKhachVangLai() }
-
-// Xuất / nhập JSON là việc kỹ thuật — gom vào menu "⋯".
-const showMenu = ref(false)
 
 // ---- quick add customer at the counter ----
 const showAddKH = ref(false)
@@ -464,141 +445,44 @@ function donMoi() {
       </div>
 
       <!-- ================= RIGHT COLUMN: một bảng Thanh toán (UC-AD-32) ================= -->
-      <div class="pos-right">
-        <div class="pos-panel-green">
-          <div class="d-flex align-items-center">
-            <h5 class="green-title mb-0">Thanh toán <span class="small fw-normal">· {{ active.ma }}</span></h5>
-            <div class="ms-auto position-relative">
-              <button class="btn btn-sm btn-white px-2" title="Khác" aria-label="Chức năng khác" @click="showMenu = !showMenu">⋯</button>
-              <div v-if="showMenu" class="pos-menu" @click="showMenu = false">
-                <button class="dropdown-item" @click="xuatJsonSanPham">Xuất JSON sản phẩm</button>
-                <button class="dropdown-item" @click="triggerNhapJson">Nhập sản phẩm từ JSON</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Khách: SĐT → tra cứu / thêm mới; để trống = khách lẻ -->
-          <h6 class="green-sub">Khách hàng</h6>
-          <div class="green-box">
-            <div v-if="active.idKhachHang" class="d-flex align-items-center gap-2">
-              <i class="bi bi-person-check"></i>
-              <span class="fw-semibold">{{ active.khachHang }}</span>
-              <span class="small">{{ active.sdt }}</span>
-              <button class="btn btn-sm btn-white ms-auto py-0" title="Bỏ khách, bán cho khách lẻ" @click="boKhach">Bỏ</button>
-            </div>
-            <template v-else>
-              <div class="input-group input-group-sm mb-1">
-                <input class="form-control" v-model="active.memberCode" placeholder="SĐT khách (để trống = khách lẻ)" @keyup.enter="timHoiVien" />
-                <button class="btn btn-white" @click="timHoiVien">Tra cứu</button>
-                <button class="btn btn-white" @click="openAddKH" title="Thêm khách hàng mới"><i class="bi bi-person-plus"></i></button>
-              </div>
-              <div class="green-note mb-0">Khách lẻ</div>
-            </template>
-          </div>
-
-          <label class="form-check green-check">
-            <input class="form-check-input" type="checkbox" :checked="active.giaoHang" @change="batGiaoHang($event.target.checked)">
-            <span class="form-check-label">Giao hàng tận nơi</span>
-          </label>
-
-          <dl class="green-fields">
-            <template v-if="active.giaoHang">
-              <div class="gf"><dt>Người nhận</dt><dd><input class="form-control form-control-sm" v-model="active.nguoiNhan" placeholder="Tên người nhận"></dd></div>
-              <div class="gf"><dt>SĐT nhận</dt><dd><input class="form-control form-control-sm" v-model="active.sdtNhan" placeholder="09xxxxxxxx"></dd></div>
-              <div class="gf"><dt>Địa chỉ</dt><dd><input class="form-control form-control-sm" v-model="active.diaChi" placeholder="Số nhà, đường, phường, tỉnh"></dd></div>
-              <div class="gf gf-note"><dt>Ghi chú</dt><dd><textarea class="form-control form-control-sm" rows="2" v-model="active.ghiChu"></textarea></dd></div>
-            </template>
-            <div class="gf"><dt>Tổng tiền hàng</dt><dd class="val">{{ vnd(tamTinh) }}</dd></div>
-            <div class="gf"><dt>Mã giảm giá</dt><dd><AppSelect v-model="voucherModel" :options="voucherSelectOptions" /></dd></div>
-            <!-- UC-AD-60: khách đã chọn có điểm thì cho dùng (tối đa 50% tiền hàng sau voucher) -->
-            <div v-if="active.idKhachHang && diemKhach" class="gf diem-pos"><dt>Dùng điểm</dt><dd>
-              <div class="input-group input-group-sm">
-                <input id="pos-diem" type="number" min="0" :max="toiDaDiem" class="form-control text-end" v-model.number="active.diemSuDung"
-                       :disabled="!toiDaDiem" placeholder="0" aria-label="Số điểm dùng">
-                <button type="button" class="btn btn-outline-primary" :disabled="!toiDaDiem" @click="active.diemSuDung = toiDaDiem">Tối đa</button>
-              </div>
-              <div class="small text-muted fw-normal">Có {{ diemKhach.diem }} điểm · hạng {{ diemKhach.tenHang }} · dùng tối đa {{ toiDaDiem }}
-                <span v-if="tienDiem" class="text-danger">· −{{ vnd(tienDiem) }}</span></div>
-            </dd></div>
-            <div v-if="active.giaoHang" class="gf phi-ship"><dt>Phí vận chuyển</dt><dd class="val">{{ baoGiaShip ? vnd(phiShip) : 'Nhập địa chỉ' }}
-              <div v-if="baoGiaShip" class="small text-muted fw-normal">{{ baoGiaShip.tenVung }} · giao {{ moTaNgayGiao(baoGiaShip.ngayGiaoDuKien) }}</div></dd></div>
-            <div class="gf"><dt>Thành tiền</dt><dd class="val strong">{{ vnd(phaiTra) }}</dd></div>
-            <div class="gf"><dt>Hình thức</dt><dd><AppSelect v-model="active.hinhThuc" :options="hinhThucOptions" /></dd></div>
-            <div class="gf"><dt>{{ active.giaoHang ? 'Khách trả trước' : 'Khách đưa' }}</dt><dd>
-              <input type="number" min="0" step="1000" class="form-control form-control-sm text-end" v-model.number="active.khachDua" placeholder="0">
-            </dd></div>
-            <div v-if="active.giaoHang" class="gf"><dt>Thu khi giao (COD)</dt><dd class="val">{{ vnd(Math.max(0, phaiTra - (Number(active.khachDua) || 0))) }}</dd></div>
-            <div v-else class="gf"><dt>Tiền thừa</dt><dd class="val">{{ vnd(tienThua) }}</dd></div>
-          </dl>
-
-          <div v-if="vuaTao" class="green-done" role="status">
-            <i class="bi bi-check-circle-fill"></i> {{ vuaTao.text }}
-            <router-link :to="vuaTao.link" class="ms-1">{{ vuaTao.linkText }} →</router-link>
-          </div>
-
-          <div class="green-actions">
-            <button class="btn btn-primary w-100 btn-lg" :disabled="gio.length === 0 || paying" @click="taoHoaDon">
-              <i class="bi bi-receipt"></i> {{ paying ? 'Đang tạo...' : 'Tạo hóa đơn' }}
-            </button>
-            <div class="d-flex gap-2">
-              <button class="btn btn-white flex-fill" :disabled="gio.length === 0" @click="inTamTinh">Phiếu tạm tính</button>
-              <button class="btn btn-outline-danger flex-fill" @click="huy">Hủy đơn</button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <BangThanhToan :pos="pos" :vua-tao="vuaTao" :paying="paying" @xuat-json="xuatJsonSanPham" @nhap-json="triggerNhapJson"
+                     @tim-hoi-vien="timHoiVien" @them-khach="openAddKH" @tao-hoa-don="taoHoaDon" @in-tam-tinh="inTamTinh" @huy="huy" />
     </div>
 
     <QrScanner v-model:open="showScanner" @detected="onScan" />
 
     <!-- VietQR bank-transfer modal -->
-    <div v-if="showQR" class="bs-overlay" @click.self="showQR = false">
-      <div class="bs-modal text-center">
-        <h5 class="mb-1">Chuyển khoản VietQR</h5>
-        <div class="text-muted small mb-2">Quét mã để thanh toán <b>{{ vnd(qrAmount) }}</b></div>
-        <div v-if="qrLabel" class="small mb-2" style="color:#0F52BA">{{ qrLabel }}</div>
-        <img :src="qrUrl" alt="VietQR" style="width:240px;height:240px;object-fit:contain" @error="e => e.target.style.opacity = .2" />
-        <div class="small text-muted mb-3">BShoes • VCB • 1234567890 • ND: {{ active.ma }}</div>
-        <div class="d-flex gap-2">
-          <button class="btn btn-outline-secondary flex-fill" @click="showQR = false">Huỷ</button>
-          <button class="btn btn-primary flex-fill" @click="confirmQR">Đã chuyển khoản</button>
-        </div>
-      </div>
-    </div>
+    <QrChuyenKhoan v-model:open="showQR" :so-tien="qrAmount" :nhan="qrLabel" :ma-don="active.ma" @xac-nhan="confirmQR" />
 
     <!-- Manual code entry modal -->
-    <div v-if="showManual" class="bs-overlay" @click.self="showManual = false">
-      <div class="bs-modal">
-        <h5 class="mb-3">Nhập mã sản phẩm</h5>
-        <div class="mb-3">
-          <label class="form-label small mb-1">Mã / Serial</label>
-          <input class="form-control" v-model="manualCode" placeholder="Nhập mã sản phẩm..." @keyup.enter="confirmManual" autofocus>
-        </div>
-        <div class="d-flex gap-2">
-          <button class="btn btn-outline-secondary flex-fill" @click="showManual = false">Đóng</button>
-          <button class="btn btn-primary flex-fill" @click="confirmManual">Thêm</button>
-        </div>
+    <HopThoaiQuay v-model:open="showManual">
+      <h5 class="mb-3">Nhập mã sản phẩm</h5>
+      <div class="mb-3">
+        <label class="form-label small mb-1">Mã / Serial</label>
+        <input class="form-control" v-model="manualCode" placeholder="Nhập mã sản phẩm..." @keyup.enter="confirmManual" autofocus>
       </div>
-    </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-secondary flex-fill" @click="showManual = false">Đóng</button>
+        <button class="btn btn-primary flex-fill" @click="confirmManual">Thêm</button>
+      </div>
+    </HopThoaiQuay>
 
     <!-- Quick add-customer modal -->
-    <div v-if="showAddKH" class="bs-overlay" @click.self="showAddKH = false">
-      <div class="bs-modal">
-        <h5 class="mb-3">Thêm khách hàng mới</h5>
-        <div class="mb-2"><label class="form-label small mb-1">Tên khách hàng *</label><input class="form-control form-control-sm" v-model="newKH.ten"></div>
-        <div class="row g-2 mb-2">
-          <div class="col-7"><label class="form-label small mb-1">SĐT</label><input class="form-control form-control-sm" v-model="newKH.sdt"></div>
-          <div class="col-5"><label class="form-label small mb-1">Giới tính</label>
-            <select class="form-select form-select-sm" v-model="newKH.gioiTinh"><option>Nam</option><option>Nữ</option></select></div>
-        </div>
-        <div class="mb-2"><label class="form-label small mb-1">Email</label><input class="form-control form-control-sm" v-model="newKH.email"></div>
-        <div class="mb-3"><label class="form-label small mb-1">Địa chỉ</label><input class="form-control form-control-sm" v-model="newKH.diaChi"></div>
-        <div class="d-flex gap-2">
-          <button class="btn btn-outline-secondary flex-fill" @click="showAddKH = false">Huỷ</button>
-          <button class="btn btn-primary flex-fill" @click="saveKH">Lưu &amp; gán</button>
-        </div>
+    <HopThoaiQuay v-model:open="showAddKH">
+      <h5 class="mb-3">Thêm khách hàng mới</h5>
+      <div class="mb-2"><label class="form-label small mb-1">Tên khách hàng *</label><input class="form-control form-control-sm" v-model="newKH.ten"></div>
+      <div class="row g-2 mb-2">
+        <div class="col-7"><label class="form-label small mb-1">SĐT</label><input class="form-control form-control-sm" v-model="newKH.sdt"></div>
+        <div class="col-5"><label class="form-label small mb-1">Giới tính</label>
+          <select class="form-select form-select-sm" v-model="newKH.gioiTinh"><option>Nam</option><option>Nữ</option></select></div>
       </div>
-    </div>
+      <div class="mb-2"><label class="form-label small mb-1">Email</label><input class="form-control form-control-sm" v-model="newKH.email"></div>
+      <div class="mb-3"><label class="form-label small mb-1">Địa chỉ</label><input class="form-control form-control-sm" v-model="newKH.diaChi"></div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-secondary flex-fill" @click="showAddKH = false">Huỷ</button>
+        <button class="btn btn-primary flex-fill" @click="saveKH">Lưu &amp; gán</button>
+      </div>
+    </HopThoaiQuay>
     <input ref="jsonInput" type="file" accept=".json,application/json" class="d-none" @change="nhapJsonSanPham">
   </AppShell>
 </template>
@@ -658,66 +542,7 @@ function donMoi() {
 .pos-cart-actions, .pos-queue-foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .pos-queue-foot { justify-content: space-between; align-items: center; padding-top: 6px; }
 
-/* ---- right green panel ---- */
-.pos-right { position: sticky; top: 16px; }
-.pos-panel-green {
-  background: var(--c-primary);
-  border-radius: var(--radius);
-  padding: 14px;
-  color: #fff;
-}
-.green-title { font-weight: 700; margin: 2px 0 10px; }
-.green-sub { font-weight: 600; margin: 12px 0 8px; opacity: .95; }
-.green-box { background: rgba(255,255,255,.12); border-radius: var(--radius-sm); padding: 10px; }
-.green-box .input-group-text { background: #fff; }
-
-/* Actions inside the green panel: white on green. `btn-primary` here was the same
-   green as the panel behind it, so "Thêm khách hàng mới" / "Khách vãng lai" /
-   "Nhập sdt" read as flat text with no visible button edge. */
-.btn-white {
-  background: #fff;
-  color: var(--c-primary);
-  border-color: #fff;
-  font-weight: 600;
-}
-.btn-white:hover:not(:disabled) { background: #f0f0f0; color: var(--c-primary); }
-.btn-white:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-/* inside an input-group both the field and the button are white — keep a visible seam */
-.green-box .input-group .btn-white { border-left: 1px solid var(--c-border); }
-
-.green-note { font-size: 12.5px; opacity: .9; padding: 8px 10px; background: rgba(255,255,255,.12); border-radius: var(--radius-sm); }
-
-/* ---- UC-AD-32: ô tích giao hàng, dòng kết quả, menu ⋯ ---- */
-.green-check { display: flex; align-items: center; gap: 8px; margin: 12px 0 8px; font-weight: 600; cursor: pointer; }
-.green-check .form-check-input { margin: 0; width: 18px; height: 18px; border: 2px solid #fff; cursor: pointer; }
-.green-done { margin-top: 12px; padding: 8px 10px; border-radius: var(--radius-sm); background: #fff; color: var(--c-primary); font-weight: 600; font-size: 13px; }
-.green-done a { color: var(--c-primary); }
-.pos-menu {
-  position: absolute; right: 0; top: 110%; z-index: 20; min-width: 210px;
-  background: #fff; border-radius: var(--radius-sm); box-shadow: 0 6px 20px rgba(0,0,0,.15); padding: 4px 0;
-}
-.pos-menu .dropdown-item { font-size: 13px; padding: 6px 12px; }
-
-.green-fields { display: flex; flex-direction: column; gap: 6px; margin: 0; }
-.gf { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 8px; }
-.gf dt { font-weight: 500; font-size: 13px; opacity: .95; }
-.gf dd { margin: 0; }
-.gf .val { background: #fff; color: var(--c-text); border-radius: var(--radius-sm); padding: 4px 8px; text-align: right; font-weight: 600; }
-.gf .val.strong { color: var(--c-primary); }
-.gf-note { grid-template-columns: 130px 1fr; align-items: start; }
-
-.green-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
-.green-actions .btn-primary { background: #fff; color: var(--c-primary); border-color: #fff; font-weight: 600; }
-.green-actions .btn-primary:hover:not(:disabled) { background: #f0f0f0; }
-.green-actions .btn-outline-danger { background: transparent; color: #ffdede; border-color: #ffb3b3; }
-.green-actions .btn-light:disabled { opacity: .5; }
-
-/* lightweight modal overlay (VietQR / add-customer) */
-.bs-overlay { position: fixed; inset: 0; background: rgba(15,23,20,.5); display: flex; align-items: center; justify-content: center; z-index: 1080; }
-.bs-modal { background: #fff; border-radius: 12px; padding: 20px; width: 340px; max-width: 92vw; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
-
 @media (max-width: 992px) {
   .pos-grid { grid-template-columns: 1fr; }
-  .pos-right { position: static; }
 }
 </style>
