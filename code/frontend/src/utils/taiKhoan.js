@@ -84,8 +84,11 @@ export function dongDiaChi(a) {
   return [a?.diaChiThem, a?.phuong, a?.thanhPho].map(t).filter(Boolean).join(', ')
 }
 
-/** ?redirect sau khi đăng nhập / đăng ký: chỉ nhận đường dẫn nội bộ, không theo ra trang ngoài. */
-export function duongDanQuayLai(r, macDinh = '/tai-khoan') {
+/**
+ * ?redirect sau khi đăng nhập / đăng ký: chỉ nhận đường dẫn nội bộ, không theo ra trang ngoài.
+ * Không có trang cần quay lại → về cửa hàng (UC-AD-85), khách tiếp tục mua sắm thay vì vào trang Tài khoản.
+ */
+export function duongDanQuayLai(r, macDinh = '/home') {
   return typeof r === 'string' && r.startsWith('/') && !r.startsWith('//') ? r : macDinh
 }
 
