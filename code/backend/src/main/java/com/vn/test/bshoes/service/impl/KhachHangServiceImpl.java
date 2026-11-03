@@ -226,7 +226,9 @@ public class KhachHangServiceImpl implements KhachHangService {
     public KhachHangDto login(String username, String password) {
         String u = clean(username);
         if (u == null || password == null) return null;
+        // Có "@" → email; không thì số điện thoại, không khớp số nào thì thử tên đăng nhập (UC-AD-84).
         KhachHang e = u.contains("@") ? repo.findActiveByEmail(u) : repo.findActiveBySoDienThoai(u);
+        if (e == null && !u.contains("@")) e = repo.findActiveByTenDangNhap(u);
         if (e == null || Boolean.FALSE.equals(e.getTrangThai())) return null;
         if (!PasswordHasher.matches(password, e.getMatKhau())) return null;
         return toDto(e);
