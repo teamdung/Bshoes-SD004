@@ -2,7 +2,6 @@
 import { ref, reactive } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
-import AppSelect from '../components/ui/AppSelect.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import QrScanner from '../components/ui/QrScanner.vue'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
@@ -508,8 +507,8 @@ function donMoi() {
 .pos-left { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
 /* ---- tab strips ---- */
-.pos-toptabs, .pos-tabs { display: flex; gap: 4px; }
-.pos-toptab, .pos-tab {
+.pos-toptabs { display: flex; gap: 4px; }
+.pos-toptab {
   padding: 6px 16px;
   border: 1px solid var(--c-border);
   border-bottom: none;
@@ -521,8 +520,6 @@ function donMoi() {
   cursor: pointer;
 }
 .pos-toptab.active { background: var(--c-surface); color: var(--c-text); }
-.pos-tab { background: #eef1f4; }
-.pos-tab.active { background: var(--c-primary); color: #fff; border-color: var(--c-primary); }
 
 /* ---- panels ---- */
 .pos-panel { padding: 10px 12px; }

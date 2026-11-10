@@ -32,7 +32,7 @@ import SaoDiem from '../components/ui/SaoDiem.vue'
 import { diemVN } from '../utils/danhGia'
 import { themDaXem, docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
 import { cuaHangApi } from '../api/cuaHang'
-import { conBanTuServer } from '../utils/cuaHang'
+import { conBanTuServer, ANH_MAC_DINH as PLACEHOLDER } from '../utils/cuaHang'
 import { docThamSo, duongDanSanPham, duongDanDanhMuc } from '../utils/slug'
 import { metaSanPham, apDungMeta } from '../utils/seo'
 import { vnd } from '../utils/format'
@@ -45,7 +45,6 @@ const { soLuong: cartCount, add: addToCart } = useCart()
 const { canDangNhap, isAuthed } = useCustomerAuth()
 const { notify } = useToast()
 
-const PLACEHOLDER = '/images/shoes/img_shoe_10001.png'
 const sp = ref(null)
 
 // ---- yêu thích (UC-AD-56): nút tim + số người yêu thích ----
@@ -483,7 +482,6 @@ watch(() => route.params.id, moi => {
 .tag-out { position:absolute; top:12px; left:12px; background:#556; color:#fff; font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; }
 .price-box { color:#0F52BA; font-weight:800; font-size:26px; }
 .price-old { color:#aab; text-decoration:line-through; font-size:16px; }
-.p-star { color:#E8A317; font-size:12px; }
 .lbl { font-size:12px; font-weight:600; color:#6b7280; }
 .opt { border:1px solid #d5dbe2; background:#fff; border-radius:8px; padding:5px 14px; font-size:13px; font-weight:600; color:#374151; cursor:pointer; }
 .opt.on { border-color:#0F52BA; background:#E8F0FC; color:#0B3E8F; }

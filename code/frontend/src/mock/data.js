@@ -72,18 +72,6 @@ export const mauSacList = ['Đen', 'Trắng', 'Đỏ', 'Xanh', 'Hồng cánh sen
 export const kichThuocList = ['38', '39', '40', '41', '42', '43']
 export const xuatXuList = ['Việt Nam', 'Trung Quốc', 'Indonesia']
 
-// NetBeans Pnl_3 tab "Thuộc tính" — the attribute-manager table (Loại thuộc tính / Tên thuộc tính).
-export const thuocTinh = [
-  { id: 1, ma: 'TT1', loai: 'Màu sắc', ten: 'Hồng cánh sen', moTa: '' },
-  { id: 2, ma: 'TT2', loai: 'Màu sắc', ten: 'Tím', moTa: '' },
-  { id: 3, ma: 'TT3', loai: 'Kích thước', ten: '31-32', moTa: '' },
-  { id: 4, ma: 'TT4', loai: 'Chất liệu', ten: 'Foam', moTa: '' },
-  { id: 5, ma: 'TT5', loai: 'Thương hiệu', ten: 'Nike', moTa: '' },
-]
-
-// The radio group of attribute types in the "Thông tin thuộc tính" inspector.
-export const loaiThuocTinhList = ['Loại sản phẩm', 'Màu sắc', 'Chất liệu', 'Kiểu dáng', 'Kiểu cỡ giày', 'Kiểu dây giày', 'Thương hiệu']
-
 // ---- preview/hoa-don.html (POS) ----
 // POS catalogue rows are VARIANTS (san_pham_chi_tiet): one sản phẩm (`idSanPham`)
 // has many màu sắc / kích thước. Several variants per product here so the offline
@@ -96,8 +84,6 @@ export const posSanPham = [
   { id: 6, ma: 'SP6', idSanPham: 2, ten: 'Adidas Ultraboost', mau: 'Đen', size: '41', ton: 9, gia: 2500000, imageUrl: '/images/shoes/img_shoe_10003.png' },
   { id: 3, ma: 'SP3', idSanPham: 3, ten: 'Converse Classic', mau: 'Đỏ', size: '39', ton: 20, gia: 1200000, imageUrl: '/images/shoes/img_shoe_10005.png' },
 ]
-
-export const posKhachHang = ['Khách lẻ', 'Nguyễn Văn A', 'Trần Thị B']
 
 export const posVouchers = [
   { value: 0, label: 'Không' },

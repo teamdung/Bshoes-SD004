@@ -1,11 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { TT, trangThaiLabel, trangThaiTone, thaoTac, laHoaDonChoQuay } from './hoaDonTrangThai'
+import { TT, TT_LABEL, trangThaiTone, thaoTac, laHoaDonChoQuay } from './hoaDonTrangThai'
 
 describe('hoaDonTrangThai — bộ mã CSDL mới 0–4', () => {
   it('nhãn khớp backend HoaDonTrangThai.label', () => {
-    expect([0, 1, 2, 3, 4].map(trangThaiLabel)).toEqual(
+    expect([0, 1, 2, 3, 4].map(c => TT_LABEL[c])).toEqual(
       ['Chờ xác nhận', 'Đã xác nhận', 'Đang giao', 'Hoàn thành', 'Đã hủy'])
-    expect(trangThaiLabel(5)).toBe('Khác')
   })
 
   it('chỉ Hoàn thành là success, Đã hủy là danger', () => {

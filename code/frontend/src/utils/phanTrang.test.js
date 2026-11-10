@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tongTrang, kepTrang, catTrang, khoangHienThi, dsNutTrang, docTrang } from './phanTrang'
+import { tongTrang, kepTrang, khoangHienThi, dsNutTrang, docTrang } from './phanTrang'
 
 const ds = Array.from({ length: 23 }, (_, i) => i + 1)
 
@@ -13,12 +13,6 @@ describe('phân trang (UC-AD-75)', () => {
     expect(kepTrang(9, 23, 10)).toBe(3)
     expect(kepTrang(0, 23, 10)).toBe(1)
     expect(kepTrang('abc', 23, 10)).toBe(1)
-  })
-  it('cắt đúng mục của trang; trang cuối thiếu mục', () => {
-    expect(catTrang(ds, 1, 10)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-    expect(catTrang(ds, 3, 10)).toEqual([21, 22, 23])
-    expect(catTrang(ds, 99, 5)).toEqual([21, 22, 23])
-    expect(catTrang([], 1, 5)).toEqual([])
   })
   it('khoảng hiển thị', () => {
     expect(khoangHienThi(2, 23, 10)).toEqual({ tu: 11, den: 20, tong: 23 })

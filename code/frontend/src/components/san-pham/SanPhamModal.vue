@@ -11,6 +11,7 @@ import { validateImageFile } from '../../utils/upload'
 import { uploadApi } from '../../api/upload'
 import { doiCho, TOI_DA_ANH } from '../../utils/anhSanPham'
 import { rollup, khoangGia } from '../../utils/sanPhamQl'
+import { ANH_MAC_DINH as PLACEHOLDER } from '../../utils/cuaHang'
 
 const open = defineModel('open', { type: Boolean, default: false })
 // sản phẩm đang xem / sửa (màn cha giữ, modal sửa trực tiếp các ô)
@@ -22,7 +23,6 @@ const props = defineProps({
 const emit = defineEmits(['luu', 'tao-moi', 'an', 'them-bien-the', 'xem-bien-the'])
 const { notify } = useToast()
 
-const PLACEHOLDER = '/images/shoes/img_shoe_10001.png'
 function onImgError(e) { e.target.style.visibility = 'hidden' }
 
 // ---- thư viện ảnh sản phẩm ----

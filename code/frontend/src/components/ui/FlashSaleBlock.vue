@@ -7,13 +7,13 @@ import { useRouter } from 'vue-router'
 import { vnd } from '../../utils/format'
 import { trangThaiCt, conLaiMs, nhanDemNguoc, lechGio, tienDo, conMuaDuoc } from '../../utils/flashSale'
 import { duongDanSanPham } from '../../utils/slug'
+import { ANH_MAC_DINH as PLACEHOLDER, anhDuPhong as anhLoi } from '../../utils/cuaHang'
 
 const props = defineProps({
   duLieu: { type: Object, default: null },   // FlashSaleDto: { gioServer, chuongTrinh: [...] }
 })
 const emit = defineEmits(['doi-gio'])
 const router = useRouter()
-const PLACEHOLDER = '/images/shoes/img_shoe_10001.png'
 
 const lech = ref(0)
 const now = ref(Date.now())
@@ -39,7 +39,6 @@ onMounted(() => { tick(); timer = setInterval(tick, 1000) })
 onBeforeUnmount(() => clearInterval(timer))
 
 function moChiTiet(h) { if (h.idSanPham) router.push(duongDanSanPham(h)) }
-function anhLoi(e) { if (!e.target.dataset.duPhong) { e.target.dataset.duPhong = '1'; e.target.src = PLACEHOLDER } }
 </script>
 
 <template>

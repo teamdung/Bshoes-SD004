@@ -16,10 +16,6 @@ export const TT_LABEL = Object.freeze({
   4: 'Đã hủy',
 })
 
-export function trangThaiLabel(code) {
-  return TT_LABEL[code] ?? 'Khác'
-}
-
 // Mức màu cho StatusBadge / badge-soft: warning = đang chờ xử lý, info = đang chạy, success, danger.
 export function trangThaiTone(code) {
   return { 0: 'warning', 1: 'info', 2: 'info', 3: 'success', 4: 'danger' }[code] || 'secondary'

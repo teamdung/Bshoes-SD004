@@ -1,7 +1,6 @@
 package com.vn.test.bshoes.security;
 
 import com.vn.test.bshoes.controller.AuthController;
-import com.vn.test.bshoes.dto.KhachHangDto;
 import com.vn.test.bshoes.dto.LoginRequest;
 import com.vn.test.bshoes.dto.LoginResponse;
 import com.vn.test.bshoes.service.AuthService;

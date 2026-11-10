@@ -36,10 +36,6 @@ public interface NhanVienRepository extends JpaRepository<NhanVien, Integer> {
     @Query("select n from NhanVien n left join fetch n.idVaiTro where n.taiKhoan = ?1")
     NhanVien findWithVaiTroByTaiKhoan(String taiKhoan);
 
-    boolean existsByMaNhanVien(String ma);
-
-    boolean existsByTaiKhoan(String tk);
-
     /** Quên mật khẩu: tìm nhân viên theo email (UC-AD-46). */
     @Query("select n from NhanVien n left join fetch n.idVaiTro where lower(n.email) = lower(?1) and (n.trangThaiXoa = false or n.trangThaiXoa is null)")
     NhanVien findActiveByEmail(String email);
