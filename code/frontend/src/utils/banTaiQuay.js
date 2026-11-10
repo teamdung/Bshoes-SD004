@@ -57,3 +57,11 @@ export function dongThanhToanTaoHoaDon({ giaoHang, hinhThuc, phaiTra, khachDua }
   }
   return tachThanhToan(hinhThuc, phai, khachDua)
 }
+
+/**
+ * Tên hiển thị của một tab đơn ở quầy (UC-AD-88): mã hóa đơn thật khi đã có trên server, còn tab
+ * chưa thêm sản phẩm nào (chỉ nằm trên máy, UC-AD-87) thì là "Đơn mới" — không bịa mã HD tạm.
+ */
+export function tenDon(h) {
+  return h?.ma || 'Đơn mới'
+}

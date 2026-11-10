@@ -101,7 +101,8 @@ export function useHoaDon() {
   function blankInvoice() {
     seqHD++
     return {
-      id: -seqHD, serverId: null, ma: 'HD' + pad(seqHD),
+      // chưa có mã: mã HD thật do server cấp khi thêm sản phẩm đầu tiên (UC-AD-88)
+      id: -seqHD, serverId: null, ma: '',
       nhanVien: user.value?.ten || 'admin', khachHang: 'Khách lẻ',
       khachType: 'vanglai',              // 'hoivien' | 'vanglai' (chip in the inspector)
       idKhachHang: null,
@@ -150,6 +151,8 @@ export function useHoaDon() {
     if (inv.serverId && inv.trangThai !== 'Hoàn thành') {
       hoaDonApi.huyHoaDon(inv.serverId).catch(e => console.warn('huy offline', e))
     }
+    // tab trống duy nhất: X không làm gì — đóng rồi mở tab trống khác là vô nghĩa (UC-AD-88)
+    if (hoaDons.value.length === 1 && isPristineLocal(inv)) return
     hoaDons.value.splice(idx, 1)
     if (hoaDons.value.length === 0) { createHoaDon(); return }
     if (activeId.value === id) {
