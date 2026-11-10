@@ -65,3 +65,6 @@ export function dongThanhToanTaoHoaDon({ giaoHang, hinhThuc, phaiTra, khachDua }
 export function tenDon(h) {
   return h?.ma || 'Đơn mới'
 }
+
+/** UC-AD-89: mỗi thu ngân mở tối đa 5 đơn cùng lúc (khớp HoaDonServiceImpl.MAX_PENDING). */
+export const TOI_DA_DON_MO = 5

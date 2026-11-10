@@ -17,6 +17,13 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
 
     long countByTrangThaiAndLoaiHoaDon(Integer trangThai, Boolean loaiHoaDon);
 
+    /** UC-AD-89: số hóa đơn chờ tại quầy của một thu ngân. */
+    long countByTrangThaiAndLoaiHoaDonAndIdNhanVien_Id(Integer trangThai, Boolean loaiHoaDon, Integer idNhanVien);
+
+    long countByTrangThaiAndLoaiHoaDonAndIdNhanVienIsNull(Integer trangThai, Boolean loaiHoaDon);
+
+    List<HoaDon> findByTrangThaiAndLoaiHoaDonAndIdNhanVien_Id(Integer trangThai, Boolean loaiHoaDon, Integer idNhanVien);
+
     /**
      * Khách tra cứu đơn (chưa có đăng nhập cho khách): phải khớp CẢ SĐT lẫn mã đơn, chỉ
      * SĐT thì ai biết số điện thoại cũng xem được đơn người khác (UC-MH-02).

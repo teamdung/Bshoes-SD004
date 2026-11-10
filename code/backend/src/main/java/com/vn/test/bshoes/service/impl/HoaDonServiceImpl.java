@@ -54,8 +54,8 @@ public class HoaDonServiceImpl implements HoaDonService {
 
     private static final Logger log = LoggerFactory.getLogger(HoaDonServiceImpl.class);
 
-    /** Max number of pending POS invoices open at once — parity with legacy POS. */
-    private static final int MAX_PENDING = 3;
+    /** UC-AD-89: số hóa đơn chờ tại quầy tối đa MỖI thu ngân mở cùng lúc. */
+    public static final int MAX_PENDING = 5;
     /** Tên người thao tác ghi vào lịch sử khi không phải nhân viên. */
     public static final String HE_THONG = "Hệ thống";
     public static final String KHACH_HANG = "Khách hàng";
@@ -273,6 +273,14 @@ public class HoaDonServiceImpl implements HoaDonService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<HoaDonDto> findCart(Integer idNhanVien) {
+        if (idNhanVien == null) return findCart();
+        return hoaDonRepository.findByTrangThaiAndLoaiHoaDonAndIdNhanVien_Id(CHO_XAC_NHAN, POS, idNhanVien)
+                .stream().map(this::toDto).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<PosSanPhamDto> posProducts() {
         List<SanPhamChiTiet> ds = sanPhamChiTietRepository.findAvailable();
         Map<Integer, GiaBanService.GiaApDung> km = giaBanService.giaKhuyenMai(ds.stream().map(SanPhamChiTiet::getId).toList());
@@ -326,8 +334,12 @@ public class HoaDonServiceImpl implements HoaDonService {
     @Override
     @Transactional
     public HoaDonDto createEmpty(Integer idNhanVien) {
-        if (hoaDonRepository.countByTrangThaiAndLoaiHoaDon(CHO_XAC_NHAN, POS) >= MAX_PENDING) {
-            throw new IllegalStateException("Đã đạt tối đa " + MAX_PENDING + " hoá đơn chờ. Hãy thanh toán hoặc huỷ bớt.");
+        // UC-AD-89: giới hạn tính theo từng thu ngân, không chung cả cửa hàng.
+        long dangMo = idNhanVien != null
+                ? hoaDonRepository.countByTrangThaiAndLoaiHoaDonAndIdNhanVien_Id(CHO_XAC_NHAN, POS, idNhanVien)
+                : hoaDonRepository.countByTrangThaiAndLoaiHoaDonAndIdNhanVienIsNull(CHO_XAC_NHAN, POS);
+        if (dangMo >= MAX_PENDING) {
+            throw new IllegalStateException("Bạn đang mở đủ " + MAX_PENDING + " hóa đơn chờ — hãy thanh toán hoặc hủy bớt rồi mở đơn mới.");
         }
         HoaDon h = newHoaDon(POS);
         if (idNhanVien != null) {

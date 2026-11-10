@@ -12,7 +12,7 @@ import { vnd } from '../utils/format'
 import { khachHangApi } from '../api/khachHang'
 import { printReceipt as printReceiptDoc } from '../utils/receipt'
 import { downloadJson, stamp } from '../utils/csv'
-import { xuLyTaoHoaDon, ketQuaTaoHoaDon, tenDon } from '../utils/banTaiQuay'
+import { xuLyTaoHoaDon, ketQuaTaoHoaDon, tenDon, TOI_DA_DON_MO } from '../utils/banTaiQuay'
 import BangThanhToan from '../components/ban-hang/BangThanhToan.vue'
 import QrChuyenKhoan from '../components/ban-hang/QrChuyenKhoan.vue'
 import HopThoaiQuay from '../components/ban-hang/HopThoaiQuay.vue'
@@ -278,6 +278,11 @@ function printReceipt(data) {
 function inTamTinh() { printReceipt(buildReceipt(false)) }
 // "+ Đơn mới": mở thêm một giỏ trống (trước đây nút này tên "Tạo hóa đơn" dễ nhầm là chốt đơn).
 function donMoi() {
+  // UC-AD-89: mỗi thu ngân tối đa 5 đơn cùng lúc — báo ngay, không mở thêm tab
+  if (hoaDons.value.length >= TOI_DA_DON_MO) {
+    notify(`Mỗi thu ngân chỉ mở tối đa ${TOI_DA_DON_MO} đơn cùng lúc — hãy thanh toán hoặc hủy bớt đơn.`, 'warning')
+    return
+  }
   const hd = createHoaDon()
   vuaTao.value = null
   notify('Đã mở thêm một đơn mới', 'success')
@@ -410,8 +415,8 @@ function donMoi() {
         <!-- Danh sách hóa đơn (invoice queue) -->
         <section class="card pos-panel">
           <header class="pos-panel-head">
-            <h6 class="pos-title">ĐƠN ĐANG MỞ</h6>
-            <button class="btn btn-sm btn-primary" @click="donMoi"><i class="bi bi-plus-lg"></i> Đơn mới</button>
+            <h6 class="pos-title">ĐƠN ĐANG MỞ <span class="small fw-normal" :class="hoaDons.length >= TOI_DA_DON_MO ? 'text-danger' : 'text-muted'" data-testid="so-don-mo">{{ hoaDons.length }}/{{ TOI_DA_DON_MO }}</span></h6>
+            <button class="btn btn-sm btn-primary" :title="hoaDons.length >= TOI_DA_DON_MO ? `Đã mở đủ ${TOI_DA_DON_MO} đơn` : 'Mở thêm đơn'" @click="donMoi"><i class="bi bi-plus-lg"></i> Đơn mới</button>
           </header>
           <div class="table-scroll" style="height: 150px">
             <table class="table table-sm table-hover align-middle pos-table mb-0">
