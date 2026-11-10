@@ -22,7 +22,7 @@ import { downloadJson, stamp } from '../utils/csv'
 import { bienTheApi } from '../api/bienThe'
 import { sanPhamApi } from '../api/sanPham'
 import { uploadApi } from '../api/upload'
-import { rollup, khoangGia } from '../utils/sanPhamQl'
+import { rollup } from '../utils/sanPhamQl'
 import SanPhamModal from '../components/san-pham/SanPhamModal.vue'
 import ThungRacModal from '../components/san-pham/ThungRacModal.vue'
 import NhapKhoPanel from '../components/panels/NhapKhoPanel.vue'
@@ -391,14 +391,14 @@ async function ctAn() {
               <thead><tr>
                 <th class="text-center">STT</th><th>Mã SP</th><th>Tên sp</th><th>Chất liệu</th>
                 <th>Kiểu dáng</th><th>Thương hiệu</th>
-                <th class="text-end">Giá bán</th><th class="text-center">Biến thể</th>
+                <th>Loại giày</th><th class="text-center">Biến thể</th>
                 <th class="text-end">Tồn</th><th>Trạng thái</th><th class="text-center">Chi tiết</th>
               </tr></thead>
               <tbody>
                 <tr v-for="(p, i) in spRows" :key="p.id" :class="{ 'row-active': p.id === spSelectedId }" @click="selectSP(p)" @dblclick="openBienThe(p)" title="Double-click để xem biến thể">
                   <td class="text-center">{{ i + 1 }}</td><td class="fw-medium">{{ p.ma }}</td><td>{{ p.ten }}</td>
                   <td>{{ p.chatLieu }}</td><td>{{ p.kieuDang || '—' }}</td><td>{{ p.thuongHieu }}</td>
-                  <td class="text-end" :class="{ 'text-danger': !rollup(p).soBienThe }">{{ khoangGia(p) }}</td>
+                  <td>{{ p.loaiSP || '—' }}</td>
                   <td class="text-center">{{ rollup(p).soBienThe }}</td>
                   <td class="text-end">{{ rollup(p).tongTon }}</td>
                   <td>{{ rollup(p).dangBan ? 'Đang bán' : 'Chưa bán' }}</td>
