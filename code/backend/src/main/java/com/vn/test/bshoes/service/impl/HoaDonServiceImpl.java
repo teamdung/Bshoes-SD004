@@ -913,6 +913,18 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (tt == null || !(tt == CHO_XAC_NHAN || tt == DA_XAC_NHAN)) {
             throw new IllegalStateException("Chỉ hủy được hóa đơn 'Chờ xác nhận' hoặc 'Đã xác nhận'.");
         }
+        // UC-AD-87: hóa đơn chờ ở quầy chưa có khoản thanh toán nào chỉ là giỏ tạm của thu ngân —
+        // hủy tại quầy thì hoàn kho rồi xóa hẳn, không thành hóa đơn "Đã hủy" trong lịch sử.
+        if (tt == CHO_XAC_NHAN && !Boolean.TRUE.equals(h.getLoaiHoaDon()) && ghiChuLichSu == null
+                && thanhToanHoaDonRepository.findByHoaDon(idHoaDon).isEmpty()) {
+            HoaDonDto truoc = toDto(h);
+            hoanKho(idHoaDon);
+            hoaDonChiTietRepository.deleteAll(hoaDonChiTietRepository.findByHoaDon(idHoaDon));
+            lichSuHoaDonRepository.deleteAll(lichSuHoaDonRepository.findByHoaDon(idHoaDon));
+            hoaDonRepository.delete(h);
+            truoc.setTrangThai(label(DA_HUY));
+            return truoc;
+        }
         hoanKho(idHoaDon);
         hoanTien(h);
         boolean gioTam = tt == CHO_XAC_NHAN && !Boolean.TRUE.equals(h.getLoaiHoaDon());

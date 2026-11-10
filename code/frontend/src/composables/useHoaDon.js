@@ -128,17 +128,14 @@ export function useHoaDon() {
   const selectedLineId = ref(null)
 
   function pad(n) { return String(n).padStart(3, '0') }
-  // Creates a new invoice tab. The local row appears instantly (so the queue never
-  // empties); in the background it persists a real pending hoa_don (trang_thai=0) and
-  // patches in the server id + ma. checkout() reuses that serverId (no duplicate).
+  // Creates a new invoice tab — LOCAL only (UC-AD-87). The server hoa_don is created the
+  // first time a product is added (ensureServerInvoice), so opening the screen, "Đơn mới"
+  // or closing the last tab no longer leaves empty "Chờ xác nhận" invoices behind.
   function createHoaDon() {
     const hd = blankInvoice()
     hoaDons.value.push(hd)
     activeId.value = hd.id
     selectedLineId.value = null
-    hoaDonApi.createEmpty(nvId())
-      .then(inv => { hd.serverId = inv.id; if (inv.ma) hd.ma = inv.ma })
-      .catch(e => console.warn('createEmpty offline — local-only invoice', e))
     return hd
   }
   function switchHoaDon(id) {
@@ -295,7 +292,10 @@ export function useHoaDon() {
   const gio = computed(() => active.value.gio)
   const selectedLine = computed(() => active.value.gio.find(l => l.id === selectedLineId.value) || null)
 
-  // Ensure the active invoice is persisted (trang_thai=0) so items can attach to it.
+  // Ensure the active invoice is persisted (trang_thai=0) so items can attach to it —
+  // called when the first product is added (UC-AD-87). Offline (no HTTP response) → null,
+  // the cart stays local; the server REFUSING (e.g. too many pending invoices) is thrown
+  // so the cashier sees why instead of silently ringing up unreserved stock.
   async function ensureServerInvoice(inv) {
     if (inv.serverId) return inv.serverId
     try {
@@ -303,7 +303,10 @@ export function useHoaDon() {
       inv.serverId = s.id
       if (s.ma) inv.ma = s.ma
       return s.id
-    } catch (e) { return null }
+    } catch (e) {
+      if (e?.response) throw e
+      return null
+    }
   }
 
   // Rebuild the local cart from a server HoaDonDto, enriching each line with product
