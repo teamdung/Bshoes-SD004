@@ -11,8 +11,9 @@ import { useAuth } from './useAuth'
 import { posSanPham, posHinhThuc } from '../mock/data'
 import { dongThanhToanTaoHoaDon } from '../utils/banTaiQuay'
 import { tinhGiamGia } from '../utils/voucher'
-import { gioHangApi } from '../api/gioHang'
-import { phaiTraCoShip, taoBaoGiaShip } from '../utils/phiShip'
+import { phaiTraCoShip } from '../utils/phiShip'
+import { hangSauBaoGia, ghepDiaChi } from '../utils/vanChuyen'
+import { debounce } from '../utils/timKiem'
 import { toiDaDung, kepDiem, tienGiamDiem } from '../utils/diemThuong'
 
 const deep = v => JSON.parse(JSON.stringify(v))
@@ -109,10 +110,14 @@ export function useHoaDon() {
       sdt: '', diaChi: '', trangThai: 'Đang tạo', trangThaiHang: '-',
       ngayTao: new Date().toLocaleDateString('vi-VN'),
       voucher: 0, hinhThuc: 'Tiền mặt', khachDua: 0, memberCode: '', ghiChu: '',
+      // UC-AD-90: mã giảm giá đang dùng (đối tượng phiếu) + thu ngân đã tự chọn / bỏ mã chưa (thì thôi tự áp mã tốt nhất)
+      phieu: null, tuChonMa: false,
       diemSuDung: 0,                      // UC-AD-60: điểm khách dùng cho hóa đơn này
       // UC-AD-32: một bảng "Thanh toán"; tích "Giao hàng tận nơi" thì đơn thành đơn giao
       // (Đã xác nhận, sang màn Đơn giao hàng) và cần người nhận / SĐT / địa chỉ riêng.
       giaoHang: false, nguoiNhan: '', sdtNhan: '',
+      // UC-AD-91: địa chỉ giao theo tỉnh / phường + số nhà, hãng vận chuyển đã chọn
+      maTinh: null, maPhuong: null, tenTinh: '', tenPhuong: '', duongGiao: '', hangVC: null,
       gio: [],
     }
   }
@@ -511,14 +516,47 @@ export function useHoaDon() {
   const giamGia = computed(() => {
     const id = Number(active.value.voucher) || 0
     if (id === 0) return 0
-    return tinhGiamGia(tamTinh.value, voucherOptions.value.find(o => o.value === id))
+    return tinhGiamGia(tamTinh.value, active.value.phieu || voucherOptions.value.find(o => o.value === id))
   })
-  // UC-AD-39: đơn giao cộng phí ship server báo giá theo địa chỉ (tạo đơn server tính lại).
-  const baoGiaShip = ref(null)
-  const goiBaoGia = taoBaoGiaShip(gioHangApi.phiShip, v => { baoGiaShip.value = v })
-  watch(() => [active.value?.giaoHang, active.value?.diaChi, tamTinh.value],
-    ([giao, dc, tt]) => goiBaoGia(giao ? dc : '', tt), { immediate: true })
-  const phiShip = computed(() => (active.value?.giaoHang ? Number(baoGiaShip.value?.phiShip) || 0 : 0))
+  // UC-AD-91: đơn giao chọn hãng vận chuyển — báo giá các hãng (server mô phỏng GHTK / GHN / Grab /
+  // Ahamove) theo tỉnh / phường, số đôi, giá trị đơn. Server tính lại phí theo hãng khi chốt đơn.
+  const dsHangVC = ref([])
+  const dangBaoGiaVC = ref(false)
+  const loiBaoGiaVC = ref('')
+  let lanBaoGia = 0
+  const goiBaoGiaVC = debounce(async (a, giaTri, soDoi) => {
+    const lan = ++lanBaoGia
+    dangBaoGiaVC.value = true
+    loiBaoGiaVC.value = ''
+    try {
+      const ds = await hoaDonApi.baoGiaVanChuyen({ maTinh: a.maTinh, maPhuong: a.maPhuong, giaTri, soDoi: Math.max(1, soDoi) })
+      if (lan !== lanBaoGia || a !== active.value) return      // phản hồi cũ / đã đổi sang đơn khác
+      dsHangVC.value = ds || []
+      a.hangVC = hangSauBaoGia(dsHangVC.value, a.hangVC)
+    } catch (e) {
+      if (lan !== lanBaoGia) return
+      dsHangVC.value = []
+      loiBaoGiaVC.value = e?.response?.data?.message || 'Không lấy được báo giá vận chuyển.'
+    } finally {
+      if (lan === lanBaoGia) dangBaoGiaVC.value = false
+    }
+  }, 300)
+  watch(() => [active.value?.giaoHang, active.value?.maTinh, active.value?.maPhuong, tamTinh.value, soLuong.value, activeId.value], () => {
+    const a = active.value
+    if (!a?.giaoHang || !a.maTinh || !a.maPhuong) { goiBaoGiaVC.cancel(); lanBaoGia++; dsHangVC.value = []; loiBaoGiaVC.value = ''; return }
+    goiBaoGiaVC(a, tamTinh.value, soLuong.value)
+  }, { immediate: true })
+  const hangVCChon = computed(() => dsHangVC.value.find(h => h.ma === active.value?.hangVC && h.phucVu) || null)
+  // dạng cũ { phiShip, tenVung, ngayGiaoDuKien } cho dòng "Phí vận chuyển"
+  const baoGiaShip = computed(() => (hangVCChon.value
+    ? { phiShip: hangVCChon.value.phi, tenVung: hangVCChon.value.ten, ngayGiaoDuKien: hangVCChon.value.ngayGiaoDuKien }
+    : null))
+  const phiShip = computed(() => (active.value?.giaoHang ? Number(hangVCChon.value?.phi) || 0 : 0))
+  // địa chỉ giao = số nhà, đường + phường + tỉnh (chọn theo danh mục hành chính)
+  watch(() => [active.value?.duongGiao, active.value?.tenPhuong, active.value?.tenTinh], () => {
+    const a = active.value
+    if (a?.giaoHang) a.diaChi = ghepDiaChi(a.duongGiao, a.tenPhuong, a.tenTinh)
+  })
   // UC-AD-60: điểm của khách đang chọn; dùng tối đa min(điểm có, 50% tiền hàng sau voucher).
   const diemKhach = ref(null)
   watch(() => active.value?.idKhachHang, async (id) => {
@@ -599,6 +637,8 @@ export function useHoaDon() {
         // Đơn giao tiền mặt chỉ ghi phần trả trước; còn lại thu khi giao (UC-AD-32).
         thanhToans: dongThanhToanTaoHoaDon({ giaoHang, hinhThuc: active.value.hinhThuc, phaiTra: phaiTra.value, khachDua: active.value.khachDua }),
         giaoHang,
+        // UC-AD-91: server báo giá lại theo tỉnh / phường + hãng, không nhận số tiền ship từ đây
+        ...(giaoHang ? { maTinh: active.value.maTinh, maPhuong: active.value.maPhuong, hangVanChuyen: active.value.hangVC } : {}),
         ...payment,
       })
       if (paid?.ma) active.value.ma = paid.ma
@@ -629,6 +669,7 @@ export function useHoaDon() {
     bienTheOptions, doiBienThe, locTheoTen, xoaLoc,
     // money
     soLuong, tamTinh, giamGia, phiShip, baoGiaShip, phaiTra, tienThua,
+    dsHangVC, dangBaoGiaVC, loiBaoGiaVC, hangVCChon,
     diemKhach, toiDaDiem, diemDung, tienDiem,
     // actions
     thanhToan, checkout,

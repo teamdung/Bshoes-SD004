@@ -6,6 +6,9 @@ import AppSelect from '../ui/AppSelect.vue'
 import { vnd } from '../../utils/format'
 import { moTaNgayGiao } from '../../utils/phiShip'
 import { tenDon } from '../../utils/banTaiQuay'
+import MaGiamGiaQuay from './MaGiamGiaQuay.vue'
+import ChonHangVanChuyen from './ChonHangVanChuyen.vue'
+import ChonDiaChi from '../ui/ChonDiaChi.vue'
 
 const props = defineProps({
   // trạng thái của useHoaDon() gói reactive: pos.active, pos.tamTinh, pos.phaiTra, …
@@ -14,14 +17,6 @@ const props = defineProps({
   paying: { type: Boolean, default: false },
 })
 const emit = defineEmits(['xuat-json', 'nhap-json', 'tim-hoi-vien', 'them-khach', 'tao-hoa-don', 'in-tam-tinh', 'huy'])
-
-const voucherSelectOptions = computed(() =>
-  props.pos.voucherOptions.map(v => ({ value: v.value, label: v.label }))
-)
-const voucherModel = computed({
-  get: () => props.pos.active.voucher,
-  set: v => { props.pos.active.voucher = Number(v) },
-})
 
 // Bật "Giao hàng tận nơi": người nhận / SĐT mặc định lấy của khách đã chọn (nếu có).
 function batGiaoHang(on) {
@@ -80,11 +75,21 @@ const showMenu = ref(false)
         <template v-if="pos.active.giaoHang">
           <div class="gf"><dt>Người nhận</dt><dd><input class="form-control form-control-sm" v-model="pos.active.nguoiNhan" placeholder="Tên người nhận"></dd></div>
           <div class="gf"><dt>SĐT nhận</dt><dd><input class="form-control form-control-sm" v-model="pos.active.sdtNhan" placeholder="09xxxxxxxx"></dd></div>
-          <div class="gf"><dt>Địa chỉ</dt><dd><input class="form-control form-control-sm" v-model="pos.active.diaChi" placeholder="Số nhà, đường, phường, tỉnh"></dd></div>
+          <!-- UC-AD-91: giao toàn quốc — địa chỉ theo tỉnh / phường, phí từ hãng vận chuyển -->
+          <div class="gf gf-mgg dia-chi-giao"><dt>Địa chỉ giao</dt><dd>
+            <ChonDiaChi id-prefix="pos-gh" size="sm" v-model:ma-tinh="pos.active.maTinh" v-model:ma-phuong="pos.active.maPhuong"
+                        @doi="d => { pos.active.tenTinh = d.tinh; pos.active.tenPhuong = d.phuong }" />
+            <input class="form-control form-control-sm mt-2" v-model="pos.active.duongGiao" placeholder="Số nhà, tên đường" aria-label="Số nhà, tên đường">
+          </dd></div>
+          <div class="gf gf-mgg"><dt>Hãng vận chuyển</dt><dd>
+            <ChonHangVanChuyen v-model="pos.active.hangVC" :ds="pos.dsHangVC" :dang-tai="pos.dangBaoGiaVC" :loi="pos.loiBaoGiaVC" />
+          </dd></div>
           <div class="gf gf-note"><dt>Ghi chú</dt><dd><textarea class="form-control form-control-sm" rows="2" v-model="pos.active.ghiChu"></textarea></dd></div>
         </template>
         <div class="gf"><dt>Tổng tiền hàng</dt><dd class="val">{{ vnd(pos.tamTinh) }}</dd></div>
-        <div class="gf"><dt>Mã giảm giá</dt><dd><AppSelect v-model="voucherModel" :options="voucherSelectOptions" /></dd></div>
+        <!-- UC-AD-90: mã giảm giá như giỏ hàng online (gõ mã, danh sách, mã tốt nhất, gợi ý mua thêm) -->
+        <div class="gf gf-mgg"><dt>Mã giảm giá</dt><dd><MaGiamGiaQuay :pos="pos" /></dd></div>
+        <div v-if="pos.giamGia > 0" class="gf"><dt>Giảm giá</dt><dd class="val text-danger">−{{ vnd(pos.giamGia) }}</dd></div>
         <!-- UC-AD-60: khách đã chọn có điểm thì cho dùng (tối đa 50% tiền hàng sau voucher) -->
         <div v-if="pos.active.idKhachHang && pos.diemKhach" class="gf diem-pos"><dt>Dùng điểm</dt><dd>
           <div class="input-group input-group-sm">
@@ -95,7 +100,7 @@ const showMenu = ref(false)
           <div class="small text-muted fw-normal">Có {{ pos.diemKhach.diem }} điểm · hạng {{ pos.diemKhach.tenHang }} · dùng tối đa {{ pos.toiDaDiem }}
             <span v-if="pos.tienDiem" class="text-danger">· −{{ vnd(pos.tienDiem) }}</span></div>
         </dd></div>
-        <div v-if="pos.active.giaoHang" class="gf phi-ship"><dt>Phí vận chuyển</dt><dd class="val">{{ pos.baoGiaShip ? vnd(pos.phiShip) : 'Nhập địa chỉ' }}
+        <div v-if="pos.active.giaoHang" class="gf phi-ship"><dt>Phí vận chuyển</dt><dd class="val">{{ pos.baoGiaShip ? vnd(pos.phiShip) : 'Chọn địa chỉ & hãng' }}
           <div v-if="pos.baoGiaShip" class="small text-muted fw-normal">{{ pos.baoGiaShip.tenVung }} · giao {{ moTaNgayGiao(pos.baoGiaShip.ngayGiaoDuKien) }}</div></dd></div>
         <div class="gf"><dt>Thành tiền</dt><dd class="val strong">{{ vnd(pos.phaiTra) }}</dd></div>
         <div class="gf"><dt>Hình thức</dt><dd><AppSelect v-model="pos.active.hinhThuc" :options="pos.hinhThucOptions" /></dd></div>
@@ -171,6 +176,8 @@ const showMenu = ref(false)
 .gf .val { background: #fff; color: var(--c-text); border-radius: var(--radius-sm); padding: 4px 8px; text-align: right; font-weight: 600; }
 .gf .val.strong { color: var(--c-primary); }
 .gf-note { grid-template-columns: 130px 1fr; align-items: start; }
+.gf-mgg { grid-template-columns: 1fr; gap: 4px; }
+.dia-chi-giao :deep(.form-label) { color: #fff; opacity: .9; }
 
 .green-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .green-actions .btn-primary { background: #fff; color: var(--c-primary); border-color: #fff; font-weight: 600; }

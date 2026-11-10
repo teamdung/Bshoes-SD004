@@ -1008,6 +1008,8 @@ CREATE TABLE hoa_don
     diem_su_dung INT NOT NULL DEFAULT 0,
     tien_giam_diem DECIMAL(19,2) NOT NULL DEFAULT 0,
     ngay_giao_du_kien DATE NULL,
+    /* UC-AD-91: hãng vận chuyển của đơn giao tạo tại quầy (GHTK / GHN / GRAB / AHAMOVE); NULL = cửa hàng tự giao. */
+    don_vi_van_chuyen VARCHAR(20) NULL,
 
     ten_nguoi_nhan NVARCHAR(100),
     so_dien_thoai VARCHAR(20),

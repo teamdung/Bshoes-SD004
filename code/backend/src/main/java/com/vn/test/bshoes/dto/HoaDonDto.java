@@ -39,6 +39,7 @@ public class HoaDonDto {
     private Integer diemSuDung;          // UC-AD-60: điểm khách đã dùng cho đơn
     private BigDecimal tienGiamDiem;     // UC-AD-60: tiền được trừ nhờ điểm
     private String ngayGiaoDuKien;
+    private String donViVanChuyen;       // UC-AD-91: hãng vận chuyển của đơn giao tại quầy
     private BigDecimal tongTienDaThanhToan;
     private BigDecimal tienConThieu;
     private List<ThanhToanDto> thanhToans;
