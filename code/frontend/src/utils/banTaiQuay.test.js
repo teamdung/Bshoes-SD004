@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { xuLyTaoHoaDon, ketQuaTaoHoaDon, dongThanhToanTaoHoaDon } from './banTaiQuay'
+import { xuLyTaoHoaDon, ketQuaTaoHoaDon, dongThanhToanTaoHoaDon, tenDon } from './banTaiQuay'
 
 const quay = { giaoHang: false, hinhThuc: 'Tiền mặt', phaiTra: 500000, khachDua: 500000 }
 const giao = { ...quay, giaoHang: true, nguoiNhan: 'Lan', sdtNhan: '0911000004', diaChi: '1 Hàng Bài', khachDua: 0 }
@@ -46,5 +46,14 @@ describe('banTaiQuay — dòng thanh toán khi tạo hóa đơn', () => {
   it('tại quầy / chuyển khoản: giữ cách tách cũ (thu đủ)', () => {
     expect(dongThanhToanTaoHoaDon({ giaoHang: false, hinhThuc: 'Tiền mặt', phaiTra: 500000, khachDua: 600000 })).toEqual([{ maPhuongThuc: 'CASH', soTien: 500000 }])
     expect(dongThanhToanTaoHoaDon({ giaoHang: true, hinhThuc: 'Chuyển khoản', phaiTra: 500000, khachDua: 0 })).toEqual([{ maPhuongThuc: 'BANK', soTien: 500000 }])
+  })
+})
+
+describe('tenDon (UC-AD-88)', () => {
+  it('tab chưa có hóa đơn trên server → "Đơn mới"; đã có → mã thật', () => {
+    expect(tenDon({ ma: '' })).toBe('Đơn mới')
+    expect(tenDon({})).toBe('Đơn mới')
+    expect(tenDon(null)).toBe('Đơn mới')
+    expect(tenDon({ ma: 'HD15' })).toBe('HD15')
   })
 })

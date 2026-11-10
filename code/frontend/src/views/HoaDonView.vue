@@ -12,7 +12,7 @@ import { vnd } from '../utils/format'
 import { khachHangApi } from '../api/khachHang'
 import { printReceipt as printReceiptDoc } from '../utils/receipt'
 import { downloadJson, stamp } from '../utils/csv'
-import { xuLyTaoHoaDon, ketQuaTaoHoaDon } from '../utils/banTaiQuay'
+import { xuLyTaoHoaDon, ketQuaTaoHoaDon, tenDon } from '../utils/banTaiQuay'
 import BangThanhToan from '../components/ban-hang/BangThanhToan.vue'
 import QrChuyenKhoan from '../components/ban-hang/QrChuyenKhoan.vue'
 import HopThoaiQuay from '../components/ban-hang/HopThoaiQuay.vue'
@@ -218,14 +218,14 @@ async function doCheckout() {
       // Failure: no fake success — surface the real error, keep the cart/queue
       // untouched so the cashier can fix the issue (stock/voucher/etc.) and retry.
       const msg = r.error?.response?.data?.message || r.error?.message || 'Không thể thanh toán — vui lòng thử lại'
-      notify(`Tạo hóa đơn ${snapshot.ma} thất bại: ${msg}`, 'danger')
+      notify(`Tạo hóa đơn ${tenDon(snapshot)} thất bại: ${msg}`, 'danger')
     }
   } finally {
     paying.value = false
   }
 }
 function huy() {
-  if (confirm(`Huỷ hoá đơn ${active.value.ma}?`)) removeHoaDon(active.value.id)
+  if (confirm(`Huỷ ${active.value.ma ? 'hoá đơn ' + active.value.ma : 'đơn mới này'}?`)) removeHoaDon(active.value.id)
 }
 
 // ---- quick add customer at the counter ----
@@ -280,7 +280,7 @@ function inTamTinh() { printReceipt(buildReceipt(false)) }
 function donMoi() {
   const hd = createHoaDon()
   vuaTao.value = null
-  notify('Đã mở đơn mới: ' + hd.ma, 'success')
+  notify('Đã mở thêm một đơn mới', 'success')
 }
 </script>
 
@@ -425,7 +425,7 @@ function donMoi() {
                 <tr v-for="(h, i) in hoaDons" :key="h.id"
                     :class="{ 'row-active': h.id === activeId }" @click="switchHoaDon(h.id)">
                   <td class="text-center">{{ i + 1 }}</td>
-                  <td class="fw-medium">{{ h.ma }}</td>
+                  <td class="fw-medium" :class="{ 'text-muted fst-italic': !h.ma }">{{ tenDon(h) }}</td>
                   <td>{{ h.nhanVien }}</td>
                   <td>{{ h.khachHang }}</td>
                   <td>{{ h.trangThai }}</td>

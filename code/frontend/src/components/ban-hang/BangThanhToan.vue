@@ -5,6 +5,7 @@ import { ref, computed } from 'vue'
 import AppSelect from '../ui/AppSelect.vue'
 import { vnd } from '../../utils/format'
 import { moTaNgayGiao } from '../../utils/phiShip'
+import { tenDon } from '../../utils/banTaiQuay'
 
 const props = defineProps({
   // trạng thái của useHoaDon() gói reactive: pos.active, pos.tamTinh, pos.phaiTra, …
@@ -41,7 +42,7 @@ const showMenu = ref(false)
   <div class="pos-right">
     <div class="pos-panel-green">
       <div class="d-flex align-items-center">
-        <h5 class="green-title mb-0">Thanh toán <span class="small fw-normal">· {{ pos.active.ma }}</span></h5>
+        <h5 class="green-title mb-0">Thanh toán <span class="small fw-normal">· {{ tenDon(pos.active) }}</span></h5>
         <div class="ms-auto position-relative">
           <button class="btn btn-sm btn-white px-2" title="Khác" aria-label="Chức năng khác" @click="showMenu = !showMenu">⋯</button>
           <div v-if="showMenu" class="pos-menu" @click="showMenu = false">
