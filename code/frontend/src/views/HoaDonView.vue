@@ -35,7 +35,7 @@ const {
   bienTheOptions, doiBienThe, locTheoTen, xoaLoc,
   soLuong, tamTinh, giamGia, phiShip, baoGiaShip, phaiTra, tienThua,
   diemKhach, toiDaDiem, diemDung, tienDiem,
-  thanhToan, checkout,
+  thanhToan, checkout, hangVCChon,
 } = posState
 const { notify } = useToast()
 
@@ -180,6 +180,12 @@ const qrLabel = ref('')
 async function taoHoaDon() {
   if (gio.value.length === 0) { notify('Giỏ hàng trống', 'warning'); return }
   const a = active.value
+  // UC-AD-91: đơn giao phải có tỉnh / phường, số nhà và một hãng giao được tới đó
+  if (a.giaoHang) {
+    if (!a.maTinh || !a.maPhuong) { notify('Chọn tỉnh / thành phố và phường / xã giao hàng.', 'warning'); return }
+    if (!String(a.duongGiao || '').trim()) { notify('Nhập số nhà, tên đường giao hàng.', 'warning'); return }
+    if (!hangVCChon.value) { notify('Chọn hãng vận chuyển giao được tới địa chỉ này.', 'warning'); return }
+  }
   const r = xuLyTaoHoaDon({
     giaoHang: a.giaoHang, nguoiNhan: a.nguoiNhan, sdtNhan: a.sdtNhan, diaChi: a.diaChi,
     hinhThuc: a.hinhThuc, phaiTra: phaiTra.value, khachDua: a.khachDua,

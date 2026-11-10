@@ -17,9 +17,11 @@ import java.util.List;
 public class HoaDonController {
 
     private final HoaDonService service;
+    private final com.vn.test.bshoes.service.VanChuyenService vanChuyen;
 
-    public HoaDonController(HoaDonService service) {
+    public HoaDonController(HoaDonService service, com.vn.test.bshoes.service.VanChuyenService vanChuyen) {
         this.service = service;
+        this.vanChuyen = vanChuyen;
     }
 
     @GetMapping
@@ -36,6 +38,14 @@ public class HoaDonController {
 
     @GetMapping("/pos-products")
     public List<PosSanPhamDto> posProducts() { return service.posProducts(); }
+
+    /** UC-AD-91: báo giá các hãng vận chuyển (mô phỏng) cho đơn giao tạo tại quầy. */
+    @GetMapping("/van-chuyen/bao-gia")
+    public List<com.vn.test.bshoes.service.VanChuyenService.BaoGia> baoGiaVanChuyen(
+            @RequestParam Integer maTinh, @RequestParam Integer maPhuong,
+            @RequestParam(required = false) BigDecimal giaTri, @RequestParam(defaultValue = "1") int soDoi) {
+        return vanChuyen.baoGia(maTinh, maPhuong, giaTri, soDoi);
+    }
 
     @GetMapping("/vouchers-active")
     public List<PhieuGiamGiaDto> vouchersActive() { return service.vouchersActive(); }

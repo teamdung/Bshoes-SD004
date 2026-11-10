@@ -80,6 +80,10 @@ public class HoaDonServiceImpl implements HoaDonService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.vn.test.bshoes.service.PhiShipService phiShipService;
 
+    /** UC-AD-91: báo giá hãng vận chuyển (mô phỏng) cho đơn giao tạo tại quầy. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.vn.test.bshoes.service.VanChuyenService vanChuyenService;
+
     private final HoaDonRepository hoaDonRepository;
     private final HoaDonChiTietRepository hoaDonChiTietRepository;
     private final SanPhamChiTietRepository sanPhamChiTietRepository;
@@ -196,6 +200,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setDiemSuDung(h.getDiemSuDung() != null ? h.getDiemSuDung() : 0);
         dto.setTienGiamDiem(giamDiem(h));
         dto.setNgayGiaoDuKien(h.getNgayGiaoDuKien() != null ? h.getNgayGiaoDuKien().toString() : null);
+        dto.setDonViVanChuyen(h.getDonViVanChuyen());
         dto.setTongTienDaThanhToan(h.getTongTienDaThanhToan());
         dto.setTienConThieu(h.getTienConThieu());
         List<ThanhToanHoaDon> dongTT = h.getId() == null ? List.of() : thanhToanHoaDonRepository.findByHoaDon(h.getId());
@@ -476,7 +481,11 @@ public class HoaDonServiceImpl implements HoaDonService {
         BigDecimal tienDiem = dungDiem(h, req.getDiemSuDung(), banDau.subtract(giam).max(BigDecimal.ZERO));
         // UC-AD-39: đơn giao tạo tại quầy cộng phí ship server tính theo địa chỉ nhận.
         boolean giao = Boolean.TRUE.equals(req.getGiaoHang());
-        datPhiShip(h, giao);
+        if (giao && req.getHangVanChuyen() != null && !req.getHangVanChuyen().isBlank() && vanChuyenService != null) {
+            datPhiShipHang(h, req, lines);      // UC-AD-91: giao qua hãng vận chuyển
+        } else {
+            datPhiShip(h, giao);
+        }
         BigDecimal phaiTra = banDau.subtract(giam).subtract(tienDiem).max(BigDecimal.ZERO).add(phiShip(h));
         h.setTongTienPhaiTra(phaiTra);
 
@@ -1190,6 +1199,20 @@ public class HoaDonServiceImpl implements HoaDonService {
         h.setTienGiamPhiShip(giamShip);
         h.setPhiShip(bg.phiShip().subtract(giamShip).max(BigDecimal.ZERO));
         h.setNgayGiaoDuKien(bg.ngayGiaoDuKien());
+    }
+
+    /**
+     * UC-AD-91: phí ship theo hãng vận chuyển thu ngân chọn — server báo giá lại theo tỉnh / phường,
+     * số đôi và giá trị đơn, không nhận số tiền ship từ trình duyệt. Hãng không giao được → lỗi.
+     */
+    private void datPhiShipHang(HoaDon h, ThanhToanRequest req, List<HoaDonChiTiet> lines) {
+        int soDoi = lines.stream().mapToInt(l -> l.getSoLuong() == null ? 0 : l.getSoLuong()).sum();
+        com.vn.test.bshoes.service.VanChuyenService.BaoGia bg = vanChuyenService.chon(req.getHangVanChuyen(),
+                req.getMaTinh(), req.getMaPhuong(), h.getTongTienBanDau(), soDoi);
+        h.setPhiShip(bg.phi());
+        h.setTienGiamPhiShip(BigDecimal.ZERO);
+        h.setNgayGiaoDuKien(bg.ngayGiaoDuKien());
+        h.setDonViVanChuyen(bg.ma());
     }
 
     private static BigDecimal phiShip(HoaDon h) {

@@ -9,6 +9,7 @@ import { hoaDonApi } from '../api/hoaDon'
 import { useToast } from '../composables/useToast'
 import { useAuth } from '../composables/useAuth'
 import { vnd, ngayGio } from '../utils/format'
+import { TEN_HANG_VC } from '../utils/vanChuyen'
 import { printReceipt, printHtml } from '../utils/receipt'
 import { chayHangLoat, moTaKetQua, phieuGiaoHtml } from '../utils/donGiao'
 import { BrowserQRCodeSvgWriter } from '@zxing/browser'
@@ -238,6 +239,7 @@ onMounted(load)
             <li v-if="sel.phuongThucThanhToan"><b>Thanh toán:</b> {{ sel.phuongThucThanhToan }}</li>
             <li><b>Kênh:</b> {{ sel.online ? 'Online' : 'Tại quầy' }}</li>
             <li v-if="Number(sel.phiShip) > 0 || sel.ngayGiaoDuKien" class="phi-ship"><b>Phí vận chuyển:</b> {{ vnd(sel.phiShip) }}<span v-if="sel.ngayGiaoDuKien"> · giao dự kiến {{ sel.ngayGiaoDuKien.split('-').reverse().join('/') }}</span></li>
+            <li v-if="sel.donViVanChuyen" class="hang-vc"><b>Đơn vị vận chuyển:</b> {{ TEN_HANG_VC[sel.donViVanChuyen] || sel.donViVanChuyen }}</li>
             <li v-if="Number(sel.tienConThieu) > 0" class="text-danger"><b>Còn thiếu:</b> {{ vnd(sel.tienConThieu) }}</li>
             <li v-for="t in (sel.thanhToans || [])" :key="t.id" class="ps-2">
               · {{ t.phuongThuc }} {{ vnd(t.soTien) }}

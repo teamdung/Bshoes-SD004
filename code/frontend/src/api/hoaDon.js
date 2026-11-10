@@ -12,6 +12,8 @@ export const hoaDonApi = {
   create: (e) => http.post('/hoa-don', e).then(r => r.data),
   scanByMa: (ma) => http.get('/san-pham-chi-tiet/by-ma/' + encodeURIComponent(ma)).then(r => r.data),
   // --- POS write flow (server-backed cart + payment) ---
+  // UC-AD-91: báo giá hãng vận chuyển (mô phỏng) cho đơn giao tạo tại quầy
+  baoGiaVanChuyen: (params) => http.get('/hoa-don/van-chuyen/bao-gia', { params }).then(r => r.data),
   createEmpty: (idNhanVien) => http.post('/hoa-don/create-empty', null, { params: idNhanVien ? { idNhanVien } : {} }).then(r => r.data),
   addItem: (id, body) => http.post(`/hoa-don/${id}/items`, body).then(r => r.data),
   updateItem: (idChiTiet, soLuong) => http.put(`/hoa-don/items/${idChiTiet}`, null, { params: { soLuong } }).then(r => r.data),

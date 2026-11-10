@@ -83,6 +83,10 @@ public class HoaDon {
     @Column(name = "ngay_giao_du_kien")
     private LocalDate ngayGiaoDuKien;
 
+    /** UC-AD-91: hãng vận chuyển (GHTK / GHN / GRAB / AHAMOVE) của đơn giao tạo tại quầy. */
+    @Column(name = "don_vi_van_chuyen", length = 20)
+    private String donViVanChuyen;
+
     @Nationalized
     @Column(name = "ten_nguoi_nhan", length = 100)
     private String tenNguoiNhan;
