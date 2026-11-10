@@ -7,7 +7,6 @@ export const danhGiaApi = {
   // công khai
   theoSanPham: (idSanPham, { soSao, coAnh } = {}) =>
     http.get(`/san-pham/${idSanPham}/danh-gia`, { params: { soSao: soSao || undefined, coAnh: coAnh || undefined } }).then(r => r.data),
-  tongHop: () => http.get('/san-pham/danh-gia/tong-hop').then(r => r.data),
   // khách
   cuaToi: (token) => http.get('/khach/danh-gia/cua-toi', asKhach(token)).then(r => r.data),
   gui: (req, token) => http.post('/khach/danh-gia', req, asKhach(token)).then(r => r.data),

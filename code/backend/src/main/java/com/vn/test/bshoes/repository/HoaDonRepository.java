@@ -10,12 +10,8 @@ import java.util.List;
 @Repository
 public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
 
-    List<HoaDon> findByTrangThai(Integer trangThai);
-
     /** Hóa đơn chờ ở quầy = trang_thai 0 + loai_hoa_don 0 (POS). Đơn online chờ xác nhận không tính. */
     List<HoaDon> findByTrangThaiAndLoaiHoaDon(Integer trangThai, Boolean loaiHoaDon);
-
-    long countByTrangThaiAndLoaiHoaDon(Integer trangThai, Boolean loaiHoaDon);
 
     /** UC-AD-89: số hóa đơn chờ tại quầy của một thu ngân. */
     long countByTrangThaiAndLoaiHoaDonAndIdNhanVien_Id(Integer trangThai, Boolean loaiHoaDon, Integer idNhanVien);
@@ -32,8 +28,6 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
     @Query("select h from HoaDon h where h.soDienThoai = ?1 and h.maHoaDon in ?2 "
             + "and not (h.trangThai = 0 and h.loaiHoaDon = false) order by h.id desc")
     List<HoaDon> traCuu(String soDienThoai, java.util.Collection<String> maHoaDon);
-
-    HoaDon findByMaHoaDon(String ma);
 
     /**
      * UC-AD-42: đơn online còn Chờ xác nhận, có dòng chuyển khoản vẫn Chờ thanh toán từ trước

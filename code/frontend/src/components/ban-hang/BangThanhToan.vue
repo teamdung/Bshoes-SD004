@@ -1,7 +1,7 @@
 <script setup>
 // Bảng "Thanh toán" bên phải màn bán tại quầy (UC-AD-32): khách hàng, giao hàng tận nơi, mã giảm giá,
 // điểm thưởng (UC-AD-60), phí ship, hình thức, tiền khách đưa. Các thao tác chốt đơn do màn cha xử lý.
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import AppSelect from '../ui/AppSelect.vue'
 import { vnd } from '../../utils/format'
 import { moTaNgayGiao } from '../../utils/phiShip'
@@ -140,7 +140,6 @@ const showMenu = ref(false)
 .green-title { font-weight: 700; margin: 2px 0 10px; }
 .green-sub { font-weight: 600; margin: 12px 0 8px; opacity: .95; }
 .green-box { background: rgba(255,255,255,.12); border-radius: var(--radius-sm); padding: 10px; }
-.green-box .input-group-text { background: #fff; }
 
 /* Actions inside the green panel: white on green. `btn-primary` here was the same
    green as the panel behind it, so "Thêm khách hàng mới" / "Khách vãng lai" /
@@ -183,7 +182,6 @@ const showMenu = ref(false)
 .green-actions .btn-primary { background: #fff; color: var(--c-primary); border-color: #fff; font-weight: 600; }
 .green-actions .btn-primary:hover:not(:disabled) { background: #f0f0f0; }
 .green-actions .btn-outline-danger { background: transparent; color: #ffdede; border-color: #ffb3b3; }
-.green-actions .btn-light:disabled { opacity: .5; }
 
 @media (max-width: 992px) {
   .pos-right { position: static; }

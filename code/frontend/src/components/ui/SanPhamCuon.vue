@@ -4,6 +4,7 @@
 import { useRouter } from 'vue-router'
 import { vnd } from '../../utils/format'
 import { duongDanSanPham } from '../../utils/slug'
+import { ANH_MAC_DINH as PLACEHOLDER, anhDuPhong as anhLoi } from '../../utils/cuaHang'
 
 defineProps({
   tieuDe: { type: String, required: true },
@@ -13,9 +14,7 @@ defineProps({
 })
 const emit = defineEmits(['xoa'])
 const router = useRouter()
-const PLACEHOLDER = '/images/shoes/img_shoe_10001.png'
 function mo(p) { router.push(duongDanSanPham(p)) }
-function anhLoi(e) { if (!e.target.dataset.duPhong) { e.target.dataset.duPhong = '1'; e.target.src = PLACEHOLDER } }
 </script>
 
 <template>

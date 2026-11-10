@@ -8,15 +8,13 @@ export const authApi = {
   // Invalidates the token server-side so a copied token stops working the
   // moment the user logs out, not 8 hours later when it expires.
   logout: () => http.post('/auth/logout').then(r => r.data).catch(() => null),
-  me: () => http.get('/auth/me').then(r => r.data),
 
   // --- Khách hàng (UC-TK-01..04) ---
   khachLogin: (taiKhoan, matKhau) => http.post('/auth/khach/login', { taiKhoan, matKhau }).then(r => r.data),
   khachLogout: (token) => http.post('/auth/khach/logout', null, asKhach(token)).then(r => r.data).catch(() => null),
   khachRegister: (data) => http.post('/auth/khach/register', data).then(r => r.data),
   khachMe: (token) => http.get('/auth/khach/me', asKhach(token)).then(r => r.data),
-  // UC-AD-62: đăng nhập Google — cấu hình (Client ID) và gửi ID token; trạng thái mật khẩu / liên kết
-  khachGoogleCauHinh: () => http.get('/auth/khach/google/cau-hinh').then(r => r.data),
+  // UC-AD-62: đăng nhập Google bằng ID token; trạng thái mật khẩu / liên kết
   khachGoogle: (idToken) => http.post('/auth/khach/google', { idToken }).then(r => r.data),
   khachBaoMat: (token) => http.get('/khach/bao-mat', asKhach(token)).then(r => r.data),
   // UC-AD-70: cấu hình trang đăng nhập (Google / Zalo / SMS thật hay mô phỏng), OTP qua SMS, Zalo

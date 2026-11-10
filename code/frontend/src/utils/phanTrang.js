@@ -11,12 +11,6 @@ export function kepTrang(trang, soMuc, moiTrang) {
   return Math.min(Math.max(1, t), tongTrang(soMuc, moiTrang))
 }
 
-/** Các mục của trang `trang`. */
-export function catTrang(ds, trang, moiTrang) {
-  const t = kepTrang(trang, ds.length, moiTrang)
-  return ds.slice((t - 1) * moiTrang, t * moiTrang)
-}
-
 /** "Hiển thị 11–20 trên 45" → { tu: 11, den: 20, tong: 45 }; danh sách rỗng → tu = den = 0. */
 export function khoangHienThi(trang, soMuc, moiTrang) {
   if (!soMuc) return { tu: 0, den: 0, tong: 0 }

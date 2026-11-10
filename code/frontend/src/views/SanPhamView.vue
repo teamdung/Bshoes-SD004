@@ -23,6 +23,7 @@ import { bienTheApi } from '../api/bienThe'
 import { sanPhamApi } from '../api/sanPham'
 import { uploadApi } from '../api/upload'
 import { rollup } from '../utils/sanPhamQl'
+import { ANH_MAC_DINH as PLACEHOLDER } from '../utils/cuaHang'
 import SanPhamModal from '../components/san-pham/SanPhamModal.vue'
 import ThungRacModal from '../components/san-pham/ThungRacModal.vue'
 import TaoNhieuBienThe from '../components/san-pham/TaoNhieuBienThe.vue'
@@ -54,7 +55,6 @@ const route = useRoute()
 const TABS = ['sanpham', 'chitiet', 'nhapkho', 'danhmuc', 'thuoctinh', 'danhgia']
 const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'sanpham')
 
-const PLACEHOLDER = '/images/shoes/img_shoe_10001.png'
 function onImgError(e) { e.target.style.visibility = 'hidden' }
 
 // ảnh của biến thể: chọn từ thư viện có sẵn
@@ -572,8 +572,6 @@ async function ctAn() {
   background: #eef1f4; color: var(--c-text-muted); font-weight: 500; cursor: pointer;
 }
 .sp-tab.active { background: var(--c-primary); color: #fff; border-color: var(--c-primary); }
-.sp-tab-link { text-decoration: none; color: var(--c-primary); }
-.sp-tab-link:hover { background: var(--c-primary-subtle); }
 .req { color: #ffd9d9; font-weight: 700; }
 /* Giá trị chỉ đọc do server sinh (mã). Là <p>, không phải input đã disable. */
 .ins-static { margin: 0; padding: 6px 0; font-size: 13px; font-weight: 600; letter-spacing: .3px; word-break: break-all; }
@@ -636,9 +634,6 @@ async function ctAn() {
 .gf dt { font-weight: 500; font-size: 13px; opacity: .95; }
 .gf dd { margin: 0; }
 
-.green-radio-group { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
-.green-radio-label { font-weight: 500; font-size: 13px; }
-.green-radio { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
 
 .green-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .green-actions .btn-primary { background: #fff; color: var(--c-primary); border-color: #fff; font-weight: 600; }

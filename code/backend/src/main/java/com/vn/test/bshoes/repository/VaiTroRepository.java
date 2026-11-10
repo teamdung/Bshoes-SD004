@@ -8,5 +8,4 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface VaiTroRepository extends JpaRepository<VaiTro, Integer> {
 
-    VaiTro findByTenVaiTro(String ten);
 }

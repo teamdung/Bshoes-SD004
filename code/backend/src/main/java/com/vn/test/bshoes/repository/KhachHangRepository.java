@@ -19,9 +19,7 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, Integer> {
             "(lower(k.maKhachHang) like lower(concat('%',?1,'%')) or lower(k.tenKhachHang) like lower(concat('%',?1,'%')) or k.soDienThoai like concat('%',?1,'%'))")
     List<KhachHang> search(String kw);
 
-    boolean existsByMaKhachHang(String ma);
     boolean existsByEmail(String email);
-    boolean existsBySoDienThoai(String sdt);
 
     KhachHang findFirstBySoDienThoaiOrderByIdAsc(String sdt);
 

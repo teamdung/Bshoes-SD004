@@ -18,8 +18,6 @@ public interface PhieuGiamGiaRepository extends JpaRepository<PhieuGiamGia, Inte
             "and (lower(p.maPhieuGiam) like lower(concat('%',?1,'%')) or lower(p.tenPhieuGiam) like lower(concat('%',?1,'%')))")
     List<PhieuGiamGia> search(String kw);
 
-    boolean existsByMaPhieuGiam(String ma);
-
     java.util.Optional<PhieuGiamGia> findByMaPhieuGiam(String ma);
 
     /** Phiếu dùng được ngay lúc này ở quầy (thay view_phieu_giam_gia_hoat_dong cũ). */

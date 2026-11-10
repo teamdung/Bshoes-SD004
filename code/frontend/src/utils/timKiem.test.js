@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { boDau, khopTuKhoa, goiY, themLichSu, docLichSu, ghiLichSu, debounce, LICH_SU_KEY } from './timKiem'
+import { boDau, themLichSu, docLichSu, ghiLichSu, debounce, LICH_SU_KEY } from './timKiem'
 
 describe('boDau — bỏ dấu tiếng Việt (UC-AD-53)', () => {
   it('bỏ mọi dấu thanh và dấu mũ, chữ thường', () => {
@@ -13,47 +13,6 @@ describe('boDau — bỏ dấu tiếng Việt (UC-AD-53)', () => {
     expect(boDau('  Nike   Air  ')).toBe('nike air')
     expect(boDau(null)).toBe('')
     expect(boDau(undefined)).toBe('')
-  })
-})
-
-describe('khopTuKhoa — khớp theo từng từ', () => {
-  const p = { ten: 'Giày thể thao Nike Air Zoom', brand: 'Nike', ma: 'SPCT006', mau: 'Đen', size: '42' }
-  it('"giay nike" khớp dù hai từ không liền nhau', () => {
-    expect(khopTuKhoa(p, 'giay nike')).toBe(true)
-  })
-  it('tìm theo mã, màu, size, không phân biệt hoa thường', () => {
-    expect(khopTuKhoa(p, 'spct006')).toBe(true)
-    expect(khopTuKhoa(p, 'den 42')).toBe(true)
-  })
-  it('thiếu một từ thì không khớp', () => {
-    expect(khopTuKhoa(p, 'giay adidas')).toBe(false)
-  })
-  it('từ khóa rỗng khớp tất cả', () => {
-    expect(khopTuKhoa(p, '   ')).toBe(true)
-  })
-})
-
-describe('goiY — gợi ý khi gõ', () => {
-  const ds = [
-    { id: 1, idSanPham: 10, ten: 'Nike Air Force 1', brand: 'Nike', gia: 2500000, img: 'a.png' },
-    { id: 2, idSanPham: 10, ten: 'Nike Air Force 1', brand: 'Nike', gia: 2300000, img: 'a.png' },
-    { id: 3, idSanPham: 11, ten: 'Giày chạy Nike Pegasus', brand: 'Nike', gia: 3000000, giaBan: 2700000 },
-    { id: 4, idSanPham: 12, ten: 'Adidas Samba', brand: 'Adidas', gia: 2000000 },
-  ]
-  it('cần ít nhất 2 ký tự', () => {
-    expect(goiY(ds, 'n')).toEqual([])
-  })
-  it('gom biến thể theo sản phẩm, giá là giá thấp nhất (tính cả giá khuyến mãi)', () => {
-    const r = goiY(ds, 'nike')
-    expect(r.map(x => x.idSanPham)).toEqual([10, 11])
-    expect(r[0].gia).toBe(2300000)
-    expect(r[1].gia).toBe(2700000)
-  })
-  it('tên bắt đầu bằng từ khóa xếp trước', () => {
-    expect(goiY(ds, 'giay')[0].idSanPham).toBe(11)
-  })
-  it('giới hạn số dòng', () => {
-    expect(goiY(ds, 'ni', 1)).toHaveLength(1)
   })
 })
 

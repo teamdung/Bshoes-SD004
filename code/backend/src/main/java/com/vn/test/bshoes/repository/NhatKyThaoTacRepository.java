@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.List;
 
 public interface NhatKyThaoTacRepository extends JpaRepository<NhatKyThaoTac, Integer> {
 
@@ -25,6 +24,4 @@ public interface NhatKyThaoTacRepository extends JpaRepository<NhatKyThaoTac, In
             @Param("tuKhoa") String tuKhoa,
             Pageable pageable);
 
-    @Query("SELECT DISTINCT n.hanhDong FROM NhatKyThaoTac n ORDER BY n.hanhDong")
-    List<String> findDistinctHanhDong();
 }

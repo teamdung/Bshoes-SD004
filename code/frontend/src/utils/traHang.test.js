@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { loiTraCuu, quaHan, dungYeuCau, tienTrinh, badgeTrangThai, buocTiepTheo, tienDoKhach, loaiTepBangChung } from './traHang'
+import { loiTraCuu, quaHan, dungYeuCau, buocTiepTheo, tienDoKhach, loaiTepBangChung } from './traHang'
 
 describe('M-21 buocTiepTheo', () => {
   it('UC-DT-04: phiếu chờ kiểm tra cần kiểm tra', () => {
@@ -8,26 +8,6 @@ describe('M-21 buocTiepTheo', () => {
     expect(buocTiepTheo(2)).toBe('xu-ly')
     expect(buocTiepTheo(3)).toBeNull()
     expect(buocTiepTheo(4)).toBeNull()
-  })
-})
-
-const states = (tt) => tienTrinh(tt).map(s => s.state)
-
-describe('UC-DT-02 tienTrinh', () => {
-  it('chờ kiểm tra / chờ duyệt / hợp lệ / hoàn tất', () => {
-    expect(states(0)).toEqual(['done', 'current', 'todo', 'todo'])
-    expect(states(1)).toEqual(['done', 'done', 'current', 'todo'])
-    expect(states(2)).toEqual(['done', 'done', 'done', 'current'])
-    expect(states(4)).toEqual(['done', 'done', 'done', 'done'])
-  })
-  it('từ chối dừng ở bước Duyệt', () => {
-    expect(states(3)).toEqual(['done', 'done', 'fail', 'todo'])
-    expect(tienTrinh(3)[2].label).toBe('Duyệt')
-  })
-  it('màu huy hiệu', () => {
-    expect(badgeTrangThai(3)).toBe('b-fail')
-    expect(badgeTrangThai(4)).toBe('b-done')
-    expect(badgeTrangThai(9)).toBe('b-exp')
   })
 })
 
