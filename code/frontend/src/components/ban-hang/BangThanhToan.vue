@@ -6,6 +6,7 @@ import AppSelect from '../ui/AppSelect.vue'
 import { vnd } from '../../utils/format'
 import { moTaNgayGiao } from '../../utils/phiShip'
 import { tenDon } from '../../utils/banTaiQuay'
+import MaGiamGiaQuay from './MaGiamGiaQuay.vue'
 
 const props = defineProps({
   // trạng thái của useHoaDon() gói reactive: pos.active, pos.tamTinh, pos.phaiTra, …
@@ -14,14 +15,6 @@ const props = defineProps({
   paying: { type: Boolean, default: false },
 })
 const emit = defineEmits(['xuat-json', 'nhap-json', 'tim-hoi-vien', 'them-khach', 'tao-hoa-don', 'in-tam-tinh', 'huy'])
-
-const voucherSelectOptions = computed(() =>
-  props.pos.voucherOptions.map(v => ({ value: v.value, label: v.label }))
-)
-const voucherModel = computed({
-  get: () => props.pos.active.voucher,
-  set: v => { props.pos.active.voucher = Number(v) },
-})
 
 // Bật "Giao hàng tận nơi": người nhận / SĐT mặc định lấy của khách đã chọn (nếu có).
 function batGiaoHang(on) {
@@ -84,7 +77,9 @@ const showMenu = ref(false)
           <div class="gf gf-note"><dt>Ghi chú</dt><dd><textarea class="form-control form-control-sm" rows="2" v-model="pos.active.ghiChu"></textarea></dd></div>
         </template>
         <div class="gf"><dt>Tổng tiền hàng</dt><dd class="val">{{ vnd(pos.tamTinh) }}</dd></div>
-        <div class="gf"><dt>Mã giảm giá</dt><dd><AppSelect v-model="voucherModel" :options="voucherSelectOptions" /></dd></div>
+        <!-- UC-AD-90: mã giảm giá như giỏ hàng online (gõ mã, danh sách, mã tốt nhất, gợi ý mua thêm) -->
+        <div class="gf gf-mgg"><dt>Mã giảm giá</dt><dd><MaGiamGiaQuay :pos="pos" /></dd></div>
+        <div v-if="pos.giamGia > 0" class="gf"><dt>Giảm giá</dt><dd class="val text-danger">−{{ vnd(pos.giamGia) }}</dd></div>
         <!-- UC-AD-60: khách đã chọn có điểm thì cho dùng (tối đa 50% tiền hàng sau voucher) -->
         <div v-if="pos.active.idKhachHang && pos.diemKhach" class="gf diem-pos"><dt>Dùng điểm</dt><dd>
           <div class="input-group input-group-sm">
@@ -171,6 +166,7 @@ const showMenu = ref(false)
 .gf .val { background: #fff; color: var(--c-text); border-radius: var(--radius-sm); padding: 4px 8px; text-align: right; font-weight: 600; }
 .gf .val.strong { color: var(--c-primary); }
 .gf-note { grid-template-columns: 130px 1fr; align-items: start; }
+.gf-mgg { grid-template-columns: 1fr; gap: 4px; }
 
 .green-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .green-actions .btn-primary { background: #fff; color: var(--c-primary); border-color: #fff; font-weight: 600; }
