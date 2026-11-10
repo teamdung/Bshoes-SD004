@@ -52,6 +52,12 @@ public class SanPhamChiTietController {
         return service.create(idSanPham, dto);
     }
 
+    /** UC-AD-93: thêm nhiều biến thể một lúc (ma trận màu × size) — cả lô hoặc không gì cả. */
+    @PostMapping("/product/{idSanPham}/hang-loat")
+    public List<BienTheDto> createMany(@PathVariable int idSanPham, @RequestBody List<BienTheDto> ds) {
+        return service.createMany(idSanPham, ds);
+    }
+
     @PutMapping("/{id}")
     public BienTheDto update(@PathVariable int id, @RequestBody BienTheDto dto,
                              @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {

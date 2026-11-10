@@ -25,6 +25,7 @@ import { uploadApi } from '../api/upload'
 import { rollup } from '../utils/sanPhamQl'
 import SanPhamModal from '../components/san-pham/SanPhamModal.vue'
 import ThungRacModal from '../components/san-pham/ThungRacModal.vue'
+import TaoNhieuBienThe from '../components/san-pham/TaoNhieuBienThe.vue'
 import NhapKhoPanel from '../components/panels/NhapKhoPanel.vue'
 import LichSuTonModal from '../components/panels/LichSuTonModal.vue'
 import { useRoute } from 'vue-router'
@@ -44,6 +45,9 @@ const spThungRac = ref(null)
 const ctThungRac = ref(null)
 function openRecycle() { spThungRac.value?.mo() }
 function openCtRecycle() { ctThungRac.value?.mo() }
+// UC-AD-93: thêm nhiều biến thể một lúc (ma trận màu × size)
+const nhieuBtOpen = ref(false)
+async function xongNhieuBienThe(idSp) { await load(); ctFilterProductId.value = idSp }
 
 // 'sanpham' | 'chitiet' | 'nhapkho' | 'danhmuc' | 'thuoctinh'. Mở thẳng tab bằng ?tab=nhapkho (link từ dashboard).
 const route = useRoute()
@@ -436,6 +440,7 @@ async function ctAn() {
                 <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
                 <input class="form-control" v-model="ctSearch" placeholder="Tìm sản phẩm chi tiết" />
               </div>
+              <button class="btn btn-sm btn-primary" @click="nhieuBtOpen = true"><i class="bi bi-grid-3x3-gap"></i> Thêm nhiều biến thể</button>
             </div>
           </header>
           <div class="table-scroll" style="height: 460px">
@@ -535,6 +540,9 @@ async function ctAn() {
                   @luu="spLuu" @tao-moi="spTaoMoi" @an="spAn" @them-bien-the="themBienTheCho" @xem-bien-the="p => { spModalOpen = false; openBienThe(p) }" />
 
     <ImagePicker v-model:open="ctImgOpen" v-model="ctForm.imageUrl" />
+
+    <TaoNhieuBienThe v-model:open="nhieuBtOpen" :san-phams="filtered" :id-san-pham="ctFilterProductId ?? (ctForm.idSanPham || null)"
+                     :maus="mauSacList" :sizes="kichThuocList" @xong="xongNhieuBienThe" />
 
     <!-- Thùng rác: biến thể / sản phẩm đã ẩn (xóa mềm) -->
     <ThungRacModal ref="ctThungRac" tieu-de="Biến thể đã ẩn" rong="Không có biến thể nào bị ẩn."

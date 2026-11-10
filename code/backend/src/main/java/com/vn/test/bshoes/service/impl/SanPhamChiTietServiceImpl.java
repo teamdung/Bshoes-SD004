@@ -148,6 +148,37 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         return toDto(repo.save(v));
     }
 
+    /** Số biến thể tối đa trong một lần thêm hàng loạt (vd 10 màu × 10 size). */
+    public static final int HANG_LOAT_TOI_DA = 100;
+
+    /**
+     * UC-AD-93: thêm nhiều biến thể một lúc (ma trận màu × size). Cùng ràng buộc như {@link #create};
+     * một dòng lỗi (trùng màu + size, giá ≤ 0, …) thì cả lô rollback — báo rõ dòng nào lỗi.
+     */
+    @Override
+    @Transactional
+    public List<BienTheDto> createMany(int idSanPham, List<BienTheDto> ds) {
+        if (ds == null || ds.isEmpty()) throw new IllegalArgumentException("Chưa chọn biến thể nào để thêm.");
+        if (ds.size() > HANG_LOAT_TOI_DA) {
+            throw new IllegalArgumentException("Mỗi lần thêm tối đa " + HANG_LOAT_TOI_DA + " biến thể.");
+        }
+        java.util.Set<String> da = new java.util.HashSet<>();
+        for (BienTheDto d : ds) {
+            if (!da.add((d.getMau() + "|" + d.getSize()).toLowerCase())) {
+                throw new IllegalArgumentException("Danh sách có 2 dòng trùng màu " + d.getMau() + " cỡ " + d.getSize() + ".");
+            }
+        }
+        List<BienTheDto> kq = new java.util.ArrayList<>();
+        for (BienTheDto d : ds) {
+            try {
+                kq.add(create(idSanPham, d));
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException("Biến thể " + d.getMau() + " / " + d.getSize() + ": " + e.getMessage(), e);
+            }
+        }
+        return kq;
+    }
+
     /**
      * Mã biến thể: {@code SPCT<id 3 chữ số>-<mã màu>-<mã kích cỡ>}, ví dụ SPCT079-BK-M.
      *
