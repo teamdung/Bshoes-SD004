@@ -28,8 +28,11 @@ public class HoaDonController {
     @GetMapping("/{id}")
     public HoaDonDto findById(@PathVariable int id) { return service.findById(id); }
 
+    /** Hóa đơn chờ tại quầy của thu ngân đang đăng nhập (UC-AD-89). */
     @GetMapping("/cart")
-    public List<HoaDonDto> findCart() { return service.findCart(); }
+    public List<HoaDonDto> findCart(@RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.findCart(staff(null, s));
+    }
 
     @GetMapping("/pos-products")
     public List<PosSanPhamDto> posProducts() { return service.posProducts(); }
@@ -45,10 +48,11 @@ public class HoaDonController {
     @PostMapping
     public HoaDonDto create(@RequestBody HoaDonDto dto) { return service.create(dto); }
 
-    /** Open a new empty pending invoice (optionally attach the staff who opened it). */
+    /** Open a new empty pending invoice for the logged-in cashier (tối đa 5 / thu ngân — UC-AD-89). */
     @PostMapping("/create-empty")
-    public HoaDonDto createEmpty(@RequestParam(required = false) Integer idNhanVien) {
-        return service.createEmpty(idNhanVien);
+    public HoaDonDto createEmpty(@RequestParam(required = false) Integer idNhanVien,
+                                 @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.createEmpty(staff(idNhanVien, s));
     }
 
     /** Add a variant to the invoice's cart — decrements stock and refreshes totals. */

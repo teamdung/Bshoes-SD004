@@ -14,6 +14,9 @@ public interface HoaDonService {
     List<HoaDonDto> findAll();
     HoaDonDto findById(int id);
     List<HoaDonDto> findCart();
+
+    /** UC-AD-89: hóa đơn chờ tại quầy của một thu ngân (null = mọi thu ngân). */
+    List<HoaDonDto> findCart(Integer idNhanVien);
     List<PosSanPhamDto> posProducts();
     List<PhieuGiamGiaDto> vouchersActive();
     BigDecimal tinhGiamGia(int idPhieu, BigDecimal tongTien);
