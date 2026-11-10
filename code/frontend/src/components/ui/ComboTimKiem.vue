@@ -68,7 +68,9 @@ function phim(e) {
 .combo .form-control { padding-right: 28px; }
 .combo-mui { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; color: #6b7280; pointer-events: none; }
 .combo-ds { position: absolute; z-index: 1050; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: 4px 0; list-style: none;
-  max-height: 240px; overflow-y: auto; background: #fff; border: 1px solid #d0d7de; border-radius: 8px; box-shadow: 0 6px 16px rgba(16,24,40,.12); }
+  max-height: 240px; overflow-y: auto; background: #fff; border: 1px solid #d0d7de; border-radius: 8px; box-shadow: 0 6px 16px rgba(16,24,40,.12);
+  /* màu chữ riêng: đặt trong khối nền màu (vd bảng Thanh toán chữ trắng ở quầy) không bị chữ trắng trên nền trắng */
+  color: #1F2933; text-align: left; }
 .combo-ds li { padding: 6px 10px; font-size: 13px; cursor: pointer; }
 .combo-ds li.hl { background: #E8F0FC; }
 .combo-ds li.chon { font-weight: 600; color: #0F52BA; }
