@@ -21,10 +21,12 @@ public class KichCoServiceImpl implements KichCoService {
     @Override @Transactional
     public AttributeDto create(AttributeDto dto) {
         KichCo e = new KichCo();
-        e.setMaKichCo(dto.getMa());
         e.setTenKichCo(dto.getTen());
         e.setTrangThai(dto.getTrangThai() == null ? Boolean.TRUE : dto.getTrangThai());
         e.setTrangThaiXoa(false);
+        e.setMaKichCo(MaTuSinh.tam());
+        e = repo.save(e);
+        e.setMaKichCo(MaTuSinh.ma("KC", e.getId()));
         return toDto(repo.save(e));
     }
     @Override @Transactional

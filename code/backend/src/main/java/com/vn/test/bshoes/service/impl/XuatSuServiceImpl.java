@@ -25,8 +25,9 @@ public class XuatSuServiceImpl implements XuatSuService {
         e.setMoTa(dto.getMoTa());
         e.setTrangThai(dto.getTrangThai() == null ? Boolean.TRUE : dto.getTrangThai());
         e.setTrangThaiXoa(false);
+        e.setMaXuatSu(MaTuSinh.tam());
         e = repo.save(e);
-        e.setMaXuatSu("XX" + e.getId());
+        e.setMaXuatSu(MaTuSinh.ma("XS", e.getId()));
         return toDto(repo.save(e));
     }
     @Override @Transactional
