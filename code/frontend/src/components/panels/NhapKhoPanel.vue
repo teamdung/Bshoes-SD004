@@ -3,6 +3,8 @@
 // nhiều dòng, các phiếu nhập gần đây. Mỗi lần hàng về là một phiếu có mã PN, thay cho
 // việc cộng tồn trực tiếp.
 import { ref, computed, onMounted } from 'vue'
+import PhanTrang from '../ui/PhanTrang.vue'
+import { usePhanTrang } from '../../composables/usePhanTrang'
 import { khoApi } from '../../api/kho'
 import { useToast } from '../../composables/useToast'
 import { crudErrorMessage } from '../../composables/useCrud'
@@ -22,6 +24,7 @@ const { notify } = useToast()
 // ---- sắp hết hàng ----
 const sapHet = ref([])
 const sapHetLoi = ref('')
+const { trang: shTrang, dong: shDong } = usePhanTrang(sapHet)
 async function taiSapHet() {
   try { sapHet.value = await khoApi.sapHet(); sapHetLoi.value = '' }
   catch (e) { sapHet.value = []; sapHetLoi.value = crudErrorMessage(e) || 'Không tải được danh sách sắp hết' }
@@ -99,7 +102,7 @@ defineExpose({ themBienThe })
             <table class="table table-sm align-middle mb-0">
               <thead><tr><th>Biến thể</th><th class="text-end">Tồn / tối thiểu</th><th></th></tr></thead>
               <tbody>
-                <tr v-for="r in sapHet" :key="r.idSanPhamChiTiet">
+                <tr v-for="r in shDong" :key="r.idSanPhamChiTiet">
                   <td class="small"><b>{{ r.tenSanPham }}</b><div class="text-muted">{{ r.sku }} · {{ r.mau }} · size {{ r.size }}</div></td>
                   <td class="text-end text-nowrap"><b :class="r.ton === 0 ? 'text-danger' : 'text-warning'">{{ r.ton }}</b> / {{ r.tonToiThieu }}</td>
                   <td class="text-end text-nowrap">
@@ -111,6 +114,7 @@ defineExpose({ themBienThe })
               </tbody>
             </table>
           </div>
+          <PhanTrang :trang="shTrang" :so-muc="sapHet.length" :moi-trang="15" don-vi="biến thể" @doi="shTrang = $event" />
         </div>
       </div>
 

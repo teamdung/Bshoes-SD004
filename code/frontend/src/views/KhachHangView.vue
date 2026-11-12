@@ -2,6 +2,8 @@
 import { ref } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
+import PhanTrang from '../components/ui/PhanTrang.vue'
+import { usePhanTrang } from '../composables/usePhanTrang'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import SearchBar from '../components/ui/SearchBar.vue'
 import ConfirmDialog from '../components/ui/ConfirmDialog.vue'
@@ -16,6 +18,7 @@ import ChonDiaChi from '../components/ui/ChonDiaChi.vue'
 import { loiDiaChi, loiHoSo } from '../utils/taiKhoan'
 
 const { keyword, filtered, add, update, remove, load, isDemo } = useKhachHang()
+const { trang, dong, batDau } = usePhanTrang(filtered)
 const { notify } = useToast()
 
 const tab = ref('kh')   // 'kh' | 'diachi'
@@ -168,8 +171,8 @@ async function removeAddr(a) {
               <th>SĐT</th><th>Email</th><th>Địa chỉ</th><th>Trạng thái</th><th></th>
             </tr></thead>
             <tbody>
-              <tr v-for="(k, i) in filtered" :key="k.id" :class="{ 'row-active': k.id === selectedId }" @click="selectRow(k)">
-                <td class="text-center">{{ i + 1 }}</td>
+              <tr v-for="(k, i) in dong" :key="k.id" :class="{ 'row-active': k.id === selectedId }" @click="selectRow(k)">
+                <td class="text-center">{{ batDau + i + 1 }}</td>
                 <td class="fw-medium">{{ k.ma }}</td><td>{{ k.ten }}</td><td>{{ k.gioiTinh }}</td>
                 <td>{{ k.sdt }}</td><td>{{ k.email }}</td><td>{{ k.diaChi }}</td>
                 <td>{{ k.trangThai ? 'Hoạt động' : 'Ngừng' }}</td>
@@ -183,6 +186,7 @@ async function removeAddr(a) {
             </tbody>
           </table>
         </div>
+        <PhanTrang :trang="trang" :so-muc="filtered.length" :moi-trang="15" don-vi="khách hàng" @doi="trang = $event" />
       </div>
 
       <InspectorPanel :tab-label="form.id ? 'Sửa khách hàng' : 'Thêm khách hàng'" title="Thông tin khách hàng">

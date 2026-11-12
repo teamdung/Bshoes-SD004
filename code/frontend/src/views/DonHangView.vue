@@ -4,6 +4,8 @@
 import { ref, computed, onMounted } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
+import PhanTrang from '../components/ui/PhanTrang.vue'
+import { usePhanTrang } from '../composables/usePhanTrang'
 import AddKhachHangModal from '../components/ui/AddKhachHangModal.vue'
 import { hoaDonApi } from '../api/hoaDon'
 import { useToast } from '../composables/useToast'
@@ -39,6 +41,7 @@ const filtered = computed(() => {
     (!t.codes || t.codes.includes(r.trangThaiCode)) &&
     (!k || (r.ma || '').toLowerCase().includes(k) || (r.khach || '').toLowerCase().includes(k)))
 })
+const { trang, dong } = usePhanTrang(filtered)
 function badge(code) {
   return { warning: 'b-wait', info: 'b-wait', success: 'b-done', danger: 'b-fail' }[trangThaiTone(code)] || 'b-exp'
 }
@@ -197,7 +200,7 @@ onMounted(load)
               <th>Mã HĐ</th><th>Khách</th><th>NV</th><th>Ngày</th><th class="text-end">Tổng tiền</th><th>Trạng thái</th><th class="text-end">Thao tác</th>
             </tr></thead>
             <tbody>
-              <tr v-for="r in filtered" :key="r.id" @click="selectRow(r)" style="cursor:pointer" :class="{ sel: sel && sel.id === r.id }">
+              <tr v-for="r in dong" :key="r.id" @click="selectRow(r)" style="cursor:pointer" :class="{ sel: sel && sel.id === r.id }">
                 <td @click.stop><input type="checkbox" class="form-check-input" :aria-label="'Chọn ' + r.ma" :checked="chon.has(r.id)" @change="doiChon(r)"></td>
                 <td class="fw-semibold">{{ r.ma }}</td><td>{{ r.khach || '—' }}</td><td>{{ r.nhanVien || '—' }}</td>
                 <td class="small">{{ (r.ngayTao || '').slice(0, 10) }}</td>
@@ -215,6 +218,7 @@ onMounted(load)
             </tbody>
           </table>
         </div>
+        <PhanTrang :trang="trang" :so-muc="filtered.length" :moi-trang="15" don-vi="đơn" @doi="trang = $event" />
       </div></div>
 
       <!-- detail: invoice lines + history -->

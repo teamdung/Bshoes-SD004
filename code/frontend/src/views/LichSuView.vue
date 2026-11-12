@@ -7,6 +7,8 @@ import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import SearchBar from '../components/ui/SearchBar.vue'
 import AppSelect from '../components/ui/AppSelect.vue'
 import DataTable from '../components/ui/DataTable.vue'
+import PhanTrang from '../components/ui/PhanTrang.vue'
+import { usePhanTrang } from '../composables/usePhanTrang'
 import AppButton from '../components/ui/AppButton.vue'
 import AppModal from '../components/ui/AppModal.vue'
 import StatusBadge from '../components/ui/StatusBadge.vue'
@@ -22,6 +24,7 @@ import { TT_LABEL, trangThaiTone, thaoTac } from '../utils/hoaDonTrangThai'
 import { gopTheoHinhThuc, moTaHinhThuc, trangThaiThanhToan, tongHoanTien } from '../utils/thanhToan'
 
 const { keyword, trangThai, filtered, load, isDemo } = useLichSu()
+const { trang, dong } = usePhanTrang(filtered)
 const { notify } = useToast()
 const { user } = useAuth()
 
@@ -142,7 +145,7 @@ function inHoaDon() {
       <AppSelect v-model="trangThai" :options="statusOptions" style="max-width: 200px" />
     </div>
 
-    <DataTable :columns="columns" :rows="filtered">
+    <DataTable :columns="columns" :rows="dong">
       <template #cell-tongTien="{ value }">{{ vnd(value) }}</template>
       <template #cell-ngayTao="{ value }">{{ ngayGio(value) }}</template>
       <template #cell-thanhToan="{ row }">
@@ -158,6 +161,7 @@ function inHoaDon() {
         <AppButton size="sm" variant="outline-secondary" @click="xem(row)">Chi tiết</AppButton>
       </template>
     </DataTable>
+    <PhanTrang :trang="trang" :so-muc="filtered.length" :moi-trang="15" don-vi="hóa đơn" @doi="trang = $event" />
 
     <AppModal v-model:open="modalOpen" size="lg" :title="chon ? `Hoá đơn ${chon.ma}` : ''">
       <template v-if="chon">

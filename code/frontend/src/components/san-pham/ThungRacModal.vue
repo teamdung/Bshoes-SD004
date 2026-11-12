@@ -4,6 +4,8 @@
 // thùng rác trống, trong khi thực ra chưa đọc được gì.
 import { ref } from 'vue'
 import AppModal from '../ui/AppModal.vue'
+import PhanTrang from '../ui/PhanTrang.vue'
+import { usePhanTrang } from '../../composables/usePhanTrang'
 import { useToast } from '../../composables/useToast'
 import { crudErrorMessage } from '../../composables/useCrud'
 
@@ -21,6 +23,7 @@ const { notify } = useToast()
 
 const open = ref(false)
 const rows = ref([])
+const { trang: trTrang, dong: trDong, batDau: trBd } = usePhanTrang(rows)
 const loading = ref(false)
 const err = ref('')
 
@@ -63,8 +66,8 @@ defineExpose({ mo })
       <table class="table table-sm table-hover align-middle mb-0">
         <thead><tr><th style="width:44px">STT</th><slot name="dau" /><th></th></tr></thead>
         <tbody>
-          <tr v-for="(r, i) in rows" :key="khoa(r) ?? r.ma">
-            <td>{{ i + 1 }}</td>
+          <tr v-for="(r, i) in trDong" :key="khoa(r) ?? r.ma">
+            <td>{{ trBd + i + 1 }}</td>
             <slot name="dong" :r="r" />
             <td class="text-end">
               <button class="btn btn-sm btn-primary py-0 px-2" @click="khoiPhucDong(r)">
@@ -75,5 +78,6 @@ defineExpose({ mo })
         </tbody>
       </table>
     </div>
+    <PhanTrang :trang="trTrang" :so-muc="rows.length" :moi-trang="15" don-vi="mục" @doi="trTrang = $event" />
   </AppModal>
 </template>

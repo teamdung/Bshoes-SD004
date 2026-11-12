@@ -8,6 +8,8 @@ import PageHeader from '../components/ui/PageHeader.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppSelect from '../components/ui/AppSelect.vue'
 import DataTable from '../components/ui/DataTable.vue'
+import PhanTrang from '../components/ui/PhanTrang.vue'
+import { usePhanTrang } from '../composables/usePhanTrang'
 import AppModal from '../components/ui/AppModal.vue'
 import FormField from '../components/ui/FormField.vue'
 import PhieuTraHangCard from '../components/ui/PhieuTraHangCard.vue'
@@ -42,6 +44,7 @@ const columns = [
 const tab = ref(null)
 const loai = ref('')
 const rows = ref([])
+const { trang, dong } = usePhanTrang(rows)
 const dangTai = ref(false)
 
 async function load() {
@@ -65,6 +68,7 @@ function chonTab(k) { tab.value = k; load() }
 const cheDo = ref('phieu')          // phieu | tra-ve
 const traVe = ref([])
 const traVeTab = ref(0)
+const { trang: tvTrang, dong: tvDong } = usePhanTrang(traVe)
 const traVeColumns = [
   { key: 'maPhieu', label: 'Phiếu' },
   { key: 'sku', label: 'SKU' },
@@ -174,7 +178,7 @@ onMounted(load)
                 :key="String(t.k)" class="btn btn-sm" :class="traVeTab === t.k ? 'btn-primary' : 'btn-outline-secondary'"
                 @click="traVeTab = t.k; loadTraVe()">{{ t.l }}</button>
       </div>
-      <DataTable :columns="traVeColumns" :rows="traVe" empty-text="Không có sản phẩm trả về">
+      <DataTable :columns="traVeColumns" :rows="tvDong" empty-text="Không có sản phẩm trả về">
         <template #cell-ngayTraVe="{ value }">{{ d(value) }}</template>
         <template #actions="{ row }">
           <template v-if="row.trangThai === 0">
@@ -184,6 +188,7 @@ onMounted(load)
           <span v-else class="small text-muted">{{ row.ghiChu }}</span>
         </template>
       </DataTable>
+      <PhanTrang :trang="tvTrang" :so-muc="traVe.length" :moi-trang="15" don-vi="sản phẩm" @doi="tvTrang = $event" />
     </template>
 
     <template v-else>
@@ -192,7 +197,7 @@ onMounted(load)
               :class="tab === t.key ? 'btn-primary' : 'btn-outline-secondary'" @click="chonTab(t.key)">{{ t.label }}</button>
     </div>
 
-    <DataTable :columns="columns" :rows="rows" empty-text="Không có phiếu nào">
+    <DataTable :columns="columns" :rows="dong" empty-text="Không có phiếu nào">
       <template #cell-ma="{ value }"><b>{{ value }}</b></template>
       <template #cell-ngayYeuCau="{ value }">{{ d(value) }}</template>
       <template #cell-trangThaiText="{ row, value }"><span class="badge-soft" :class="badgeTrangThai(row.trangThai)">{{ value }}</span></template>
@@ -202,6 +207,7 @@ onMounted(load)
         </AppButton>
       </template>
     </DataTable>
+    <PhanTrang :trang="trang" :so-muc="rows.length" :moi-trang="15" don-vi="phiếu" @doi="trang = $event" />
     </template>
 
     <AppModal v-model:open="modalOpen" :title="chon ? `Phiếu ${chon.ma}` : ''">
