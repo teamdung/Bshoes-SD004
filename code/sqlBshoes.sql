@@ -5106,6 +5106,23 @@ VALUES
 );
 GO
 
+/*
+    Mã hóa đơn: HD + ngày tháng năm - giờ phút theo ngay_tao (giống MaHoaDon ở backend),
+    trùng phút thêm -2, -3… theo thứ tự id. Hóa đơn mẫu ở trên chỉ ghi mã tạm HD001…HD005.
+    Câu này giống code/tools/doi-ma-hoa-don.sql.
+*/
+WITH m AS (
+    SELECT id_hoa_don,
+           'HD' + FORMAT(ngay_tao, 'ddMMyyyy-HHmm') AS goc,
+           ROW_NUMBER() OVER (PARTITION BY FORMAT(ngay_tao, 'ddMMyyyy-HHmm') ORDER BY id_hoa_don) AS n
+    FROM hoa_don
+)
+UPDATE h
+SET ma_hoa_don = CASE WHEN m.n = 1 THEN m.goc ELSE m.goc + '-' + CAST(m.n AS VARCHAR(3)) END
+FROM hoa_don h
+JOIN m ON m.id_hoa_don = h.id_hoa_don;
+GO
+
 
 /* ============================================================
    19. HÓA ĐƠN CHI TIẾT

@@ -28,6 +28,7 @@ import com.vn.test.bshoes.repository.SanPhamChiTietRepository;
 import com.vn.test.bshoes.repository.ThanhToanHoaDonRepository;
 import com.vn.test.bshoes.service.DiemThuongService;
 import com.vn.test.bshoes.service.GiaBanService;
+import com.vn.test.bshoes.service.MaHoaDon;
 import com.vn.test.bshoes.service.HoaDonService;
 import com.vn.test.bshoes.service.HuyDonRules;
 import com.vn.test.bshoes.service.ThongBaoService;
@@ -1021,13 +1022,16 @@ public class HoaDonServiceImpl implements HoaDonService {
     }
 
     /**
-     * ma_hoa_don là NOT NULL + UNIQUE nhưng mã "HD{id}" chỉ có sau khi INSERT. Lưu bằng mã
-     * tạm duy nhất (≤ 20 ký tự) rồi đổi sang mã thật.
+     * ma_hoa_don là NOT NULL + UNIQUE. Lưu bằng mã tạm duy nhất (≤ 20 ký tự) rồi đổi sang mã
+     * thật HD + ngày tháng năm - giờ phút (MaHoaDon); trùng phút thì thêm -2, -3…
      */
     private HoaDon saveWithMa(HoaDon h) {
         h.setMaHoaDon("T" + UUID.randomUUID().toString().replace("-", "").substring(0, 19));
         h = hoaDonRepository.save(h);
-        h.setMaHoaDon("HD" + h.getId());
+        String goc = MaHoaDon.goc(h.getNgayTao() != null ? h.getNgayTao() : Instant.now());
+        int n = 1;
+        while (hoaDonRepository.existsByMaHoaDon(MaHoaDon.thuTu(goc, n))) n++;
+        h.setMaHoaDon(MaHoaDon.thuTu(goc, n));
         return hoaDonRepository.save(h);
     }
 

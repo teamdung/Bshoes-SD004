@@ -39,12 +39,15 @@ class BaoHanhApiIT {
     @Autowired ApiAuthFilter apiAuthFilter;
     @Autowired SessionRegistry sessions;
     @Autowired JdbcTemplate jdbc;
+    String hd4;
 
     MockMvc mvc;
     String token;
 
     @BeforeEach
     void setUp() {
+        // Mã hóa đơn sinh theo ngày giờ tạo (MaHoaDon) — hóa đơn mẫu "HD004" là id 4
+        hd4 = jdbc.queryForObject("SELECT ma_hoa_don FROM hoa_don WHERE id_hoa_don = 4", String.class);
         mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(apiAuthFilter).build();
         token = sessions.create(5, "NV005", "Hà", "BH", "bao-hanh");
     }
@@ -65,13 +68,13 @@ class BaoHanhApiIT {
     @Test
     @DisplayName("tiếp nhận tại quầy: luôn tạo phiếu Bảo hành, người tạo là mã NV trong phiên")
     void tiepNhan() throws Exception {
-        mvc.perform(get("/api/bao-hanh/hoa-don").param("ma", "HD004").param("sdt", "0911000004").header("X-Auth-Token", token))
+        mvc.perform(get("/api/bao-hanh/hoa-don").param("ma", hd4).param("sdt", "0911000004").header("X-Auth-Token", token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.duocYeuCau").value(true));
         // client gửi loaiPhieu = 0 nhưng màn Bảo hành phải ép thành 1
         String body = """
-                {"maHoaDon":"HD004","soDienThoai":"0911000004","loaiPhieu":0,
-                 "dong":[{"idHoaDonChiTiet":7,"soLuong":1,"lyDo":"Bong keo"}]}""";
+                {"maHoaDon":"%s","soDienThoai":"0911000004","loaiPhieu":0,
+                 "dong":[{"idHoaDonChiTiet":7,"soLuong":1,"lyDo":"Bong keo"}]}""".formatted(hd4);
         String ma = com.jayway.jsonpath.JsonPath.read(
                 mvc.perform(post("/api/bao-hanh").header("X-Auth-Token", token)
                                 .contentType(MediaType.APPLICATION_JSON).content(body))

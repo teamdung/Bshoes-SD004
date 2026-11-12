@@ -154,7 +154,7 @@ onMounted(load)
 
     <AppModal v-model:open="nhanOpen" title="Tiếp nhận bảo hành tại quầy">
       <div class="row g-2 align-items-end mb-2">
-        <div class="col-5"><FormField label="Mã hóa đơn"><input class="form-control" v-model="tim.ma" placeholder="HD001" @keyup.enter="traCuu"></FormField></div>
+        <div class="col-5"><FormField label="Mã hóa đơn"><input class="form-control" v-model="tim.ma" placeholder="HD12112026-1126" @keyup.enter="traCuu"></FormField></div>
         <div class="col-5"><FormField label="SĐT khách"><input class="form-control" v-model="tim.sdt" placeholder="09xxxxxxxx" @keyup.enter="traCuu"></FormField></div>
         <div class="col-2"><AppButton class="w-100 mb-3" variant="outline-secondary" @click="traCuu">Tra</AppButton></div>
       </div>

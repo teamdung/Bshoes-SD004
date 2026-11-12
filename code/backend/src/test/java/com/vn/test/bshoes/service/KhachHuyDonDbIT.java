@@ -33,10 +33,6 @@ class KhachHuyDonDbIT {
     @Autowired HoaDonService hoaDon;
     @Autowired JdbcTemplate jdbc;
 
-    private int idHd(String ma) {
-        return jdbc.queryForObject("SELECT id_hoa_don FROM hoa_don WHERE ma_hoa_don = ?", Integer.class, ma);
-    }
-
     private int ton(int idSpct) {
         return jdbc.queryForObject("SELECT so_luong_ton FROM san_pham_chi_tiet WHERE id_san_pham_chi_tiet = ?", Integer.class, idSpct);
     }
@@ -71,7 +67,7 @@ class KhachHuyDonDbIT {
     @Test
     @DisplayName("Khách chưa đăng nhập hủy bằng đúng SĐT đặt hàng; sai SĐT / sai khách thì không thấy đơn")
     void chuDon() {
-        int id = idHd("HD005");    // đơn online Chờ xác nhận của khách 5, SĐT 0911000005
+        int id = 5;    // đơn online Chờ xác nhận của khách 5, SĐT 0911000005
         assertThatThrownBy(() -> hoaDon.khachHuyDon(id, 4, null, LY_DO, null)).hasMessage("Không tìm thấy đơn hàng của bạn.");
         assertThatThrownBy(() -> hoaDon.khachHuyDon(id, null, "0999999999", LY_DO, null)).hasMessage("Không tìm thấy đơn hàng của bạn.");
         assertThatThrownBy(() -> hoaDon.khachHuyDon(id, null, null, LY_DO, null)).hasMessage("Không tìm thấy đơn hàng của bạn.");
@@ -85,14 +81,14 @@ class KhachHuyDonDbIT {
         HoaDonDto d = datDon(5, "0911000005", "COD", 1, 1);
         hoaDon.xacNhan(d.getId(), 1);
         assertThatThrownBy(() -> hoaDon.khachHuyDon(d.getId(), 5, null, LY_DO, null)).hasMessageContaining("không tự hủy được");
-        assertThatThrownBy(() -> hoaDon.khachHuyDon(idHd("HD003"), 3, null, LY_DO, null)).hasMessageContaining("không tự hủy được");
-        assertThatThrownBy(() -> hoaDon.khachHuyDon(idHd("HD001"), 1, null, LY_DO, null)).hasMessage("Không tìm thấy đơn hàng của bạn.");
+        assertThatThrownBy(() -> hoaDon.khachHuyDon(3, 3, null, LY_DO, null)).hasMessageContaining("không tự hủy được");
+        assertThatThrownBy(() -> hoaDon.khachHuyDon(1, 1, null, LY_DO, null)).hasMessage("Không tìm thấy đơn hàng của bạn.");
     }
 
     @Test
     @DisplayName("Lý do sai bị từ chối, đơn giữ nguyên Chờ xác nhận")
     void lyDoSai() {
-        int id = idHd("HD005");
+        int id = 5;
         assertThatThrownBy(() -> hoaDon.khachHuyDon(id, 5, null, "tự bịa", null)).hasMessageContaining("Chọn lý do");
         assertThat(jdbc.queryForObject("SELECT trang_thai FROM hoa_don WHERE id_hoa_don = ?", Integer.class, id)).isZero();
     }

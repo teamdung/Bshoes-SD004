@@ -117,7 +117,8 @@ class ThanhToanOnlineTest {
         assertThat(tt).singleElement().satisfies(t -> {
             assertThat(t.getTrangThai()).isEqualTo(ThanhToanHoaDon.CHO_THANH_TOAN);
             assertThat(t.getSoTien()).isEqualByComparingTo("1000000");
-            assertThat(t.getGhiChu()).contains("HD42");
+            assertThat(don.getMaHoaDon()).matches("HD\\d{8}-\\d{4}(-\\d+)?");
+            assertThat(t.getGhiChu()).contains(don.getMaHoaDon());
         });
         assertThat(don.getTongTienDaThanhToan()).isEqualByComparingTo("0");
     }
