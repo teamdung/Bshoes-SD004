@@ -25,8 +25,9 @@ public class LoaiSanPhamServiceImpl implements LoaiSanPhamService {
         e.setMoTa(dto.getMoTa());
         e.setTrangThai(dto.getTrangThai() == null ? Boolean.TRUE : dto.getTrangThai());
         e.setTrangThaiXoa(false);
+        e.setMaLoaiSanPham(MaTuSinh.tam());
         e = repo.save(e);
-        e.setMaLoaiSanPham("LSP" + e.getId());
+        e.setMaLoaiSanPham(MaTuSinh.ma("LSP", e.getId()));
         return toDto(repo.save(e));
     }
     @Override @Transactional
