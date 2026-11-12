@@ -4,6 +4,8 @@
 // ở backend (HardcodedPermissions). Muốn đổi quyền của ai thì đổi vai trò của người đó
 // ở tab Nhân viên.
 import { ref, computed, onMounted } from 'vue'
+import PhanTrang from '../ui/PhanTrang.vue'
+import { usePhanTrang } from '../../composables/usePhanTrang'
 import { nhanVienApi } from '../../api/nhanVien'
 import { SCREENS } from '../../config/screens'
 import { useToast } from '../../composables/useToast'
@@ -23,6 +25,7 @@ const filtered = computed(() => {
     || (r.ten || '').toLowerCase().includes(k)
     || (r.vaiTro || '').toLowerCase().includes(k))
 })
+const { trang: pqTrang, dong: pqDong } = usePhanTrang(filtered)
 
 async function load() {
   dangTai.value = true
@@ -63,7 +66,7 @@ onMounted(load)
           </tr>
         </thead>
         <tbody>
-          <tr v-for="r in filtered" :key="r.idNhanVien" :class="{ admin: r.toanQuyen }">
+          <tr v-for="r in pqDong" :key="r.idNhanVien" :class="{ admin: r.toanQuyen }">
             <td class="fx fx-1 fw-semibold">{{ r.ma }}</td>
             <td class="fx fx-2">
               {{ r.ten }}
@@ -86,6 +89,7 @@ onMounted(load)
         </tbody>
       </table>
     </div>
+    <PhanTrang :trang="pqTrang" :so-muc="filtered.length" :moi-trang="15" don-vi="nhân viên" @doi="pqTrang = $event" />
 
     <div class="small text-muted mt-2">
       <i class="bi bi-info-circle"></i>

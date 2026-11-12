@@ -3,6 +3,8 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
+import PhanTrang from '../components/ui/PhanTrang.vue'
+import { usePhanTrang } from '../composables/usePhanTrang'
 import AppButton from '../components/ui/AppButton.vue'
 import ConfirmDialog from '../components/ui/ConfirmDialog.vue'
 import BangPhiShip from '../components/BangPhiShip.vue'
@@ -115,6 +117,7 @@ onMounted(() => {
 
 const logCount = computed(() => logs.value.length)
 const recentLogs = computed(() => logs.value.slice(-50).reverse())
+const { trang: logTrang, dong: logDong } = usePhanTrang(recentLogs)
 
 function formatTime(iso) {
   try {
@@ -291,7 +294,7 @@ function doClear() {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(l, i) in recentLogs" :key="i">
+              <tr v-for="(l, i) in logDong" :key="i">
                 <td class="text-muted">{{ formatTime(l.t) }}</td>
                 <td><span :class="levelClass(l.level)">{{ l.level }}</span></td>
                 <td class="text-muted">{{ l.category }}</td>
@@ -303,6 +306,7 @@ function doClear() {
             </tbody>
           </table>
         </div>
+        <PhanTrang :trang="logTrang" :so-muc="recentLogs.length" :moi-trang="15" don-vi="log" @doi="logTrang = $event" />
       </div>
     </div>
 

@@ -3,6 +3,8 @@
 // Left: category CRUD. Right: the products that belong to the selected category,
 // with add / remove (assigns san_pham.id_loai_san_pham on the server).
 import { ref, computed, onMounted } from 'vue'
+import PhanTrang from '../ui/PhanTrang.vue'
+import { usePhanTrang } from '../../composables/usePhanTrang'
 import { loaiSanPhamApi } from '../../api/catalog'
 import { sanPhamApi } from '../../api/sanPham'
 import { useToast } from '../../composables/useToast'
@@ -32,6 +34,10 @@ const dimValues = computed(() =>
   dim.value === 'category' ? [] : [...new Set(products.value.map(p => p[dim.value]).filter(Boolean))].sort())
 function countForVal(v) { return products.value.filter(p => p[dim.value] === v).length }
 const productsForVal = computed(() => selectedVal.value ? products.value.filter(p => p[dim.value] === selectedVal.value) : [])
+const { trang: catTrang, dong: catDong, batDau: catBd } = usePhanTrang(filteredCats)
+const { trang: valTrang, dong: valDong, batDau: valBd } = usePhanTrang(dimValues)
+const { trang: inTrang, dong: inDong, batDau: inBd } = usePhanTrang(productsInCat)
+const { trang: forTrang, dong: forDong, batDau: forBd } = usePhanTrang(productsForVal)
 function pickDim(d) { dim.value = d; selectedVal.value = ''; selectedCat.value = null }
 
 async function loadCats() { try { cats.value = await loaiSanPhamApi.findAll() } catch (e) { cats.value = [] } }
@@ -124,8 +130,8 @@ onMounted(async () => { await Promise.all([loadCats(), loadProducts()]) })
             <table class="table table-sm table-hover align-middle mb-0 dm-table">
               <thead><tr><th style="width:44px">STT</th><th>Mã</th><th>Tên danh mục</th><th class="text-center">SP</th><th class="text-center">TT</th></tr></thead>
               <tbody>
-                <tr v-for="(c,i) in filteredCats" :key="c.id" @click="selectCat(c)" style="cursor:pointer" :class="{ sel: selectedCat && c.id === selectedCat.id }">
-                  <td>{{ i+1 }}</td><td class="fw-semibold">{{ c.ma }}</td><td>{{ c.ten }}</td>
+                <tr v-for="(c,i) in catDong" :key="c.id" @click="selectCat(c)" style="cursor:pointer" :class="{ sel: selectedCat && c.id === selectedCat.id }">
+                  <td>{{ catBd + i + 1 }}</td><td class="fw-semibold">{{ c.ma }}</td><td>{{ c.ten }}</td>
                   <td class="text-center">{{ countIn(c) }}</td>
                   <td class="text-center"><i class="bi" :class="c.trangThai !== false ? 'bi-toggle-on text-success' : 'bi-toggle-off text-muted'"></i></td>
                 </tr>
@@ -133,6 +139,7 @@ onMounted(async () => { await Promise.all([loadCats(), loadProducts()]) })
               </tbody>
             </table>
           </div>
+          <PhanTrang :trang="catTrang" :so-muc="filteredCats.length" :moi-trang="15" don-vi="danh mục" @doi="catTrang = $event" />
         </div></div>
 
         <div class="card"><div class="card-body">
@@ -165,13 +172,14 @@ onMounted(async () => { await Promise.all([loadCats(), loadProducts()]) })
           <table class="table table-sm table-hover align-middle mb-0 dm-table">
             <thead><tr><th style="width:44px">STT</th><th>Tên</th><th class="text-center">SP</th></tr></thead>
             <tbody>
-              <tr v-for="(v,i) in dimValues" :key="v" @click="selectedVal = v" style="cursor:pointer" :class="{ sel: selectedVal === v }">
-                <td>{{ i+1 }}</td><td class="fw-semibold">{{ v }}</td><td class="text-center">{{ countForVal(v) }}</td>
+              <tr v-for="(v,i) in valDong" :key="v" @click="selectedVal = v" style="cursor:pointer" :class="{ sel: selectedVal === v }">
+                <td>{{ valBd + i + 1 }}</td><td class="fw-semibold">{{ v }}</td><td class="text-center">{{ countForVal(v) }}</td>
               </tr>
               <tr v-if="dimValues.length === 0"><td colspan="3" class="text-center text-muted py-4">Chưa có dữ liệu</td></tr>
             </tbody>
           </table>
         </div>
+        <PhanTrang :trang="valTrang" :so-muc="dimValues.length" :moi-trang="15" don-vi="mục" @doi="valTrang = $event" />
       </div></div>
 
       <!-- ===== right: products ===== -->
@@ -198,14 +206,15 @@ onMounted(async () => { await Promise.all([loadCats(), loadProducts()]) })
             <table class="table table-sm table-hover align-middle mb-0 dm-table">
               <thead><tr><th style="width:44px">STT</th><th>Mã SP</th><th>Tên sản phẩm</th><th>Thương hiệu</th><th></th></tr></thead>
               <tbody>
-                <tr v-for="(p,i) in productsInCat" :key="p.id">
-                  <td>{{ i+1 }}</td><td class="fw-semibold">{{ p.ma }}</td><td>{{ p.ten }}</td><td class="text-muted">{{ p.thuongHieu }}</td>
+                <tr v-for="(p,i) in inDong" :key="p.id">
+                  <td>{{ inBd + i + 1 }}</td><td class="fw-semibold">{{ p.ma }}</td><td>{{ p.ten }}</td><td class="text-muted">{{ p.thuongHieu }}</td>
                   <td class="text-end"><button class="btn btn-sm btn-outline-danger py-0 px-2" @click="removeProductFromCat(p)" title="Bỏ khỏi danh mục"><i class="bi bi-x-lg"></i></button></td>
                 </tr>
                 <tr v-if="productsInCat.length === 0"><td colspan="5" class="text-center text-muted py-4">Chưa có sản phẩm trong danh mục này</td></tr>
               </tbody>
             </table>
           </div>
+          <PhanTrang :trang="inTrang" :so-muc="productsInCat.length" :moi-trang="15" don-vi="sản phẩm" @doi="inTrang = $event" />
         </div>
        </template>
        <template v-else>
@@ -220,13 +229,14 @@ onMounted(async () => { await Promise.all([loadCats(), loadProducts()]) })
             <table class="table table-sm table-hover align-middle mb-0 dm-table">
               <thead><tr><th style="width:44px">STT</th><th>Mã SP</th><th>Tên sản phẩm</th><th>Danh mục</th></tr></thead>
               <tbody>
-                <tr v-for="(p,i) in productsForVal" :key="p.id">
-                  <td>{{ i+1 }}</td><td class="fw-semibold">{{ p.ma }}</td><td>{{ p.ten }}</td><td class="text-muted">{{ p.loaiSP || '—' }}</td>
+                <tr v-for="(p,i) in forDong" :key="p.id">
+                  <td>{{ forBd + i + 1 }}</td><td class="fw-semibold">{{ p.ma }}</td><td>{{ p.ten }}</td><td class="text-muted">{{ p.loaiSP || '—' }}</td>
                 </tr>
                 <tr v-if="productsForVal.length === 0"><td colspan="4" class="text-center text-muted py-4">Không có sản phẩm</td></tr>
               </tbody>
             </table>
           </div>
+          <PhanTrang :trang="forTrang" :so-muc="productsForVal.length" :moi-trang="15" don-vi="sản phẩm" @doi="forTrang = $event" />
         </div>
        </template>
       </div></div>

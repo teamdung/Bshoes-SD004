@@ -2,11 +2,13 @@
 // M-13 Bảo hành (UC-AD-24). CSDL mới bỏ bảng bao_hanh: phiếu bảo hành là phieu_tra_hang
 // loại 1. Màn này tiếp nhận bảo hành tại quầy, tra cứu và in phiếu; kiểm tra / duyệt /
 // xử lý làm ở màn Trả hàng (M-21).
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import DataTable from '../components/ui/DataTable.vue'
+import PhanTrang from '../components/ui/PhanTrang.vue'
+import { usePhanTrang } from '../composables/usePhanTrang'
 import AppModal from '../components/ui/AppModal.vue'
 import FormField from '../components/ui/FormField.vue'
 import PhieuTraHangCard from '../components/ui/PhieuTraHangCard.vue'
@@ -50,12 +52,13 @@ async function load() {
   }
 }
 
-function hienThi() {
+const hienThi = computed(() => {
   const k = kw.value.trim().toLowerCase()
   if (!k) return rows.value
   return rows.value.filter(r => [r.ma, r.maHoaDon, r.soDienThoai, r.tenKhach, ...(r.dong || []).map(l => l.sku)]
     .some(v => String(v || '').toLowerCase().includes(k)))
-}
+})
+const { trang, dong } = usePhanTrang(hienThi)
 
 // ---- xem / in ----
 const xemOpen = ref(false)
@@ -129,7 +132,7 @@ onMounted(load)
       <input class="form-control form-control-sm ms-auto" style="max-width:260px" v-model="kw" placeholder="Mã phiếu / hóa đơn / SĐT / SKU...">
     </div>
 
-    <DataTable :columns="columns" :rows="hienThi()" empty-text="Chưa có phiếu bảo hành">
+    <DataTable :columns="columns" :rows="dong" empty-text="Chưa có phiếu bảo hành">
       <template #cell-ma="{ value }"><b>{{ value }}</b></template>
       <template #cell-sanPham="{ row }">{{ (row.dong || []).map(l => `${l.sku} ×${l.soLuong}`).join(', ') }}</template>
       <template #cell-ngayYeuCau="{ value }">{{ d(value) }}</template>
@@ -139,6 +142,7 @@ onMounted(load)
         <AppButton size="sm" variant="outline-secondary" icon="printer" class="ms-1" @click="inPhieu(row)">In</AppButton>
       </template>
     </DataTable>
+    <PhanTrang :trang="trang" :so-muc="hienThi.length" :moi-trang="15" don-vi="phiếu" @doi="trang = $event" />
 
     <AppModal v-model:open="xemOpen" :title="chon ? `Phiếu bảo hành ${chon.ma}` : ''">
       <PhieuTraHangCard v-if="chon" :phieu="chon" />

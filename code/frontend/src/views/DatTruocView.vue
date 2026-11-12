@@ -4,6 +4,8 @@
 import { ref, computed, onMounted } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
+import PhanTrang from '../components/ui/PhanTrang.vue'
+import { usePhanTrang } from '../composables/usePhanTrang'
 import { datTruocApi } from '../api/datTruoc'
 import { useToast } from '../composables/useToast'
 import { useAuth } from '../composables/useAuth'
@@ -43,6 +45,7 @@ const filtered = computed(() => {
     (!k || (r.ma || '').toLowerCase().includes(k) || (r.tenKhachHang || '').toLowerCase().includes(k) ||
      (r.soDienThoai || '').includes(k) || (r.tenSanPham || '').toLowerCase().includes(k)))
 })
+const { trang, dong } = usePhanTrang(filtered)
 function fmt(s) { return s ? String(s).slice(0, 10) : '—' }
 
 async function load() {
@@ -109,7 +112,7 @@ onMounted(load)
               <th>Tiền cọc</th><th>Dự kiến</th><th class="text-center">Tồn</th><th>Trạng thái</th><th></th>
             </tr></thead>
             <tbody>
-              <tr v-for="r in filtered" :key="r.id" @click="sel = r" style="cursor:pointer" :class="{ sel: sel && sel.id === r.id }">
+              <tr v-for="r in dong" :key="r.id" @click="sel = r" style="cursor:pointer" :class="{ sel: sel && sel.id === r.id }">
                 <td class="fw-semibold">{{ r.ma }}</td>
                 <td>{{ r.tenSanPham }}<div class="small text-muted">{{ r.mauSize }}</div></td>
                 <td>{{ r.tenKhachHang }}<div class="small text-muted">{{ r.soDienThoai }}</div></td>
@@ -132,6 +135,7 @@ onMounted(load)
             </tbody>
           </table>
         </div>
+        <PhanTrang :trang="trang" :so-muc="filtered.length" :moi-trang="15" don-vi="phiếu" @doi="trang = $event" />
       </div></div>
 
       <!-- chi tiết -->

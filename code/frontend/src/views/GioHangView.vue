@@ -97,7 +97,7 @@ const form = ref({
   hinhThucThanhToan: 'COD',   // 'COD' | 'BANK' (chuyển khoản VietQR, nhân viên xác nhận) | 'VNPAY' (UC-AD-49)
 })
 // ---- khách đã đăng nhập (UC-MH-01): điền sẵn từ hồ sơ + chọn địa chỉ đã lưu ----
-const { isAuthed, getToken, hetPhien, canDangNhap } = useCustomerAuth()
+const { isAuthed, getToken, hetPhien } = useCustomerAuth()
 const diaChiDaLuu = ref([])
 const idDiaChiChon = ref('')   // '' = tự nhập địa chỉ mới
 function chonDiaChi(id) {
@@ -258,7 +258,6 @@ async function datHang() {
       : 'Giỏ hàng vừa được cập nhật theo tồn kho / giá mới — kiểm tra lại rồi bấm Đặt hàng.'
     return
   }
-  if (!canDangNhap(router)) return
   if (!form.value.tenNguoiNhan.trim()) { loi.value = 'Nhập tên người nhận.'; return }
   if (!/^0\d{8,10}$/.test(form.value.soDienThoai.trim())) { loi.value = 'Số điện thoại không hợp lệ.'; return }
   if (tuNhapDiaChi.value) {

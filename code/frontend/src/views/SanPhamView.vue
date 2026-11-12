@@ -29,6 +29,8 @@ import ThungRacModal from '../components/san-pham/ThungRacModal.vue'
 import TaoNhieuBienThe from '../components/san-pham/TaoNhieuBienThe.vue'
 import NhapKhoPanel from '../components/panels/NhapKhoPanel.vue'
 import LichSuTonModal from '../components/panels/LichSuTonModal.vue'
+import PhanTrang from '../components/ui/PhanTrang.vue'
+import { usePhanTrang } from '../composables/usePhanTrang'
 import { useRoute } from 'vue-router'
 import {
   TRANG_THAI_BIEN_THE, TT_DANG_BAN, trangThaiSo, nhanTrangThai, ngayInput,
@@ -253,12 +255,14 @@ const ctTatCa = computed(() => {
   }))
   return rows
 })
+const { trang: spTrang, dong: spDong, batDau: spBd } = usePhanTrang(spRows)
 const ctRows = computed(() => {
   const k = ctSearch.value.trim().toLowerCase()
   return ctTatCa.value
     .filter(r => ctFilterProductId.value == null || r.idSanPham === ctFilterProductId.value)
     .filter(r => !k || (r.ma || '').toLowerCase().includes(k) || (r.tenSP || '').toLowerCase().includes(k))
 })
+const { trang: ctTrang, dong: ctDong, batDau: ctBd } = usePhanTrang(ctRows)
 const ctSelectedKey = ref(null)
 const ctNhap = ref(0)
 function blankCT() {
@@ -399,8 +403,8 @@ async function ctAn() {
                 <th class="text-end">Tồn</th><th>Trạng thái</th><th class="text-center">Chi tiết</th>
               </tr></thead>
               <tbody>
-                <tr v-for="(p, i) in spRows" :key="p.id" :class="{ 'row-active': p.id === spSelectedId }" @click="selectSP(p)" @dblclick="openBienThe(p)" title="Double-click để xem biến thể">
-                  <td class="text-center">{{ i + 1 }}</td><td class="fw-medium">{{ p.ma }}</td><td>{{ p.ten }}</td>
+                <tr v-for="(p, i) in spDong" :key="p.id" :class="{ 'row-active': p.id === spSelectedId }" @click="selectSP(p)" @dblclick="openBienThe(p)" title="Double-click để xem biến thể">
+                  <td class="text-center">{{ spBd + i + 1 }}</td><td class="fw-medium">{{ p.ma }}</td><td>{{ p.ten }}</td>
                   <td>{{ p.chatLieu }}</td><td>{{ p.kieuDang || '—' }}</td><td>{{ p.thuongHieu }}</td>
                   <td>{{ p.loaiSP || '—' }}</td>
                   <td class="text-center">{{ rollup(p).soBienThe }}</td>
@@ -416,6 +420,7 @@ async function ctAn() {
               </tbody>
             </table>
           </div>
+          <PhanTrang :trang="spTrang" :so-muc="spRows.length" :moi-trang="15" nhan="Phân trang sản phẩm" @doi="spTrang = $event" />
           <footer class="sp-master-foot"><button class="btn btn-sm btn-outline-secondary" @click="openRecycle">Xem danh sách bị ẩn</button></footer>
         </div>
       </div>
@@ -450,8 +455,8 @@ async function ctAn() {
                 <th>Kích cỡ</th><th class="text-end">Đơn giá</th><th class="text-end">Giá nhập</th><th class="text-end">Tồn</th><th>Trạng thái</th>
               </tr></thead>
               <tbody>
-                <tr v-for="(r, i) in ctRows" :key="r.key" :class="{ 'row-active': r.key === ctSelectedKey }" @click="selectCT(r)">
-                  <td class="text-center">{{ i + 1 }}</td><td class="fw-medium">{{ r.ma }}</td><td>{{ r.tenSP }}</td>
+                <tr v-for="(r, i) in ctDong" :key="r.key" :class="{ 'row-active': r.key === ctSelectedKey }" @click="selectCT(r)">
+                  <td class="text-center">{{ ctBd + i + 1 }}</td><td class="fw-medium">{{ r.ma }}</td><td>{{ r.tenSP }}</td>
                   <td>{{ r.mau }}</td><td>{{ r.size }}</td><td class="text-end">{{ vnd(r.gia) }}</td>
                   <td class="text-end">{{ r.giaNhap === '' ? '—' : vnd(r.giaNhap) }}</td><td class="text-end">{{ r.ton }}<i v-if="ctSapHet(r)" class="bi bi-exclamation-triangle-fill text-warning ms-1" :title="`Dưới mức tối thiểu ${r.tonToiThieu}`"></i></td><td>{{ nhanTrangThai(r.trangThai) }}</td>
                 </tr>
@@ -459,6 +464,7 @@ async function ctAn() {
               </tbody>
             </table>
           </div>
+          <PhanTrang :trang="ctTrang" :so-muc="ctRows.length" :moi-trang="15" don-vi="biến thể" nhan="Phân trang biến thể" @doi="ctTrang = $event" />
           <footer class="sp-master-foot">
             <button class="btn btn-sm btn-outline-secondary" @click="openCtRecycle">Xem danh sách bị ẩn</button>
           </footer>

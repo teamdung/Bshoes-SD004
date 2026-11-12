@@ -5,7 +5,7 @@
         <router-link to="/home" class="brand"><BrandLogo :size="36" /></router-link>
         <h4 class="fw-bold mt-2 mb-3">Đăng nhập</h4>
         <div v-if="tuGioHang" class="alert alert-info py-2 small">
-          Vui lòng đăng nhập để mua hàng. Chưa có tài khoản? <router-link :to="linkDangKy">Đăng ký ngay</router-link>
+          Vui lòng đăng nhập để tiếp tục. Chưa có tài khoản? <router-link :to="linkDangKy">Đăng ký ngay</router-link>
         </div>
         <!-- UC-AD-70: như Shopee / Tiki — mật khẩu hoặc SMS (OTP), bên dưới Google / Zalo -->
         <div class="dn-tab mb-3" role="tablist">
@@ -67,7 +67,7 @@ function onDoiMatKhauThanhCong(emailReset) {
 }
 
 const dich = () => duongDanQuayLai(route.query.redirect)
-// Bị chuyển tới từ "Thêm vào giỏ" (UC-AD-27): giải thích và giữ redirect khi sang đăng ký.
+// Bị chuyển tới từ việc cần tài khoản (đặt trước, lưu voucher): giải thích và giữ redirect khi sang đăng ký.
 const tuGioHang = computed(() => !!route.query.redirect)
 const linkDangKy = computed(() => ({ path: '/dang-ky', query: route.query.redirect ? { redirect: route.query.redirect } : {} }))
 

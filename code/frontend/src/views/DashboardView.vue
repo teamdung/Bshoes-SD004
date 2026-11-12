@@ -1,5 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, nextTick } from 'vue'
+import PhanTrang from '../components/ui/PhanTrang.vue'
+import { usePhanTrang } from '../composables/usePhanTrang'
 import Chart from 'chart.js/auto'
 import AppShell from '../components/layout/AppShell.vue'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
@@ -26,6 +28,7 @@ const chiSapHet = ref(false)
 const kwTon = ref('')
 const tonLoi = ref(false)
 const tonHienThi = computed(() => locTonKho(tonKho.value, { keyword: kwTon.value, chiSapHet: chiSapHet.value }))
+const { trang: tonTrang, dong: tonDong } = usePhanTrang(tonHienThi)
 const soSapHet = computed(() => tonKho.value.filter(r => r.sapHet).length)
 async function loadTonKho() {
   try { tonKho.value = await thongKeApi.tonKho(nguong.value); tonLoi.value = false }
@@ -357,7 +360,7 @@ function onYearChange() { reload() }
             <table class="table table-sm align-middle mb-0">
               <thead><tr><th>SKU</th><th>Sản phẩm</th><th>Màu</th><th>Size</th><th class="text-end">Tồn</th><th class="text-end">Bán 30 ngày</th><th class="text-end">Giá trị tồn</th></tr></thead>
               <tbody>
-                <tr v-for="r in tonHienThi" :key="r.idSanPhamChiTiet" :class="{ 'table-warning': r.sapHet }">
+                <tr v-for="r in tonDong" :key="r.idSanPhamChiTiet" :class="{ 'table-warning': r.sapHet }">
                   <td class="small">{{ r.sku }}</td><td>{{ r.tenSanPham }}</td><td>{{ r.mauSac }}</td><td>{{ r.kichCo }}</td>
                   <td class="text-end fw-semibold">{{ r.soLuongTon }}<i v-if="r.sapHet" class="bi bi-exclamation-triangle-fill text-warning ms-1" title="Sắp hết"></i></td>
                   <td class="text-end">{{ r.daBan30Ngay }}</td><td class="text-end">{{ vnd(r.giaTriTon) }}</td>
@@ -366,6 +369,7 @@ function onYearChange() { reload() }
               </tbody>
             </table>
           </div>
+          <PhanTrang :trang="tonTrang" :so-muc="tonHienThi.length" :moi-trang="15" don-vi="biến thể" @doi="tonTrang = $event" />
         </div>
       </div>
 

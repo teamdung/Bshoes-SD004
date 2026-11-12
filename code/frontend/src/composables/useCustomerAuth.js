@@ -57,7 +57,8 @@ export function useCustomerAuth() {
   }
 
   /**
-   * UC-AD-27: thêm giỏ / đặt hàng chỉ dành cho khách đã đăng nhập. Đã đăng nhập thì
+   * Việc cần tài khoản (đặt trước có cọc, lưu voucher) gọi hàm này; mua hàng thường thì
+   * khách vãng lai không cần đăng nhập (#149, bỏ yêu cầu của UC-AD-27). Đã đăng nhập thì
    * trả về true; chưa thì chuyển sang /dang-nhap (có link đăng ký) và quay lại trang
    * hiện tại sau khi đăng nhập / đăng ký xong.
    */

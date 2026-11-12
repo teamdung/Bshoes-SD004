@@ -2,6 +2,8 @@
 import { ref, onMounted } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
+import PhanTrang from '../components/ui/PhanTrang.vue'
+import { usePhanTrang } from '../composables/usePhanTrang'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import SearchBar from '../components/ui/SearchBar.vue'
 import ConfirmDialog from '../components/ui/ConfirmDialog.vue'
@@ -16,6 +18,7 @@ import { crudErrorMessage } from '../composables/useCrud'
 import { vaiTroApi } from '../api/vaiTro'
 
 const { keyword, filtered, add, update, remove, load, isDemo } = useNhanVien()
+const { trang, dong, batDau } = usePhanTrang(filtered)
 const { notify } = useToast()
 
 const tab = ref('ds')   // 'ds' | 'quyen' | 'vaitro'
@@ -146,8 +149,8 @@ async function doDelete() {
               <th>Email</th><th>SĐT</th><th>CCCD</th><th>Chức vụ (vai trò)</th><th>Trạng thái</th><th></th>
             </tr></thead>
             <tbody>
-              <tr v-for="(n, i) in filtered" :key="n.id" :class="{ 'row-active': n.id === selectedId }" @click="selectRow(n)">
-                <td class="text-center">{{ i + 1 }}</td>
+              <tr v-for="(n, i) in dong" :key="n.id" :class="{ 'row-active': n.id === selectedId }" @click="selectRow(n)">
+                <td class="text-center">{{ batDau + i + 1 }}</td>
                 <td class="fw-medium">{{ n.ma }}</td><td>{{ n.ten }}</td><td>{{ n.taiKhoan }}</td>
                 <td>{{ n.email }}</td><td>{{ n.sdt }}</td><td>{{ n.cccd }}</td>
                 <td>{{ tenVaiTro(n) }}</td>
@@ -162,6 +165,7 @@ async function doDelete() {
             </tbody>
           </table>
         </div>
+        <PhanTrang :trang="trang" :so-muc="filtered.length" :moi-trang="15" don-vi="nhân viên" @doi="trang = $event" />
       </div>
 
       <InspectorPanel :tab-label="form.id ? 'Sửa nhân viên' : 'Thêm nhân viên'" title="Thông tin nhân viên">

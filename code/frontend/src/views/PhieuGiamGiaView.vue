@@ -6,6 +6,8 @@ import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import SearchBar from '../components/ui/SearchBar.vue'
 import DataTable from '../components/ui/DataTable.vue'
+import PhanTrang from '../components/ui/PhanTrang.vue'
+import { usePhanTrang } from '../composables/usePhanTrang'
 import AppModal from '../components/ui/AppModal.vue'
 import ConfirmDialog from '../components/ui/ConfirmDialog.vue'
 import FormField from '../components/ui/FormField.vue'
@@ -19,6 +21,7 @@ import { vnd } from '../utils/format'
 import { ngayInput, ngayHienThi, loiPhieu } from '../utils/phieuGiamGia'
 
 const { keyword, filtered, add, update, remove, load, isDemo } = usePhieuGiamGia()
+const { trang, dong } = usePhanTrang(filtered)
 const { notify } = useToast()
 // Tab: phiếu giảm giá (theo hóa đơn) | chương trình giảm giá (theo sản phẩm, UC-AD-25)
 const tab = ref('phieu')
@@ -112,7 +115,7 @@ async function doDelete() {
     <template v-else>
     <SearchBar v-model="keyword" class="mb-3" placeholder="Tìm theo mã / tên..." />
 
-    <DataTable :columns="columns" :rows="filtered">
+    <DataTable :columns="columns" :rows="dong">
       <template #cell-loai="{ value }">{{ value === 0 ? '%' : value === 2 ? 'Freeship' : 'Tiền' }}</template>
       <template #cell-giaTri="{ row }">{{ row.loai === 0 ? row.giaTri + '%' : vnd(row.giaTri) }}</template>
       <template #cell-donToiThieu="{ value }">{{ vnd(value) }}</template>
@@ -124,6 +127,7 @@ async function doDelete() {
         <AppButton size="sm" variant="outline-danger" icon="trash" class="ms-1" @click="askDelete(row)">Xoá</AppButton>
       </template>
     </DataTable>
+    <PhanTrang :trang="trang" :so-muc="filtered.length" :moi-trang="15" don-vi="phiếu" @doi="trang = $event" />
     </template>
 
     <AppModal v-model:open="modalOpen" :title="form.id ? 'Sửa phiếu giảm giá' : 'Thêm phiếu giảm giá'">

@@ -3,6 +3,8 @@
 // A "Loại thuộc tính" filter (Tất cả + each of the 8 catalogs) drives the list: pick
 // a type and only that type's attributes show. Right panel is the add/edit form.
 import { ref, computed, onMounted } from 'vue'
+import PhanTrang from '../ui/PhanTrang.vue'
+import { usePhanTrang } from '../../composables/usePhanTrang'
 import { ATTR_TYPES, catalogApi } from '../../api/catalog'
 import { useToast } from '../../composables/useToast'
 
@@ -24,6 +26,7 @@ const filtered = computed(() => {
   return rows.value.filter(r => !k || (r.ma || '').toLowerCase().includes(k) || (r.ten || '').toLowerCase().includes(k))
 })
 
+const { trang: ttTrang, dong: ttDong, batDau: ttBd } = usePhanTrang(filtered)
 async function fetchType(t) {
   try {
     const list = await catalogApi(t.key).findAll()
@@ -125,8 +128,8 @@ onMounted(load)
                 <th style="width:44px">STT</th><th v-if="showLoaiColumn">Loại thuộc tính</th><th>Mã</th><th>Tên</th><th class="text-center">TT</th><th></th>
               </tr></thead>
               <tbody>
-                <tr v-for="(r,i) in filtered" :key="r._typeKey + '-' + r.id" @click="edit(r)" style="cursor:pointer" :class="{ sel: r.id === form.id && r._typeKey === form.loai }">
-                  <td>{{ i+1 }}</td>
+                <tr v-for="(r,i) in ttDong" :key="r._typeKey + '-' + r.id" @click="edit(r)" style="cursor:pointer" :class="{ sel: r.id === form.id && r._typeKey === form.loai }">
+                  <td>{{ ttBd + i + 1 }}</td>
                   <td v-if="showLoaiColumn"><span class="badge bg-primary-subtle text-primary-emphasis border">{{ r._typeLabel }}</span></td>
                   <td class="fw-semibold">{{ r.ma }}</td><td>{{ r.ten }}</td>
                   <td class="text-center"><i class="bi" :class="r.trangThai !== false ? 'bi-eye text-success' : 'bi-eye-slash text-muted'"></i></td>
@@ -136,6 +139,7 @@ onMounted(load)
               </tbody>
             </table>
           </div>
+          <PhanTrang :trang="ttTrang" :so-muc="filtered.length" :moi-trang="15" don-vi="thuộc tính" @doi="ttTrang = $event" />
           <!-- type filter buttons (5_pannel: Tất cả / Màu sắc / Hãng / ...) -->
           <div class="tt-filters d-flex flex-column gap-1">
             <button class="btn btn-sm" :class="filterKey === 'all' ? 'btn-primary' : 'btn-outline-secondary'" @click="pickFilter('all')">Tất cả</button>
