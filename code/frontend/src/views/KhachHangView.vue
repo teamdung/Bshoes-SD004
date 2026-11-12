@@ -237,16 +237,17 @@ async function removeAddr(a) {
           </div>
           <div style="max-height:440px;overflow:auto;border:1px solid #e5e9ef;border-radius:8px">
             <table class="table table-sm table-hover align-middle mb-0 kh-addr-table">
-              <thead><tr><th>Số nhà, đường</th><th>Phường / xã</th><th>Tỉnh / thành phố</th><th class="text-center">TT</th><th></th></tr></thead>
+              <thead><tr><th class="text-center">STT</th><th>Số nhà, đường</th><th>Phường / xã</th><th>Tỉnh / thành phố</th><th class="text-center">TT</th><th></th></tr></thead>
               <tbody>
-                <tr v-for="a in addresses" :key="a.id" @click="editAddr(a)" style="cursor:pointer" :class="{ sel: a.id === addrForm.id }">
+                <tr v-for="(a, i) in addresses" :key="a.id" @click="editAddr(a)" style="cursor:pointer" :class="{ sel: a.id === addrForm.id }">
+                  <td class="text-center">{{ i + 1 }}</td>
                   <td>{{ a.diaChiThem || '—' }}<span v-if="a.diaChiMacDinh" class="badge ms-1 kh-md">Mặc định</span></td>
                   <td>{{ a.phuong }}</td><td>{{ a.thanhPho }}</td>
                   <td class="text-center"><i class="bi" :class="a.trangThai !== false ? 'bi-check-circle text-success' : 'bi-slash-circle text-muted'"></i></td>
                   <td class="text-end"><button class="btn btn-sm btn-outline-danger py-0 px-2" @click.stop="removeAddr(a)"><i class="bi bi-trash"></i></button></td>
                 </tr>
-                <tr v-if="!addrKhId"><td colspan="5" class="text-center text-muted py-4">Chọn khách hàng để xem địa chỉ</td></tr>
-                <tr v-else-if="addresses.length === 0"><td colspan="5" class="text-center text-muted py-4">Chưa có địa chỉ</td></tr>
+                <tr v-if="!addrKhId"><td colspan="6" class="text-center text-muted py-4">Chọn khách hàng để xem địa chỉ</td></tr>
+                <tr v-else-if="addresses.length === 0"><td colspan="6" class="text-center text-muted py-4">Chưa có địa chỉ</td></tr>
               </tbody>
             </table>
           </div>

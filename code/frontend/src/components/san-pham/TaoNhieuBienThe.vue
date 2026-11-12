@@ -125,11 +125,12 @@ async function luu() {
         <table class="table table-sm align-middle mb-0">
           <thead><tr>
             <th style="width:34px"><input type="checkbox" class="form-check-input" aria-label="Chọn tất cả" :checked="soMoi > 0 && soMoi === ds.length - soDaCo" @change="chonHet($event.target.checked)"></th>
-            <th>Màu</th><th>Size</th><th class="text-end">Giá bán</th><th class="text-end">Giá nhập</th><th class="text-end" style="width:80px">Tồn</th><th>Trạng thái</th><th>Lỗi</th>
+            <th class="text-center">STT</th><th>Màu</th><th>Size</th><th class="text-end">Giá bán</th><th class="text-end">Giá nhập</th><th class="text-end" style="width:80px">Tồn</th><th>Trạng thái</th><th>Lỗi</th>
           </tr></thead>
           <tbody>
             <tr v-for="(r, i) in ds" :key="r.mau + '|' + r.size" :class="{ 'da-co': r.daCo, 'bo': !r.daCo && !r.chon }">
               <td><input v-if="!r.daCo" type="checkbox" class="form-check-input" v-model="r.chon" :aria-label="`Chọn ${r.mau} ${r.size}`"></td>
+              <td class="text-center">{{ i + 1 }}</td>
               <td>{{ r.mau }}</td><td>{{ r.size }}</td>
               <template v-if="r.daCo"><td colspan="5" class="text-muted small fst-italic">Đã có — bỏ qua</td></template>
               <template v-else>

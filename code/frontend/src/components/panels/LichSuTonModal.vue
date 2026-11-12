@@ -48,10 +48,11 @@ watch(() => [props.open, props.idSpct], ([o]) => { if (o) tai() })
       <div class="table-responsive" style="max-height:50vh">
         <table class="table table-sm align-middle mb-0">
           <thead class="sticky-top bg-white"><tr>
-            <th>Thời gian</th><th>Loại</th><th class="text-end">Thay đổi</th><th class="text-end">Tồn</th><th>Tham chiếu</th><th>Người</th>
+            <th class="text-center">STT</th><th>Thời gian</th><th>Loại</th><th class="text-end">Thay đổi</th><th class="text-end">Tồn</th><th>Tham chiếu</th><th>Người</th>
           </tr></thead>
           <tbody>
             <tr v-for="(d, i) in ls.dong" :key="i">
+              <td class="text-center">{{ i + 1 }}</td>
               <td class="text-nowrap small">{{ ngayGio(d.thoiGian) }}</td>
               <td><span class="badge" :class="`text-bg-${LOAI_BIEN_DONG[d.loai]?.mau || 'light'}`">{{ d.nhan }}</span></td>
               <td class="text-end fw-semibold" :class="d.soLuongThayDoi > 0 ? 'text-success' : 'text-danger'">{{ soCoDau(d.soLuongThayDoi) }}</td>
@@ -59,7 +60,7 @@ watch(() => [props.open, props.idSpct], ([o]) => { if (o) tai() })
               <td class="small">{{ d.thamChieu || '—' }}</td>
               <td class="small">{{ d.nguoi || '—' }}</td>
             </tr>
-            <tr v-if="!ls.dong.length"><td colspan="6" class="text-center text-muted py-3">Chưa có biến động nào</td></tr>
+            <tr v-if="!ls.dong.length"><td colspan="7" class="text-center text-muted py-3">Chưa có biến động nào</td></tr>
           </tbody>
         </table>
       </div>

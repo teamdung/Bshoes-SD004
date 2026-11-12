@@ -44,7 +44,7 @@ const columns = [
 const tab = ref(null)
 const loai = ref('')
 const rows = ref([])
-const { trang, dong } = usePhanTrang(rows)
+const { trang, dong, batDau } = usePhanTrang(rows)
 const dangTai = ref(false)
 
 async function load() {
@@ -68,7 +68,7 @@ function chonTab(k) { tab.value = k; load() }
 const cheDo = ref('phieu')          // phieu | tra-ve
 const traVe = ref([])
 const traVeTab = ref(0)
-const { trang: tvTrang, dong: tvDong } = usePhanTrang(traVe)
+const { trang: tvTrang, dong: tvDong, batDau: tvBd } = usePhanTrang(traVe)
 const traVeColumns = [
   { key: 'maPhieu', label: 'Phiếu' },
   { key: 'sku', label: 'SKU' },
@@ -178,7 +178,7 @@ onMounted(load)
                 :key="String(t.k)" class="btn btn-sm" :class="traVeTab === t.k ? 'btn-primary' : 'btn-outline-secondary'"
                 @click="traVeTab = t.k; loadTraVe()">{{ t.l }}</button>
       </div>
-      <DataTable :columns="traVeColumns" :rows="tvDong" empty-text="Không có sản phẩm trả về">
+      <DataTable :columns="traVeColumns" :rows="tvDong" :bat-dau="tvBd" empty-text="Không có sản phẩm trả về">
         <template #cell-ngayTraVe="{ value }">{{ d(value) }}</template>
         <template #actions="{ row }">
           <template v-if="row.trangThai === 0">
@@ -197,7 +197,7 @@ onMounted(load)
               :class="tab === t.key ? 'btn-primary' : 'btn-outline-secondary'" @click="chonTab(t.key)">{{ t.label }}</button>
     </div>
 
-    <DataTable :columns="columns" :rows="dong" empty-text="Không có phiếu nào">
+    <DataTable :columns="columns" :rows="dong" :bat-dau="batDau" empty-text="Không có phiếu nào">
       <template #cell-ma="{ value }"><b>{{ value }}</b></template>
       <template #cell-ngayYeuCau="{ value }">{{ d(value) }}</template>
       <template #cell-trangThaiText="{ row, value }"><span class="badge-soft" :class="badgeTrangThai(row.trangThai)">{{ value }}</span></template>

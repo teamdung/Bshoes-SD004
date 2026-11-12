@@ -41,7 +41,7 @@ const filtered = computed(() => {
     (!t.codes || t.codes.includes(r.trangThaiCode)) &&
     (!k || (r.ma || '').toLowerCase().includes(k) || (r.khach || '').toLowerCase().includes(k)))
 })
-const { trang, dong } = usePhanTrang(filtered)
+const { trang, dong, batDau } = usePhanTrang(filtered)
 function badge(code) {
   return { warning: 'b-wait', info: 'b-wait', success: 'b-done', danger: 'b-fail' }[trangThaiTone(code)] || 'b-exp'
 }
@@ -197,11 +197,12 @@ onMounted(load)
           <table class="table table-sm table-hover align-middle mb-0 dh-table">
             <thead><tr>
               <th style="width:28px"><input type="checkbox" class="form-check-input" aria-label="Chọn tất cả đơn đang lọc" :checked="tatCaDangLocDaChon" @change="chonTatCa"></th>
-              <th>Mã HĐ</th><th>Khách</th><th>NV</th><th>Ngày</th><th class="text-end">Tổng tiền</th><th>Trạng thái</th><th class="text-end">Thao tác</th>
+              <th class="text-center">STT</th><th>Mã HĐ</th><th>Khách</th><th>NV</th><th>Ngày</th><th class="text-end">Tổng tiền</th><th>Trạng thái</th><th class="text-end">Thao tác</th>
             </tr></thead>
             <tbody>
-              <tr v-for="r in dong" :key="r.id" @click="selectRow(r)" style="cursor:pointer" :class="{ sel: sel && sel.id === r.id }">
+              <tr v-for="(r, i) in dong" :key="r.id" @click="selectRow(r)" style="cursor:pointer" :class="{ sel: sel && sel.id === r.id }">
                 <td @click.stop><input type="checkbox" class="form-check-input" :aria-label="'Chọn ' + r.ma" :checked="chon.has(r.id)" @change="doiChon(r)"></td>
+                <td class="text-center">{{ batDau + i + 1 }}</td>
                 <td class="fw-semibold">{{ r.ma }}</td><td>{{ r.khach || '—' }}</td><td>{{ r.nhanVien || '—' }}</td>
                 <td class="small">{{ (r.ngayTao || '').slice(0, 10) }}</td>
                 <td class="text-end">{{ vnd(r.tongTien) }}</td>
@@ -214,7 +215,7 @@ onMounted(load)
                   <button v-if="tt(r).traHang" class="btn btn-sm btn-outline-danger py-0 px-2" @click.stop="traHang(r)" title="Trả hàng"><i class="bi bi-arrow-return-left"></i></button>
                 </td>
               </tr>
-              <tr v-if="filtered.length === 0"><td colspan="8" class="text-center text-muted py-4">Không có đơn</td></tr>
+              <tr v-if="filtered.length === 0"><td colspan="9" class="text-center text-muted py-4">Không có đơn</td></tr>
             </tbody>
           </table>
         </div>
@@ -230,12 +231,12 @@ onMounted(load)
             <span class="badge-soft" :class="badge(sel.trangThaiCode)">{{ sel.trangThai }}</span>
           </div>
           <table class="table table-sm mb-2">
-            <thead><tr><th>Sản phẩm</th><th class="text-center">SL</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th></tr></thead>
+            <thead><tr><th class="text-center">STT</th><th>Sản phẩm</th><th class="text-center">SL</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th></tr></thead>
             <tbody>
               <tr v-for="(c,i) in (sel.chiTiet || [])" :key="i">
-                <td>{{ c.ten }}</td><td class="text-center">{{ c.soLuong }}</td><td class="text-end">{{ vnd(c.donGia) }}</td><td class="text-end">{{ vnd(c.thanhTien) }}</td>
+                <td class="text-center">{{ i + 1 }}</td><td>{{ c.ten }}</td><td class="text-center">{{ c.soLuong }}</td><td class="text-end">{{ vnd(c.donGia) }}</td><td class="text-end">{{ vnd(c.thanhTien) }}</td>
               </tr>
-              <tr v-if="!(sel.chiTiet || []).length"><td colspan="4" class="text-center text-muted">Không có dòng</td></tr>
+              <tr v-if="!(sel.chiTiet || []).length"><td colspan="5" class="text-center text-muted">Không có dòng</td></tr>
             </tbody>
           </table>
           <ul class="list-unstyled small mb-3">

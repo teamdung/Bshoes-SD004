@@ -58,7 +58,7 @@ const hienThi = computed(() => {
   return rows.value.filter(r => [r.ma, r.maHoaDon, r.soDienThoai, r.tenKhach, ...(r.dong || []).map(l => l.sku)]
     .some(v => String(v || '').toLowerCase().includes(k)))
 })
-const { trang, dong } = usePhanTrang(hienThi)
+const { trang, dong, batDau } = usePhanTrang(hienThi)
 
 // ---- xem / in ----
 const xemOpen = ref(false)
@@ -132,7 +132,7 @@ onMounted(load)
       <input class="form-control form-control-sm ms-auto" style="max-width:260px" v-model="kw" placeholder="Mã phiếu / hóa đơn / SĐT / SKU...">
     </div>
 
-    <DataTable :columns="columns" :rows="dong" empty-text="Chưa có phiếu bảo hành">
+    <DataTable :columns="columns" :rows="dong" :bat-dau="batDau" empty-text="Chưa có phiếu bảo hành">
       <template #cell-ma="{ value }"><b>{{ value }}</b></template>
       <template #cell-sanPham="{ row }">{{ (row.dong || []).map(l => `${l.sku} ×${l.soLuong}`).join(', ') }}</template>
       <template #cell-ngayYeuCau="{ value }">{{ d(value) }}</template>
@@ -163,10 +163,11 @@ onMounted(load)
         <div class="small mb-2"><b>{{ hoaDon.ma }}</b> · {{ hoaDon.tenKhach }} · mua {{ d(hoaDon.ngayMua) }}</div>
         <div v-if="!hoaDon.duocYeuCau" class="alert alert-warning py-1 px-2 small">{{ hoaDon.lyDoKhongDuoc }}</div>
         <table v-else class="table table-sm align-middle small mb-2">
-          <thead><tr><th></th><th>Sản phẩm</th><th>Hạn BH</th><th style="width:70px">SL</th><th>Lỗi</th></tr></thead>
+          <thead><tr><th></th><th class="text-center">STT</th><th>Sản phẩm</th><th>Hạn BH</th><th style="width:70px">SL</th><th>Lỗi</th></tr></thead>
           <tbody>
-            <tr v-for="l in hoaDon.dong" :key="l.idHoaDonChiTiet" :class="{ 'text-muted': l.conLai === 0 }">
+            <tr v-for="(l, i) in hoaDon.dong" :key="l.idHoaDonChiTiet" :class="{ 'text-muted': l.conLai === 0 }">
               <td><input type="checkbox" class="form-check-input" v-model="chonDong[l.idHoaDonChiTiet].chon" :disabled="l.conLai === 0"></td>
+              <td class="text-center">{{ i + 1 }}</td>
               <td>{{ l.tenSanPham }}<div class="text-muted">{{ l.sku }}</div></td>
               <td :class="new Date(l.hanBaoHanh) < new Date() ? 'text-danger' : ''">{{ d(l.hanBaoHanh) }}</td>
               <td><input type="number" min="1" :max="l.conLai" class="form-control form-control-sm"

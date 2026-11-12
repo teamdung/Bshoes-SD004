@@ -24,7 +24,7 @@ const { notify } = useToast()
 // ---- sắp hết hàng ----
 const sapHet = ref([])
 const sapHetLoi = ref('')
-const { trang: shTrang, dong: shDong } = usePhanTrang(sapHet)
+const { trang: shTrang, dong: shDong, batDau: shBd } = usePhanTrang(sapHet)
 async function taiSapHet() {
   try { sapHet.value = await khoApi.sapHet(); sapHetLoi.value = '' }
   catch (e) { sapHet.value = []; sapHetLoi.value = crudErrorMessage(e) || 'Không tải được danh sách sắp hết' }
@@ -100,9 +100,10 @@ defineExpose({ themBienThe })
           <div v-if="sapHetLoi" class="alert alert-warning py-2 m-2 small">{{ sapHetLoi }}</div>
           <div class="table-responsive nk-scroll">
             <table class="table table-sm align-middle mb-0">
-              <thead><tr><th>Biến thể</th><th class="text-end">Tồn / tối thiểu</th><th></th></tr></thead>
+              <thead><tr><th class="text-center">STT</th><th>Biến thể</th><th class="text-end">Tồn / tối thiểu</th><th></th></tr></thead>
               <tbody>
-                <tr v-for="r in shDong" :key="r.idSanPhamChiTiet">
+                <tr v-for="(r, i) in shDong" :key="r.idSanPhamChiTiet">
+                  <td class="text-center">{{ shBd + i + 1 }}</td>
                   <td class="small"><b>{{ r.tenSanPham }}</b><div class="text-muted">{{ r.sku }} · {{ r.mau }} · size {{ r.size }}</div></td>
                   <td class="text-end text-nowrap"><b :class="r.ton === 0 ? 'text-danger' : 'text-warning'">{{ r.ton }}</b> / {{ r.tonToiThieu }}</td>
                   <td class="text-end text-nowrap">
@@ -110,7 +111,7 @@ defineExpose({ themBienThe })
                     <button class="btn btn-sm btn-light py-0 ms-1" @click="xemLichSu(r.idSanPhamChiTiet, r.sku)" :aria-label="`Lịch sử tồn ${r.sku}`"><i class="bi bi-clock-history"></i></button>
                   </td>
                 </tr>
-                <tr v-if="!sapHet.length && !sapHetLoi"><td colspan="3" class="text-center text-muted py-3">Không có biến thể nào dưới mức tồn tối thiểu</td></tr>
+                <tr v-if="!sapHet.length && !sapHetLoi"><td colspan="4" class="text-center text-muted py-3">Không có biến thể nào dưới mức tồn tối thiểu</td></tr>
               </tbody>
             </table>
           </div>
@@ -134,15 +135,16 @@ defineExpose({ themBienThe })
             </div>
             <div class="table-responsive">
               <table class="table table-sm align-middle mb-2">
-                <thead><tr><th>Biến thể</th><th style="width:110px" class="text-end">Số lượng</th><th style="width:150px" class="text-end">Giá nhập (đ)</th><th></th></tr></thead>
+                <thead><tr><th class="text-center">STT</th><th>Biến thể</th><th style="width:110px" class="text-end">Số lượng</th><th style="width:150px" class="text-end">Giá nhập (đ)</th><th></th></tr></thead>
                 <tbody>
                   <tr v-for="(d, i) in dong" :key="d.idSanPhamChiTiet">
+                    <td class="text-center">{{ i + 1 }}</td>
                     <td class="small">{{ d.nhan }}</td>
                     <td><input type="number" min="1" class="form-control form-control-sm text-end" v-model.number="d.soLuong" :aria-label="`Số lượng ${d.nhan}`"></td>
                     <td><input type="number" min="0" class="form-control form-control-sm text-end" v-model="d.giaNhap" placeholder="Giữ giá cũ" :aria-label="`Giá nhập ${d.nhan}`"></td>
                     <td class="text-end"><button class="btn btn-sm btn-light text-danger py-0" @click="xoaDong(i)" :aria-label="`Bỏ ${d.nhan}`"><i class="bi bi-x-lg"></i></button></td>
                   </tr>
-                  <tr v-if="!dong.length"><td colspan="4" class="text-center text-muted small py-3">Chưa có dòng nào — tìm biến thể ở trên hoặc bấm "Nhập" ở danh sách sắp hết</td></tr>
+                  <tr v-if="!dong.length"><td colspan="5" class="text-center text-muted small py-3">Chưa có dòng nào — tìm biến thể ở trên hoặc bấm "Nhập" ở danh sách sắp hết</td></tr>
                 </tbody>
               </table>
             </div>
@@ -162,10 +164,11 @@ defineExpose({ themBienThe })
       <div class="nk-head"><i class="bi bi-journal-text"></i> Phiếu nhập gần đây</div>
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
-          <thead><tr><th>Mã phiếu</th><th>Ngày nhập</th><th>Người nhập</th><th class="text-end">Số lượng</th><th class="text-end">Tổng tiền</th><th>Ghi chú</th><th></th></tr></thead>
+          <thead><tr><th class="text-center">STT</th><th>Mã phiếu</th><th>Ngày nhập</th><th>Người nhập</th><th class="text-end">Số lượng</th><th class="text-end">Tổng tiền</th><th>Ghi chú</th><th></th></tr></thead>
           <tbody>
-            <template v-for="p in phieu" :key="p.id">
+            <template v-for="(p, i) in phieu" :key="p.id">
               <tr>
+                <td class="text-center">{{ i + 1 }}</td>
                 <td class="fw-semibold">{{ p.ma }}</td>
                 <td class="small text-nowrap">{{ ngayGio(p.ngayNhap) }}</td>
                 <td class="small">{{ p.nguoiTao || '—' }}</td>
@@ -176,7 +179,7 @@ defineExpose({ themBienThe })
                   <i class="bi" :class="moPhieu === p.id ? 'bi-chevron-up' : 'bi-chevron-down'"></i></button></td>
               </tr>
               <tr v-if="moPhieu === p.id" class="nk-dong">
-                <td colspan="7">
+                <td colspan="8">
                   <div v-for="d in p.dong" :key="d.idSanPhamChiTiet" class="small d-flex gap-2">
                     <span class="flex-grow-1">{{ d.sku }} — {{ d.tenSanPham }} · {{ d.mau }} · size {{ d.size }}</span>
                     <span>× <b>{{ d.soLuong }}</b></span>
@@ -186,7 +189,7 @@ defineExpose({ themBienThe })
                 </td>
               </tr>
             </template>
-            <tr v-if="!phieu.length"><td colspan="7" class="text-center text-muted py-3">Chưa có phiếu nhập nào</td></tr>
+            <tr v-if="!phieu.length"><td colspan="8" class="text-center text-muted py-3">Chưa có phiếu nhập nào</td></tr>
           </tbody>
         </table>
       </div>

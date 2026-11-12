@@ -142,16 +142,16 @@ onMounted(async () => {
           <button class="btn btn-sm btn-primary text-nowrap" :disabled="!ganForm.idSanPhamChiTiet" @click="ganBienThe">Gán</button>
         </div>
         <table class="table table-sm align-middle mb-0">
-          <thead><tr class="small"><th>SKU</th><th>Sản phẩm</th><th class="text-end">Giá gốc</th><th class="text-end">Sau giảm</th><th class="text-end">Đã bán / suất</th><th></th></tr></thead>
+          <thead><tr class="small"><th class="text-center">STT</th><th>SKU</th><th>Sản phẩm</th><th class="text-end">Giá gốc</th><th class="text-end">Sau giảm</th><th class="text-end">Đã bán / suất</th><th></th></tr></thead>
           <tbody>
-            <tr v-for="b in chon.bienThes" :key="b.id">
-              <td class="small">{{ b.sku }}</td><td>{{ b.ten }}</td>
+            <tr v-for="(b, i) in chon.bienThes" :key="b.id">
+              <td class="text-center">{{ i + 1 }}</td><td class="small">{{ b.sku }}</td><td>{{ b.ten }}</td>
               <td class="text-end text-muted text-decoration-line-through">{{ vnd(b.giaGoc) }}</td>
               <td class="text-end fw-semibold text-success">{{ vnd(b.giaSauGiam) }}</td>
               <td class="text-end">{{ b.soLuongDaBan }} / {{ b.gioiHanSoLuong ?? '∞' }}</td>
               <td class="text-end"><button class="btn btn-sm btn-outline-danger py-0 px-2" title="Bỏ khỏi chương trình" @click="boBienThe(b)"><i class="bi bi-x-lg"></i></button></td>
             </tr>
-            <tr v-if="!(chon.bienThes || []).length"><td colspan="6" class="text-center text-muted py-3">Chưa gán biến thể nào</td></tr>
+            <tr v-if="!(chon.bienThes || []).length"><td colspan="7" class="text-center text-muted py-3">Chưa gán biến thể nào</td></tr>
           </tbody>
         </table>
       </template>

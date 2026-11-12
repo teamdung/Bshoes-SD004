@@ -42,9 +42,10 @@ onMounted(tai)
       <div v-if="loi" class="alert alert-danger py-1 small mb-0">{{ loi }}</div>
       <div v-else class="table-responsive">
         <table class="table table-sm align-middle mb-0">
-          <thead><tr class="small"><th>Vùng</th><th>Tỉnh / thành</th><th>Phường / quận</th><th style="width:120px">Phí (₫)</th><th style="width:130px">Miễn phí từ (₫)</th><th style="width:90px">Số ngày</th><th></th></tr></thead>
+          <thead><tr class="small"><th class="text-center" style="width:50px">STT</th><th>Vùng</th><th>Tỉnh / thành</th><th>Phường / quận</th><th style="width:120px">Phí (₫)</th><th style="width:130px">Miễn phí từ (₫)</th><th style="width:90px">Số ngày</th><th></th></tr></thead>
           <tbody>
-            <tr v-for="v in vung" :key="v.id" :data-ma="v.maVung">
+            <tr v-for="(v, i) in vung" :key="v.id" :data-ma="v.maVung">
+              <td class="text-center">{{ i + 1 }}</td>
               <td><input class="form-control form-control-sm" v-model="v.tenVung"><div class="small text-muted">{{ v.maVung }}</div></td>
               <td><input class="form-control form-control-sm" v-model="v.tinhThanh" placeholder="(mọi nơi còn lại)"></td>
               <td><textarea class="form-control form-control-sm" rows="2" v-model="v.phuongXa" placeholder="(cả tỉnh / thành)"></textarea></td>

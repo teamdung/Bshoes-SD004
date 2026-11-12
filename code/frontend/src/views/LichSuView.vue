@@ -24,7 +24,7 @@ import { TT_LABEL, trangThaiTone, thaoTac } from '../utils/hoaDonTrangThai'
 import { gopTheoHinhThuc, moTaHinhThuc, trangThaiThanhToan, tongHoanTien } from '../utils/thanhToan'
 
 const { keyword, trangThai, filtered, load, isDemo } = useLichSu()
-const { trang, dong } = usePhanTrang(filtered)
+const { trang, dong, batDau } = usePhanTrang(filtered)
 const { notify } = useToast()
 const { user } = useAuth()
 
@@ -145,7 +145,7 @@ function inHoaDon() {
       <AppSelect v-model="trangThai" :options="statusOptions" style="max-width: 200px" />
     </div>
 
-    <DataTable :columns="columns" :rows="dong">
+    <DataTable :columns="columns" :rows="dong" :bat-dau="batDau">
       <template #cell-tongTien="{ value }">{{ vnd(value) }}</template>
       <template #cell-ngayTao="{ value }">{{ ngayGio(value) }}</template>
       <template #cell-thanhToan="{ row }">
@@ -170,10 +170,11 @@ function inHoaDon() {
         </p>
         <table class="table table-sm">
           <thead>
-            <tr><th>Sản phẩm</th><th class="text-end">SL</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th></tr>
+            <tr><th class="text-center">STT</th><th>Sản phẩm</th><th class="text-end">SL</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th></tr>
           </thead>
           <tbody>
-            <tr v-for="d in chon.chiTiet" :key="d.ten">
+            <tr v-for="(d, i) in chon.chiTiet" :key="d.ten">
+              <td class="text-center">{{ i + 1 }}</td>
               <td>{{ d.ten }}</td>
               <td class="text-end">{{ d.soLuong }}</td>
               <td class="text-end">{{ vnd(d.donGia) }}</td>
@@ -196,10 +197,11 @@ function inHoaDon() {
         </div>
         <table v-if="(chon.thanhToans || []).length" class="table table-sm mb-2">
           <thead>
-            <tr class="small"><th>Hình thức</th><th class="text-end">Số tiền</th><th>Trạng thái</th><th>Mã GD</th><th>Thời gian</th></tr>
+            <tr class="small"><th class="text-center">STT</th><th>Hình thức</th><th class="text-end">Số tiền</th><th>Trạng thái</th><th>Mã GD</th><th>Thời gian</th></tr>
           </thead>
           <tbody>
-            <tr v-for="t in chon.thanhToans" :key="t.id" class="small">
+            <tr v-for="(t, i) in chon.thanhToans" :key="t.id" class="small">
+              <td class="text-center">{{ i + 1 }}</td>
               <td>{{ t.phuongThuc || t.maPhuongThuc }}<div v-if="t.ghiChu" class="text-muted">{{ t.ghiChu }}</div></td>
               <td class="text-end">{{ vnd(t.soTien) }}</td>
               <td><span class="badge" :class="TONE_THANH_TOAN[t.trangThai] || 'text-bg-light'">{{ trangThaiThanhToan(t.trangThai) }}</span></td>

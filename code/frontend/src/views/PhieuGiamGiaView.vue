@@ -21,7 +21,7 @@ import { vnd } from '../utils/format'
 import { ngayInput, ngayHienThi, loiPhieu } from '../utils/phieuGiamGia'
 
 const { keyword, filtered, add, update, remove, load, isDemo } = usePhieuGiamGia()
-const { trang, dong } = usePhanTrang(filtered)
+const { trang, dong, batDau } = usePhanTrang(filtered)
 const { notify } = useToast()
 // Tab: phiếu giảm giá (theo hóa đơn) | chương trình giảm giá (theo sản phẩm, UC-AD-25)
 const tab = ref('phieu')
@@ -115,7 +115,7 @@ async function doDelete() {
     <template v-else>
     <SearchBar v-model="keyword" class="mb-3" placeholder="Tìm theo mã / tên..." />
 
-    <DataTable :columns="columns" :rows="dong">
+    <DataTable :columns="columns" :rows="dong" :bat-dau="batDau">
       <template #cell-loai="{ value }">{{ value === 0 ? '%' : value === 2 ? 'Freeship' : 'Tiền' }}</template>
       <template #cell-giaTri="{ row }">{{ row.loai === 0 ? row.giaTri + '%' : vnd(row.giaTri) }}</template>
       <template #cell-donToiThieu="{ value }">{{ vnd(value) }}</template>

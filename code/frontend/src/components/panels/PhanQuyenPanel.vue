@@ -25,7 +25,7 @@ const filtered = computed(() => {
     || (r.ten || '').toLowerCase().includes(k)
     || (r.vaiTro || '').toLowerCase().includes(k))
 })
-const { trang: pqTrang, dong: pqDong } = usePhanTrang(filtered)
+const { trang: pqTrang, dong: pqDong, batDau: pqBd } = usePhanTrang(filtered)
 
 async function load() {
   dangTai.value = true
@@ -57,6 +57,7 @@ onMounted(load)
       <table class="table table-sm align-middle mb-0 pq-table">
         <thead>
           <tr>
+            <th class="fx fx-0 text-center">STT</th>
             <th class="fx fx-1">Mã NV</th>
             <th class="fx fx-2">Tên nhân viên</th>
             <th class="fx fx-3">Vai trò</th>
@@ -66,7 +67,8 @@ onMounted(load)
           </tr>
         </thead>
         <tbody>
-          <tr v-for="r in pqDong" :key="r.idNhanVien" :class="{ admin: r.toanQuyen }">
+          <tr v-for="(r, i) in pqDong" :key="r.idNhanVien" :class="{ admin: r.toanQuyen }">
+            <td class="fx fx-0 text-center">{{ pqBd + i + 1 }}</td>
             <td class="fx fx-1 fw-semibold">{{ r.ma }}</td>
             <td class="fx fx-2">
               {{ r.ten }}
@@ -82,7 +84,7 @@ onMounted(load)
             </td>
           </tr>
           <tr v-if="!filtered.length">
-            <td :colspan="SCREENS.length + 3" class="text-center text-muted py-4">
+            <td :colspan="SCREENS.length + 4" class="text-center text-muted py-4">
               {{ dangTai ? 'Đang tải...' : 'Không có nhân viên' }}
             </td>
           </tr>
@@ -112,9 +114,10 @@ onMounted(load)
 .pq-table .th-screen i { font-size: 13px; }
 /* đóng băng 3 cột trái để cuộn ngang vẫn biết đang xem ai */
 .fx { position: sticky; background: #fff; z-index: 2; text-align: left !important; }
-.fx-1 { left: 0; min-width: 78px; }
-.fx-2 { left: 78px; min-width: 160px; }
-.fx-3 { left: 238px; min-width: 120px; box-shadow: 2px 0 0 #e5e9ef; }
+.fx-0 { left: 0; min-width: 48px; width: 48px; }
+.fx-1 { left: 48px; min-width: 78px; }
+.fx-2 { left: 126px; min-width: 160px; }
+.fx-3 { left: 286px; min-width: 120px; box-shadow: 2px 0 0 #e5e9ef; }
 .pq-table thead .fx { z-index: 4; background: var(--c-primary, #0F52BA); }
 tbody tr.admin .fx, tbody tr.admin > td { background: #F4F7FA; }
 .badge-role { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #eceff3; color: #556; }
