@@ -1,4 +1,5 @@
 <script setup>
+import ONhapTien from '../components/ui/ONhapTien.vue'
 import { ref } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
@@ -134,12 +135,12 @@ async function doDelete() {
       <FormField label="Tên"><input class="form-control" v-model="form.ten"></FormField>
       <FormField label="Loại"><AppSelect v-model.number="form.loai" :options="loaiOptions" /></FormField>
       <div class="row">
-        <div class="col"><FormField label="Giá trị giảm"><input type="number" class="form-control" v-model.number="form.giaTri"></FormField></div>
+        <div class="col"><FormField label="Giá trị giảm"><input v-if="form.loai === 0" type="number" class="form-control" v-model.number="form.giaTri"><ONhapTien v-else class="form-control" v-model="form.giaTri" /></FormField></div>
         <div class="col"><FormField label="Số lượng"><input type="number" class="form-control" v-model.number="form.soLuong"></FormField></div>
       </div>
       <div class="row">
-        <div class="col"><FormField label="Đơn tối thiểu"><input type="number" class="form-control" v-model.number="form.donToiThieu"></FormField></div>
-        <div class="col"><FormField label="Giảm tối đa"><input type="number" class="form-control" v-model.number="form.giamToiDa"></FormField></div>
+        <div class="col"><FormField label="Đơn tối thiểu"><ONhapTien class="form-control" v-model="form.donToiThieu" /></FormField></div>
+        <div class="col"><FormField label="Giảm tối đa"><ONhapTien class="form-control" v-model="form.giamToiDa" /></FormField></div>
       </div>
       <div class="row">
         <div class="col"><FormField label="Bắt đầu"><input type="date" class="form-control" v-model="form.batDau"></FormField></div>

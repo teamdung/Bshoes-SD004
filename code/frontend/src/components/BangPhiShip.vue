@@ -1,5 +1,6 @@
 <script setup>
 // Bảng phí vận chuyển theo vùng (UC-AD-39) ở màn Hệ thống: sửa phí, ngưỡng miễn phí, số ngày giao.
+import ONhapTien from './ui/ONhapTien.vue'
 import { ref, onMounted } from 'vue'
 import { http } from '../api/http'
 import { vnd } from '../utils/format'
@@ -49,9 +50,9 @@ onMounted(tai)
               <td><input class="form-control form-control-sm" v-model="v.tenVung"><div class="small text-muted">{{ v.maVung }}</div></td>
               <td><input class="form-control form-control-sm" v-model="v.tinhThanh" placeholder="(mọi nơi còn lại)"></td>
               <td><textarea class="form-control form-control-sm" rows="2" v-model="v.phuongXa" placeholder="(cả tỉnh / thành)"></textarea></td>
-              <td><input type="number" min="0" step="1000" class="form-control form-control-sm text-end f-phi" v-model.number="v.phiShip">
+              <td><ONhapTien class="form-control form-control-sm text-end f-phi" v-model="v.phiShip" />
                 <div class="small text-muted text-end">{{ vnd(v.phiShip) }}</div></td>
-              <td><input type="number" min="0" step="100000" class="form-control form-control-sm text-end f-mien" v-model="v.mienPhiTu"></td>
+              <td><ONhapTien class="form-control form-control-sm text-end f-mien" v-model="v.mienPhiTu" /></td>
               <td><input type="number" min="0" max="60" class="form-control form-control-sm text-end f-ngay" v-model.number="v.soNgayGiao"></td>
               <td><button class="btn btn-sm btn-primary" :disabled="dangLuu === v.id" @click="luu(v)">Lưu</button></td>
             </tr>

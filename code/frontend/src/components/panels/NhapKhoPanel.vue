@@ -2,6 +2,7 @@
 // Tab "Nhập kho" của màn Sản phẩm (UC-AD-58): danh sách sắp hết hàng, soạn phiếu nhập
 // nhiều dòng, các phiếu nhập gần đây. Mỗi lần hàng về là một phiếu có mã PN, thay cho
 // việc cộng tồn trực tiếp.
+import ONhapTien from '../ui/ONhapTien.vue'
 import { ref, computed, onMounted } from 'vue'
 import PhanTrang from '../ui/PhanTrang.vue'
 import { usePhanTrang } from '../../composables/usePhanTrang'
@@ -141,7 +142,7 @@ defineExpose({ themBienThe })
                     <td class="text-center">{{ i + 1 }}</td>
                     <td class="small">{{ d.nhan }}</td>
                     <td><input type="number" min="1" class="form-control form-control-sm text-end" v-model.number="d.soLuong" :aria-label="`Số lượng ${d.nhan}`"></td>
-                    <td><input type="number" min="0" class="form-control form-control-sm text-end" v-model="d.giaNhap" placeholder="Giữ giá cũ" :aria-label="`Giá nhập ${d.nhan}`"></td>
+                    <td><ONhapTien class="form-control form-control-sm text-end" v-model="d.giaNhap" placeholder="Giữ giá cũ" :aria-label="`Giá nhập ${d.nhan}`" /></td>
                     <td class="text-end"><button class="btn btn-sm btn-light text-danger py-0" @click="xoaDong(i)" :aria-label="`Bỏ ${d.nhan}`"><i class="bi bi-x-lg"></i></button></td>
                   </tr>
                   <tr v-if="!dong.length"><td colspan="5" class="text-center text-muted small py-3">Chưa có dòng nào — tìm biến thể ở trên hoặc bấm "Nhập" ở danh sách sắp hết</td></tr>

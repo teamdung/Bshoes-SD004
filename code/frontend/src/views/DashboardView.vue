@@ -8,7 +8,7 @@ import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import SapHetCard from '../components/panels/SapHetCard.vue'
 import BaoCaoKinhDoanh from '../components/BaoCaoKinhDoanh.vue'
 import { thongKeApi } from '../api/thongKe'
-import { vnd } from '../utils/format'
+import { vnd, nhomSo } from '../utils/format'
 import { locTonKho, tonKhoXlsHtml } from '../utils/tonKho'
 
 // dataviz palette (validated colorblind-safe): blue / green / magenta + brand green
@@ -16,8 +16,8 @@ const S = { blue: '#2a78d6', green: '#008300', magenta: '#e87ba4', brand: '#0F52
 const GRID = '#e1e0d9', MUTED = '#898781'
 
 const IMG = n => `/images/shoes/img_shoe_${n}.png`
-const money = v => (v / 1e6).toLocaleString('vi-VN') + 'tr'
-const vndShort = v => v >= 1e9 ? (v / 1e9).toFixed(2).replace('.', ',') + ' tỷ' : Math.round(v / 1e6).toLocaleString('vi-VN') + ' tr'
+// #158: giá tiền luôn đầy đủ dạng 2.000.000 (trục biểu đồ không kèm ₫ cho gọn)
+const money = v => (v < 0 ? '-' : '') + nhomSo(v)
 
 const kpis = ref([])
 
@@ -72,13 +72,13 @@ const featuredMock = [
 function buildKpis(tq) {
   const aov = tq.donThanhCong ? tq.doanhThu / tq.donThanhCong : 0
   kpis.value = [
-    { lbl: 'Doanh thu', val: vndShort(tq.doanhThu || 0), icon: 'bi-cash-stack' },
+    { lbl: 'Doanh thu', val: vnd(tq.doanhThu || 0), icon: 'bi-cash-stack' },
     // giaVonDayDu = false: còn hàng đã bán chưa có giá nhập (CSDL mới cho phép NULL)
-    { lbl: tq.giaVonDayDu === false ? 'Lợi nhuận (ước tính)' : 'Lợi nhuận', val: vndShort(tq.loiNhuan || 0), icon: 'bi-graph-up' },
+    { lbl: tq.giaVonDayDu === false ? 'Lợi nhuận (ước tính)' : 'Lợi nhuận', val: vnd(tq.loiNhuan || 0), icon: 'bi-graph-up' },
     { lbl: 'Đơn hàng', val: (tq.soDon || 0).toLocaleString('vi-VN'), icon: 'bi-receipt' },
     { lbl: 'Hoàn thành', val: (tq.donThanhCong || 0).toLocaleString('vi-VN'), icon: 'bi-check-circle' },
     { lbl: 'Đơn huỷ', val: (tq.donHuy || 0).toLocaleString('vi-VN'), icon: 'bi-x-circle' },
-    { lbl: 'Đơn TB', val: vndShort(aov), icon: 'bi-bag-check' },
+    { lbl: 'Đơn TB', val: vnd(Math.round(aov)), icon: 'bi-bag-check' },
   ]
 }
 
@@ -396,7 +396,7 @@ function onYearChange() { reload() }
 .card-x .bd { padding:14px 16px; }
 .kpi { border-left:4px solid var(--brand); }
 .kpi .lbl { color:#6b7280; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.3px; }
-.kpi .val { font-size:22px; font-weight:800; color:#1f2933; font-variant-numeric:tabular-nums; }
+.kpi .val { font-size:clamp(15px, 1.25vw, 22px); white-space:nowrap; font-weight:800; color:#1f2933; font-variant-numeric:tabular-nums; }
 .kpi .ic { width:38px; height:38px; border-radius:10px; background:#E8F0FC; color:var(--brand); display:flex; align-items:center; justify-content:center; font-size:18px; }
 .btn-green { background:var(--brand); color:#fff; } .btn-green:hover { background:#0C4399; color:#fff; }
 .legend { display:flex; gap:14px; font-size:12px; color:#52514e; }

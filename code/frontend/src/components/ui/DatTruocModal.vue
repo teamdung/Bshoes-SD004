@@ -5,6 +5,7 @@
 // id = id_san_pham_chi_tiet — server chỉ cho đăng ký khi biến thể ở trạng thái
 // Đặt trước hoặc tồn = 0 (xem utils/bienThe.choPhepDatTruoc).
 // Phải cọc tối thiểu 15% giá trị (utils/datTruoc.tienCocToiThieu, server kiểm tra lại).
+import ONhapTien from './ONhapTien.vue'
 import { ref, computed, watch } from 'vue'
 import { datTruocApi } from '../../api/datTruoc'
 import { authApi } from '../../api/auth'
@@ -145,8 +146,7 @@ async function submit() {
             <div class="pre-money">
               <div class="d-flex justify-content-between"><span>Tổng tiền</span><b>{{ vnd(tongTien) }}</b></div>
               <label class="lbl mt-2">Tiền cọc (tối thiểu {{ vnd(cocToiThieu) }}) <span class="text-danger">*</span></label>
-              <input type="number" :min="cocToiThieu" :max="tongTien" step="1000"
-                     class="form-control form-control-sm" v-model.number="form.tienCoc">
+              <ONhapTien class="form-control form-control-sm" v-model="form.tienCoc" />
               <div class="d-flex justify-content-between small text-muted mt-1">
                 <span>Trả khi nhận hàng</span><span>{{ vnd(conLai) }}</span>
               </div>
