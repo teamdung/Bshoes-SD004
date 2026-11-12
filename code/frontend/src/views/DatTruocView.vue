@@ -45,7 +45,7 @@ const filtered = computed(() => {
     (!k || (r.ma || '').toLowerCase().includes(k) || (r.tenKhachHang || '').toLowerCase().includes(k) ||
      (r.soDienThoai || '').includes(k) || (r.tenSanPham || '').toLowerCase().includes(k)))
 })
-const { trang, dong } = usePhanTrang(filtered)
+const { trang, dong, batDau } = usePhanTrang(filtered)
 function fmt(s) { return s ? String(s).slice(0, 10) : '—' }
 
 async function load() {
@@ -108,11 +108,12 @@ onMounted(load)
         <div style="max-height:560px;overflow:auto;border:1px solid #e5e9ef;border-radius:8px">
           <table class="table table-sm table-hover align-middle mb-0 dt-table">
             <thead><tr>
-              <th>Mã</th><th>Sản phẩm</th><th>Khách</th><th class="text-center">SL</th>
+              <th class="text-center">STT</th><th>Mã</th><th>Sản phẩm</th><th>Khách</th><th class="text-center">SL</th>
               <th>Tiền cọc</th><th>Dự kiến</th><th class="text-center">Tồn</th><th>Trạng thái</th><th></th>
             </tr></thead>
             <tbody>
-              <tr v-for="r in dong" :key="r.id" @click="sel = r" style="cursor:pointer" :class="{ sel: sel && sel.id === r.id }">
+              <tr v-for="(r, i) in dong" :key="r.id" @click="sel = r" style="cursor:pointer" :class="{ sel: sel && sel.id === r.id }">
+                <td class="text-center">{{ batDau + i + 1 }}</td>
                 <td class="fw-semibold">{{ r.ma }}</td>
                 <td>{{ r.tenSanPham }}<div class="small text-muted">{{ r.mauSize }}</div></td>
                 <td>{{ r.tenKhachHang }}<div class="small text-muted">{{ r.soDienThoai }}</div></td>
@@ -131,7 +132,7 @@ onMounted(load)
                           @click.stop="chuyenDon(r)" title="Tạo đơn giao hàng"><i class="bi bi-truck"></i></button>
                 </td>
               </tr>
-              <tr v-if="filtered.length === 0"><td colspan="9" class="text-center text-muted py-4">Không có phiếu đặt trước</td></tr>
+              <tr v-if="filtered.length === 0"><td colspan="10" class="text-center text-muted py-4">Không có phiếu đặt trước</td></tr>
             </tbody>
           </table>
         </div>

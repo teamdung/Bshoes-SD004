@@ -8,6 +8,7 @@ import { ref, computed } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
 import AppSelect from '../components/ui/AppSelect.vue'
+import ONhapTien from '../components/ui/ONhapTien.vue'
 import ImagePicker from '../components/ui/ImagePicker.vue'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import DanhMucPanel from '../components/panels/DanhMucPanel.vue'
@@ -503,8 +504,8 @@ async function ctAn() {
             </dd></div>
             <div class="gf"><dt>Màu sắc <span class="req">*</span></dt><dd><AppSelect v-model="ctForm.mau" :options="mauSacList" /></dd></div>
             <div class="gf"><dt>Kích cỡ <span class="req">*</span></dt><dd><AppSelect v-model="ctForm.size" :options="kichThuocList" /></dd></div>
-            <div class="gf"><dt>Đơn giá (bán) <span class="req">*</span></dt><dd><input type="number" min="1" class="form-control form-control-sm text-end" :class="{ 'is-invalid': !(Number(ctForm.gia) > 0) }" v-model.number="ctForm.gia"></dd></div>
-            <div class="gf"><dt>Giá nhập (vốn)</dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': ctForm.giaNhap !== '' && Number(ctForm.giaNhap) < 0 }" v-model="ctForm.giaNhap" placeholder="Bỏ trống nếu chưa có"></dd></div>
+            <div class="gf"><dt>Đơn giá (bán) <span class="req">*</span></dt><dd><ONhapTien class="form-control form-control-sm text-end" :class="{ 'is-invalid': !(Number(ctForm.gia) > 0) }" v-model="ctForm.gia" /></dd></div>
+            <div class="gf"><dt>Giá nhập (vốn)</dt><dd><ONhapTien class="form-control form-control-sm text-end" :class="{ 'is-invalid': ctForm.giaNhap !== '' && Number(ctForm.giaNhap) < 0 }" v-model="ctForm.giaNhap" placeholder="Bỏ trống nếu chưa có" /></dd></div>
             <div class="gf"><dt>Số lượng tồn <span class="req">*</span></dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': !ctForm.idSpct && !(Number(ctForm.ton) > 0) }" v-model.number="ctForm.ton"></dd></div>
             <div class="gf"><dt>Tồn tối thiểu</dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': !(Number(ctForm.tonToiThieu) >= 0) }" v-model.number="ctForm.tonToiThieu" title="Tồn bằng hoặc dưới mức này thì báo sắp hết hàng"></dd></div>
             <div class="gf"><dt>Trạng thái</dt><dd>

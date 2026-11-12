@@ -117,7 +117,7 @@ onMounted(() => {
 
 const logCount = computed(() => logs.value.length)
 const recentLogs = computed(() => logs.value.slice(-50).reverse())
-const { trang: logTrang, dong: logDong } = usePhanTrang(recentLogs)
+const { trang: logTrang, dong: logDong, batDau: logBd } = usePhanTrang(recentLogs)
 
 function formatTime(iso) {
   try {
@@ -209,6 +209,7 @@ function doClear() {
           <table class="table table-sm align-middle table-hover mb-0 audit-table">
             <thead>
               <tr>
+                <th class="text-center" style="width: 50px">STT</th>
                 <th style="width: 150px">Thời gian</th>
                 <th style="width: 140px">Người thao tác</th>
                 <th style="width: 140px">Hành động</th>
@@ -219,12 +220,13 @@ function doClear() {
             </thead>
             <tbody>
               <tr v-if="auditLoading">
-                <td colspan="6" class="text-center text-muted py-4">Đang tải nhật ký...</td>
+                <td colspan="7" class="text-center text-muted py-4">Đang tải nhật ký...</td>
               </tr>
               <tr v-else-if="!auditLogs.length">
-                <td colspan="6" class="text-center text-muted py-4">Chưa có nhật ký thao tác nào</td>
+                <td colspan="7" class="text-center text-muted py-4">Chưa có nhật ký thao tác nào</td>
               </tr>
-              <tr v-for="log in auditLogs" :key="log.id">
+              <tr v-for="(log, i) in auditLogs" :key="log.id">
+                <td class="text-center">{{ auditPage * 15 + i + 1 }}</td>
                 <td class="text-muted small">{{ formatAuditTime(log.thoiGian) }}</td>
                 <td class="fw-semibold small">{{ log.nguoiThaoTac }}</td>
                 <td>
@@ -287,6 +289,7 @@ function doClear() {
           <table class="table table-sm align-middle mb-0 log-table">
             <thead>
               <tr>
+                <th class="text-center" style="width:50px">STT</th>
                 <th style="width:90px">Giờ</th>
                 <th style="width:80px">Mức</th>
                 <th style="width:90px">Nhóm</th>
@@ -295,13 +298,14 @@ function doClear() {
             </thead>
             <tbody>
               <tr v-for="(l, i) in logDong" :key="i">
+                <td class="text-center">{{ logBd + i + 1 }}</td>
                 <td class="text-muted">{{ formatTime(l.t) }}</td>
                 <td><span :class="levelClass(l.level)">{{ l.level }}</span></td>
                 <td class="text-muted">{{ l.category }}</td>
                 <td class="log-msg">{{ l.message }}</td>
               </tr>
               <tr v-if="!recentLogs.length">
-                <td colspan="4" class="text-center text-muted py-4">Chưa có log nào</td>
+                <td colspan="5" class="text-center text-muted py-4">Chưa có log nào</td>
               </tr>
             </tbody>
           </table>

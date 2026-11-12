@@ -4,6 +4,12 @@ import { lichSuApi } from '../api/lichSu'
 import { lichSu } from '../mock/data'
 import { laHoaDonChoQuay } from '../utils/hoaDonTrangThai'
 
+/** #155: hóa đơn mới nhất trước (ngày tạo giảm dần; cùng thời điểm → id lớn trước; thiếu ngày xuống cuối). */
+export function moiNhatTruoc(ds) {
+  const t = r => (r.ngayTao ? Date.parse(r.ngayTao) || 0 : 0)
+  return [...ds].sort((a, b) => t(b) - t(a) || (b.id || 0) - (a.id || 0))
+}
+
 export function useLichSu() {
   const rows = ref([])
   const keyword = ref('')
@@ -26,7 +32,7 @@ export function useLichSu() {
 
   const filtered = computed(() => {
     const k = keyword.value.toLowerCase()
-    return rows.value.filter(r =>
+    return moiNhatTruoc(rows.value).filter(r =>
       ((r.ma || '').toLowerCase().includes(k) || (r.khach || '').toLowerCase().includes(k)) &&
       // AppSelect trả về chuỗi ('3'), mã trạng thái là số.
       (trangThai.value === '' || r.trangThaiCode === Number(trangThai.value))

@@ -2,6 +2,7 @@
 // Chương trình giảm giá theo sản phẩm (UC-AD-25) — tab ở màn Khuyến mãi (M-14).
 // Trái: danh sách + form tạo/sửa chương trình. Phải: biến thể đã gán (giá gốc → giá sau
 // giảm, suất đã bán / giới hạn) và ô gán thêm biến thể.
+import ONhapTien from '../ui/ONhapTien.vue'
 import { ref, computed, onMounted } from 'vue'
 import { chuongTrinhGiamGiaApi as api } from '../../api/chuongTrinhGiamGia'
 import { hoaDonApi } from '../../api/hoaDon'
@@ -115,8 +116,8 @@ onMounted(async () => {
         <div class="col-8"><label class="form-label mb-0">Tên</label><input class="form-control form-control-sm" v-model="form.ten"></div>
         <div class="col-4"><label class="form-label mb-0">Loại</label>
           <select class="form-select form-select-sm" v-model.number="form.loai"><option :value="0">Giảm %</option><option :value="1">Giảm tiền</option></select></div>
-        <div class="col-4"><label class="form-label mb-0">Giá trị</label><input type="number" min="0" class="form-control form-control-sm" v-model="form.giaTri"></div>
-        <div class="col-4"><label class="form-label mb-0">Giảm tối đa</label><input type="number" min="0" class="form-control form-control-sm" v-model="form.giamToiDa" :disabled="form.loai !== 0" placeholder="Không giới hạn"></div>
+        <div class="col-4"><label class="form-label mb-0">Giá trị</label><input v-if="form.loai === 0" type="number" min="0" class="form-control form-control-sm" v-model="form.giaTri"><ONhapTien v-else class="form-control form-control-sm" v-model="form.giaTri" /></div>
+        <div class="col-4"><label class="form-label mb-0">Giảm tối đa</label><ONhapTien class="form-control form-control-sm" v-model="form.giamToiDa" :disabled="form.loai !== 0" placeholder="Không giới hạn" /></div>
         <div class="col-6"><label class="form-label mb-0">Bắt đầu</label><input type="datetime-local" class="form-control form-control-sm" v-model="form.batDau"></div>
         <div class="col-6"><label class="form-label mb-0">Kết thúc</label><input type="datetime-local" class="form-control form-control-sm" v-model="form.ketThuc"></div>
         <div class="col-12 form-check ms-2"><input id="ct-tt" type="checkbox" class="form-check-input" v-model="form.trangThai"><label for="ct-tt" class="form-check-label">Bật chương trình</label></div>
@@ -142,16 +143,16 @@ onMounted(async () => {
           <button class="btn btn-sm btn-primary text-nowrap" :disabled="!ganForm.idSanPhamChiTiet" @click="ganBienThe">Gán</button>
         </div>
         <table class="table table-sm align-middle mb-0">
-          <thead><tr class="small"><th>SKU</th><th>Sản phẩm</th><th class="text-end">Giá gốc</th><th class="text-end">Sau giảm</th><th class="text-end">Đã bán / suất</th><th></th></tr></thead>
+          <thead><tr class="small"><th class="text-center">STT</th><th>SKU</th><th>Sản phẩm</th><th class="text-end">Giá gốc</th><th class="text-end">Sau giảm</th><th class="text-end">Đã bán / suất</th><th></th></tr></thead>
           <tbody>
-            <tr v-for="b in chon.bienThes" :key="b.id">
-              <td class="small">{{ b.sku }}</td><td>{{ b.ten }}</td>
+            <tr v-for="(b, i) in chon.bienThes" :key="b.id">
+              <td class="text-center">{{ i + 1 }}</td><td class="small">{{ b.sku }}</td><td>{{ b.ten }}</td>
               <td class="text-end text-muted text-decoration-line-through">{{ vnd(b.giaGoc) }}</td>
               <td class="text-end fw-semibold text-success">{{ vnd(b.giaSauGiam) }}</td>
               <td class="text-end">{{ b.soLuongDaBan }} / {{ b.gioiHanSoLuong ?? '∞' }}</td>
               <td class="text-end"><button class="btn btn-sm btn-outline-danger py-0 px-2" title="Bỏ khỏi chương trình" @click="boBienThe(b)"><i class="bi bi-x-lg"></i></button></td>
             </tr>
-            <tr v-if="!(chon.bienThes || []).length"><td colspan="6" class="text-center text-muted py-3">Chưa gán biến thể nào</td></tr>
+            <tr v-if="!(chon.bienThes || []).length"><td colspan="7" class="text-center text-muted py-3">Chưa gán biến thể nào</td></tr>
           </tbody>
         </table>
       </template>

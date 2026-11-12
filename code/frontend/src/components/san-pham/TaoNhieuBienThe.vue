@@ -1,6 +1,7 @@
 <script setup>
 // Thêm nhiều biến thể một lúc (UC-AD-93): chọn sản phẩm, tích nhiều màu + size → bảng mọi tổ hợp,
 // điền giá / tồn chung rồi chỉnh từng dòng; tổ hợp đã có tự bỏ qua. Server lưu cả lô hoặc không gì cả.
+import ONhapTien from '../ui/ONhapTien.vue'
 import { ref, computed, watch } from 'vue'
 import AppModal from '../ui/AppModal.vue'
 import { bienTheApi } from '../../api/bienThe'
@@ -108,9 +109,9 @@ async function luu() {
 
       <div class="ap-chung row g-2 align-items-end mb-2">
         <div class="col-6 col-md"><label class="form-label small mb-1" for="tnb-gia">Giá bán</label>
-          <input id="tnb-gia" type="number" min="0" step="1000" class="form-control form-control-sm text-end" v-model.number="chung.gia"></div>
+          <ONhapTien id="tnb-gia" class="form-control form-control-sm text-end" v-model="chung.gia" /></div>
         <div class="col-6 col-md"><label class="form-label small mb-1" for="tnb-gn">Giá nhập</label>
-          <input id="tnb-gn" type="number" min="0" step="1000" class="form-control form-control-sm text-end" v-model.number="chung.giaNhap" placeholder="(tùy chọn)"></div>
+          <ONhapTien id="tnb-gn" class="form-control form-control-sm text-end" v-model="chung.giaNhap" placeholder="(tùy chọn)" /></div>
         <div class="col-4 col-md-2"><label class="form-label small mb-1" for="tnb-ton">Tồn</label>
           <input id="tnb-ton" type="number" min="0" class="form-control form-control-sm text-end" v-model.number="chung.ton"></div>
         <div class="col-8 col-md"><label class="form-label small mb-1" for="tnb-tt">Trạng thái</label>
@@ -125,16 +126,17 @@ async function luu() {
         <table class="table table-sm align-middle mb-0">
           <thead><tr>
             <th style="width:34px"><input type="checkbox" class="form-check-input" aria-label="Chọn tất cả" :checked="soMoi > 0 && soMoi === ds.length - soDaCo" @change="chonHet($event.target.checked)"></th>
-            <th>Màu</th><th>Size</th><th class="text-end">Giá bán</th><th class="text-end">Giá nhập</th><th class="text-end" style="width:80px">Tồn</th><th>Trạng thái</th><th>Lỗi</th>
+            <th class="text-center">STT</th><th>Màu</th><th>Size</th><th class="text-end">Giá bán</th><th class="text-end">Giá nhập</th><th class="text-end" style="width:80px">Tồn</th><th>Trạng thái</th><th>Lỗi</th>
           </tr></thead>
           <tbody>
             <tr v-for="(r, i) in ds" :key="r.mau + '|' + r.size" :class="{ 'da-co': r.daCo, 'bo': !r.daCo && !r.chon }">
               <td><input v-if="!r.daCo" type="checkbox" class="form-check-input" v-model="r.chon" :aria-label="`Chọn ${r.mau} ${r.size}`"></td>
+              <td class="text-center">{{ i + 1 }}</td>
               <td>{{ r.mau }}</td><td>{{ r.size }}</td>
               <template v-if="r.daCo"><td colspan="5" class="text-muted small fst-italic">Đã có — bỏ qua</td></template>
               <template v-else>
-                <td><input type="number" min="0" step="1000" class="form-control form-control-sm text-end" v-model.number="r.gia" :disabled="!r.chon" :aria-label="`Giá ${r.mau} ${r.size}`"></td>
-                <td><input type="number" min="0" step="1000" class="form-control form-control-sm text-end" v-model.number="r.giaNhap" :disabled="!r.chon"></td>
+                <td><ONhapTien class="form-control form-control-sm text-end" v-model="r.gia" :disabled="!r.chon" :aria-label="`Giá ${r.mau} ${r.size}`" /></td>
+                <td><ONhapTien class="form-control form-control-sm text-end" v-model="r.giaNhap" :disabled="!r.chon" /></td>
                 <td><input type="number" min="0" class="form-control form-control-sm text-end" v-model.number="r.ton" :disabled="!r.chon" :aria-label="`Tồn ${r.mau} ${r.size}`"></td>
                 <td><select class="form-select form-select-sm" v-model.number="r.trangThai" :disabled="!r.chon">
                   <option v-for="t in TRANG_THAI_BIEN_THE" :key="t.value" :value="t.value">{{ t.label }}</option></select></td>

@@ -2,6 +2,7 @@
 // Thanh lọc sản phẩm ở cửa hàng (UC-SP-02, UC-AD-74/75): Loại giày, Thương hiệu, Màu sắc, Size, khoảng giá.
 // Dùng cho lưới sản phẩm đang bán và khối hàng đặt trước. Loại giày tách riêng (v-model:loai) vì ở lưới đang bán
 // nó đi theo đường dẫn /home?danh-muc=.
+import ONhapTien from './ONhapTien.vue'
 import { computed } from 'vue'
 
 const props = defineProps({
@@ -40,11 +41,11 @@ const dangLoc = computed(() => props.loai !== 0 || Object.values(props.modelValu
       <option value="">Size</option>
       <option v-for="s in size" :key="s" :value="String(s)">{{ s }}</option>
     </select>
-    <input type="number" min="0" step="10000" class="form-control form-control-sm" style="width:120px" :class="{ 'is-invalid': giaSai }"
-           :value="modelValue.giaMin" @input="dat('giaMin', $event.target.value)" placeholder="Giá từ" aria-label="Giá từ">
+    <ONhapTien class="form-control form-control-sm" style="width:120px" :class="{ 'is-invalid': giaSai }"
+           :model-value="modelValue.giaMin" @update:model-value="v => dat('giaMin', v)" placeholder="Giá từ" aria-label="Giá từ" />
     <span class="text-muted">–</span>
-    <input type="number" min="0" step="10000" class="form-control form-control-sm" style="width:120px" :class="{ 'is-invalid': giaSai }"
-           :value="modelValue.giaMax" @input="dat('giaMax', $event.target.value)" placeholder="Giá đến" aria-label="Giá đến">
+    <ONhapTien class="form-control form-control-sm" style="width:120px" :class="{ 'is-invalid': giaSai }"
+           :model-value="modelValue.giaMax" @update:model-value="v => dat('giaMax', v)" placeholder="Giá đến" aria-label="Giá đến" />
     <button v-if="dangLoc" type="button" class="btn btn-sm btn-outline-secondary" @click="emit('xoa')">Xóa lọc</button>
     <span v-if="giaSai" class="small text-danger">Giá từ lớn hơn giá đến</span>
   </div>
