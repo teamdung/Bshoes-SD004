@@ -21,4 +21,6 @@ public class NhanVienDto {
     private Boolean trangThai;
     private Integer idVaiTro;
     private String matKhau;
+    // #159: mật khẩu hệ thống vừa sinh — chỉ có trong phản hồi tạo nhân viên, để admin xem / sao chép 1 lần.
+    private String matKhauTuSinh;
 }

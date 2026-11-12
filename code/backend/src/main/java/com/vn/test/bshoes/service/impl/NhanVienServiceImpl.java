@@ -9,6 +9,7 @@ import com.vn.test.bshoes.security.SecurityContextUtil;
 import com.vn.test.bshoes.security.SessionRegistry;
 import com.vn.test.bshoes.service.NhanVienService;
 import com.vn.test.bshoes.service.PasswordHasher;
+import com.vn.test.bshoes.service.TaiKhoanNhanVien;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -56,6 +57,14 @@ public class NhanVienServiceImpl implements NhanVienService {
         this.sessions = sessions;
     }
 
+    private com.vn.test.bshoes.service.EmailService emailService;
+
+    /** #159: gửi tài khoản + mật khẩu tự sinh cho nhân viên mới (chưa cấu hình SMTP thì chỉ ghi log). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setEmailService(com.vn.test.bshoes.service.EmailService emailService) {
+        this.emailService = emailService;
+    }
+
     public NhanVienServiceImpl(NhanVienRepository repo, VaiTroRepository vaiTroRepository) {
         this.repo = repo;
         this.vaiTroRepository = vaiTroRepository;
@@ -75,6 +84,7 @@ public class NhanVienServiceImpl implements NhanVienService {
                 e.getIdVaiTro() != null ? e.getIdVaiTro().getTenVaiTro() : null,
                 e.getTrangThai(),
                 e.getIdVaiTro() != null ? e.getIdVaiTro().getId() : null,
+                null,
                 null
         );
     }
@@ -223,11 +233,16 @@ public class NhanVienServiceImpl implements NhanVienService {
     @Override
     @Transactional
     public NhanVienDto create(NhanVienDto dto) {
-        kiemTraDuLieu(dto);
-        if (!StringUtils.hasText(dto.getMatKhau())) {
-            throw new IllegalArgumentException("Nhập mật khẩu cho nhân viên mới");
+        // #159: tài khoản + mật khẩu do hệ thống sinh, bỏ qua giá trị client gửi; email bắt buộc.
+        String ten = clean(dto.getTen());
+        if (ten != null) {
+            String goc = TaiKhoanNhanVien.goc(ten);
+            dto.setTaiKhoan(TaiKhoanNhanVien.tiepTheo(goc, repo.findTaiKhoanTheoGoc(goc)));
         }
-        kiemTraMatKhau(dto.getMatKhau());
+        String matKhau = TaiKhoanNhanVien.matKhau();
+        dto.setMatKhau(matKhau);
+        kiemTraDuLieu(dto);
+        if (dto.getEmail() == null) throw new IllegalArgumentException("Nhập email nhân viên");
         kiemTraTaiKhoanTrung(dto.getTaiKhoan(), null);
         NhanVien e = new NhanVien();
         e.setTenNhanVien(dto.getTen());
@@ -249,7 +264,15 @@ public class NhanVienServiceImpl implements NhanVienService {
         e.setMaNhanVien(("T" + UUID.randomUUID().toString().replace("-", "")).substring(0, 20));
         e = repo.save(e);
         e.setMaNhanVien("NV" + e.getId());
-        return toDto(repo.save(e));
+        NhanVienDto kq = toDto(repo.save(e));
+        kq.setMatKhauTuSinh(matKhau);
+        if (emailService != null) {
+            emailService.gui(e.getEmail(), "Tài khoản nhân viên BShoes",
+                    "Chào " + e.getTenNhanVien() + ",\n\nTài khoản đăng nhập trang quản lý BShoes của bạn:\n"
+                            + "  Tài khoản: " + e.getTaiKhoan() + "\n  Mật khẩu: " + matKhau
+                            + "\n\nBạn có thể đổi mật khẩu sau khi đăng nhập.\n\nBShoes");
+        }
+        return kq;
     }
 
     @Override
