@@ -10,12 +10,14 @@ import ConfirmDialog from '../components/ui/ConfirmDialog.vue'
 import AppSelect from '../components/ui/AppSelect.vue'
 import InspectorPanel from '../components/ui/InspectorPanel.vue'
 import InspectorField from '../components/ui/InspectorField.vue'
+import PasswordInput from '../components/ui/PasswordInput.vue'
 import PhanQuyenPanel from '../components/panels/PhanQuyenPanel.vue'
 import VaiTroPanel from '../components/panels/VaiTroPanel.vue'
 import { useNhanVien } from '../composables/useNhanVien'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
 import { vaiTroApi } from '../api/vaiTro'
+import { loiNhanVien } from '../utils/nhanVien'
 
 const { keyword, filtered, add, update, remove, load, isDemo } = useNhanVien()
 const { trang, dong, batDau } = usePhanTrang(filtered)
@@ -63,19 +65,11 @@ function lamMoi() {
   form.value = blankForm()
 }
 
-// Bắt buộc: SĐT và CCCD (ngoài tên / tài khoản vốn đã cần để đăng nhập).
-//
 // `batBuocMatKhau` do người gọi quyết định, không suy ra từ form.id: tạo mới TỪ một
 // nhân viên đang chọn thì form.id vẫn còn nhưng đây là bản ghi mới nên vẫn cần mật khẩu.
+// Luật nằm ở utils/nhanVien.js, giống hệt NhanVienServiceImpl ở backend.
 function loiForm({ batBuocMatKhau }) {
-  if (!form.value.ten?.trim()) return 'Nhập tên nhân viên'
-  if (!form.value.taiKhoan?.trim()) return 'Nhập tài khoản đăng nhập'
-  if (!form.value.sdt?.trim()) return 'Số điện thoại là bắt buộc'
-  if (!/^0\d{8,10}$/.test(form.value.sdt.trim())) return 'Số điện thoại không hợp lệ (bắt đầu bằng 0, 9–11 chữ số)'
-  if (!form.value.cccd?.trim()) return 'CCCD là bắt buộc'
-  if (!/^\d{9,12}$/.test(form.value.cccd.trim())) return 'CCCD phải là 9–12 chữ số'
-  if (batBuocMatKhau && !form.value.matKhau) return 'Nhập mật khẩu cho nhân viên mới'
-  return ''
+  return loiNhanVien(form.value, { batBuocMatKhau })
 }
 
 /*
@@ -192,14 +186,14 @@ async function doDelete() {
           <AppSelect v-model="form.gioiTinh" :options="gioiTinhOptions" />
         </InspectorField>
         <!-- Không còn ô "Chức vụ" nhập tay: vai trò quyết định chức vụ. -->
-        <InspectorField label="Vai trò">
+        <InspectorField label="Vai trò" required>
           <AppSelect v-model.number="form.idVaiTro" :options="vaiTroOptions" />
         </InspectorField>
         <!-- Bắt buộc khi Tạo mới (kể cả đang chọn một nhân viên), để trống khi Lưu (Sửa)
              nghĩa là giữ nguyên mật khẩu cũ. -->
         <InspectorField label="Mật khẩu" required>
-          <input type="password" class="form-control form-control-sm" v-model="form.matKhau"
-                 :placeholder="form.id ? 'Để trống nếu không đổi' : ''">
+          <PasswordInput id="nv-mk" sm v-model="form.matKhau" autocomplete="new-password"
+                         :placeholder="form.id ? 'Để trống nếu không đổi' : 'Ít nhất 6 ký tự'" />
         </InspectorField>
         <InspectorField label="Trạng thái">
           <label class="nv-radio"><input type="radio" :value="true" v-model="form.trangThai"> Hoạt động</label>
