@@ -63,7 +63,7 @@ import { loiDangKy, loiServer, duongDanQuayLai, MAT_KHAU_TOI_THIEU } from '../ut
 
 const route = useRoute()
 const router = useRouter()
-// Đến từ "Thêm vào giỏ" (UC-AD-27): đăng ký xong quay lại đúng sản phẩm đang chọn.
+// Đến từ việc cần tài khoản (đặt trước, lưu voucher): đăng ký xong quay lại đúng trang đang xem.
 const linkDangNhap = computed(() => ({ path: '/dang-nhap', query: route.query.redirect ? { redirect: route.query.redirect } : {} }))
 const { login } = useCustomerAuth()
 const form = ref({ ten: '', gioiTinh: '', email: '', sdt: '', matKhau: '', nhapLai: '' })

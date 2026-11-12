@@ -201,15 +201,14 @@ function cartItem() {
     trangThai: chon.value.trangThai,
   }
 }
+// #149: thêm giỏ / mua ngay không cần đăng nhập — khách vãng lai nhập thông tin nhận hàng ở giỏ.
 function themGio() {
   if (!chon.value || !conHang.value) return
-  if (!canDangNhap(router)) return
   const r = addToCart(cartItem(), qty.value)
   notify(r.ok ? `Đã thêm ${qty.value} × "${sp.value.ten}" vào giỏ` : r.message, r.ok ? 'success' : 'warning')
 }
 function muaNgay() {
   if (!chon.value || !conHang.value) return
-  if (!canDangNhap(router)) return
   const r = addToCart(cartItem(), qty.value)
   if (r.ok) router.push('/gio-hang')
   else notify(r.message, 'warning')
