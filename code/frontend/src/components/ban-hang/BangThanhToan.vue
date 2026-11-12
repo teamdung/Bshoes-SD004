@@ -105,7 +105,8 @@ const showMenu = ref(false)
         <div class="gf"><dt>Thành tiền</dt><dd class="val strong">{{ vnd(pos.phaiTra) }}</dd></div>
         <div class="gf"><dt>Hình thức</dt><dd><AppSelect v-model="pos.active.hinhThuc" :options="pos.hinhThucOptions" /></dd></div>
         <div class="gf"><dt>{{ pos.active.giaoHang ? 'Khách trả trước' : 'Khách đưa' }}</dt><dd>
-          <input type="number" min="0" step="1000" class="form-control form-control-sm text-end" v-model.number="pos.active.khachDua" placeholder="0">
+          <input type="number" min="0" step="1000" class="form-control form-control-sm text-end" v-model.number="pos.active.khachDua"
+                 :placeholder="!pos.active.giaoHang && pos.active.hinhThuc === 'Tiền mặt' ? 'Trống = khách đưa đủ' : '0'">
         </dd></div>
         <div v-if="pos.active.giaoHang" class="gf"><dt>Thu khi giao (COD)</dt><dd class="val">{{ vnd(Math.max(0, pos.phaiTra - (Number(pos.active.khachDua) || 0))) }}</dd></div>
         <div v-else class="gf"><dt>Tiền thừa</dt><dd class="val">{{ vnd(pos.tienThua) }}</dd></div>

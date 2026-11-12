@@ -190,6 +190,7 @@ async function taoHoaDon() {
     hinhThuc: a.hinhThuc, phaiTra: phaiTra.value, khachDua: a.khachDua,
   })
   if (r.loi) { notify(r.loi, 'warning'); return }
+  if (r.khachDua != null) a.khachDua = r.khachDua
   if (r.buoc === 'qr') {
     qrAmount.value = r.soTien
     qrLabel.value = r.nhan
