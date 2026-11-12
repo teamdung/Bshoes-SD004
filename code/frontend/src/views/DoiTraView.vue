@@ -143,7 +143,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
           <div class="row g-2 align-items-end">
             <div class="col-sm-4">
               <label class="lbl">Mã hóa đơn</label>
-              <input class="form-control form-control-sm" v-model="tim.ma" placeholder="HD001" @keyup.enter="traCuu">
+              <input class="form-control form-control-sm" v-model="tim.ma" placeholder="HD12112026-1126" @keyup.enter="traCuu">
             </div>
             <div class="col-sm-4">
               <label class="lbl">Số điện thoại mua hàng</label>

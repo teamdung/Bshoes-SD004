@@ -109,7 +109,7 @@ export function useHoaDon() {
       idKhachHang: null,
       sdt: '', diaChi: '', trangThai: 'Đang tạo', trangThaiHang: '-',
       ngayTao: new Date().toLocaleDateString('vi-VN'),
-      voucher: 0, hinhThuc: 'Tiền mặt', khachDua: 0, memberCode: '', ghiChu: '',
+      voucher: 0, hinhThuc: 'Tiền mặt', khachDua: '', memberCode: '', ghiChu: '',
       // UC-AD-90: mã giảm giá đang dùng (đối tượng phiếu) + thu ngân đã tự chọn / bỏ mã chưa (thì thôi tự áp mã tốt nhất)
       phieu: null, tuChonMa: false,
       diemSuDung: 0,                      // UC-AD-60: điểm khách dùng cho hóa đơn này

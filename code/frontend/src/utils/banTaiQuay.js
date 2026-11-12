@@ -25,6 +25,9 @@ export function xuLyTaoHoaDon(d) {
   if (dua < 0) return { loi: 'Tiền khách đưa không được âm.' }
 
   if (d.hinhThuc === 'Tiền mặt') {
+    // Tại quầy để trống / 0 = khách đưa đúng số phải trả (không cần gõ); trả lại số đó để
+    // hóa đơn / phiếu in ghi Khách đưa = Phải trả, tiền thừa 0.
+    if (!giao && dua === 0) return { buoc: 'thu-tien', khachDua: phai }
     // Bán tại quầy phải thu đủ mới hoàn thành; đơn giao hàng thu thiếu = COD khi giao.
     if (!giao && dua < phai) return { loi: `Khách đưa chưa đủ — còn thiếu ${(phai - dua).toLocaleString('vi-VN')} ₫` }
     return { buoc: 'thu-tien' }

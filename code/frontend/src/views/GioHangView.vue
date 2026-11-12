@@ -606,7 +606,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
           <label class="lbl">Tra cứu đơn bằng số điện thoại và mã đơn đã đặt</label>
           <div class="input-group input-group-sm" style="max-width:520px">
             <input class="form-control" v-model="tra.sdt" placeholder="SĐT: 09xxxxxxxx" @keyup.enter="traCuu">
-            <input class="form-control" v-model="tra.ma" placeholder="Mã đơn: HD12 (nhiều mã cách nhau dấu phẩy)" @keyup.enter="traCuu">
+            <input class="form-control" v-model="tra.ma" placeholder="Mã đơn: HD12112026-1126 (nhiều mã cách nhau dấu phẩy)" @keyup.enter="traCuu">
             <button class="btn btn-primary" :disabled="tra.dangTra" @click="traCuu">
               <i class="bi bi-search"></i> {{ tra.dangTra ? 'Đang tra...' : 'Tra cứu' }}
             </button>

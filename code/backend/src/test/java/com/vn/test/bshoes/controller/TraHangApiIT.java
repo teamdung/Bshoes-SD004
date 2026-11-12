@@ -42,12 +42,15 @@ class TraHangApiIT {
     String tokenKhongQuyen;
 
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+    String hd4;
 
     @BeforeEach
     void setUp() {
+        // Mã hóa đơn sinh theo ngày giờ tạo (MaHoaDon) — hóa đơn mẫu "HD004" là id 4
+        hd4 = jdbc.queryForObject("SELECT ma_hoa_don FROM hoa_don WHERE id_hoa_don = 4", String.class);
         // UC-AD-52: hạn trả hàng 30 ngày từ ngày hoàn thành — dời ngày hoàn thành seed HD004 về gần đây
         jdbc.update("UPDATE lich_su_hoa_don SET thoi_gian_thay_doi = DATEADD(DAY, -3, GETDATE()) "
-                + "WHERE trang_thai_moi = 3 AND id_hoa_don = (SELECT id_hoa_don FROM hoa_don WHERE ma_hoa_don = 'HD004')");
+                + "WHERE trang_thai_moi = 3 AND id_hoa_don = 4");
         mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(apiAuthFilter).build();
         tokenTraHang = sessions.create(4, "NV004", "Trường", "NV", "tra-hang");
         tokenKhongQuyen = sessions.create(3, "NV003", "Mai", "NV", "hoa-don");
@@ -55,8 +58,8 @@ class TraHangApiIT {
 
     private String taoPhieu() throws Exception {
         String body = """
-                {"maHoaDon":"HD004","soDienThoai":"0911000004","loaiPhieu":1,
-                 "dong":[{"idHoaDonChiTiet":7,"soLuong":1,"lyDo":"Bong keo"}]}""";
+                {"maHoaDon":"%s","soDienThoai":"0911000004","loaiPhieu":1,
+                 "dong":[{"idHoaDonChiTiet":7,"soLuong":1,"lyDo":"Bong keo"}]}""".formatted(hd4);
         String res = mvc.perform(post("/api/tra-hang/khach/phieu").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.trangThai").value(0))
@@ -95,19 +98,19 @@ class TraHangApiIT {
     @DisplayName("UC-AD-52: trả hàng thiếu ảnh → 400; tải bằng chứng cần đúng mã HĐ + SĐT, chỉ nhận ảnh / video thật")
     void bangChung() throws Exception {
         String thieuAnh = """
-                {"maHoaDon":"HD004","soDienThoai":"0911000004","loaiPhieu":0,
-                 "dong":[{"idHoaDonChiTiet":7,"soLuong":1,"lyDo":"Sai size"}]}""";
+                {"maHoaDon":"%s","soDienThoai":"0911000004","loaiPhieu":0,
+                 "dong":[{"idHoaDonChiTiet":7,"soLuong":1,"lyDo":"Sai size"}]}""".formatted(hd4);
         mvc.perform(post("/api/tra-hang/khach/phieu").contentType(MediaType.APPLICATION_JSON).content(thieuAnh))
                 .andExpect(status().isBadRequest());
         byte[] jpg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0x10, 'J', 'F', 'I', 'F'};
         mvc.perform(multipart("/api/tra-hang/khach/bang-chung").file(new MockMultipartFile("file", "a.jpg", "image/jpeg", jpg))
-                        .param("maHoaDon", "HD004").param("sdt", "0999999999"))
+                        .param("maHoaDon", hd4).param("sdt", "0999999999"))
                 .andExpect(status().isBadRequest());
         mvc.perform(multipart("/api/tra-hang/khach/bang-chung").file(new MockMultipartFile("file", "a.png", "image/png", "<svg/>".getBytes()))
-                        .param("maHoaDon", "HD004").param("sdt", "0911000004"))
+                        .param("maHoaDon", hd4).param("sdt", "0911000004"))
                 .andExpect(status().isBadRequest());
         mvc.perform(multipart("/api/tra-hang/khach/bang-chung").file(new MockMultipartFile("file", "a.jpg", "image/jpeg", jpg))
-                        .param("maHoaDon", "HD004").param("sdt", "0911000004"))
+                        .param("maHoaDon", hd4).param("sdt", "0911000004"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.loai").value("anh"))
                 .andExpect(jsonPath("$.url").value(org.hamcrest.Matchers.matchesPattern("/api/uploads/th-[0-9a-f-]{36}\\.jpg")));

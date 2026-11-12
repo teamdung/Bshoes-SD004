@@ -10,8 +10,15 @@ describe('banTaiQuay — nút Tạo hóa đơn', () => {
     expect(xuLyTaoHoaDon({ ...quay, khachDua: 100000 }).loi).toMatch('còn thiếu 400.000')
   })
 
+  it('tại quầy tiền mặt để trống / 0 → coi như khách đưa đủ', () => {
+    expect(xuLyTaoHoaDon({ ...quay, khachDua: '' })).toEqual({ buoc: 'thu-tien', khachDua: 500000 })
+    expect(xuLyTaoHoaDon({ ...quay, khachDua: 0 })).toEqual({ buoc: 'thu-tien', khachDua: 500000 })
+    expect(xuLyTaoHoaDon({ ...quay, khachDua: null })).toEqual({ buoc: 'thu-tien', khachDua: 500000 })
+  })
+
   it('giao hàng: không trả trước vẫn tạo được (COD khi giao)', () => {
     expect(xuLyTaoHoaDon(giao)).toEqual({ buoc: 'thu-tien' })
+    expect(xuLyTaoHoaDon({ ...giao, khachDua: '' })).toEqual({ buoc: 'thu-tien' })
   })
 
   it('giao hàng thiếu tên / SĐT sai / thiếu địa chỉ → chặn', () => {
