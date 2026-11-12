@@ -505,8 +505,25 @@ public class HoaDonServiceImpl implements HoaDonService {
             throw new IllegalStateException("Khách còn thiếu " + phaiTra.subtract(daTra) + " — chưa thể hoàn thành hóa đơn.");
         }
         String nguoiThu = staffName(h.getIdNhanVien());
+        // #157: chuyển khoản khách đã quét QR tại quầy tính vào phần BANK, không ghi trùng. Dòng chờ còn
+        // lại (thu ngân bấm tay "Đã chuyển khoản") bỏ đi, ghi dòng đã trả theo yêu cầu như trước.
+        thanhToanHoaDonRepository.deleteAll(dongBank(idHoaDon, ThanhToanHoaDon.CHO_THANH_TOAN));
+        BigDecimal daNhanQr = dongBank(idHoaDon, ThanhToanHoaDon.THANH_CONG).stream()
+                .map(ThanhToanHoaDon::getSoTien).reduce(BigDecimal.ZERO, BigDecimal::add);
         for (ThanhToanDong d : dongs) {
+            if (daNhanQr.signum() > 0 && "BANK".equalsIgnoreCase(d.getMaPhuongThuc().trim())) {
+                BigDecimal tru = daNhanQr.min(d.getSoTien());
+                daNhanQr = daNhanQr.subtract(tru);
+                if (d.getSoTien().compareTo(tru) > 0) {
+                    ghiThanhToan(h, new ThanhToanDong("BANK", d.getSoTien().subtract(tru), d.getMaGiaoDich()),
+                            ThanhToanHoaDon.THANH_CONG, nguoiThu, null);
+                }
+                continue;
+            }
             ghiThanhToan(h, d, ThanhToanHoaDon.THANH_CONG, nguoiThu, null);
+        }
+        if (daNhanQr.signum() > 0) {
+            throw new IllegalStateException("Đã nhận chuyển khoản qua QR nhiều hơn phần chuyển khoản của hóa đơn — kiểm tra lại số tiền.");
         }
         h.setTongTienDaThanhToan(daTra);
         h.setTienConThieu(phaiTra.subtract(daTra));
@@ -740,6 +757,16 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (Integer.valueOf(DA_HUY).equals(h.getTrangThai())) {
             throw new IllegalStateException("Đơn đã hủy, không xác nhận thanh toán.");
         }
+        // #157: hóa đơn còn là giỏ tại quầy (khách quét QR lúc thu ngân chưa chốt) — chỉ đánh dấu dòng
+        // đã trả; màn quầy thấy thì chốt hóa đơn, thanhToan() tính dòng này vào số đã trả.
+        if (laGioTaiQuay(h)) {
+            t.setTrangThai(ThanhToanHoaDon.THANH_CONG);
+            if (maGiaoDich != null && !maGiaoDich.isBlank()) t.setMaGiaoDich(maGiaoDich.trim());
+            t.setThoiGianThanhToan(Instant.now());
+            t.setGhiChu("Đã nhận chuyển khoản tại quầy");
+            thanhToanHoaDonRepository.save(t);
+            return toDto(h);
+        }
         BigDecimal thieu = nz(h.getTienConThieu());
         if (t.getSoTien().compareTo(thieu) > 0) {
             throw new IllegalStateException("Số tiền chuyển khoản lớn hơn số còn thiếu " + thieu + ".");
@@ -760,6 +787,51 @@ public class HoaDonServiceImpl implements HoaDonService {
             nhatKyThaoTacService.ghiLog(staffName(nv != null ? nv : h.getIdNhanVien()), "XAC_NHAN_THANH_TOAN", "HOA_DON", h.getMaHoaDon(), "Chờ xác nhận CK", "Đã thanh toán " + t.getSoTien() + " đ", "Xác nhận chuyển khoản cho hóa đơn " + h.getMaHoaDon());
         }
         return toDto(h);
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> taoChoChuyenKhoan(int idHoaDon, BigDecimal soTien) {
+        HoaDon h = requirePending(idHoaDon);
+        if (soTien == null || soTien.signum() <= 0) {
+            throw new IllegalArgumentException("Số tiền chuyển khoản phải lớn hơn 0.");
+        }
+        if (!dongBank(idHoaDon, ThanhToanHoaDon.THANH_CONG).isEmpty()) {
+            throw new IllegalStateException("Hóa đơn đã nhận chuyển khoản — chốt hóa đơn, không tạo mã QR mới.");
+        }
+        // Thu ngân đổi tiền mặt rồi hiện QR lại: thay dòng chờ cũ, không chồng.
+        thanhToanHoaDonRepository.deleteAll(dongBank(idHoaDon, ThanhToanHoaDon.CHO_THANH_TOAN));
+        ghiThanhToan(h, new ThanhToanDong("BANK", soTien, null), ThanhToanHoaDon.CHO_THANH_TOAN,
+                staffName(h.getIdNhanVien()), "Chờ khách quét QR tại quầy");
+        ThanhToanHoaDon t = dongBank(idHoaDon, ThanhToanHoaDon.CHO_THANH_TOAN).get(0);
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("idThanhToan", t.getId());
+        m.put("soTien", t.getSoTien());
+        m.put("qrGiaLap", qrGiaLap != null && qrGiaLap.bat() ? qrGiaLap.duongDan(t.getId()) : null);
+        return m;
+    }
+
+    @Override
+    @Transactional
+    public void huyChoChuyenKhoan(int idHoaDon) {
+        requirePending(idHoaDon);
+        if (!dongBank(idHoaDon, ThanhToanHoaDon.THANH_CONG).isEmpty()) {
+            throw new IllegalStateException("Khách đã chuyển khoản — không hủy được, hãy chốt hóa đơn.");
+        }
+        thanhToanHoaDonRepository.deleteAll(dongBank(idHoaDon, ThanhToanHoaDon.CHO_THANH_TOAN));
+    }
+
+    /** Dòng chuyển khoản (BANK) của hóa đơn ở một trạng thái. */
+    private List<ThanhToanHoaDon> dongBank(int idHoaDon, int trangThai) {
+        return thanhToanHoaDonRepository.findByHoaDon(idHoaDon).stream()
+                .filter(t -> Integer.valueOf(trangThai).equals(t.getTrangThai()) && t.getIdPhuongThucThanhToan() != null
+                        && "BANK".equals(t.getIdPhuongThucThanhToan().getMaPhuongThuc()))
+                .toList();
+    }
+
+    /** Hóa đơn tại quầy chưa chốt (giỏ của thu ngân). */
+    private static boolean laGioTaiQuay(HoaDon h) {
+        return Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai()) && !Boolean.TRUE.equals(h.getLoaiHoaDon());
     }
 
     @Override

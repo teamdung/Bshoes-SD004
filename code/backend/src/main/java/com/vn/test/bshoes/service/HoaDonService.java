@@ -79,9 +79,19 @@ public interface HoaDonService {
 
     /**
      * Nhân viên xác nhận đã nhận tiền chuyển khoản: dòng thanh toán Chờ (0) → Thành công (1),
-     * cộng vào tong_tien_da_thanh_toan, giảm tien_con_thieu (UC-MH-03).
+     * cộng vào tong_tien_da_thanh_toan, giảm tien_con_thieu (UC-MH-03). Hóa đơn còn là giỏ tại quầy
+     * (#157) thì chỉ đánh dấu dòng đã trả — tổng tiền tính lúc chốt ở thanhToan().
      */
     HoaDonDto xacNhanThanhToan(int idThanhToan, String maGiaoDich, Integer idNhanVien);
+
+    /**
+     * #157: bán tại quầy chuyển khoản / kết hợp — tạo (hoặc thay) dòng chuyển khoản Chờ đúng {@code soTien}
+     * cho hóa đơn đang ở quầy, trả { idThanhToan, soTien, qrGiaLap } (qrGiaLap null khi tắt QR mô phỏng).
+     */
+    java.util.Map<String, Object> taoChoChuyenKhoan(int idHoaDon, java.math.BigDecimal soTien);
+
+    /** #157: thu ngân hủy QR — xóa dòng chuyển khoản Chờ của hóa đơn tại quầy. */
+    void huyChoChuyenKhoan(int idHoaDon);
 
     /** Không nhận được chuyển khoản: dòng Chờ (0) → Thất bại (2); đơn thu COD như thường. */
     HoaDonDto thanhToanThatBai(int idThanhToan, Integer idNhanVien);

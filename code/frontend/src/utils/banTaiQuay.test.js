@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { xuLyTaoHoaDon, ketQuaTaoHoaDon, dongThanhToanTaoHoaDon, tenDon } from './banTaiQuay'
+import { posHinhThuc } from '../mock/data'
 
 const quay = { giaoHang: false, hinhThuc: 'Tiền mặt', phaiTra: 500000, khachDua: 500000 }
 const giao = { ...quay, giaoHang: true, nguoiNhan: 'Lan', sdtNhan: '0911000004', diaChi: '1 Hàng Bài', khachDua: 0 }
@@ -62,5 +63,11 @@ describe('tenDon (UC-AD-88)', () => {
     expect(tenDon({})).toBe('Đơn mới')
     expect(tenDon(null)).toBe('Đơn mới')
     expect(tenDon({ ma: 'HD15' })).toBe('HD15')
+  })
+})
+
+describe('#157 hình thức thanh toán tại quầy', () => {
+  it('không còn Thẻ; còn tiền mặt, chuyển khoản, kết hợp', () => {
+    expect(posHinhThuc).toEqual(['Tiền mặt', 'Chuyển khoản', 'Tiền mặt + Chuyển khoản'])
   })
 })

@@ -17,6 +17,9 @@ export const hoaDonApi = {
   updateItem: (idChiTiet, soLuong) => http.put(`/hoa-don/items/${idChiTiet}`, null, { params: { soLuong } }).then(r => r.data),
   removeItem: (idChiTiet) => http.delete(`/hoa-don/items/${idChiTiet}`).then(r => r.data),
   thanhToan: (id, body) => http.post(`/hoa-don/${id}/thanh-toan`, body).then(r => r.data),
+  // #157: QR chuyển khoản tại quầy — tạo dòng chờ đúng số tiền (trả { idThanhToan, soTien, qrGiaLap }) / hủy
+  taoQrChuyenKhoan: (id, soTien) => http.post(`/hoa-don/${id}/qr-chuyen-khoan`, null, { params: { soTien } }).then(r => r.data),
+  huyQrChuyenKhoan: (id) => http.delete(`/hoa-don/${id}/qr-chuyen-khoan`).then(r => r.data),
   huyHoaDon: (id, idNhanVien) => http.post(`/hoa-don/${id}/huy`, null, { params: idNhanVien ? { idNhanVien } : {} }).then(r => r.data),
   // Chuyển trạng thái (nhân viên thao tác lấy từ phiên đăng nhập phía server)
   xacNhan: (id) => http.post(`/hoa-don/${id}/xac-nhan`).then(r => r.data),

@@ -36,7 +36,7 @@ export function xuLyTaoHoaDon(d) {
     if (dua > phai) return { loi: `Tiền mặt không được quá ${phai.toLocaleString('vi-VN')} ₫` }
     return { buoc: 'qr', soTien: phai - dua, nhan: `Tiền mặt ${dua.toLocaleString('vi-VN')} ₫ · chuyển khoản phần còn lại` }
   }
-  // Chuyển khoản / Thẻ: toàn bộ số phải trả qua QR
+  // Chuyển khoản: toàn bộ số phải trả qua QR
   return { buoc: 'qr', soTien: phai, nhan: '' }
 }
 

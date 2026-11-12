@@ -463,7 +463,7 @@ function donMoi() {
     <QrScanner v-model:open="showScanner" @detected="onScan" />
 
     <!-- VietQR bank-transfer modal -->
-    <QrChuyenKhoan v-model:open="showQR" :so-tien="qrAmount" :nhan="qrLabel" :ma-don="active.ma" @xac-nhan="confirmQR" />
+    <QrChuyenKhoan v-model:open="showQR" :so-tien="qrAmount" :nhan="qrLabel" :ma-don="active.ma" :id-hoa-don="active.serverId" @xac-nhan="confirmQR" />
 
     <!-- Manual code entry modal -->
     <HopThoaiQuay v-model:open="showManual">

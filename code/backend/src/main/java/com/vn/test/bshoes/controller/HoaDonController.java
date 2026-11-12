@@ -89,6 +89,18 @@ public class HoaDonController {
         return service.thanhToan(id, req);
     }
 
+    /** #157: hiện QR chuyển khoản tại quầy — tạo dòng chuyển khoản chờ đúng số tiền, trả link QR mô phỏng. */
+    @PostMapping("/{id}/qr-chuyen-khoan")
+    public java.util.Map<String, Object> taoQrChuyenKhoan(@PathVariable int id, @RequestParam BigDecimal soTien) {
+        return service.taoChoChuyenKhoan(id, soTien);
+    }
+
+    /** #157: thu ngân hủy QR — bỏ dòng chuyển khoản chờ. */
+    @DeleteMapping("/{id}/qr-chuyen-khoan")
+    public void huyQrChuyenKhoan(@PathVariable int id) {
+        service.huyChoChuyenKhoan(id);
+    }
+
     /** Hủy hóa đơn Chờ xác nhận / Đã xác nhận (hoàn kho). */
     @PostMapping("/{id}/huy")
     public HoaDonDto huy(@PathVariable int id, @RequestParam(required = false) Integer idNhanVien,
