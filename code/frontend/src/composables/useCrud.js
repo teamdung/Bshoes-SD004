@@ -38,8 +38,9 @@ export function useCrud(api, seed, { searchKeys = [] } = {}) {
   })
 
   async function add(item) {
-    await api.create(item)
+    const kq = await api.create(item)
     await load()
+    return kq        // #159: màn Nhân viên cần mật khẩu tự sinh trong phản hồi
   }
 
   async function update(item) {

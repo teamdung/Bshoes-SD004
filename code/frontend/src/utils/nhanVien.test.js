@@ -5,7 +5,7 @@ const hopLe = () => ({ ten: 'Trịnh Minh Hiếu', taiKhoan: 'hieu.tm', email: '
 
 describe('loiNhanVien', () => {
   it('form hợp lệ thì không lỗi; sửa mà để trống mật khẩu cũng được', () => {
-    expect(loiNhanVien(hopLe(), { batBuocMatKhau: true })).toBe('')
+    expect(loiNhanVien(hopLe())).toBe('')
     expect(loiNhanVien({ ...hopLe(), matKhau: '' })).toBe('')
   })
 
@@ -22,11 +22,19 @@ describe('loiNhanVien', () => {
     ['matKhau', '1', 'ít nhất 6'],
     ['matKhau', '      ', 'dấu cách'],
     ['matKhau', 'a'.repeat(73), 'quá dài'],
-  ])('%s = %j bị chặn', (truong, giaTri, loi) => {
-    expect(loiNhanVien({ ...hopLe(), [truong]: giaTri }, { batBuocMatKhau: true })).toContain(loi)
+  ])('sửa: %s = %j bị chặn', (truong, giaTri, loi) => {
+    expect(loiNhanVien({ ...hopLe(), [truong]: giaTri })).toContain(loi)
   })
 
-  it('tạo mới thì bắt buộc mật khẩu', () => {
-    expect(loiNhanVien({ ...hopLe(), matKhau: '' }, { batBuocMatKhau: true })).toContain('Nhập mật khẩu')
+  // #159: tạo mới — tài khoản + mật khẩu do hệ thống sinh, email bắt buộc
+  it('tạo mới: không cần tài khoản / mật khẩu (tự sinh)', () => {
+    expect(loiNhanVien({ ...hopLe(), taiKhoan: '', matKhau: '' }, { taoMoi: true })).toBe('')
+    expect(loiNhanVien({ ...hopLe(), taiKhoan: 'hiếu có dấu', matKhau: '1' }, { taoMoi: true })).toBe('')
+  })
+
+  it('tạo mới: email bắt buộc; sửa nhân viên cũ thì email vẫn được để trống', () => {
+    expect(loiNhanVien({ ...hopLe(), email: ' ' }, { taoMoi: true })).toBe('Nhập email nhân viên')
+    expect(loiNhanVien({ ...hopLe(), email: 'sai' }, { taoMoi: true })).toContain('Email không hợp lệ')
+    expect(loiNhanVien({ ...hopLe(), email: '' })).toBe('')
   })
 })

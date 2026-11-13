@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -101,16 +102,16 @@ class NhanVienServiceImplTest {
     // ---------- create ----------
 
     @Test
-    @DisplayName("create: resolve vai trò theo id (không phải theo tên) và lưu mật khẩu dạng BCrypt")
+    @DisplayName("create: resolve vai trò theo id (không phải theo tên) và lưu mật khẩu tự sinh dạng BCrypt")
     void createResolveVaiTroByIdVaHashMatKhau() {
         VaiTro vt2 = vaiTro(2, "NHÂN VIÊN");
         when(vaiTroRepo.findById(2)).thenReturn(Optional.of(vt2));
 
         NhanVienDto d = dto();
         d.setIdVaiTro(2);
-        d.setMatKhau("matkhau123");
+        d.setMatKhau("matkhau123");     // #159: client gửi lên cũng bị bỏ qua
 
-        service.create(d);
+        String sinh = service.create(d).getMatKhauTuSinh();
 
         ArgumentCaptor<NhanVien> cap = ArgumentCaptor.forClass(NhanVien.class);
         verify(nhanVienRepo, atLeastOnce()).save(cap.capture());
@@ -118,8 +119,9 @@ class NhanVienServiceImplTest {
 
         verify(vaiTroRepo).findById(2);
         assertThat(saved.getIdVaiTro()).isEqualTo(vt2);
-        assertThat(saved.getMatKhau()).startsWith("$2").isNotEqualTo("matkhau123");
-        assertThat(PasswordHasher.matches("matkhau123", saved.getMatKhau())).isTrue();
+        assertThat(saved.getMatKhau()).startsWith("$2").isNotEqualTo(sinh);
+        assertThat(PasswordHasher.matches(sinh, saved.getMatKhau())).isTrue();
+        assertThat(PasswordHasher.matches("matkhau123", saved.getMatKhau())).isFalse();
     }
 
     @Test
@@ -142,12 +144,12 @@ class NhanVienServiceImplTest {
     }
 
     @Test
-    @DisplayName("create: thiếu mật khẩu -> báo lỗi, không lưu")
-    void createThieuMatKhau() {
+    @DisplayName("#159 create: thiếu email -> báo lỗi, không lưu")
+    void createThieuEmail() {
         NhanVienDto d = dto();
-        d.setMatKhau(" ");
+        d.setEmail(" ");
 
-        assertThatThrownBy(() -> service.create(d)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.create(d)).isInstanceOf(IllegalArgumentException.class).hasMessage("Nhập email nhân viên");
         verify(nhanVienRepo, never()).save(any());
     }
 
@@ -167,32 +169,26 @@ class NhanVienServiceImplTest {
     }
 
     @Test
-    @DisplayName("create: dữ liệu sai (tên rỗng, tài khoản rỗng / có dấu, email, SĐT, CCCD, mật khẩu ngắn) -> báo lỗi, không lưu")
+    @DisplayName("create: dữ liệu sai (tên rỗng, email, SĐT, CCCD, giới tính) -> báo lỗi, không lưu")
     void createDuLieuSai() {
         String[][] truongHop = {
                 {"ten", "  ", "Nhập tên nhân viên"},
                 {"ten", "Nguyễn 123", "Tên chỉ gồm chữ cái"},
-                {"taiKhoan", "", "Nhập tài khoản"},
-                {"taiKhoan", "hiếu", "Tài khoản 3–50 ký tự"},
                 {"email", "khong-phai-email", "Email không hợp lệ"},
                 {"sdt", "", "Số điện thoại là bắt buộc"},
                 {"sdt", "12345", "Số điện thoại không hợp lệ"},
                 {"cccd", "abc", "CCCD phải là 9–12 chữ số"},
                 {"gioiTinh", "Khác", "Giới tính chỉ nhận"},
-                {"matKhau", "1", "ít nhất 6 ký tự"},
-                {"matKhau", "a".repeat(73), "Mật khẩu quá dài"},
         };
         for (String[] t : truongHop) {
             NhanVienDto d = dto();
             d.setMatKhau("abc123");
             switch (t[0]) {
                 case "ten" -> d.setTen(t[1]);
-                case "taiKhoan" -> d.setTaiKhoan(t[1]);
                 case "email" -> d.setEmail(t[1]);
                 case "sdt" -> d.setSdt(t[1]);
                 case "cccd" -> d.setCccd(t[1]);
-                case "gioiTinh" -> d.setGioiTinh(t[1]);
-                default -> d.setMatKhau(t[1]);
+                default -> d.setGioiTinh(t[1]);
             }
             assertThatThrownBy(() -> service.create(d)).as(t[0] + "=" + t[1])
                     .isInstanceOf(IllegalArgumentException.class).hasMessageContaining(t[2]);
@@ -286,21 +282,42 @@ class NhanVienServiceImplTest {
     }
 
     @Test
-    @DisplayName("create: trùng tài khoản -> báo lỗi tiếng Việt đọc được")
-    void createTrungTaiKhoan() {
-        NhanVien khac = new NhanVien();
-        khac.setId(3);
-        when(nhanVienRepo.findByTaiKhoan("nva")).thenReturn(khac);
+    @DisplayName("#159 create: tài khoản tự sinh từ họ tên, bỏ qua tài khoản client gửi; trùng gốc -> số kế tiếp")
+    void createTaiKhoanTuSinh() {
+        when(nhanVienRepo.findTaiKhoanTheoGoc("dungnd")).thenReturn(List.of("dungnd01", "dung"));
 
         NhanVienDto d = dto();
-        d.setMatKhau("abc123");
+        d.setTen("Nguyễn Đình Dũng");
+        d.setTaiKhoan("tu-dat");
 
-        assertThatThrownBy(() -> service.create(d))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Tài khoản \"nva\" đã tồn tại, chọn tên khác");
+        NhanVienDto kq = service.create(d);
+        assertThat(kq.getTaiKhoan()).isEqualTo("dungnd02");
+        assertThat(kq.getMatKhauTuSinh()).hasSize(10);
     }
 
     // ---------- update ----------
+
+    @Test
+    @DisplayName("update: tài khoản rỗng / có dấu, mật khẩu ngắn / quá dài -> báo lỗi")
+    void updateDuLieuSai() {
+        NhanVien existing = new NhanVien();
+        existing.setId(5);
+        existing.setIdVaiTro(vaiTro(3, "STAFF"));
+        when(nhanVienRepo.findById(5)).thenReturn(Optional.of(existing));
+        String[][] truongHop = {
+                {"taiKhoan", "", "Nhập tài khoản"},
+                {"taiKhoan", "hiếu", "Tài khoản 3–50 ký tự"},
+                {"matKhau", "1", "ít nhất 6 ký tự"},
+                {"matKhau", "a".repeat(73), "Mật khẩu quá dài"},
+        };
+        for (String[] t : truongHop) {
+            NhanVienDto d = dto();
+            d.setId(5);
+            if (t[0].equals("taiKhoan")) d.setTaiKhoan(t[1]); else d.setMatKhau(t[1]);
+            assertThatThrownBy(() -> service.update(d)).as(t[0] + "=" + t[1])
+                    .isInstanceOf(IllegalArgumentException.class).hasMessageContaining(t[2]);
+        }
+    }
 
     @Test
     @DisplayName("update: mật khẩu để trống -> giữ nguyên mật khẩu cũ")
@@ -355,6 +372,7 @@ class NhanVienServiceImplTest {
         NhanVienDto result = service.create(d);
 
         assertThat(result.getMatKhau()).isNull();
+        assertThat(result.getMatKhauTuSinh()).isNotBlank();     // #159: chỉ phản hồi tạo mới mới có
         assertThat(result.getIdVaiTro()).isEqualTo(2);
         assertThat(result.getVaiTro()).isEqualTo("NHÂN VIÊN");
     }

@@ -20,12 +20,13 @@ describe('useCrud write contract', () => {
   it('add() resolves and reloads rows when api.create succeeds', async () => {
     const rowsAfterCreate = [{ id: 1, ten: 'A' }]
     const api = fakeApi({
-      create: vi.fn().mockResolvedValue({}),
+      create: vi.fn().mockResolvedValue({ id: 1, ten: 'A' }),
       findAll: vi.fn().mockResolvedValue(rowsAfterCreate),
     })
     const { rows, add } = useCrud(api, [])
 
-    await expect(add({ ten: 'A' })).resolves.toBeUndefined()
+    // #159: trả về bản ghi server vừa tạo (màn Nhân viên lấy mật khẩu tự sinh từ đây)
+    await expect(add({ ten: 'A' })).resolves.toEqual({ id: 1, ten: 'A' })
 
     expect(api.create).toHaveBeenCalledTimes(1)
     expect(api.findAll).toHaveBeenCalledTimes(1)

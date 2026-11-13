@@ -11,6 +11,7 @@ import AppSelect from '../components/ui/AppSelect.vue'
 import InspectorPanel from '../components/ui/InspectorPanel.vue'
 import InspectorField from '../components/ui/InspectorField.vue'
 import PasswordInput from '../components/ui/PasswordInput.vue'
+import AppModal from '../components/ui/AppModal.vue'
 import PhanQuyenPanel from '../components/panels/PhanQuyenPanel.vue'
 import VaiTroPanel from '../components/panels/VaiTroPanel.vue'
 import { useNhanVien } from '../composables/useNhanVien'
@@ -65,11 +66,20 @@ function lamMoi() {
   form.value = blankForm()
 }
 
-// `batBuocMatKhau` do người gọi quyết định, không suy ra từ form.id: tạo mới TỪ một
-// nhân viên đang chọn thì form.id vẫn còn nhưng đây là bản ghi mới nên vẫn cần mật khẩu.
+// `taoMoi` do người gọi quyết định, không suy ra từ form.id: tạo mới TỪ một nhân viên đang
+// chọn thì form.id vẫn còn nhưng đây là bản ghi mới (tài khoản + mật khẩu tự sinh, #159).
 // Luật nằm ở utils/nhanVien.js, giống hệt NhanVienServiceImpl ở backend.
-function loiForm({ batBuocMatKhau }) {
-  return loiNhanVien(form.value, { batBuocMatKhau })
+function loiForm({ taoMoi }) {
+  return loiNhanVien(form.value, { taoMoi })
+}
+
+// #159: tài khoản + mật khẩu hệ thống vừa sinh — hiện 1 lần cho admin xem / sao chép.
+const capMoi = ref(null)
+async function saoChep() {
+  try {
+    await navigator.clipboard.writeText(`Tài khoản: ${capMoi.value.taiKhoan}\nMật khẩu: ${capMoi.value.matKhau}`)
+    notify('Đã sao chép tài khoản và mật khẩu', 'success')
+  } catch { notify('Không sao chép được — hãy chép tay', 'warning') }
 }
 
 /*
@@ -80,11 +90,12 @@ function loiForm({ batBuocMatKhau }) {
 
 /** Luôn TẠO MỚI từ nội dung inspector hiện tại, bỏ id + mã. */
 async function taoMoi() {
-  const loi = loiForm({ batBuocMatKhau: true })
+  const loi = loiForm({ taoMoi: true })
   if (loi) { notify(loi, 'warning'); return }
   try {
-    await add({ ...form.value, id: null, ma: '' })
+    const kq = await add({ ...form.value, id: null, ma: '', taiKhoan: '', matKhau: '' })
     notify('Đã thêm nhân viên', 'success')
+    capMoi.value = { ten: kq?.ten, email: kq?.email, taiKhoan: kq?.taiKhoan, matKhau: kq?.matKhauTuSinh }
     lamMoi()
   } catch (e) {
     notify(crudErrorMessage(e), 'warning')
@@ -94,7 +105,7 @@ async function taoMoi() {
 /** Chỉ CẬP NHẬT dòng đang chọn. */
 async function luuSua() {
   if (!form.value.id) { notify('Chọn nhân viên trong danh sách để sửa', 'warning'); return }
-  const loi = loiForm({ batBuocMatKhau: false })
+  const loi = loiForm({ taoMoi: false })
   if (loi) { notify(loi, 'warning'); return }
   try {
     await update(form.value)
@@ -170,10 +181,12 @@ async function doDelete() {
         <InspectorField label="Tên" required>
           <input class="form-control form-control-sm" v-model="form.ten">
         </InspectorField>
-        <InspectorField label="Tài khoản" required>
-          <input class="form-control form-control-sm" v-model="form.taiKhoan">
+        <!-- #159: thêm mới thì tài khoản + mật khẩu do hệ thống sinh (vd dungnd01); sửa nhân viên cũ vẫn như trước -->
+        <InspectorField label="Tài khoản" :required="!!form.id">
+          <input v-if="form.id" class="form-control form-control-sm" v-model="form.taiKhoan">
+          <p v-else class="ins-static chua-co">Tự sinh khi lưu (vd dungnd01)</p>
         </InspectorField>
-        <InspectorField label="Email">
+        <InspectorField label="Email" :required="!form.id">
           <input type="email" class="form-control form-control-sm" v-model="form.email">
         </InspectorField>
         <InspectorField label="Số điện thoại" required>
@@ -189,11 +202,10 @@ async function doDelete() {
         <InspectorField label="Vai trò" required>
           <AppSelect v-model.number="form.idVaiTro" :options="vaiTroOptions" />
         </InspectorField>
-        <!-- Bắt buộc khi Tạo mới (kể cả đang chọn một nhân viên), để trống khi Lưu (Sửa)
-             nghĩa là giữ nguyên mật khẩu cũ. -->
-        <InspectorField label="Mật khẩu" required>
-          <PasswordInput id="nv-mk" sm v-model="form.matKhau" autocomplete="new-password"
-                         :placeholder="form.id ? 'Để trống nếu không đổi' : 'Ít nhất 6 ký tự'" />
+        <!-- Sửa: để trống = giữ nguyên mật khẩu cũ. Thêm mới: mật khẩu tự sinh, hiện sau khi lưu. -->
+        <InspectorField label="Mật khẩu">
+          <PasswordInput v-if="form.id" id="nv-mk" sm v-model="form.matKhau" autocomplete="new-password" placeholder="Để trống nếu không đổi" />
+          <p v-else class="ins-static chua-co">Tự sinh, hiện sau khi lưu</p>
         </InspectorField>
         <InspectorField label="Trạng thái">
           <label class="nv-radio"><input type="radio" :value="true" v-model="form.trangThai"> Hoạt động</label>
@@ -214,6 +226,20 @@ async function doDelete() {
     <VaiTroPanel v-if="tab === 'vaitro'" />
 
     <ConfirmDialog v-model:open="confirmOpen" :message="`Xoá nhân viên ${target?.ma}?`" @confirm="doDelete" />
+    <AppModal :open="!!capMoi" title="Tài khoản nhân viên mới" @update:open="v => { if (!v) capMoi = null }">
+      <div v-if="capMoi" data-testid="tk-moi">
+        <p class="small mb-2">Đã tạo tài khoản cho <b>{{ capMoi.ten }}</b>. Mật khẩu chỉ hiện <b>một lần</b> — hãy sao chép và gửi cho nhân viên.</p>
+        <div class="tk-moi mb-2">
+          <div><span>Tài khoản</span><b data-testid="tk-moi-tk">{{ capMoi.taiKhoan }}</b></div>
+          <div><span>Mật khẩu</span><b data-testid="tk-moi-mk">{{ capMoi.matKhau }}</b></div>
+        </div>
+        <p class="small text-muted mb-3"><i class="bi bi-envelope"></i> Đã gửi kèm qua email {{ capMoi.email }} (nếu máy chủ đã cấu hình gửi email).</p>
+        <div class="d-flex gap-2">
+          <button class="btn btn-outline-primary flex-fill" @click="saoChep"><i class="bi bi-clipboard"></i> Sao chép</button>
+          <button class="btn btn-primary flex-fill" @click="capMoi = null">Đã lưu lại</button>
+        </div>
+      </div>
+    </AppModal>
   </AppShell>
 </template>
 
@@ -238,6 +264,10 @@ async function doDelete() {
 .nv-table tbody tr { cursor: pointer; }
 .nv-table tbody tr.row-active > td { background: var(--c-primary); color: #fff; }
 .nv-radio { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.tk-moi { background: #F3F7FE; border: 1px solid #DCE6F7; border-radius: 10px; padding: 10px 14px; }
+.tk-moi > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.tk-moi span { color: #6B7280; font-size: 13px; }
+.tk-moi b { font-family: ui-monospace, Consolas, monospace; font-size: 16px; letter-spacing: .5px; }
 
 @media (max-width: 992px) { .nv-grid { grid-template-columns: 1fr; } }
 </style>

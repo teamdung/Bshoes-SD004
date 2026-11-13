@@ -6,16 +6,20 @@ const EMAIL = /^(?!\.)(?!.*\.\.)[A-Za-z0-9._%+-]+(?<!\.)@[A-Za-z0-9-]+(\.[A-Za-z
 const SDT = /^0\d{8,10}$/
 const CCCD = /^\d{9,12}$/
 
-/** Lỗi đầu tiên của form, '' nếu hợp lệ. `batBuocMatKhau` = đang tạo mới. */
-export function loiNhanVien(f, { batBuocMatKhau = false } = {}) {
+/**
+ * Lỗi đầu tiên của form, '' nếu hợp lệ. `taoMoi` (#159): tài khoản + mật khẩu do hệ thống sinh nên
+ * không kiểm tra; email bắt buộc. Sửa nhân viên cũ giữ luật cũ (mật khẩu để trống = không đổi).
+ */
+export function loiNhanVien(f, { taoMoi = false } = {}) {
   const ten = f.ten?.trim() || ''
   if (!ten) return 'Nhập tên nhân viên'
   if (ten.length > 100) return 'Tên tối đa 100 ký tự'
   if (!TEN.test(ten)) return 'Tên chỉ gồm chữ cái và khoảng trắng'
   const tk = f.taiKhoan?.trim() || ''
-  if (!tk) return 'Nhập tài khoản đăng nhập'
-  if (!TAI_KHOAN.test(tk)) return 'Tài khoản 3–50 ký tự, chỉ gồm chữ không dấu, số, dấu chấm và gạch dưới'
+  if (!taoMoi && !tk) return 'Nhập tài khoản đăng nhập'
+  if (!taoMoi && !TAI_KHOAN.test(tk)) return 'Tài khoản 3–50 ký tự, chỉ gồm chữ không dấu, số, dấu chấm và gạch dưới'
   const email = f.email?.trim() || ''
+  if (taoMoi && !email) return 'Nhập email nhân viên'
   if (email && (email.length > 100 || !EMAIL.test(email))) return 'Email không hợp lệ'
   const sdt = f.sdt?.trim() || ''
   if (!sdt) return 'Số điện thoại là bắt buộc'
@@ -24,8 +28,7 @@ export function loiNhanVien(f, { batBuocMatKhau = false } = {}) {
   if (!cccd) return 'CCCD là bắt buộc'
   if (!CCCD.test(cccd)) return 'CCCD phải là 9–12 chữ số'
   if (!f.idVaiTro) return 'Chọn vai trò cho nhân viên'
-  const mk = f.matKhau || ''
-  if (batBuocMatKhau && !mk) return 'Nhập mật khẩu cho nhân viên mới'
+  const mk = taoMoi ? '' : (f.matKhau || '')
   if (mk) {
     if (mk.length < 6) return 'Mật khẩu phải có ít nhất 6 ký tự'
     if (!mk.trim()) return 'Mật khẩu không được chỉ gồm dấu cách'
