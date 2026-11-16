@@ -1073,8 +1073,9 @@ CREATE TABLE hoa_don
             AND tien_giam_diem >= 0
         ),
 
+    -- 5 = Đang hoàn hàng (giao thất bại, hàng đang về kho — UC-AD-96 / UC-AD-98)
     CONSTRAINT CK_hoa_don_trang_thai
-        CHECK (trang_thai IN (0,1,2,3,4))
+        CHECK (trang_thai IN (0,1,2,3,4,5))
 );
 GO
 
@@ -1291,6 +1292,46 @@ CREATE TABLE lich_su_hoa_don
     CONSTRAINT FK_lshd_nhan_vien
         FOREIGN KEY (id_nhan_vien)
         REFERENCES nhan_vien(id_nhan_vien)
+);
+GO
+
+
+/*
+    UC-AD-96: các lần giao hàng của đơn có giao (COD, trả trước, mua tại quầy cần ship).
+    Mỗi lần shipper báo giao thất bại là một dòng THAT_BAI kèm lý do; giao lại thành công sau đó
+    ghi một dòng THANH_CONG. Tối đa 3 lần giao; lần thất bại thứ 3 hoặc khách từ chối nhận thì
+    đơn chuyển Đang hoàn hàng (hoa_don.trang_thai = 5).
+*/
+CREATE TABLE lan_giao_hang
+(
+    id_lan_giao_hang INT IDENTITY(1,1) NOT NULL,
+
+    id_hoa_don INT NOT NULL,
+    lan_thu INT NOT NULL,
+
+    thoi_gian DATETIME NOT NULL DEFAULT GETDATE(),
+
+    ket_qua VARCHAR(20) NOT NULL,
+    ly_do VARCHAR(30) NULL,
+    ghi_chu NVARCHAR(255) NULL,
+    nguoi_ghi NVARCHAR(100) NULL,
+    ngay_hen_giao_lai DATE NULL,
+
+    CONSTRAINT PK_lan_giao_hang
+        PRIMARY KEY (id_lan_giao_hang),
+
+    CONSTRAINT FK_lgh_hoa_don
+        FOREIGN KEY (id_hoa_don)
+        REFERENCES hoa_don(id_hoa_don),
+
+    CONSTRAINT CK_lgh_ket_qua
+        CHECK (ket_qua IN ('THAT_BAI', 'THANH_CONG')),
+
+    CONSTRAINT CK_lgh_ly_do
+        CHECK (ly_do IS NULL OR ly_do IN ('KHONG_LIEN_LAC_DUOC', 'KHONG_NGHE_MAY', 'HEN_NGAY_KHAC', 'SAI_DIA_CHI', 'TU_CHOI_NHAN', 'KHAC')),
+
+    CONSTRAINT CK_lgh_lan_thu
+        CHECK (lan_thu >= 1)
 );
 GO
 

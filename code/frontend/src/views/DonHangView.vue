@@ -7,6 +7,8 @@ import PageHeader from '../components/ui/PageHeader.vue'
 import PhanTrang from '../components/ui/PhanTrang.vue'
 import { usePhanTrang } from '../composables/usePhanTrang'
 import AddKhachHangModal from '../components/ui/AddKhachHangModal.vue'
+import AppModal from '../components/ui/AppModal.vue'
+import { LY_DO_GIAO_THAT_BAI, loiGiaoThatBai, seChuyenHoanHang, homNay } from '../utils/giaoHang'
 import { hoaDonApi } from '../api/hoaDon'
 import { useToast } from '../composables/useToast'
 import { useAuth } from '../composables/useAuth'
@@ -75,6 +77,31 @@ async function dangGiao(r) {
 async function daGiao(r) {
   try { await hoaDonApi.daGiao(r.id); notify('Hoàn thành ' + r.ma, 'success'); await refresh(r.id) }
   catch (e) { loi(e, 'Chỉ đơn Đã xác nhận / Đang giao mới hoàn thành được') }
+}
+
+// #162 UC-AD-96: shipper báo giao thất bại — lý do, ghi chú, ngày hẹn giao lại; tối đa 3 lần giao
+const gtb = ref(null)          // { don, lyDo, ghiChu, ngayHenGiaoLai }
+const gtbLoi = ref('')
+const gtbDangGui = ref(false)
+function moGiaoThatBai(r) {
+  gtb.value = { don: r, lyDo: '', ghiChu: '', ngayHenGiaoLai: '' }
+  gtbLoi.value = ''
+}
+const gtbHoanHang = computed(() => gtb.value && seChuyenHoanHang(gtb.value.don.soLanGiaoThatBai, gtb.value.lyDo))
+async function guiGiaoThatBai() {
+  const f = gtb.value
+  gtbLoi.value = loiGiaoThatBai(f)
+  if (gtbLoi.value) return
+  gtbDangGui.value = true
+  try {
+    const kq = await hoaDonApi.giaoThatBai(f.don.id, { lyDo: f.lyDo, ghiChu: f.ghiChu.trim() || null, ngayHenGiaoLai: f.ngayHenGiaoLai || null })
+    notify(kq.trangThaiCode === TT.DANG_HOAN_HANG
+      ? `${f.don.ma}: giao thất bại lần ${kq.soLanGiaoThatBai} — đơn chuyển Đang hoàn hàng`
+      : `${f.don.ma}: đã ghi giao thất bại lần ${kq.soLanGiaoThatBai}, chờ giao lại`, kq.trangThaiCode === TT.DANG_HOAN_HANG ? 'warning' : 'success')
+    gtb.value = null
+    await refresh(f.don.id)
+  } catch (e) { gtbLoi.value = e?.response?.data?.message || 'Không ghi được giao thất bại' }
+  finally { gtbDangGui.value = false }
 }
 // Chuyển khoản online chờ xác nhận (UC-MH-03)
 async function xacNhanCK(t) {
@@ -218,11 +245,13 @@ onMounted(load)
                 <td class="fw-semibold">{{ r.ma }}</td><td>{{ r.khach || '—' }}</td><td>{{ r.nhanVien || '—' }}</td>
                 <td class="small">{{ (r.ngayTao || '').slice(0, 10) }}</td>
                 <td class="text-end">{{ vnd(r.tongTien) }}</td>
-                <td><span class="badge-soft" :class="badge(r.trangThaiCode)">{{ r.trangThai }}</span></td>
+                <td><span class="badge-soft" :class="badge(r.trangThaiCode)">{{ r.trangThai }}</span>
+                  <span v-if="r.trangThaiCode === TT.DANG_GIAO && r.soLanGiaoThatBai" class="badge-soft b-fail ms-1" data-testid="giao-lai">Giao lại lần {{ r.soLanGiaoThatBai + 1 }}</span></td>
                 <td class="text-end text-nowrap">
                   <button v-if="tt(r).xacNhan" class="btn btn-sm btn-primary py-0 px-2 me-1" @click.stop="xacNhan(r)" title="Xác nhận"><i class="bi bi-clipboard-check"></i></button>
                   <button v-if="tt(r).dangGiao" class="btn btn-sm btn-outline-primary py-0 px-2 me-1" @click.stop="dangGiao(r)" title="Bắt đầu giao"><i class="bi bi-truck"></i></button>
                   <button v-if="tt(r).daGiao" class="btn btn-sm btn-primary py-0 px-2 me-1" @click.stop="daGiao(r)" title="Hoàn thành"><i class="bi bi-check2"></i></button>
+                  <button v-if="tt(r).giaoThatBai" class="btn btn-sm btn-outline-warning py-0 px-2 me-1" @click.stop="moGiaoThatBai(r)" title="Giao thất bại"><i class="bi bi-exclamation-octagon"></i></button>
                   <button v-if="tt(r).huy" class="btn btn-sm btn-outline-secondary py-0 px-2 me-1" @click.stop="huy(r)" title="Hủy đơn"><i class="bi bi-x-lg"></i></button>
                   <button v-if="tt(r).traHang" class="btn btn-sm btn-outline-danger py-0 px-2" @click.stop="traHang(r)" title="Trả hàng"><i class="bi bi-arrow-return-left"></i></button>
                 </td>
@@ -268,11 +297,22 @@ onMounted(load)
             </li>
             <li class="fw-bold" style="color:#0F52BA"><b>Tổng phải trả:</b> {{ vnd(sel.tongTien) }}</li>
           </ul>
+          <div v-if="(sel.lanGiao || []).length" class="mb-3" data-testid="lan-giao">
+            <div class="small fw-bold mb-1"><i class="bi bi-truck"></i> Các lần giao</div>
+            <ol class="lan-giao small mb-0">
+              <li v-for="l in sel.lanGiao" :key="l.lanThu" :class="l.ketQua === 'THANH_CONG' ? 'ok' : 'tb'">
+                <b>Lần {{ l.lanThu }}: {{ l.ketQua === 'THANH_CONG' ? 'Giao thành công' : 'Thất bại — ' + l.lyDoText }}</b>
+                <div class="text-muted">{{ ngayGio(l.thoiGian) }} · {{ l.nguoiGhi || '—' }}<template v-if="l.ngayHenGiaoLai"> · hẹn giao lại {{ l.ngayHenGiaoLai.split('-').reverse().join('/') }}</template></div>
+                <div v-if="l.ghiChu">{{ l.ghiChu }}</div>
+              </li>
+            </ol>
+          </div>
           <div class="d-flex gap-2">
             <button class="btn btn-outline-secondary flex-fill" @click="inHoaDon"><i class="bi bi-printer"></i> In hóa đơn</button>
             <button v-if="tt(sel).xacNhan" class="btn btn-primary flex-fill" @click="xacNhan(sel)"><i class="bi bi-clipboard-check"></i> Xác nhận</button>
             <button v-if="tt(sel).dangGiao" class="btn btn-outline-primary flex-fill" @click="dangGiao(sel)"><i class="bi bi-truck"></i> Giao</button>
             <button v-if="tt(sel).daGiao" class="btn btn-primary flex-fill" @click="daGiao(sel)"><i class="bi bi-check2"></i> Hoàn thành</button>
+            <button v-if="tt(sel).giaoThatBai" class="btn btn-outline-warning flex-fill" @click="moGiaoThatBai(sel)"><i class="bi bi-exclamation-octagon"></i> Giao thất bại</button>
             <button v-if="tt(sel).huy" class="btn btn-outline-secondary flex-fill" @click="huy(sel)"><i class="bi bi-x-lg"></i> Hủy</button>
             <button v-if="tt(sel).traHang" class="btn btn-outline-danger flex-fill" @click="traHang(sel)"><i class="bi bi-arrow-return-left"></i> Trả hàng</button>
           </div>
@@ -281,6 +321,28 @@ onMounted(load)
     </div>
 
     <AddKhachHangModal v-model:open="showAddKH" @created="onCustomerCreated" />
+    <AppModal :open="!!gtb" :title="gtb ? `Giao thất bại — ${gtb.don.ma}` : ''" @update:open="v => { if (!v) gtb = null }">
+      <div v-if="gtb" data-testid="hop-giao-that-bai">
+        <p class="small mb-2">Đã giao thất bại <b>{{ gtb.don.soLanGiaoThatBai || 0 }}</b> / 3 lần. Đơn vẫn <b>Đang giao</b> để giao lại.</p>
+        <label class="form-label small mb-1">Lý do <span class="text-danger">*</span></label>
+        <select v-model="gtb.lyDo" class="form-select form-select-sm mb-2" aria-label="Lý do giao thất bại">
+          <option value="">— Chọn lý do —</option>
+          <option v-for="x in LY_DO_GIAO_THAT_BAI" :key="x.value" :value="x.value">{{ x.label }}</option>
+        </select>
+        <label class="form-label small mb-1">Ghi chú <span v-if="gtb.lyDo === 'KHAC'" class="text-danger">*</span></label>
+        <textarea v-model="gtb.ghiChu" class="form-control form-control-sm mb-2" rows="2" maxlength="255" aria-label="Ghi chú giao thất bại"></textarea>
+        <label class="form-label small mb-1">Ngày hẹn giao lại</label>
+        <input v-model="gtb.ngayHenGiaoLai" type="date" :min="homNay()" class="form-control form-control-sm mb-2" aria-label="Ngày hẹn giao lại">
+        <div v-if="gtbHoanHang" class="alert alert-warning py-1 px-2 small mb-2" data-testid="canh-bao-hoan-hang">
+          <i class="bi bi-arrow-return-left"></i> {{ gtb.lyDo === 'TU_CHOI_NHAN' ? 'Khách từ chối nhận' : 'Đây là lần thất bại thứ 3' }} — đơn sẽ chuyển <b>Đang hoàn hàng</b>, không giao lại nữa.
+        </div>
+        <div v-if="gtbLoi" class="text-danger small mb-2">{{ gtbLoi }}</div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-outline-secondary flex-fill" @click="gtb = null">Hủy</button>
+          <button class="btn btn-warning flex-fill" :disabled="gtbDangGui" @click="guiGiaoThatBai">Ghi giao thất bại</button>
+        </div>
+      </div>
+    </AppModal>
   </AppShell>
 </template>
 
@@ -296,5 +358,8 @@ onMounted(load)
 .badge-soft { font-weight: 600; font-size: 11px; padding: 4px 8px; border-radius: 999px; }
 .b-wait { background: #FFF4E0; color: #9A6700; } .b-done { background: #E6F4EA; color: #157347; }
 .b-fail { background: #FDECEA; color: #B42318; } .b-exp { background: #eceff3; color: #556; }
+.lan-giao { padding-left: 18px; }
+.lan-giao li { margin-bottom: 6px; }
+.lan-giao li.tb b { color: #B42318; } .lan-giao li.ok b { color: #157347; }
 @media (max-width: 992px) { .dh-grid { grid-template-columns: 1fr; } }
 </style>

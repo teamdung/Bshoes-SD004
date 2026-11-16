@@ -6,6 +6,7 @@ export const TT = Object.freeze({
   DANG_GIAO: 2,
   HOAN_THANH: 3,
   DA_HUY: 4,
+  DANG_HOAN_HANG: 5,   // #162 UC-AD-96: giao thất bại, hàng đang về kho
 })
 
 export const TT_LABEL = Object.freeze({
@@ -14,11 +15,12 @@ export const TT_LABEL = Object.freeze({
   2: 'Đang giao',
   3: 'Hoàn thành',
   4: 'Đã hủy',
+  5: 'Đang hoàn hàng',
 })
 
 // Mức màu cho StatusBadge / badge-soft: warning = đang chờ xử lý, info = đang chạy, success, danger.
 export function trangThaiTone(code) {
-  return { 0: 'warning', 1: 'info', 2: 'info', 3: 'success', 4: 'danger' }[code] || 'secondary'
+  return { 0: 'warning', 1: 'info', 2: 'info', 3: 'success', 4: 'danger', 5: 'warning' }[code] || 'secondary'
 }
 
 // Thao tác nhân viên được phép trên một hóa đơn (khớp điều kiện ở HoaDonServiceImpl).
@@ -30,6 +32,7 @@ export function thaoTac(code, online) {
     daGiao: code === TT.DA_XAC_NHAN || code === TT.DANG_GIAO,
     huy: (online === true && code === TT.CHO_XAC_NHAN) || code === TT.DA_XAC_NHAN,
     traHang: code === TT.HOAN_THANH,
+    giaoThatBai: code === TT.DANG_GIAO,   // #162: shipper báo giao thất bại (giao lại tối đa 3 lần)
   }
 }
 

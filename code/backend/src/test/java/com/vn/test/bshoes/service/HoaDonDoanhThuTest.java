@@ -201,13 +201,14 @@ class HoaDonDoanhThuTest {
     }
 
     @Test
-    @DisplayName("Nhãn trạng thái theo bộ mã mới 0–4")
+    @DisplayName("Nhãn trạng thái theo bộ mã mới 0–5 (5 = Đang hoàn hàng, #162)")
     void nhanTrangThai() {
         assertThat(label(0)).isEqualTo("Chờ xác nhận");
         assertThat(label(1)).isEqualTo("Đã xác nhận");
         assertThat(label(2)).isEqualTo("Đang giao");
         assertThat(label(3)).isEqualTo("Hoàn thành");
         assertThat(label(4)).isEqualTo("Đã hủy");
-        assertThat(label(5)).isEqualTo("Khác");
+        assertThat(label(5)).isEqualTo("Đang hoàn hàng");
+        assertThat(label(99)).isEqualTo("Khác");
     }
 }

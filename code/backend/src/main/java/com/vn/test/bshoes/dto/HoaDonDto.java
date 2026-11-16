@@ -49,4 +49,7 @@ public class HoaDonDto {
     private String qrGiaLap;
     /** UC-AD-51: hạn khách được yêu cầu trả hàng (Instant ISO) — chỉ có với đơn Hoàn thành. */
     private String hanTraHang;
+    /** UC-AD-96: các lần giao (thất bại / thành công) và số lần giao thất bại. */
+    private List<LanGiaoHangDto> lanGiao;
+    private Integer soLanGiaoThatBai;
 }

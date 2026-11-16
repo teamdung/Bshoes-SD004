@@ -53,6 +53,12 @@ public interface HoaDonService {
     HoaDonDto daGiao(int idHoaDon, Integer idNhanVien);
 
     /**
+     * UC-AD-96: shipper báo giao thất bại cho đơn Đang giao — ghi một lần giao kèm lý do, ghi chú, ngày hẹn
+     * giao lại. Đơn vẫn Đang giao; lần thất bại thứ 3 hoặc khách từ chối nhận thì chuyển Đang hoàn hàng.
+     */
+    HoaDonDto giaoThatBai(int idHoaDon, String lyDo, String ghiChu, java.time.LocalDate ngayHenGiaoLai, Integer idNhanVien);
+
+    /**
      * Khách đặt hàng online từ giỏ hàng: tạo hoá đơn Online "Chờ xác nhận" (COD, chưa
      * thanh toán), trừ kho atomically từng dòng. Không đi qua {@link #createEmpty} vì giới
      * hạn 3 hoá đơn chờ là quy tắc của quầy, không áp cho khách.

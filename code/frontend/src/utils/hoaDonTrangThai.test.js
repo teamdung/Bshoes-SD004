@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { TT, TT_LABEL, trangThaiTone, thaoTac, laHoaDonChoQuay } from './hoaDonTrangThai'
 
-describe('hoaDonTrangThai — bộ mã CSDL mới 0–4', () => {
+describe('hoaDonTrangThai — bộ mã CSDL mới 0–5', () => {
   it('nhãn khớp backend HoaDonTrangThai.label', () => {
     expect([0, 1, 2, 3, 4].map(c => TT_LABEL[c])).toEqual(
       ['Chờ xác nhận', 'Đã xác nhận', 'Đang giao', 'Hoàn thành', 'Đã hủy'])
@@ -15,19 +15,19 @@ describe('hoaDonTrangThai — bộ mã CSDL mới 0–4', () => {
 
   it('đơn online chờ xác nhận: chỉ xác nhận hoặc hủy, chưa giao được', () => {
     expect(thaoTac(TT.CHO_XAC_NHAN, true)).toEqual(
-      { xacNhan: true, dangGiao: false, daGiao: false, huy: true, traHang: false })
+      { xacNhan: true, dangGiao: false, daGiao: false, huy: true, traHang: false, giaoThatBai: false })
   })
 
   it('đã xác nhận: bắt đầu giao, giao xong luôn, hoặc hủy', () => {
     expect(thaoTac(TT.DA_XAC_NHAN, false)).toEqual(
-      { xacNhan: false, dangGiao: true, daGiao: true, huy: true, traHang: false })
+      { xacNhan: false, dangGiao: true, daGiao: true, huy: true, traHang: false, giaoThatBai: false })
   })
 
   it('đang giao không hủy được; hoàn thành chỉ còn trả hàng', () => {
     expect(thaoTac(TT.DANG_GIAO, true).huy).toBe(false)
     expect(thaoTac(TT.DANG_GIAO, true).daGiao).toBe(true)
     expect(thaoTac(TT.HOAN_THANH, false)).toEqual(
-      { xacNhan: false, dangGiao: false, daGiao: false, huy: false, traHang: true })
+      { xacNhan: false, dangGiao: false, daGiao: false, huy: false, traHang: true, giaoThatBai: false })
   })
 
   it('hóa đơn chờ ở quầy không phải đơn để xác nhận/giao', () => {
@@ -35,5 +35,19 @@ describe('hoaDonTrangThai — bộ mã CSDL mới 0–4', () => {
     expect(laHoaDonChoQuay({ trangThaiCode: 0, online: false })).toBe(true)
     expect(laHoaDonChoQuay({ trangThaiCode: 0, online: true })).toBe(false)
     expect(laHoaDonChoQuay({ trangThaiCode: 3, online: false })).toBe(false)
+  })
+
+  // #162 UC-AD-96
+  it('đang giao: ghi được giao thất bại, vẫn giao xong được (giao lại thành công)', () => {
+    expect(thaoTac(TT.DANG_GIAO, true).giaoThatBai).toBe(true)
+    expect(thaoTac(TT.DANG_GIAO, false).giaoThatBai).toBe(true)
+    expect(thaoTac(TT.DANG_GIAO, true).daGiao).toBe(true)
+  })
+
+  it('trạng thái 5 Đang hoàn hàng: nhãn khớp backend, màu cảnh báo, không giao / hủy / trả hàng', () => {
+    expect(TT.DANG_HOAN_HANG).toBe(5)
+    expect(TT_LABEL[5]).toBe('Đang hoàn hàng')
+    expect(trangThaiTone(5)).toBe('warning')
+    expect(Object.values(thaoTac(5, true)).some(Boolean)).toBe(false)
   })
 })

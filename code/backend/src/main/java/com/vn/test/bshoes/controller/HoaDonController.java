@@ -139,6 +139,16 @@ public class HoaDonController {
         return service.daGiao(id, staff(null, s));
     }
 
+    /** UC-AD-96: ghi một lần giao thất bại (lý do, ghi chú, ngày hẹn giao lại yyyy-MM-dd). */
+    public record GiaoThatBaiRequest(String lyDo, String ghiChu, java.time.LocalDate ngayHenGiaoLai) {
+    }
+
+    @PostMapping("/{id}/giao-that-bai")
+    public HoaDonDto giaoThatBai(@PathVariable int id, @RequestBody GiaoThatBaiRequest req,
+                                 @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.giaoThatBai(id, req.lyDo(), req.ghiChu(), req.ngayHenGiaoLai(), staff(null, s));
+    }
+
     /** Trả cả hóa đơn Hoàn thành (hoàn kho, chuyển Đã hủy). */
     @PostMapping("/{id}/tra-hang")
     public HoaDonDto traHang(@PathVariable int id, @RequestParam(required = false) Integer idNhanVien,
