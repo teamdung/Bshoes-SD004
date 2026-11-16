@@ -10,6 +10,7 @@ import AddKhachHangModal from '../components/ui/AddKhachHangModal.vue'
 import { hoaDonApi } from '../api/hoaDon'
 import { useToast } from '../composables/useToast'
 import { useAuth } from '../composables/useAuth'
+import { useDoiSoat } from '../composables/useDoiSoat'
 import { vnd, ngayGio } from '../utils/format'
 import { TEN_HANG_VC } from '../utils/vanChuyen'
 import { printReceipt, printHtml } from '../utils/receipt'
@@ -24,21 +25,26 @@ const rows = ref([])
 const kw = ref('')
 const tab = ref('all')
 const sel = ref(null)
+// #161: đơn COD quá hạn tự hoàn thành mà chưa thu tiền
+const { ds: doiSoat, taiLai: taiLaiDoiSoat } = useDoiSoat()
+const idDoiSoat = computed(() => new Set(doiSoat.value.map(d => d.id)))
 
 const tabs = [
   { key: 'all', label: 'Tất cả', codes: null },
   { key: 'cho', label: 'Chờ xác nhận', codes: [TT.CHO_XAC_NHAN] },
   { key: 'xn', label: 'Đã xác nhận', codes: [TT.DA_XAC_NHAN] },
   { key: 'giao', label: 'Đang giao', codes: [TT.DANG_GIAO] },
+  { key: 'doisoat', label: 'Cần đối soát', loc: r => idDoiSoat.value.has(r.id) },
   { key: 'ht', label: 'Hoàn thành', codes: [TT.HOAN_THANH] },
   { key: 'huy', label: 'Đã hủy', codes: [TT.DA_HUY] },
 ]
-function countFor(t) { return t.codes ? rows.value.filter(r => t.codes.includes(r.trangThaiCode)).length : rows.value.length }
+const khop = (t, r) => t.loc ? t.loc(r) : (!t.codes || t.codes.includes(r.trangThaiCode))
+function countFor(t) { return rows.value.filter(r => khop(t, r)).length }
 const filtered = computed(() => {
   const t = tabs.find(x => x.key === tab.value)
   const k = kw.value.trim().toLowerCase()
   return rows.value.filter(r =>
-    (!t.codes || t.codes.includes(r.trangThaiCode)) &&
+    khop(t, r) &&
     (!k || (r.ma || '').toLowerCase().includes(k) || (r.khach || '').toLowerCase().includes(k)))
 })
 const { trang, dong, batDau } = usePhanTrang(filtered)
@@ -51,6 +57,7 @@ async function load() {
   // Hóa đơn chờ ở quầy là giỏ tạm của màn Bán hàng, không phải đơn để theo dõi.
   try { rows.value = (await hoaDonApi.findAll()).filter(r => !laHoaDonChoQuay(r)) }
   catch (e) { notify('Không tải được đơn hàng (backend offline?)', 'warning'); rows.value = [] }
+  await taiLaiDoiSoat()
 }
 async function selectRow(r) {
   try { sel.value = await hoaDonApi.findById(r.id) } catch (e) { sel.value = r }
@@ -178,6 +185,11 @@ onMounted(load)
       <button v-for="t in tabs" :key="t.key" class="dh-tab" :class="{ active: tab === t.key }" @click="tab = t.key">
         {{ t.label }}<span class="n">{{ countFor(t) }}</span>
       </button>
+    </div>
+    <div v-if="doiSoat.length && tab !== 'doisoat'" class="alert alert-warning py-2 small d-flex align-items-center gap-2" data-testid="canh-bao-doi-soat">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span><b>{{ doiSoat.length }} đơn COD</b> đã giao quá hạn nhưng chưa ghi nhận thu tiền — hệ thống không tự hoàn thành. Gọi khách / đơn vị vận chuyển để đối soát.</span>
+      <button class="btn btn-sm btn-warning ms-auto" @click="tab = 'doisoat'">Xem đơn</button>
     </div>
 
     <div class="dh-grid">

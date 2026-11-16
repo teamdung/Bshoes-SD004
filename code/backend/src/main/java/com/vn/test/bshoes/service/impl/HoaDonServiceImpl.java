@@ -76,6 +76,8 @@ public class HoaDonServiceImpl implements HoaDonService {
 
     /** Ghi chú lịch sử khi job tự hủy đơn quá hạn — ThongBaoService dựa vào để báo đúng lý do cho khách. */
     public static final String TU_HUY_QUA_HAN = "Tự hủy: quá hạn chuyển khoản - ";
+    /** #161: ghi chú lịch sử khi job bỏ qua đơn COD quá hạn chưa thu tiền. */
+    public static final String CAN_DOI_SOAT = "Cần đối soát: ";
 
     /** UC-AD-39: tính phí ship. Không có (test dựng service bằng tay) thì đơn không có phí ship. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -598,7 +600,17 @@ public class HoaDonServiceImpl implements HoaDonService {
     public int tuHoanThanhDonDaGiao(Instant moc) {
         int n = 0;
         for (HoaDon h : hoaDonRepository.findDangGiaoQuaHan(moc)) {
-            thuConThieuKhiGiao(h, HE_THONG);
+            // #161: còn tiền COD chưa thu → không biết khách đã nhận hàng chưa, không tự ghi đã thu tiền
+            // mặt; để nhân viên đối soát. Lịch sử chỉ ghi lần đầu (job chạy mỗi giờ).
+            if (nz(h.getTienConThieu()).signum() > 0) {
+                boolean daGhi = lichSuHoaDonRepository.findByHoaDon(h.getId()).stream()
+                        .anyMatch(l -> l.getGhiChu() != null && l.getGhiChu().startsWith(CAN_DOI_SOAT));
+                if (!daGhi) {
+                    ghiLichSu(h, h.getTrangThai(), null, CAN_DOI_SOAT + "đang giao quá hạn, còn "
+                            + nz(h.getTienConThieu()).toPlainString() + " đ COD chưa thu — không tự hoàn thành", HE_THONG);
+                }
+                continue;
+            }
             int cu = h.getTrangThai();
             h.setTrangThai(HOAN_THANH);
             h.setNgayCapNhat(Instant.now());
@@ -609,6 +621,15 @@ public class HoaDonServiceImpl implements HoaDonService {
             n++;
         }
         return n;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<HoaDonDto> canDoiSoat(Instant moc) {
+        return hoaDonRepository.findDangGiaoQuaHan(moc).stream()
+                .filter(h -> nz(h.getTienConThieu()).signum() > 0)
+                .map(this::toDto)
+                .toList();
     }
 
     @Override

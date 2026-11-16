@@ -19,9 +19,19 @@ public class HoaDonController {
     private final HoaDonService service;
     private final com.vn.test.bshoes.service.VanChuyenService vanChuyen;
 
-    public HoaDonController(HoaDonService service, com.vn.test.bshoes.service.VanChuyenService vanChuyen) {
+    public HoaDonController(HoaDonService service, com.vn.test.bshoes.service.VanChuyenService vanChuyen,
+                            com.vn.test.bshoes.service.DonTuHoanThanhJob tuHoanThanh) {
         this.service = service;
         this.vanChuyen = vanChuyen;
+        this.tuHoanThanh = tuHoanThanh;
+    }
+
+    private final com.vn.test.bshoes.service.DonTuHoanThanhJob tuHoanThanh;
+
+    /** #161 UC-AD-95: đơn COD đang giao quá hạn tự hoàn thành mà còn tiền chưa thu — cần đối soát. */
+    @GetMapping("/can-doi-soat")
+    public List<HoaDonDto> canDoiSoat() {
+        return service.canDoiSoat(tuHoanThanh.mocDuNgay());
     }
 
     @GetMapping

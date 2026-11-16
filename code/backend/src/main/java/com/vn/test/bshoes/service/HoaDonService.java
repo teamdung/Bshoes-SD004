@@ -122,10 +122,14 @@ public interface HoaDonService {
     HoaDonDto doiSangCod(int idHoaDon, String soDienThoai);
 
     /**
-     * UC-AD-51: chuyển Hoàn thành các đơn Đang giao từ trước {@code moc} mà khách không khiếu nại:
-     * thu COD còn thiếu như daGiao, ghi lịch sử "Hệ thống". Trả về số đơn đã hoàn thành.
+     * UC-AD-51: chuyển Hoàn thành các đơn Đang giao từ trước {@code moc} mà khách không khiếu nại,
+     * ghi lịch sử "Hệ thống". Trả về số đơn đã hoàn thành. #161 UC-AD-95: chỉ đơn đã thu đủ tiền; đơn
+     * còn COD chưa thu giữ Đang giao (không ghi khống tiền mặt), lịch sử ghi một lần "Cần đối soát".
      */
     int tuHoanThanhDonDaGiao(java.time.Instant moc);
+
+    /** #161 UC-AD-95: đơn COD Đang giao từ trước {@code moc} còn tiền chưa thu — nhân viên cần đối soát. */
+    List<HoaDonDto> canDoiSoat(java.time.Instant moc);
 
     /**
      * Trả cả hóa đơn đã Hoàn thành: hoàn kho, chuyển Đã hủy (4) để rút khỏi doanh thu,
