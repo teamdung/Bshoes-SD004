@@ -143,6 +143,13 @@ public class HoaDonController {
     public record GiaoThatBaiRequest(String lyDo, String ghiChu, java.time.LocalDate ngayHenGiaoLai) {
     }
 
+    /** UC-AD-98: đã nhận lại hàng của đơn Đang hoàn hàng (cộng tồn, trả voucher / suất / điểm). */
+    @PostMapping("/{id}/nhan-lai-hang")
+    public HoaDonDto nhanLaiHang(@PathVariable int id,
+                                 @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.nhanLaiHang(id, staff(null, s));
+    }
+
     @PostMapping("/{id}/giao-that-bai")
     public HoaDonDto giaoThatBai(@PathVariable int id, @RequestBody GiaoThatBaiRequest req,
                                  @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {

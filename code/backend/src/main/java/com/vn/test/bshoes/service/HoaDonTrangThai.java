@@ -20,6 +20,8 @@ public final class HoaDonTrangThai {
     public static final int DA_HUY = 4;
     /** UC-AD-96 / UC-AD-98: giao thất bại, hàng đang về kho (chưa cộng tồn). */
     public static final int DANG_HOAN_HANG = 5;
+    /** UC-AD-98: cửa hàng đã nhận lại hàng hoàn, đã cộng tồn — không tính doanh thu. */
+    public static final int DA_HOAN_HANG = 6;
 
     public static final boolean POS = false;
     public static final boolean ONLINE = true;
@@ -35,6 +37,7 @@ public final class HoaDonTrangThai {
             case HOAN_THANH -> "Hoàn thành";
             case DA_HUY -> "Đã hủy";
             case DANG_HOAN_HANG -> "Đang hoàn hàng";
+            case DA_HOAN_HANG -> "Đã hoàn hàng";
             default -> "Khác";
         };
     }

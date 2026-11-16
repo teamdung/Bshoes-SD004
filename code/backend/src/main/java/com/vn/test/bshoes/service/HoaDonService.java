@@ -59,6 +59,12 @@ public interface HoaDonService {
     HoaDonDto giaoThatBai(int idHoaDon, String lyDo, String ghiChu, java.time.LocalDate ngayHenGiaoLai, Integer idNhanVien);
 
     /**
+     * UC-AD-98: nhân viên đã nhận lại hàng của đơn Đang hoàn hàng — cộng lại tồn, trả suất khuyến mãi,
+     * lượt voucher, điểm khách đã dùng (không cộng điểm thưởng); chuyển Đã hoàn hàng.
+     */
+    HoaDonDto nhanLaiHang(int idHoaDon, Integer idNhanVien);
+
+    /**
      * Khách đặt hàng online từ giỏ hàng: tạo hoá đơn Online "Chờ xác nhận" (COD, chưa
      * thanh toán), trừ kho atomically từng dòng. Không đi qua {@link #createEmpty} vì giới
      * hạn 3 hoá đơn chờ là quy tắc của quầy, không áp cho khách.

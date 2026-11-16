@@ -39,6 +39,8 @@ const tabs = [
   { key: 'doisoat', label: 'Cần đối soát', loc: r => idDoiSoat.value.has(r.id) },
   { key: 'ht', label: 'Hoàn thành', codes: [TT.HOAN_THANH] },
   { key: 'huy', label: 'Đã hủy', codes: [TT.DA_HUY] },
+  { key: 'dhh', label: 'Đang hoàn hàng', codes: [TT.DANG_HOAN_HANG] },   // #164
+  { key: 'ddh', label: 'Đã hoàn hàng', codes: [TT.DA_HOAN_HANG] },
 ]
 const khop = (t, r) => t.loc ? t.loc(r) : (!t.codes || t.codes.includes(r.trangThaiCode))
 function countFor(t) { return rows.value.filter(r => khop(t, r)).length }
@@ -114,6 +116,13 @@ async function ckThatBai(t) {
   if (!confirm('Không nhận được chuyển khoản? Đơn sẽ thu tiền khi giao (COD).')) return
   try { await hoaDonApi.thanhToanThatBai(t.id); notify('Đã chuyển sang thu khi giao', 'success'); await refresh(sel.value.id) }
   catch (e) { loi(e, 'Không cập nhật được thanh toán') }
+}
+// #164 UC-AD-98: hàng hoàn về tới kho — kiểm hàng rồi xác nhận, hệ thống cộng lại tồn
+async function nhanLaiHang(r) {
+  if (!confirm(`Đã nhận lại hàng của đơn ${r.ma} và kiểm hàng xong?
+Tồn kho sẽ được cộng lại; voucher, suất khuyến mãi và điểm khách đã dùng được trả.`)) return
+  try { await hoaDonApi.nhanLaiHang(r.id); notify(`${r.ma}: đã nhận lại hàng, cộng tồn kho`, 'success'); await refresh(r.id) }
+  catch (e) { loi(e, 'Không nhận lại hàng được') }
 }
 async function huy(r) {
   if (!confirm(`Hủy đơn ${r.ma}? Kho sẽ được hoàn lại.`)) return
@@ -252,6 +261,7 @@ onMounted(load)
                   <button v-if="tt(r).dangGiao" class="btn btn-sm btn-outline-primary py-0 px-2 me-1" @click.stop="dangGiao(r)" title="Bắt đầu giao"><i class="bi bi-truck"></i></button>
                   <button v-if="tt(r).daGiao" class="btn btn-sm btn-primary py-0 px-2 me-1" @click.stop="daGiao(r)" title="Hoàn thành"><i class="bi bi-check2"></i></button>
                   <button v-if="tt(r).giaoThatBai" class="btn btn-sm btn-outline-warning py-0 px-2 me-1" @click.stop="moGiaoThatBai(r)" title="Giao thất bại"><i class="bi bi-exclamation-octagon"></i></button>
+                  <button v-if="tt(r).nhanLaiHang" class="btn btn-sm btn-primary py-0 px-2 me-1" @click.stop="nhanLaiHang(r)" title="Đã nhận lại hàng"><i class="bi bi-box-arrow-in-down"></i></button>
                   <button v-if="tt(r).huy" class="btn btn-sm btn-outline-secondary py-0 px-2 me-1" @click.stop="huy(r)" title="Hủy đơn"><i class="bi bi-x-lg"></i></button>
                   <button v-if="tt(r).traHang" class="btn btn-sm btn-outline-danger py-0 px-2" @click.stop="traHang(r)" title="Trả hàng"><i class="bi bi-arrow-return-left"></i></button>
                 </td>
@@ -313,6 +323,7 @@ onMounted(load)
             <button v-if="tt(sel).dangGiao" class="btn btn-outline-primary flex-fill" @click="dangGiao(sel)"><i class="bi bi-truck"></i> Giao</button>
             <button v-if="tt(sel).daGiao" class="btn btn-primary flex-fill" @click="daGiao(sel)"><i class="bi bi-check2"></i> Hoàn thành</button>
             <button v-if="tt(sel).giaoThatBai" class="btn btn-outline-warning flex-fill" @click="moGiaoThatBai(sel)"><i class="bi bi-exclamation-octagon"></i> Giao thất bại</button>
+            <button v-if="tt(sel).nhanLaiHang" class="btn btn-primary flex-fill" @click="nhanLaiHang(sel)"><i class="bi bi-box-arrow-in-down"></i> Đã nhận lại hàng</button>
             <button v-if="tt(sel).huy" class="btn btn-outline-secondary flex-fill" @click="huy(sel)"><i class="bi bi-x-lg"></i> Hủy</button>
             <button v-if="tt(sel).traHang" class="btn btn-outline-danger flex-fill" @click="traHang(sel)"><i class="bi bi-arrow-return-left"></i> Trả hàng</button>
           </div>

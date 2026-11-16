@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.util.Arrays;
 
 import static com.vn.test.bshoes.entity.LichSuDiem.*;
+import static com.vn.test.bshoes.service.HoaDonTrangThai.DA_HOAN_HANG;
 import static com.vn.test.bshoes.service.HoaDonTrangThai.DA_HUY;
 import static com.vn.test.bshoes.service.HoaDonTrangThai.HOAN_THANH;
 
@@ -132,9 +133,11 @@ public class DiemThuongService {
         if (k == null || h.getId() == null || moi == null || moi.equals(trangThaiCu)) return;
         if (moi == HOAN_THANH) tich(h, k);
         if (moi == DA_HUY) {
-            hoanDiemDaDung(h, k);
+            hoanDiemDaDung(h, k, "bị hủy");
             thuLaiDiemDaTich(h, k, Integer.MAX_VALUE, "Hủy / trả hàng đơn " + h.getMaHoaDon());
         }
+        // UC-AD-98: hàng hoàn về kho — trả điểm khách đã dùng; đơn chưa Hoàn thành nên chưa có điểm tích để thu
+        if (moi == DA_HOAN_HANG) hoanDiemDaDung(h, k, "hoàn hàng (giao thất bại)");
     }
 
     /** Trả hàng hoàn tiền một phần (phiếu đổi trả): thu lại điểm đã cộng theo tỉ lệ tiền hoàn. */
@@ -162,11 +165,11 @@ public class DiemThuongService {
         luuLichSu(k, h, diem, TICH, "Đơn " + h.getMaHoaDon() + " hoàn thành (hạng " + hang.ten + " ×" + hang.heSo + ")");
     }
 
-    private void hoanDiemDaDung(HoaDon h, KhachHang k) {
+    private void hoanDiemDaDung(HoaDon h, KhachHang k, String lyDo) {
         int conHoan = (int) (-lichSuRepo.tongTheoDon(h.getId(), DUNG) - lichSuRepo.tongTheoDon(h.getId(), HOAN_DUNG));
         if (conHoan <= 0) return;
         khachHangRepository.congDiem(k.getId(), conHoan);
-        luuLichSu(k, h, conHoan, HOAN_DUNG, "Trả lại điểm đã dùng, đơn " + h.getMaHoaDon() + " bị hủy");
+        luuLichSu(k, h, conHoan, HOAN_DUNG, "Trả lại điểm đã dùng, đơn " + h.getMaHoaDon() + " " + lyDo);
     }
 
     /** Thu lại tối đa {@code toiDa} điểm đã cộng cho đơn; khách đã tiêu bớt thì chỉ thu phần còn (không âm). */

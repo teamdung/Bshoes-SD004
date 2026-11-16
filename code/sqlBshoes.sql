@@ -1073,9 +1073,9 @@ CREATE TABLE hoa_don
             AND tien_giam_diem >= 0
         ),
 
-    -- 5 = Đang hoàn hàng (giao thất bại, hàng đang về kho — UC-AD-96 / UC-AD-98)
+    -- 5 = Đang hoàn hàng (giao thất bại, hàng đang về kho — UC-AD-96 / UC-AD-98), 6 = Đã hoàn hàng (đã nhận lại, cộng tồn)
     CONSTRAINT CK_hoa_don_trang_thai
-        CHECK (trang_thai IN (0,1,2,3,4,5))
+        CHECK (trang_thai IN (0,1,2,3,4,5,6))
 );
 GO
 

@@ -35,4 +35,9 @@ public interface PhieuGiamGiaRepository extends JpaRepository<PhieuGiamGia, Inte
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update PhieuGiamGia p set p.soLuong = p.soLuong - 1 where p.id = ?1 and p.soLuong > 0")
     int consumeOne(Integer id);
+
+    /** UC-AD-98: đơn hoàn hàng trả lại lượt đã dùng (phiếu không giới hạn lượt — so_luong NULL — thì bỏ qua). */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update PhieuGiamGia p set p.soLuong = p.soLuong + 1 where p.id = ?1 and p.soLuong is not null")
+    int traLuot(Integer id);
 }

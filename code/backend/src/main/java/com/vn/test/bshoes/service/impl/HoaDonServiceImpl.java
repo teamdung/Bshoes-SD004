@@ -631,6 +631,25 @@ public class HoaDonServiceImpl implements HoaDonService {
         return toDto(h);
     }
 
+    @Override
+    @Transactional
+    public HoaDonDto nhanLaiHang(int idHoaDon, Integer idNhanVien) {
+        HoaDon h = requireHoaDon(idHoaDon);
+        if (!Integer.valueOf(DANG_HOAN_HANG).equals(h.getTrangThai())) {
+            throw new IllegalStateException("Chỉ nhận lại hàng cho đơn 'Đang hoàn hàng'.");
+        }
+        hoanKho(idHoaDon);
+        traSuatKhuyenMai(activeLines(idHoaDon));
+        if (h.getIdPhieuGiamGia() != null) phieuGiamGiaRepository.traLuot(h.getIdPhieuGiamGia().getId());
+        if (h.getIdPhieuFreeship() != null) phieuGiamGiaRepository.traLuot(h.getIdPhieuFreeship().getId());
+        if (nhatKyThaoTacService != null) {
+            nhatKyThaoTacService.ghiLog(null, "NHAN_LAI_HANG", "HOA_DON", h.getMaHoaDon(), "Đang hoàn hàng", "Đã hoàn hàng",
+                    "Nhận lại hàng hoàn, cộng tồn kho: " + h.getMaHoaDon());
+        }
+        // Điểm khách đã dùng trả qua DiemThuongService khi đổi trạng thái (ghiLichSu).
+        return chuyenTrangThai(h, DA_HOAN_HANG, idNhanVien, "Đã nhận lại hàng hoàn, cộng tồn kho - " + h.getMaHoaDon());
+    }
+
     private List<com.vn.test.bshoes.entity.LanGiaoHang> lanGiao(int idHoaDon) {
         return lanGiaoHangRepository == null ? List.of() : lanGiaoHangRepository.findByHoaDon(idHoaDon);
     }

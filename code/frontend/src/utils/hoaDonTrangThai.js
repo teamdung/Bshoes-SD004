@@ -7,6 +7,7 @@ export const TT = Object.freeze({
   HOAN_THANH: 3,
   DA_HUY: 4,
   DANG_HOAN_HANG: 5,   // #162 UC-AD-96: giao thất bại, hàng đang về kho
+  DA_HOAN_HANG: 6,     // #164 UC-AD-98: đã nhận lại hàng, cộng tồn
 })
 
 export const TT_LABEL = Object.freeze({
@@ -16,6 +17,7 @@ export const TT_LABEL = Object.freeze({
   3: 'Hoàn thành',
   4: 'Đã hủy',
   5: 'Đang hoàn hàng',
+  6: 'Đã hoàn hàng',
 })
 
 // Mức màu cho StatusBadge / badge-soft: warning = đang chờ xử lý, info = đang chạy, success, danger.
@@ -33,6 +35,7 @@ export function thaoTac(code, online) {
     huy: (online === true && code === TT.CHO_XAC_NHAN) || code === TT.DA_XAC_NHAN,
     traHang: code === TT.HOAN_THANH,
     giaoThatBai: code === TT.DANG_GIAO,   // #162: shipper báo giao thất bại (giao lại tối đa 3 lần)
+    nhanLaiHang: code === TT.DANG_HOAN_HANG,   // #164: hàng hoàn đã về kho
   }
 }
 

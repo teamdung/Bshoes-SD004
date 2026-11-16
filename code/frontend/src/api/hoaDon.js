@@ -29,6 +29,8 @@ export const hoaDonApi = {
   daGiao: (id) => http.post(`/hoa-don/${id}/da-giao`).then(r => r.data),
   // #162 UC-AD-96: shipper báo giao thất bại { lyDo, ghiChu, ngayHenGiaoLai }
   giaoThatBai: (id, body) => http.post(`/hoa-don/${id}/giao-that-bai`, body).then(r => r.data),
+  // #164 UC-AD-98: hàng hoàn đã về kho — cộng tồn, trả voucher / suất / điểm
+  nhanLaiHang: (id) => http.post(`/hoa-don/${id}/nhan-lai-hang`).then(r => r.data),
   // Chuyển khoản online chờ xác nhận (UC-MH-03)
   xacNhanThanhToan: (idThanhToan, maGiaoDich) => http.post(`/hoa-don/thanh-toan/${idThanhToan}/xac-nhan`, null, { params: maGiaoDich ? { maGiaoDich } : {} }).then(r => r.data),
   thanhToanThatBai: (idThanhToan) => http.post(`/hoa-don/thanh-toan/${idThanhToan}/that-bai`).then(r => r.data),

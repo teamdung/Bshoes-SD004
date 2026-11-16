@@ -59,7 +59,7 @@ public class GoiYSanPhamService {
             "SELECT vb.id_san_pham, COUNT(DISTINCT a.id_hoa_don) AS so_don "
             + "FROM hoa_don_chi_tiet a "
             + "JOIN san_pham_chi_tiet va ON va.id_san_pham_chi_tiet = a.id_san_pham_chi_tiet "
-            + "JOIN hoa_don h ON h.id_hoa_don = a.id_hoa_don AND h.trang_thai <> 4 "
+            + "JOIN hoa_don h ON h.id_hoa_don = a.id_hoa_don AND h.trang_thai NOT IN (4, 5, 6) "   // hủy / hoàn hàng không tính
             + "JOIN hoa_don_chi_tiet b ON b.id_hoa_don = a.id_hoa_don "
             + "JOIN san_pham_chi_tiet vb ON vb.id_san_pham_chi_tiet = b.id_san_pham_chi_tiet "
             + "WHERE va.id_san_pham = ? AND vb.id_san_pham <> ? "
