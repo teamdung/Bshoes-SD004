@@ -92,6 +92,24 @@ public class ThongBaoService {
         }
     }
 
+    /**
+     * UC-AD-97: shipper vừa báo giao thất bại — nêu lý do, số lần giao còn lại và hạn 48 giờ để khách cập nhật
+     * SĐT / địa chỉ / ngày hẹn; hoặc báo đơn được hoàn về cửa hàng (lần thứ 3 / từ chối nhận).
+     */
+    public void giaoThatBai(HoaDon h, int lanThatBai, String lyDo, int conLai, boolean hoanHang) {
+        String ma = h.getMaHoaDon();
+        if (hoanHang) {
+            ghi(h, "Đơn " + ma + " không giao được, đang hoàn về cửa hàng",
+                    "Đơn " + ma + " giao không thành công lần " + lanThatBai + " (" + lyDo + ") nên được hoàn về cửa hàng. "
+                            + "Nếu đã thanh toán trước, cửa hàng sẽ liên hệ hoàn tiền cho bạn.");
+        } else {
+            ghi(h, "Đơn " + ma + " giao không thành công (lần " + lanThatBai + ")",
+                    "Đơn vị vận chuyển chưa giao được đơn " + ma + ": " + lyDo + ". Cửa hàng sẽ giao lại (còn " + conLai
+                            + " lần). Trong 48 giờ, bạn có thể cập nhật số điện thoại, địa chỉ nhận hoặc hẹn ngày giao lại "
+                            + "trong mục Đơn hàng của tôi.");
+        }
+    }
+
     /** Khách vừa đặt đơn online (đơn mới ở trạng thái Chờ xác nhận). */
     public void datDon(HoaDon h) {
         datDon(h, null);

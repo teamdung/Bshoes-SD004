@@ -65,6 +65,14 @@ public interface HoaDonService {
     HoaDonDto nhanLaiHang(int idHoaDon, Integer idNhanVien);
 
     /**
+     * UC-AD-97: khách tự cập nhật đơn đang giao lại (đã có lần giao thất bại): SĐT người nhận, địa chỉ cụ thể
+     * (giữ tỉnh / thành — không đổi phí ship), ngày hẹn giao lại. Chủ đơn: tài khoản (idKhachHang) hoặc SĐT
+     * đang ghi trên đơn. Đơn đã chuyển hoàn hàng thì không sửa được. Tham số null = không đổi.
+     */
+    HoaDonDto khachCapNhatGiaoLai(int idHoaDon, Integer idKhachHang, String soDienThoaiXacThuc,
+                                  String soDienThoaiMoi, String diaChiCuThe, java.time.LocalDate ngayHenGiaoLai);
+
+    /**
      * Khách đặt hàng online từ giỏ hàng: tạo hoá đơn Online "Chờ xác nhận" (COD, chưa
      * thanh toán), trừ kho atomically từng dòng. Không đi qua {@link #createEmpty} vì giới
      * hạn 3 hoá đơn chờ là quy tắc của quầy, không áp cho khách.

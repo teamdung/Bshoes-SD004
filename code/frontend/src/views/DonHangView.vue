@@ -255,7 +255,8 @@ onMounted(load)
                 <td class="small">{{ (r.ngayTao || '').slice(0, 10) }}</td>
                 <td class="text-end">{{ vnd(r.tongTien) }}</td>
                 <td><span class="badge-soft" :class="badge(r.trangThaiCode)">{{ r.trangThai }}</span>
-                  <span v-if="r.trangThaiCode === TT.DANG_GIAO && r.soLanGiaoThatBai" class="badge-soft b-fail ms-1" data-testid="giao-lai">Giao lại lần {{ r.soLanGiaoThatBai + 1 }}</span></td>
+                  <span v-if="r.trangThaiCode === TT.DANG_GIAO && r.soLanGiaoThatBai" class="badge-soft b-fail ms-1" data-testid="giao-lai">Giao lại lần {{ r.soLanGiaoThatBai + 1 }}</span>
+                  <span v-if="r.trangThaiCode === TT.DANG_GIAO && r.khachDaCapNhat" class="badge-soft b-done ms-1" data-testid="khach-cap-nhat">Khách đã cập nhật</span></td>
                 <td class="text-end text-nowrap">
                   <button v-if="tt(r).xacNhan" class="btn btn-sm btn-primary py-0 px-2 me-1" @click.stop="xacNhan(r)" title="Xác nhận"><i class="bi bi-clipboard-check"></i></button>
                   <button v-if="tt(r).dangGiao" class="btn btn-sm btn-outline-primary py-0 px-2 me-1" @click.stop="dangGiao(r)" title="Bắt đầu giao"><i class="bi bi-truck"></i></button>
@@ -314,6 +315,7 @@ onMounted(load)
                 <b>Lần {{ l.lanThu }}: {{ l.ketQua === 'THANH_CONG' ? 'Giao thành công' : 'Thất bại — ' + l.lyDoText }}</b>
                 <div class="text-muted">{{ ngayGio(l.thoiGian) }} · {{ l.nguoiGhi || '—' }}<template v-if="l.ngayHenGiaoLai"> · hẹn giao lại {{ l.ngayHenGiaoLai.split('-').reverse().join('/') }}</template></div>
                 <div v-if="l.ghiChu">{{ l.ghiChu }}</div>
+                <div v-if="l.khachCapNhat" class="text-success"><i class="bi bi-person-check"></i> Khách đã cập nhật: {{ l.khachCapNhat }}</div>
               </li>
             </ol>
           </div>

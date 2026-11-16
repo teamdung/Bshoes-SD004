@@ -1316,6 +1316,8 @@ CREATE TABLE lan_giao_hang
     ghi_chu NVARCHAR(255) NULL,
     nguoi_ghi NVARCHAR(100) NULL,
     ngay_hen_giao_lai DATE NULL,
+    -- UC-AD-97: khách tự cập nhật SĐT / địa chỉ / ngày hẹn sau lần thất bại này (tóm tắt cho nhân viên)
+    khach_cap_nhat NVARCHAR(255) NULL,
 
     CONSTRAINT PK_lan_giao_hang
         PRIMARY KEY (id_lan_giao_hang),

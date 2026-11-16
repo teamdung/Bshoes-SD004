@@ -52,4 +52,6 @@ public class HoaDonDto {
     /** UC-AD-96: các lần giao (thất bại / thành công) và số lần giao thất bại. */
     private List<LanGiaoHangDto> lanGiao;
     private Integer soLanGiaoThatBai;
+    /** UC-AD-97: sau lần giao thất bại gần nhất khách đã tự cập nhật SĐT / địa chỉ / ngày hẹn. */
+    private Boolean khachDaCapNhat;
 }

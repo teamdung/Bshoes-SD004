@@ -40,6 +40,9 @@ export const gioHangApi = {
   gopGio: (dong, token) => http.post('/gio-hang/cua-toi/gop', dong, asKhach(token)).then(r => r.data),
   // Kiểm tra lại tồn / giá / còn bán của các dòng trong giỏ (UC-AD-43)
   kiemTra: (items) => http.post('/gio-hang/kiem-tra', items.map(i => ({ idSanPhamChiTiet: i.id, soLuong: i.soLuong }))).then(r => r.data),
+  // #163 UC-AD-97: khách cập nhật SĐT / địa chỉ cụ thể / ngày hẹn cho đơn đang giao lại (token hoặc SĐT đơn)
+  capNhatGiaoLai: (idHoaDon, body, soDienThoai, token) => http.put(`/gio-hang/giao-lai/${idHoaDon}`, body,
+    { params: soDienThoai ? { soDienThoai } : {}, ...(asKhach(token) || {}) }).then(r => r.data),
   nhanHang: (idHoaDon, soDienThoai) => http.put(`/gio-hang/nhan-hang/${idHoaDon}`, null, { params: { soDienThoai } }).then(r => r.data),
   // Khách tự hủy đơn còn Chờ xác nhận (UC-AD-41): đã đăng nhập gửi token, chưa đăng nhập gửi SĐT đặt hàng.
   huyDon: (idHoaDon, body, soDienThoai, token) => http.put(`/gio-hang/huy-don/${idHoaDon}`, body,

@@ -124,6 +124,19 @@ public class GioHangController {
     }
 
     /** Khách xác nhận đã nhận hàng (Đang giao → Hoàn thành); phải đúng SĐT chủ đơn. */
+    /** UC-AD-97: khách cập nhật SĐT / địa chỉ cụ thể / ngày hẹn cho đơn đang giao lại. Chủ đơn: token khách hoặc SĐT. */
+    public record CapNhatGiaoLaiRequest(String soDienThoaiMoi, String diaChiCuThe, java.time.LocalDate ngayHenGiaoLai) {
+    }
+
+    @PutMapping("/giao-lai/{idHoaDon}")
+    public HoaDonDto capNhatGiaoLai(@PathVariable int idHoaDon, @RequestParam(required = false) String soDienThoai,
+                                    @RequestBody CapNhatGiaoLaiRequest req,
+                                    @RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        return hoaDonService.khachCapNhatGiaoLai(idHoaDon, s == null ? null : s.idKhachHang(), soDienThoai,
+                req.soDienThoaiMoi(), req.diaChiCuThe(), req.ngayHenGiaoLai());
+    }
+
     @PutMapping("/nhan-hang/{idHoaDon}")
     public HoaDonDto nhanHang(@PathVariable int idHoaDon, @RequestParam(required = false) String soDienThoai) {
         return hoaDonService.khachNhanHang(idHoaDon, soDienThoai);

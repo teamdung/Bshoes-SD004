@@ -17,4 +17,5 @@ public class LanGiaoHangDto {
     private String ghiChu;
     private String nguoiGhi;
     private String ngayHenGiaoLai;  // yyyy-MM-dd
+    private String khachCapNhat;    // UC-AD-97: khách đã cập nhật gì (null = chưa)
 }

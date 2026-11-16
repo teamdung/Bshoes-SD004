@@ -52,4 +52,9 @@ public class LanGiaoHang {
 
     @Column(name = "ngay_hen_giao_lai")
     private LocalDate ngayHenGiaoLai;
+
+    /** UC-AD-97: khách đã tự cập nhật gì sau lần thất bại này (null = chưa). */
+    @Nationalized
+    @Column(name = "khach_cap_nhat")
+    private String khachCapNhat;
 }

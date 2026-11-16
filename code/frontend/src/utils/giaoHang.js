@@ -34,3 +34,24 @@ export function loiGiaoThatBai(f, hom = homNay()) {
 export function seChuyenHoanHang(soLanThatBai, lyDo) {
   return (Number(soLanThatBai) || 0) + 1 >= TOI_DA_LAN_GIAO || lyDo === 'TU_CHOI_NHAN'
 }
+
+/** #163 UC-AD-97: "số nhà, phường, Tỉnh" → { cuThe, tinh } (tỉnh = phần sau dấu phẩy cuối, giữ cố định). */
+export function tachDiaChi(diaChi) {
+  const s = String(diaChi || '')
+  const i = s.lastIndexOf(',')
+  if (i < 0) return { cuThe: '', tinh: '' }
+  return { cuThe: s.slice(0, i).trim(), tinh: s.slice(i + 1).trim() }
+}
+
+/** Lỗi đầu tiên của form khách cập nhật giao lại, '' nếu hợp lệ. f = { soDienThoai, diaChiCuThe, ngayHen }. */
+export function loiCapNhatGiaoLai(don, f, hom = homNay()) {
+  const sdt = (f.soDienThoai || '').trim()
+  if (!/^0\d{9,10}$/.test(sdt)) return 'Số điện thoại không hợp lệ.'
+  const cuThe = (f.diaChiCuThe || '').trim()
+  if (!cuThe) return 'Nhập số nhà, tên đường, phường / xã.'
+  if (f.ngayHen && f.ngayHen < hom) return 'Ngày hẹn giao lại không được trước hôm nay.'
+  const doiSdt = sdt !== don.soDienThoai
+  const doiDiaChi = cuThe !== tachDiaChi(don.diaChi).cuThe
+  if (!doiSdt && !doiDiaChi && !f.ngayHen) return 'Bạn chưa thay đổi thông tin nào.'
+  return ''
+}
