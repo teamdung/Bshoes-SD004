@@ -12,7 +12,7 @@ import { ANH_MAC_DINH as PLACEHOLDER, anhDuPhong as anhLoi } from '../../utils/c
 const props = defineProps({
   duLieu: { type: Object, default: null },   // FlashSaleDto: { gioServer, chuongTrinh: [...] }
 })
-const emit = defineEmits(['doi-gio'])
+const emit = defineEmits(['doi-gio', 'gio'])
 const router = useRouter()
 
 const lech = ref(0)
@@ -63,6 +63,10 @@ function moChiTiet(h) { if (h.idSanPham) router.push(duongDanSanPham(h)) }
            role="link" tabindex="0" @click="moChiTiet(h)" @keydown.enter="moChiTiet(h)">
         <div class="fs-thumb">
           <span class="fs-off" v-if="h.phanTram">-{{ h.phanTram }}%</span>
+          <!-- #180: thẻ flash sale là đúng 1 biến thể → thêm thẳng biến thể đó -->
+          <button v-if="conMuaDuoc(h) && h.idSanPham" type="button" class="fs-gio" data-testid="fs-gio" title="Thêm vào giỏ hàng"
+                  :aria-label="`Thêm ${h.ten} ${[h.mau, h.size].filter(Boolean).join(' ')} vào giỏ hàng`"
+                  @click.stop="emit('gio', { idSanPham: h.idSanPham, ten: h.ten, idSanPhamChiTiet: h.idSanPhamChiTiet })" @keydown.enter.stop><i class="bi bi-cart-plus"></i></button>
           <img :src="h.imageUrl || PLACEHOLDER" :alt="`${h.ten} ${h.mau || ''}`" loading="lazy" @error="anhLoi">
           <span v-if="!conMuaDuoc(h)" class="fs-het">{{ h.conLai === 0 ? 'HẾT SUẤT' : 'HẾT HÀNG' }}</span>
         </div>
@@ -97,6 +101,8 @@ function moChiTiet(h) { if (h.idSanPham) router.push(duongDanSanPham(h)) }
 .fs-card:hover, .fs-card:focus-visible { box-shadow:0 8px 20px rgba(229,72,77,.15); transform:translateY(-2px); outline:none; }
 .fs-thumb { position:relative; aspect-ratio:1/1; background:#f7f9fb; display:flex; align-items:center; justify-content:center; }
 .fs-thumb img { width:82%; height:82%; object-fit:contain; }
+.fs-gio { position:absolute; top:6px; right:6px; z-index:2; color:#e5484d; font-size:16px; border:none; background:rgba(255,255,255,.9); border-radius:50%; width:30px; height:30px; line-height:1; padding:0; }
+.fs-gio:hover { background:#e5484d; color:#fff; }
 .fs-off { position:absolute; top:8px; left:8px; background:#e5484d; color:#fff; font-size:12px; font-weight:800; padding:2px 7px; border-radius:6px; }
 .fs-het { position:absolute; inset:auto 0 0 0; background:rgba(31,41,51,.78); color:#fff; font-size:12px; font-weight:700; text-align:center; padding:4px; }
 .fs-card.het img { filter:grayscale(.8); opacity:.7; }

@@ -104,7 +104,7 @@ class HoanTienGiaoThatBaiDbIT {
     @Test
     @DisplayName("COD giao thất bại: không hoàn tiền, ghi chi phí = phí ship gốc theo vùng × 2 (kể cả đơn được miễn phí ship), vào báo cáo")
     void cod() {
-        int truoc = baoCao.baoCao(java.time.LocalDate.now(), java.time.LocalDate.now(), "ngay", java.time.LocalDate.now()).giaoThatBai().soDon();
+        int truoc = baoCao.baoCao(com.vn.test.bshoes.repository.GioVN.homNay(), com.vn.test.bshoes.repository.GioVN.homNay(), "ngay", com.vn.test.bshoes.repository.GioVN.homNay()).giaoThatBai().soDon();
         HoaDonDto d = donOnline("COD");
         hoaDon.giaoThatBai(d.getId(), GiaoHangLyDo.TU_CHOI_NHAN, null, null, NV);
         HoaDonDto x = hoaDon.nhanLaiHang(d.getId(), NV);
@@ -114,7 +114,7 @@ class HoanTienGiaoThatBaiDbIT {
         assertThat(x.getChiPhiHoanHang()).isEqualByComparingTo(goc.multiply(BigDecimal.valueOf(2)));
         assertThat(so("SELECT COUNT(*) FROM thanh_toan_hoa_don WHERE id_hoa_don = ? AND trang_thai = 3", d.getId())).isZero();
         em.flush();
-        assertThat(baoCao.baoCao(java.time.LocalDate.now(), java.time.LocalDate.now(), "ngay", java.time.LocalDate.now()).giaoThatBai().soDon())
+        assertThat(baoCao.baoCao(com.vn.test.bshoes.repository.GioVN.homNay(), com.vn.test.bshoes.repository.GioVN.homNay(), "ngay", com.vn.test.bshoes.repository.GioVN.homNay()).giaoThatBai().soDon())
                 .isEqualTo(truoc + 1);
     }
 

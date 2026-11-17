@@ -26,6 +26,7 @@ import HeaderCuaHang from '../components/cua-hang/HeaderCuaHang.vue'
 import ChienDich from '../components/cua-hang/ChienDich.vue'
 import KhoiDatTruoc from '../components/cua-hang/KhoiDatTruoc.vue'
 import TheMau from '../components/cua-hang/TheMau.vue'
+import ThemNhanhGio from '../components/cua-hang/ThemNhanhGio.vue'
 import { docTrang } from '../utils/phanTrang'
 import { slideTrangChu } from '../utils/trangChu'
 import { thamSoMau, trangTuServer, theTuServer, moiNhat, conBanTuServer } from '../utils/cuaHang'
@@ -243,6 +244,8 @@ if (!slugDm.value) taiLuoi().then(xongLanDau)
 function taiLai() { loadTongQuan(); loadNoiBat(); taiLuoi(); khoiDt.value?.taiLai() }
 
 // ---- xem chi tiết ----
+// #178: nút giỏ trên thẻ — hộp chọn màu / size nhanh
+const themNhanh = ref(null)
 function xemChiTiet(p) {
   if (p.idSanPham) router.push(duongDanSanPham(p))
 }
@@ -304,6 +307,7 @@ function denMuc(den) {
 
 <template>
   <div class="store">
+    <ThemNhanhGio ref="themNhanh" />
     <ToastHost />
     <div v-if="isDemo" class="container pt-2">
       <DemoDataBanner what="danh sách sản phẩm" @retry="taiLai" />
@@ -318,7 +322,7 @@ function denMuc(den) {
       <!-- flash sale (UC-AD-55) — ẩn khi không có chương trình nào đang / sắp chạy -->
       <div class="khung-sale mb-4">
         <div class="ks-dau" aria-hidden="true"><span class="ks-hoa-van"></span><span class="ks-tieu-de">HỘI ONG SĂN SALE</span><span class="ks-hoa-van"></span></div>
-        <FlashSaleBlock :du-lieu="flashSale" @doi-gio="flashDoiGio" />
+        <FlashSaleBlock :du-lieu="flashSale" @doi-gio="flashDoiGio" @gio="the => themNhanh?.mo(the)" />
       </div>
 
       <!-- hàng chỉ bán qua đặt trước, cọc 15% (UC-AD-31) -->
@@ -330,7 +334,7 @@ function denMuc(den) {
 
       <!-- đã xem gần đây (UC-AD-59) -->
       <div v-if="daXem.length" class="sec p-3 p-md-4 mb-3">
-        <SanPhamCuon tieu-de="Đã xem gần đây" icon="bi-clock-history" :ds="daXem" xoa-duoc @xoa="xoaDaXem" />
+        <SanPhamCuon tieu-de="Đã xem gần đây" icon="bi-clock-history" :ds="daXem" xoa-duoc nut-gio @xoa="xoaDaXem" @gio="the => themNhanh?.mo(the)" />
       </div>
 
       <!-- products -->
@@ -368,7 +372,7 @@ function denMuc(den) {
           <div class="text-muted small mb-3">Thử từ khóa ngắn hơn, bỏ bớt bộ lọc, hoặc xem các mẫu bán chạy dưới đây.</div>
           <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 text-start">
             <div class="col" v-for="p in banChay" :key="p.khoa">
-              <TheMau :p="p" :thich="laThich(p.idSanPham)" @xem="xemChiTiet" @tim="bamTim" />
+              <TheMau :p="p" :thich="laThich(p.idSanPham)" @xem="xemChiTiet" @tim="bamTim" @gio="the => themNhanh?.mo(the)" />
             </div>
           </div>
         </div>
@@ -376,7 +380,7 @@ function denMuc(den) {
                       :thuong-hieu="brandOptions" :mau="mauOptions" :size="sizeOptions" @xoa="xoaLoc" />
         <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
           <div class="col" v-for="p in luoi.the" :key="p.khoa">
-            <TheMau :p="p" :thich="laThich(p.idSanPham)" @xem="xemChiTiet" @tim="bamTim" />
+            <TheMau :p="p" :thich="laThich(p.idSanPham)" @xem="xemChiTiet" @tim="bamTim" @gio="the => themNhanh?.mo(the)" />
           </div>
         </div>
         <PhanTrang :trang="luoi.trang" :so-muc="luoi.tong" :moi-trang="MOI_TRANG_SP" don-vi="mẫu" nhan="Phân trang sản phẩm" @doi="doiTrangSp" />

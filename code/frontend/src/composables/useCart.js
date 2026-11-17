@@ -8,6 +8,7 @@ import { TT_NGUNG_BAN, TT_DAT_TRUOC, trangThaiSo } from '../utils/bienThe'
 import { useCustomerAuth } from './useCustomerAuth'
 import { gioHangApi } from '../api/gioHang'
 import { tuServer, lenServer, cachDongBo } from '../utils/gioServer'
+import { docChon, ghiChon, gonChon } from '../utils/gioChon'
 
 const KEY = 'bshoes_cart'
 
@@ -29,6 +30,13 @@ export function readCart() {
 
 // module-level: mọi component dùng chung một giỏ
 const items = ref(readCart())
+// #176: id các dòng khách đã tích để thanh toán — chỉ lưu ở trình duyệt, mặc định không tích
+const chon = ref(gonChon(docChon(), items.value))
+watch([chon, () => items.value.map(i => i.id).join(',')], () => {
+  const gon = gonChon(chon.value, items.value)
+  if (gon.length !== chon.value.length) chon.value = gon
+  ghiChon(chon.value)
+}, { deep: true })
 
 function luuMay() {
   try {
@@ -95,8 +103,8 @@ export function useCart() {
   const soLuong = computed(() => items.value.reduce((s, i) => s + (Number(i.soLuong) || 0), 0))
   const tongTien = computed(() => items.value.reduce((s, i) => s + (Number(i.gia) || 0) * (Number(i.soLuong) || 0), 0))
 
-  /** p: { id, ten, gia, img, mauSize, ton, trangThai? } — id là id_san_pham_chi_tiet. */
-  function add(p, n = 1) {
+  /** p: { id, ten, gia, img, mauSize, ton, trangThai? } — id là id_san_pham_chi_tiet. tich = tích sẵn dòng (Mua ngay, #176). */
+  function add(p, n = 1, { tich = false } = {}) {
     if (!p || p.id == null) return { ok: false, message: 'Sản phẩm không hợp lệ.' }
     const soLuongThem = Math.floor(Number(n) || 0)
     if (soLuongThem <= 0) return { ok: false, message: 'Số lượng phải lớn hơn 0.' }
@@ -124,6 +132,7 @@ export function useCart() {
         mauSize: p.mauSize || '', ton: p.ton, soLuong: soLuongThem,
       })
     }
+    if (tich && !chon.value.includes(p.id)) chon.value = [...chon.value, p.id]
     persist()
     return { ok: true }
   }
@@ -165,5 +174,16 @@ export function useCart() {
     if (doi) persist()
   }
 
-  return { items, soLuong, tongTien, add, setQty, remove, clear, capNhatDong, dangDongBo }
+  /** #176: tích / bỏ tích một hoặc nhiều dòng. */
+  function datChon(ids, tich) {
+    const ds = Array.isArray(ids) ? ids : [ids]
+    chon.value = tich ? [...new Set([...chon.value, ...ds])] : chon.value.filter(id => !ds.includes(id))
+  }
+  /** #176: bỏ các dòng đã đặt hàng (dòng chưa tích ở lại giỏ). */
+  function boDong(ids) {
+    items.value = items.value.filter(i => !ids.includes(i.id))
+    persist()
+  }
+
+  return { items, soLuong, tongTien, add, setQty, remove, clear, capNhatDong, dangDongBo, chon, datChon, boDong }
 }

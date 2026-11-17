@@ -119,14 +119,15 @@ class BaoCaoKinhDoanhTest {
     }
 
     @Test
-    @DisplayName("Khoảng ngày nửa mở [tu, den+1); nhóm tháng; từ > đến bị chặn")
+    @DisplayName("Khoảng ngày nửa mở [tu, den+1) theo giờ VN (mốc UTC); nhóm tháng; từ > đến bị chặn")
     void khoangNgay() {
         BaoCaoKinhDoanhReader r = mock(BaoCaoKinhDoanhReader.class);
         when(r.doanhThu(any(), any(), anyBoolean())).thenReturn(List.of());
         BaoCaoKinhDoanhService s = new BaoCaoKinhDoanhService(r);
         BaoCaoKinhDoanhDto d = s.baoCao(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 29), "thang", LocalDate.of(2026, 10, 29));
         assertThat(d.nhom()).isEqualTo("thang");
-        verify(r).doanhThu(eq(Timestamp.valueOf("2026-10-01 00:00:00")), eq(Timestamp.valueOf("2026-10-30 00:00:00")), eq(true));
+        // #181: nửa đêm giờ VN, CSDL lưu UTC → lùi 7 giờ
+        verify(r).doanhThu(eq(Timestamp.valueOf("2026-09-30 17:00:00")), eq(Timestamp.valueOf("2026-10-29 17:00:00")), eq(true));
         assertThat(d.tong().thuan()).isEqualByComparingTo("0");
         assertThatThrownBy(() -> s.baoCao(LocalDate.of(2026, 10, 2), LocalDate.of(2026, 10, 1), "ngay", LocalDate.now()))
                 .isInstanceOf(IllegalArgumentException.class);

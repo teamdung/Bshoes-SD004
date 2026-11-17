@@ -696,8 +696,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         }
         hoanKho(idHoaDon);
         traSuatKhuyenMai(activeLines(idHoaDon));
-        if (h.getIdPhieuGiamGia() != null) phieuGiamGiaRepository.traLuot(h.getIdPhieuGiamGia().getId());
-        if (h.getIdPhieuFreeship() != null) phieuGiamGiaRepository.traLuot(h.getIdPhieuFreeship().getId());
+        traLuotPhieu(h);
         if (nhatKyThaoTacService != null) {
             nhatKyThaoTacService.ghiLog(null, "NHAN_LAI_HANG", "HOA_DON", h.getMaHoaDon(), "Đang hoàn hàng", "Đã hoàn hàng",
                     "Nhận lại hàng hoàn, cộng tồn kho: " + h.getMaHoaDon());
@@ -774,8 +773,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         for (HoaDon h : hoaDonRepository.findChoKhachLayQuaHan(bayGio)) {
             hoanKho(h.getId());
             traSuatKhuyenMai(activeLines(h.getId()));
-            if (h.getIdPhieuGiamGia() != null) phieuGiamGiaRepository.traLuot(h.getIdPhieuGiamGia().getId());
-            if (h.getIdPhieuFreeship() != null) phieuGiamGiaRepository.traLuot(h.getIdPhieuFreeship().getId());
+            traLuotPhieu(h);
             h = hoaDonRepository.save(h);
             BigDecimal daTra = nz(h.getTongTienDaThanhToan());
             if (daTra.signum() > 0) {
@@ -1248,6 +1246,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         for (HoaDon h : hoaDonRepository.findChuyenKhoanQuaHan(moc)) {
             hoanKho(h.getId());
             traSuatKhuyenMai(activeLines(h.getId()));
+            traLuotPhieu(h);                                     // #179
             for (ThanhToanHoaDon t : thanhToanHoaDonRepository.findByHoaDon(h.getId())) {
                 if (Integer.valueOf(ThanhToanHoaDon.CHO_THANH_TOAN).equals(t.getTrangThai())) {
                     t.setTrangThai(ThanhToanHoaDon.THAT_BAI);
@@ -1259,7 +1258,7 @@ public class HoaDonServiceImpl implements HoaDonService {
             h.setTrangThai(DA_HUY);
             h.setNgayCapNhat(Instant.now());
             h.setNguoiCapNhat(HE_THONG);
-            hoaDonRepository.save(h);
+            h = hoaDonRepository.save(h);       // traLuotPhieu đã tách h khỏi phiên → dùng bản merge
             ghiLichSu(h, cu, null, TU_HUY_QUA_HAN + h.getMaHoaDon(), HE_THONG);
             log.info("Tự hủy đơn {} vì quá hạn chuyển khoản (tạo trước {})", h.getMaHoaDon(), moc);
             if (nhatKyThaoTacService != null) {
@@ -1281,8 +1280,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         for (HoaDon h : hoaDonRepository.findCodQuaHanXacNhan(moc)) {
             hoanKho(h.getId());
             traSuatKhuyenMai(activeLines(h.getId()));
-            if (h.getIdPhieuGiamGia() != null) phieuGiamGiaRepository.traLuot(h.getIdPhieuGiamGia().getId());
-            if (h.getIdPhieuFreeship() != null) phieuGiamGiaRepository.traLuot(h.getIdPhieuFreeship().getId());
+            traLuotPhieu(h);
             h = hoaDonRepository.save(h);
             int cu = h.getTrangThai();
             h.setTrangThai(DA_HUY);
@@ -1374,6 +1372,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         hoanTien(h);
         boolean gioTam = tt == CHO_XAC_NHAN && !Boolean.TRUE.equals(h.getLoaiHoaDon());
         if (!gioTam) traSuatKhuyenMai(activeLines(idHoaDon));   // giỏ tạm ở quầy chưa giữ suất
+        traLuotPhieu(h);                                         // #179: nhân viên / khách hủy → trả lượt voucher
         // Hóa đơn chờ ở quầy chỉ là giỏ tạm: bỏ luôn dòng hàng. Đơn đã đặt thì giữ dòng
         // để còn biết khách đã đặt gì.
         if (tt == CHO_XAC_NHAN && !Boolean.TRUE.equals(h.getLoaiHoaDon())) {
@@ -1561,6 +1560,16 @@ public class HoaDonServiceImpl implements HoaDonService {
                 giaBanService.traSuat(l.getIdSanPhamChiTiet().getId(), l.getDonGia(), l.getSoLuong());
             }
         }
+    }
+
+    /**
+     * #179: đơn bị hủy / hoàn trả lại lượt cho phiếu giảm giá và phiếu freeship đã dùng (phiếu không giới hạn lượt —
+     * so_luong NULL — bỏ qua trong câu UPDATE). Dùng chung cho mọi kiểu hủy. Lưu ý: traLuot clearAutomatically nên h bị
+     * tách khỏi phiên — sau đó lưu h phải qua save() (merge).
+     */
+    private void traLuotPhieu(HoaDon h) {
+        if (h.getIdPhieuGiamGia() != null) phieuGiamGiaRepository.traLuot(h.getIdPhieuGiamGia().getId());
+        if (h.getIdPhieuFreeship() != null) phieuGiamGiaRepository.traLuot(h.getIdPhieuFreeship().getId());
     }
 
     private void hoanKho(int idHoaDon) {

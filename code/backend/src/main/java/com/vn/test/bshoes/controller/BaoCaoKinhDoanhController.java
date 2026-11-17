@@ -27,7 +27,7 @@ public class BaoCaoKinhDoanhController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay,
             @RequestParam(defaultValue = "ngay") String nhom) {
-        LocalDate homNay = LocalDate.now();
+        LocalDate homNay = com.vn.test.bshoes.repository.GioVN.homNay();   // #181
         LocalDate den = denNgay == null ? homNay : denNgay;
         LocalDate tu = tuNgay == null ? den.withDayOfMonth(1) : tuNgay;
         return service.baoCao(tu, den, nhom, homNay);
