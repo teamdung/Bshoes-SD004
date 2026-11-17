@@ -23,4 +23,8 @@ public class NhanVienDto {
     private String matKhau;
     // #159: mật khẩu hệ thống vừa sinh — chỉ có trong phản hồi tạo nhân viên, để admin xem / sao chép 1 lần.
     private String matKhauTuSinh;
+    // #182: ngày sinh yyyy-MM-dd, địa chỉ "số nhà đường, phường / xã, tỉnh / thành", ảnh đại diện
+    private String ngaySinh;
+    private String diaChi;
+    private String anh;
 }

@@ -11,4 +11,6 @@ public interface NhanVienService {
     NhanVienDto create(NhanVienDto dto);
     NhanVienDto update(NhanVienDto dto);
     void delete(int id);
+    /** #182: công tắc Đang làm ⇄ Đã nghỉ ở danh sách (đã nghỉ = khóa đăng nhập). */
+    NhanVienDto doiTrangThai(int id, boolean dangLam);
 }

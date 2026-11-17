@@ -1,273 +1,164 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+// #182: Danh sách nhân viên theo mẫu — bộ lọc thu gọn, bảng có ảnh / địa chỉ, xem / sửa mở trang riêng
+// (NhanVienFormView), công tắc Đang làm ⇄ Đã nghỉ thay cho nút xóa (đã nghỉ = khóa đăng nhập, giữ lịch sử).
+// Phân quyền / Vai trò chuyển sang trang riêng trong nhóm "Tài khoản" ở menu trái.
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
-import PageHeader from '../components/ui/PageHeader.vue'
 import PhanTrang from '../components/ui/PhanTrang.vue'
-import { usePhanTrang } from '../composables/usePhanTrang'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
-import SearchBar from '../components/ui/SearchBar.vue'
-import ConfirmDialog from '../components/ui/ConfirmDialog.vue'
-import AppSelect from '../components/ui/AppSelect.vue'
-import InspectorPanel from '../components/ui/InspectorPanel.vue'
-import InspectorField from '../components/ui/InspectorField.vue'
-import PasswordInput from '../components/ui/PasswordInput.vue'
-import AppModal from '../components/ui/AppModal.vue'
-import PhanQuyenPanel from '../components/panels/PhanQuyenPanel.vue'
-import VaiTroPanel from '../components/panels/VaiTroPanel.vue'
+import { usePhanTrang } from '../composables/usePhanTrang'
 import { useNhanVien } from '../composables/useNhanVien'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
 import { vaiTroApi } from '../api/vaiTro'
-import { loiNhanVien } from '../utils/nhanVien'
+import { nhanVienApi } from '../api/nhanVien'
+import { stamp } from '../utils/csv'
+import { viTat, locNhanVien, csvNhanVien } from '../utils/nhanVienQl'
 
-const { keyword, filtered, add, update, remove, load, isDemo } = useNhanVien()
-const { trang, dong, batDau } = usePhanTrang(filtered)
+const router = useRouter()
+const { rows, load, isDemo } = useNhanVien()
 const { notify } = useToast()
 
-const tab = ref('ds')   // 'ds' | 'quyen' | 'vaitro'
-
-const gioiTinhOptions = ['Nam', 'Nữ']
-const vaiTroOptions = ref([])
-
+const vaiTro = ref([])
 onMounted(async () => {
-  try {
-    const list = await vaiTroApi.findAll()
-    vaiTroOptions.value = list.map(v => ({ value: v.id, label: v.ten }))
-  } catch (e) {
-    console.warn('Không tải được danh sách vai trò', e)
-  }
+  try { vaiTro.value = (await vaiTroApi.findAll()).map(v => ({ id: v.id, ten: v.ten })) } catch { vaiTro.value = [] }
 })
+// Chức vụ = tên vai trò (vai trò là nguồn sự thật duy nhất)
+const tenVaiTro = (n) => vaiTro.value.find(v => v.id === n.idVaiTro)?.ten || n.vaiTro || '—'
 
-// Chức vụ KHÔNG còn là ô nhập tự do: vai trò là nguồn sự thật duy nhất, cột "Chức vụ"
-// hiển thị tên vai trò. Hai ô nhập cùng nghĩa trước đây chỉ tạo dữ liệu mâu thuẫn.
-function tenVaiTro(row) {
-  const opt = vaiTroOptions.value.find(v => v.value === row.idVaiTro)
-  return opt?.label || row.vaiTro || '—'
+const boLocMo = ref(true)
+const locRong = () => ({ tuKhoa: '', idVaiTro: '', trangThai: '' })
+const loc = ref(locRong())
+const ds = computed(() => locNhanVien(rows.value, loc.value))
+const soDong = ref(10)
+const { trang, dong, batDau } = usePhanTrang(ds, soDong)
+
+function xuatExcel() {
+  if (!ds.value.length) { notify('Không có nhân viên nào để xuất', 'warning'); return }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([csvNhanVien(ds.value, tenVaiTro)], { type: 'text/csv;charset=utf-8' }))
+  a.download = `nhan-vien-${stamp()}.csv`; a.click(); URL.revokeObjectURL(a.href)
 }
 
-function blankForm() {
-  return { id: null, ma: '', ten: '', taiKhoan: '', email: '', sdt: '', cccd: '', gioiTinh: 'Nam', idVaiTro: null, matKhau: '', trangThai: true }
-}
-
-const form = ref(blankForm())
-const selectedId = ref(null)
-const confirmOpen = ref(false)
-const target = ref(null)
-
-function selectRow(row) {
-  selectedId.value = row.id
-  form.value = { ...blankForm(), ...JSON.parse(JSON.stringify(row)) }
-  form.value.matKhau = ''   // để trống = giữ nguyên mật khẩu hiện tại
-}
-
-// "Làm mới" = XOÁ TRẮNG inspector (trước đây nó nạp lại dòng đang chọn).
-function lamMoi() {
-  selectedId.value = null
-  form.value = blankForm()
-}
-
-// `taoMoi` do người gọi quyết định, không suy ra từ form.id: tạo mới TỪ một nhân viên đang
-// chọn thì form.id vẫn còn nhưng đây là bản ghi mới (tài khoản + mật khẩu tự sinh, #159).
-// Luật nằm ở utils/nhanVien.js, giống hệt NhanVienServiceImpl ở backend.
-function loiForm({ taoMoi }) {
-  return loiNhanVien(form.value, { taoMoi })
-}
-
-// #159: tài khoản + mật khẩu hệ thống vừa sinh — hiện 1 lần cho admin xem / sao chép.
-const capMoi = ref(null)
-async function saoChep() {
+async function batTat(n, o) {
+  const dangLam = o.checked
+  if (!dangLam && !confirm(`Cho ${n.ten} (${n.ma}) nghỉ việc? Tài khoản sẽ bị khóa đăng nhập ngay.`)) { o.checked = true; return }
   try {
-    await navigator.clipboard.writeText(`Tài khoản: ${capMoi.value.taiKhoan}\nMật khẩu: ${capMoi.value.matKhau}`)
-    notify('Đã sao chép tài khoản và mật khẩu', 'success')
-  } catch { notify('Không sao chép được — hãy chép tay', 'warning') }
-}
-
-/*
- * Tạo mới và Lưu (Sửa) là hai nút riêng. Một nút tự đổi nghĩa theo trạng thái chọn
- * dòng khiến thao tác "chọn nhân viên, đổi tên, tạo thành nhân viên mới" không thể
- * thực hiện — nút lặng lẽ trở thành Lưu (Sửa) và ghi đè bản gốc.
- */
-
-/** Luôn TẠO MỚI từ nội dung inspector hiện tại, bỏ id + mã. */
-async function taoMoi() {
-  const loi = loiForm({ taoMoi: true })
-  if (loi) { notify(loi, 'warning'); return }
-  try {
-    const kq = await add({ ...form.value, id: null, ma: '', taiKhoan: '', matKhau: '' })
-    notify('Đã thêm nhân viên', 'success')
-    capMoi.value = { ten: kq?.ten, email: kq?.email, taiKhoan: kq?.taiKhoan, matKhau: kq?.matKhauTuSinh }
-    lamMoi()
-  } catch (e) {
-    notify(crudErrorMessage(e), 'warning')
-  }
-}
-
-/** Chỉ CẬP NHẬT dòng đang chọn. */
-async function luuSua() {
-  if (!form.value.id) { notify('Chọn nhân viên trong danh sách để sửa', 'warning'); return }
-  const loi = loiForm({ taoMoi: false })
-  if (loi) { notify(loi, 'warning'); return }
-  try {
-    await update(form.value)
-    notify('Đã cập nhật nhân viên', 'success')
-  } catch (e) {
-    notify(crudErrorMessage(e), 'warning')
-  }
-}
-
-function askDelete(row) {
-  target.value = row
-  confirmOpen.value = true
-}
-
-async function doDelete() {
-  try {
-    await remove(target.value.id)
-    confirmOpen.value = false
-    if (target.value.id === selectedId.value) lamMoi()
-    notify('Đã xoá', 'success')
-  } catch (e) {
-    notify(crudErrorMessage(e), 'warning')
-  }
+    await nhanVienApi.doiTrangThai(n.id, dangLam)
+    notify(`${n.ten}: ${dangLam ? 'Đang làm' : 'Đã nghỉ'}`, 'success')
+  } catch (e) { o.checked = !dangLam; notify(crudErrorMessage(e), 'warning') }
+  await load()
 }
 </script>
 
 <template>
   <AppShell>
     <DemoDataBanner v-if="isDemo" what="danh sách nhân viên" @retry="load" />
-    <PageHeader title="Nhân viên" />
-
-    <div class="nv-tabs mb-3">
-      <button class="nv-tab" :class="{ active: tab === 'ds' }" @click="tab = 'ds'">Danh sách</button>
-      <button class="nv-tab" :class="{ active: tab === 'quyen' }" @click="tab = 'quyen'">Phân quyền</button>
-      <button class="nv-tab" :class="{ active: tab === 'vaitro' }" @click="tab = 'vaitro'">Vai trò (template)</button>
+    <div class="nv-head">
+      <h5 class="nv-title"><i class="bi bi-people"></i> Danh sách nhân viên</h5>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-primary" @click="xuatExcel" data-testid="nv-excel"><i class="bi bi-file-earmark-spreadsheet"></i> Xuất Excel</button>
+        <button class="btn btn-sm btn-primary" @click="router.push('/nhan-vien/them')" data-testid="nv-them"><i class="bi bi-plus-lg"></i> Thêm mới</button>
+      </div>
     </div>
 
-    <!-- Master-detail: bảng bên trái, inspector bên phải (bỏ modal) -->
-    <div v-show="tab === 'ds'" class="nv-grid">
-      <div class="nv-master">
-        <SearchBar v-model="keyword" class="mb-2" placeholder="Tìm theo mã / tên / tài khoản..." />
-        <div class="table-scroll">
-          <table class="table table-sm table-hover align-middle mb-0 nv-table">
-            <thead><tr>
-              <th class="text-center">STT</th><th>Mã NV</th><th>Tên</th><th>Tài khoản</th>
-              <th>Email</th><th>SĐT</th><th>CCCD</th><th>Chức vụ (vai trò)</th><th>Trạng thái</th><th></th>
-            </tr></thead>
-            <tbody>
-              <tr v-for="(n, i) in dong" :key="n.id" :class="{ 'row-active': n.id === selectedId }" @click="selectRow(n)">
-                <td class="text-center">{{ batDau + i + 1 }}</td>
-                <td class="fw-medium">{{ n.ma }}</td><td>{{ n.ten }}</td><td>{{ n.taiKhoan }}</td>
-                <td>{{ n.email }}</td><td>{{ n.sdt }}</td><td>{{ n.cccd }}</td>
-                <td>{{ tenVaiTro(n) }}</td>
-                <td>{{ n.trangThai ? 'Hoạt động' : 'Ngừng' }}</td>
-                <td class="text-end">
-                  <button class="btn btn-sm btn-outline-danger py-0 px-2" @click.stop="askDelete(n)" title="Xoá">
-                    <i class="bi bi-trash"></i>
-                  </button>
-                </td>
-              </tr>
-              <tr v-if="!filtered.length"><td colspan="10" class="text-center text-muted py-4">Không có nhân viên</td></tr>
-            </tbody>
-          </table>
+    <div class="card nv-card mb-3">
+      <button type="button" class="nv-loc-head" :aria-expanded="boLocMo" data-testid="nv-bo-loc" @click="boLocMo = !boLocMo">
+        <span><i class="bi" :class="boLocMo ? 'bi-caret-up-fill' : 'bi-caret-down-fill'"></i> Bộ lọc tìm kiếm</span>
+        <small>Nhấn để thu gọn / mở rộng</small>
+      </button>
+      <div v-show="boLocMo" class="nv-loc">
+        <div class="nv-loc-grid">
+          <div>
+            <label class="form-label" for="nv-tim">Tìm kiếm</label>
+            <input id="nv-tim" class="form-control form-control-sm" v-model="loc.tuKhoa" placeholder="Tìm theo mã, tên, email, SĐT..." data-testid="nv-tim">
+          </div>
+          <div>
+            <label class="form-label" for="nv-cv">Chức vụ</label>
+            <select id="nv-cv" class="form-select form-select-sm" v-model="loc.idVaiTro" data-testid="nv-cv">
+              <option value="">Tất cả</option>
+              <option v-for="v in vaiTro" :key="v.id" :value="v.id">{{ v.ten }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label d-block">Trạng thái</label>
+            <div class="d-flex gap-3 small" data-testid="nv-tt">
+              <label class="form-check m-0"><input class="form-check-input" type="radio" value="" v-model="loc.trangThai"> Tất cả</label>
+              <label class="form-check m-0"><input class="form-check-input" type="radio" value="lam" v-model="loc.trangThai"> Đang làm</label>
+              <label class="form-check m-0"><input class="form-check-input" type="radio" value="nghi" v-model="loc.trangThai"> Đã nghỉ</label>
+            </div>
+          </div>
         </div>
-        <PhanTrang :trang="trang" :so-muc="filtered.length" :moi-trang="15" don-vi="nhân viên" @doi="trang = $event" />
+        <div class="text-end"><button class="btn btn-sm btn-link text-dark fw-semibold text-decoration-none" @click="loc = locRong()" data-testid="nv-dat-lai"><i class="bi bi-arrow-counterclockwise"></i> Đặt lại</button></div>
       </div>
-
-      <InspectorPanel :tab-label="form.id ? 'Sửa nhân viên' : 'Thêm nhân viên'" title="Thông tin nhân viên">
-        <!-- Mã do server sinh ("NV" + id) khi tạo, nên hiển thị dạng chữ chứ không phải ô nhập. -->
-        <InspectorField label="Mã NV">
-          <p class="ins-static" :class="{ 'chua-co': !form.ma }">{{ form.ma || 'Tự sinh khi lưu' }}</p>
-        </InspectorField>
-        <InspectorField label="Tên" required>
-          <input class="form-control form-control-sm" v-model="form.ten">
-        </InspectorField>
-        <!-- #159: thêm mới thì tài khoản + mật khẩu do hệ thống sinh (vd dungnd01); sửa nhân viên cũ vẫn như trước -->
-        <InspectorField label="Tài khoản" :required="!!form.id">
-          <input v-if="form.id" class="form-control form-control-sm" v-model="form.taiKhoan">
-          <p v-else class="ins-static chua-co">Tự sinh khi lưu (vd dungnd01)</p>
-        </InspectorField>
-        <InspectorField label="Email" :required="!form.id">
-          <input type="email" class="form-control form-control-sm" v-model="form.email">
-        </InspectorField>
-        <InspectorField label="Số điện thoại" required>
-          <input class="form-control form-control-sm" v-model="form.sdt" :class="{ 'is-invalid': !form.sdt }" placeholder="0xxxxxxxxx">
-        </InspectorField>
-        <InspectorField label="CCCD" required>
-          <input class="form-control form-control-sm" v-model="form.cccd" :class="{ 'is-invalid': !form.cccd }" placeholder="9–12 chữ số">
-        </InspectorField>
-        <InspectorField label="Giới tính">
-          <AppSelect v-model="form.gioiTinh" :options="gioiTinhOptions" />
-        </InspectorField>
-        <!-- Không còn ô "Chức vụ" nhập tay: vai trò quyết định chức vụ. -->
-        <InspectorField label="Vai trò" required>
-          <AppSelect v-model.number="form.idVaiTro" :options="vaiTroOptions" />
-        </InspectorField>
-        <!-- Sửa: để trống = giữ nguyên mật khẩu cũ. Thêm mới: mật khẩu tự sinh, hiện sau khi lưu. -->
-        <InspectorField label="Mật khẩu">
-          <PasswordInput v-if="form.id" id="nv-mk" sm v-model="form.matKhau" autocomplete="new-password" placeholder="Để trống nếu không đổi" />
-          <p v-else class="ins-static chua-co">Tự sinh, hiện sau khi lưu</p>
-        </InspectorField>
-        <InspectorField label="Trạng thái">
-          <label class="nv-radio"><input type="radio" :value="true" v-model="form.trangThai"> Hoạt động</label>
-          <label class="nv-radio ms-3"><input type="radio" :value="false" v-model="form.trangThai"> Ngừng</label>
-        </InspectorField>
-
-        <template #actions>
-          <button class="btn btn-primary w-100" @click="taoMoi">Tạo mới</button>
-          <button class="btn btn-primary w-100" :disabled="!form.id" @click="luuSua">Lưu (Sửa)</button>
-          <button class="btn btn-primary w-100" @click="lamMoi">Làm mới</button>
-          <button class="btn btn-outline-danger w-100" :disabled="!form.id" @click="askDelete(form)">Xoá</button>
-        </template>
-      </InspectorPanel>
     </div>
 
-    <!-- v-if để panel chỉ gọi API khi thực sự mở tab -->
-    <PhanQuyenPanel v-if="tab === 'quyen'" />
-    <VaiTroPanel v-if="tab === 'vaitro'" />
-
-    <ConfirmDialog v-model:open="confirmOpen" :message="`Xoá nhân viên ${target?.ma}?`" @confirm="doDelete" />
-    <AppModal :open="!!capMoi" title="Tài khoản nhân viên mới" @update:open="v => { if (!v) capMoi = null }">
-      <div v-if="capMoi" data-testid="tk-moi">
-        <p class="small mb-2">Đã tạo tài khoản cho <b>{{ capMoi.ten }}</b>. Mật khẩu chỉ hiện <b>một lần</b> — hãy sao chép và gửi cho nhân viên.</p>
-        <div class="tk-moi mb-2">
-          <div><span>Tài khoản</span><b data-testid="tk-moi-tk">{{ capMoi.taiKhoan }}</b></div>
-          <div><span>Mật khẩu</span><b data-testid="tk-moi-mk">{{ capMoi.matKhau }}</b></div>
-        </div>
-        <p class="small text-muted mb-3"><i class="bi bi-envelope"></i> Đã gửi kèm qua email {{ capMoi.email }} (nếu máy chủ đã cấu hình gửi email).</p>
-        <div class="d-flex gap-2">
-          <button class="btn btn-outline-primary flex-fill" @click="saoChep"><i class="bi bi-clipboard"></i> Sao chép</button>
-          <button class="btn btn-primary flex-fill" @click="capMoi = null">Đã lưu lại</button>
-        </div>
+    <div class="card nv-card">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 nv-table" data-testid="nv-bang">
+          <thead><tr>
+            <th>#</th><th>Ảnh</th><th>Mã NV</th><th>Họ tên</th><th>Email</th><th>SĐT</th><th>Địa chỉ</th>
+            <th>Chức vụ</th><th>Trạng thái</th><th>Hành động</th>
+          </tr></thead>
+          <tbody>
+            <tr v-for="(n, i) in dong" :key="n.id">
+              <td>{{ batDau + i + 1 }}</td>
+              <td><img v-if="n.anh" :src="n.anh" class="nv-anh" :alt="n.ten"><span v-else class="nv-anh nv-chu">{{ viTat(n.ten) }}</span></td>
+              <td>{{ n.ma }}</td>
+              <td class="fw-semibold">{{ n.ten }}</td>
+              <td>{{ n.email || '—' }}</td>
+              <td>{{ n.sdt }}</td>
+              <td class="nv-dc" :title="n.diaChi">{{ n.diaChi || '—' }}</td>
+              <td><span class="nv-cv">{{ tenVaiTro(n) }}</span></td>
+              <td><span class="nv-tt" :class="n.trangThai === false ? 'nghi' : 'lam'">{{ n.trangThai === false ? 'Đã nghỉ' : 'Đang làm' }}</span></td>
+              <td>
+                <div class="d-inline-flex align-items-center gap-2">
+                  <button class="nv-nut xem" title="Xem" @click="router.push(`/nhan-vien/xem/${n.id}`)" data-testid="nv-xem"><i class="bi bi-eye"></i></button>
+                  <button class="nv-nut sua" title="Sửa" @click="router.push(`/nhan-vien/sua/${n.id}`)" data-testid="nv-sua"><i class="bi bi-pencil-square"></i></button>
+                  <div class="form-check form-switch m-0">
+                    <input class="form-check-input nv-switch" type="checkbox" role="switch" :checked="n.trangThai !== false"
+                           :title="n.trangThai === false ? 'Bật = đi làm lại' : 'Tắt = đã nghỉ (khóa đăng nhập)'" data-testid="nv-switch" @change="batTat(n, $event.target)">
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr v-if="!ds.length"><td colspan="10" class="text-center text-muted py-4">Không có nhân viên</td></tr>
+          </tbody>
+        </table>
       </div>
-    </AppModal>
+      <div class="d-flex align-items-end gap-3 flex-wrap">
+        <PhanTrang class="flex-grow-1" :trang="trang" :so-muc="ds.length" :moi-trang="soDong" don-vi="nhân viên" @doi="trang = $event" />
+        <select class="form-select form-select-sm nv-so-dong" v-model.number="soDong" aria-label="Số bản ghi / trang" data-testid="nv-so-dong">
+          <option v-for="s in [10, 15, 20, 50]" :key="s" :value="s">{{ s }} / trang</option>
+        </select>
+      </div>
+    </div>
   </AppShell>
 </template>
 
 <style scoped>
-/* cùng pattern tab với KhachHangView / SanPhamView */
-.nv-tabs { display: flex; gap: 4px; }
-.nv-tab {
-  border: 1px solid #e5e9ef; background: #eef1f4; color: #6b7280;
-  border-radius: 8px; padding: 8px 20px; font-size: 13px; font-weight: 600; cursor: pointer;
-}
-.nv-tab.active { background: var(--c-primary, #0F52BA); color: #fff; border-color: var(--c-primary, #0F52BA); }
-
-.nv-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
-.nv-master { min-width: 0; }
-.table-scroll { overflow: auto; max-height: 560px; border: 1px solid var(--c-border); border-radius: var(--radius-sm); }
-.nv-table { min-width: 860px; }
-.nv-table thead th {
-  position: sticky; top: 0; z-index: 1;
-  background: var(--c-primary); color: #fff; font-weight: 600; font-size: 12px; white-space: nowrap;
-}
-.nv-table tbody td { font-size: 13px; }
-.nv-table tbody tr { cursor: pointer; }
-.nv-table tbody tr.row-active > td { background: var(--c-primary); color: #fff; }
-.nv-radio { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
-.tk-moi { background: #F3F7FE; border: 1px solid #DCE6F7; border-radius: 10px; padding: 10px 14px; }
-.tk-moi > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
-.tk-moi span { color: #6B7280; font-size: 13px; }
-.tk-moi b { font-family: ui-monospace, Consolas, monospace; font-size: 16px; letter-spacing: .5px; }
-
-@media (max-width: 992px) { .nv-grid { grid-template-columns: 1fr; } }
+.nv-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.nv-title { margin: 0; font-weight: 700; color: var(--c-text); }
+.nv-card { padding: 14px 16px; border: 1px solid var(--c-border); }
+.nv-loc-head { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 0; border-radius: 6px; background: #1F2933; color: #fff; padding: 10px 14px; font-weight: 600; font-size: 14px; }
+.nv-loc-head small { font-weight: 400; font-size: 11.5px; opacity: .85; }
+.nv-loc { padding: 14px 4px 0; }
+.nv-loc .form-label { font-size: 13px; margin-bottom: 4px; }
+.nv-loc-grid { display: grid; grid-template-columns: 2fr 1.3fr 1.3fr; gap: 14px 20px; }
+.nv-table thead th { background: #1F2933; color: #fff; font-size: 13px; font-weight: 600; text-align: center; white-space: nowrap; padding: 11px 6px; }
+.nv-table tbody td { text-align: center; font-size: 13px; padding: 10px 6px; }
+.nv-anh { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; }
+.nv-chu { background: #EEF4FD; color: #0F52BA; font-weight: 700; font-size: 12px; border: 1px solid #DCE6F7; }
+.nv-dc { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nv-cv { border: 1px solid #E5E9EF; border-radius: 6px; padding: 2px 8px; font-size: 11.5px; background: #F8FAFC; }
+.nv-tt { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 6px; }
+.nv-tt.lam { background: #15803D; color: #fff; }
+.nv-tt.nghi { background: #F1F5F9; color: #64748B; }
+.nv-nut { width: 30px; height: 30px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; background: #fff; }
+.nv-nut.xem { border: 1px solid var(--c-primary); color: var(--c-primary); }
+.nv-nut.sua { border: 1px solid #F5B301; color: #B7791F; background: #FFFBEB; }
+.nv-switch { width: 2.6em; height: 1.35em; cursor: pointer; }
+.nv-so-dong { width: auto; margin-top: 18px; }
+@media (max-width: 992px) { .nv-loc-grid { grid-template-columns: 1fr; } }
 </style>

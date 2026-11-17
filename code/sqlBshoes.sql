@@ -62,6 +62,8 @@ CREATE TABLE nhan_vien
 
     chuc_vu NVARCHAR(50),
     ngay_sinh DATE,
+    /* #182: ảnh đại diện nhân viên (đường dẫn /uploads/… hoặc URL), NULL = hiện chữ viết tắt */
+    anh NVARCHAR(500) NULL,
     gioi_tinh NVARCHAR(10),
 
     nguoi_tao_ma NVARCHAR(50),

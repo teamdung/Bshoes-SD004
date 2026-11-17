@@ -32,6 +32,10 @@ public class NhanVienController {
     @PutMapping
     public NhanVienDto update(@RequestBody NhanVienDto dto) { return service.update(dto); }
 
+    /** #182: công tắc Đang làm / Đã nghỉ. */
+    @PutMapping("/{id}/trang-thai")
+    public NhanVienDto doiTrangThai(@PathVariable int id, @RequestParam boolean dangLam) { return service.doiTrangThai(id, dangLam); }
+
     @DeleteMapping("/{id}")
     public void delete(@PathVariable int id) { service.delete(id); }
 
