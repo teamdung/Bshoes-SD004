@@ -27,6 +27,7 @@ export const TRANG = {
   login: { tieuDe: 'Đăng nhập quản trị', rieng: true },
   dashboard: { tieuDe: 'Tổng quan' },
   'san-pham': { tieuDe: 'Quản lý sản phẩm' },
+  'thuoc-tinh': { tieuDe: 'Thuộc tính sản phẩm' },
   'nhan-vien': { tieuDe: 'Nhân viên' },
   'khach-hang': { tieuDe: 'Khách hàng' },
   'hoa-don': { tieuDe: 'Bán tại quầy' },

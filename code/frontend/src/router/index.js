@@ -16,6 +16,9 @@ const routes = [
   { path: '/doi-tra/:ma', name: 'doi-tra-chi-tiet', component: () => import('../views/DoiTraChiTietView.vue') },
   { path: '/', name: 'dashboard', component: () => import('../views/DashboardView.vue') },
   { path: '/san-pham', name: 'san-pham', component: () => import('../views/SanPhamView.vue') },
+  // #168: Danh mục + thuộc tính sản phẩm — mỗi loại một trang, theo quyền màn Sản phẩm
+  { path: '/thuoc-tinh', redirect: '/thuoc-tinh/danh-muc' },
+  { path: '/thuoc-tinh/:loai', name: 'thuoc-tinh', component: () => import('../views/ThuocTinhView.vue'), meta: { quyen: 'san-pham' } },
   { path: '/nhan-vien', name: 'nhan-vien', component: () => import('../views/NhanVienView.vue') },
   { path: '/khach-hang', name: 'khach-hang', component: () => import('../views/KhachHangView.vue') },
   { path: '/hoa-don', name: 'hoa-don', component: () => import('../views/HoaDonView.vue') },
@@ -60,7 +63,7 @@ router.beforeEach((to) => {
   if (!isAuthed.value) return { name: 'login', query: { redirect: to.fullPath } }
   // permission gate: a screen this role can't access -> send to its role landing
   // (landingRoute is '/login' when the role has no permissions at all).
-  if (to.name && !allowed.value.includes(to.name)) {
+  if (to.name && !allowed.value.includes(to.meta?.quyen || to.name)) {
     return landingRoute.value
   }
   return true
