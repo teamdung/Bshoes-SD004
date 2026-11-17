@@ -41,8 +41,9 @@ public class BaoCaoKinhDoanhService {
     public BaoCaoKinhDoanhDto baoCao(LocalDate tuNgay, LocalDate denNgay, String nhom, LocalDate homNay) {
         if (tuNgay.isAfter(denNgay)) throw new IllegalArgumentException("Từ ngày phải trước hoặc bằng đến ngày.");
         boolean theoThang = "thang".equals(nhom);
-        Timestamp tu = Timestamp.valueOf(tuNgay.atStartOfDay());
-        Timestamp den = Timestamp.valueOf(denNgay.plusDays(1).atStartOfDay());
+        // #181: ngày theo giờ VN; CSDL lưu UTC nên mốc nửa đêm VN đổi sang UTC
+        Timestamp tu = com.vn.test.bshoes.repository.GioVN.dauNgay(tuNgay);
+        Timestamp den = com.vn.test.bshoes.repository.GioVN.dauNgay(denNgay.plusDays(1));
         List<Ky> theoKy = gopKy(reader.doanhThu(tu, den, theoThang), reader.hoanTra(tu, den, theoThang));
         List<DongTon> ton = reader.tonKho(tu, den);
         return new BaoCaoKinhDoanhDto(tuNgay, denNgay, theoThang ? "thang" : "ngay", theoKy, tong(theoKy),

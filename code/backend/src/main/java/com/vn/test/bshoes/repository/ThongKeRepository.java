@@ -11,6 +11,9 @@ import java.util.List;
 /**
  * Truy vấn dashboard theo CSDL mới.
  *
+ * <p>#181: hoa_don.ngay_tao lưu UTC — mọi phép theo ngày / tháng / năm dùng {@code DATEADD(HOUR, 7, ngay_tao)} (giờ VN),
+ * "bây giờ" dùng {@link GioVN#BAY_GIO} thay cho GETDATE (theo múi giờ máy chủ CSDL). Xem {@link GioVN}.
+ *
  * <p>Quy ước chung (xem {@link com.vn.test.bshoes.service.HoaDonTrangThai}):
  * <ul>
  *   <li>Doanh thu, số sản phẩm bán, giá vốn: chỉ hóa đơn Hoàn thành ({@code trang_thai = 3}).</li>
@@ -29,16 +32,16 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, Integer> {
             + "SUM(CASE WHEN hd.trang_thai = 4 THEN 1 ELSE 0 END) AS donHuy, ";
     String DOANH_THU = "ISNULL(SUM(CASE WHEN hd.trang_thai = 3 THEN hd.tong_tien_phai_tra ELSE 0 END), 0)";
 
-    @Query(value = "SELECT DAY(GETDATE()) AS ngay, " + SO_DON + DOANH_THU + " AS tongDoanhThu "
-            + "FROM hoa_don hd WHERE " + DON + " AND CAST(hd.ngay_tao AS DATE) = CAST(GETDATE() AS DATE) "
+    @Query(value = "SELECT DAY(" + GioVN.BAY_GIO + ") AS ngay, " + SO_DON + DOANH_THU + " AS tongDoanhThu "
+            + "FROM hoa_don hd WHERE " + DON + " AND CAST(DATEADD(HOUR, 7, hd.ngay_tao) AS DATE) = CAST(" + GioVN.BAY_GIO + " AS DATE) "
             + "HAVING COUNT(*) > 0", nativeQuery = true)
     List<Object[]> homNay();
 
     @Query(value = "SELECT " + SO_DON + DOANH_THU + " AS tongDoanhThu "
-            + "FROM hoa_don hd WHERE " + DON + " AND CAST(hd.ngay_tao AS DATE) BETWEEN ?1 AND ?2", nativeQuery = true)
+            + "FROM hoa_don hd WHERE " + DON + " AND CAST(DATEADD(HOUR, 7, hd.ngay_tao) AS DATE) BETWEEN ?1 AND ?2", nativeQuery = true)
     List<Object[]> theoNgay(Date from, Date to);
 
-    @Query(value = "SELECT MONTH(hd.ngay_tao) AS thang, "
+    @Query(value = "SELECT MONTH(DATEADD(HOUR, 7, hd.ngay_tao)) AS thang, "
             + "ISNULL(SUM(CASE WHEN hd.trang_thai = 3 THEN sl.soLuong END), 0) AS soSanPhamBan, "
             + "ISNULL(SUM(CASE WHEN hd.trang_thai = 3 THEN hd.tong_tien_ban_dau END), 0) AS tongGiaBan, "
             + "ISNULL(SUM(CASE WHEN hd.trang_thai = 3 THEN hd.tien_giam_gia END), 0) AS tongGiamGia, "
@@ -49,18 +52,18 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, Integer> {
             + "FROM hoa_don hd "
             + "LEFT JOIN (SELECT id_hoa_don, SUM(so_luong) AS soLuong FROM hoa_don_chi_tiet GROUP BY id_hoa_don) sl "
             + "  ON sl.id_hoa_don = hd.id_hoa_don "
-            + "WHERE " + DON + " AND MONTH(hd.ngay_tao) = ?1 AND YEAR(hd.ngay_tao) = ?2 "
-            + "GROUP BY MONTH(hd.ngay_tao) ORDER BY MONTH(hd.ngay_tao)", nativeQuery = true)
+            + "WHERE " + DON + " AND MONTH(DATEADD(HOUR, 7, hd.ngay_tao)) = ?1 AND YEAR(DATEADD(HOUR, 7, hd.ngay_tao)) = ?2 "
+            + "GROUP BY MONTH(DATEADD(HOUR, 7, hd.ngay_tao)) ORDER BY MONTH(DATEADD(HOUR, 7, hd.ngay_tao))", nativeQuery = true)
     List<Object[]> theoThang(int thang, int nam);
 
-    @Query(value = "SELECT MONTH(hd.ngay_tao) AS thang, "
+    @Query(value = "SELECT MONTH(DATEADD(HOUR, 7, hd.ngay_tao)) AS thang, "
             + "ISNULL(SUM(sl.soLuong), 0) AS soSanPhamBan, SUM(hd.tong_tien_ban_dau) AS tongGiaBan, "
             + "SUM(hd.tien_giam_gia) AS tongGiamGia, SUM(hd.tong_tien_phai_tra) AS tongDoanhThu "
             + "FROM hoa_don hd "
             + "LEFT JOIN (SELECT id_hoa_don, SUM(so_luong) AS soLuong FROM hoa_don_chi_tiet GROUP BY id_hoa_don) sl "
             + "  ON sl.id_hoa_don = hd.id_hoa_don "
-            + "WHERE YEAR(hd.ngay_tao) = ?1 AND hd.trang_thai = 3 "
-            + "GROUP BY MONTH(hd.ngay_tao) ORDER BY MONTH(hd.ngay_tao)", nativeQuery = true)
+            + "WHERE YEAR(DATEADD(HOUR, 7, hd.ngay_tao)) = ?1 AND hd.trang_thai = 3 "
+            + "GROUP BY MONTH(DATEADD(HOUR, 7, hd.ngay_tao)) ORDER BY MONTH(DATEADD(HOUR, 7, hd.ngay_tao))", nativeQuery = true)
     List<Object[]> theoNam(int nam);
 
     @Query(value = "SELECT sp.ma_san_pham as maSP, lsp.ten_loai_san_pham as loaiSP, sp.ten_san_pham as tenSP, cl.ten_chat_lieu as chatLieu, ms.ten_mau_sac as mauSac, kc.ten_kich_co as kichThuoc, spct.so_luong_ton as soLuongTon, "
@@ -78,13 +81,13 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, Integer> {
             + "ORDER BY soLuongBan DESC, spct.so_luong_ton ASC", nativeQuery = true)
     List<Object[]> tatCaSanPham();
 
-    @Query(value = "SELECT DISTINCT YEAR(ngay_tao) AS nam FROM hoa_don ORDER BY nam DESC", nativeQuery = true)
+    @Query(value = "SELECT DISTINCT YEAR(DATEADD(HOUR, 7, ngay_tao)) AS nam FROM hoa_don ORDER BY nam DESC", nativeQuery = true)
     List<Integer> loatNam();
 
     /** Single-row dashboard summary across all invoices (+ current-month revenue). */
     @Query(value = "SELECT "
             + DOANH_THU + " AS doanhThu, "
-            + "ISNULL(SUM(CASE WHEN hd.trang_thai = 3 AND MONTH(hd.ngay_tao) = MONTH(GETDATE()) AND YEAR(hd.ngay_tao) = YEAR(GETDATE()) THEN hd.tong_tien_phai_tra ELSE 0 END), 0) AS doanhThuThang, "
+            + "ISNULL(SUM(CASE WHEN hd.trang_thai = 3 AND MONTH(DATEADD(HOUR, 7, hd.ngay_tao)) = MONTH(" + GioVN.BAY_GIO + ") AND YEAR(DATEADD(HOUR, 7, hd.ngay_tao)) = YEAR(" + GioVN.BAY_GIO + ") THEN hd.tong_tien_phai_tra ELSE 0 END), 0) AS doanhThuThang, "
             + "COUNT(*) AS soDon, "
             + "SUM(CASE WHEN hd.trang_thai = 3 THEN 1 ELSE 0 END) AS donThanhCong, "
             + "SUM(CASE WHEN hd.trang_thai = 0 THEN 1 ELSE 0 END) AS donCho, "
@@ -97,7 +100,7 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, Integer> {
      * này theo ngày tạo hóa đơn]. Trả cả đơn đã chuyển Đã hủy nên không bị trừ hai lần.
      */
     @Query(value = "SELECT ISNULL(SUM(pt.so_tien_hoan), 0), "
-            + "ISNULL(SUM(CASE WHEN MONTH(hd.ngay_tao) = MONTH(GETDATE()) AND YEAR(hd.ngay_tao) = YEAR(GETDATE()) THEN pt.so_tien_hoan ELSE 0 END), 0) "
+            + "ISNULL(SUM(CASE WHEN MONTH(DATEADD(HOUR, 7, hd.ngay_tao)) = MONTH(" + GioVN.BAY_GIO + ") AND YEAR(DATEADD(HOUR, 7, hd.ngay_tao)) = YEAR(" + GioVN.BAY_GIO + ") THEN pt.so_tien_hoan ELSE 0 END), 0) "
             + "FROM phieu_tra_hang pt JOIN hoa_don hd ON hd.id_hoa_don = pt.id_hoa_don "
             + "WHERE pt.trang_thai = 4 AND pt.trang_thai_xoa = 0 AND hd.trang_thai = 3", nativeQuery = true)
     List<Object[]> tienHoanTra();
@@ -128,12 +131,12 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, Integer> {
 
     /** Monthly cash flow for a year: revenue, cost of goods (giá vốn), profit. */
     @Query(value = "SELECT m.thang, m.doanhThu, ISNULL(c.giaVon,0) AS giaVon, (m.doanhThu - ISNULL(c.giaVon,0)) AS loiNhuan FROM "
-            + "(SELECT MONTH(ngay_tao) AS thang, SUM(tong_tien_phai_tra) AS doanhThu FROM hoa_don "
-            + "  WHERE YEAR(ngay_tao) = ?1 AND trang_thai = 3 GROUP BY MONTH(ngay_tao)) m "
-            + "LEFT JOIN (SELECT MONTH(hd.ngay_tao) AS thang, SUM(hdct.so_luong * spct.gia_nhap) AS giaVon "
+            + "(SELECT MONTH(DATEADD(HOUR, 7, ngay_tao)) AS thang, SUM(tong_tien_phai_tra) AS doanhThu FROM hoa_don "
+            + "  WHERE YEAR(DATEADD(HOUR, 7, ngay_tao)) = ?1 AND trang_thai = 3 GROUP BY MONTH(DATEADD(HOUR, 7, ngay_tao))) m "
+            + "LEFT JOIN (SELECT MONTH(DATEADD(HOUR, 7, hd.ngay_tao)) AS thang, SUM(hdct.so_luong * spct.gia_nhap) AS giaVon "
             + "  FROM hoa_don hd JOIN hoa_don_chi_tiet hdct ON hd.id_hoa_don = hdct.id_hoa_don "
             + "  JOIN san_pham_chi_tiet spct ON spct.id_san_pham_chi_tiet = hdct.id_san_pham_chi_tiet "
-            + "  WHERE YEAR(hd.ngay_tao) = ?1 AND hd.trang_thai = 3 GROUP BY MONTH(hd.ngay_tao)) c ON c.thang = m.thang "
+            + "  WHERE YEAR(DATEADD(HOUR, 7, hd.ngay_tao)) = ?1 AND hd.trang_thai = 3 GROUP BY MONTH(DATEADD(HOUR, 7, hd.ngay_tao))) c ON c.thang = m.thang "
             + "ORDER BY m.thang", nativeQuery = true)
     List<Object[]> dongTien(int nam);
 
@@ -167,13 +170,13 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, Integer> {
     @Query(value = "SELECT TOP 6 t.ten, t.latest AS soLuong, "
             + "CASE WHEN t.prior = 0 THEN 100 ELSE (t.latest - t.prior) * 100 / t.prior END AS growth "
             + "FROM (SELECT sp.ten_san_pham AS ten, "
-            + "        SUM(CASE WHEN YEAR(hd.ngay_tao) = ?1 THEN hdct.so_luong ELSE 0 END) AS latest, "
-            + "        SUM(CASE WHEN YEAR(hd.ngay_tao) = ?1 - 1 THEN hdct.so_luong ELSE 0 END) AS prior "
+            + "        SUM(CASE WHEN YEAR(DATEADD(HOUR, 7, hd.ngay_tao)) = ?1 THEN hdct.so_luong ELSE 0 END) AS latest, "
+            + "        SUM(CASE WHEN YEAR(DATEADD(HOUR, 7, hd.ngay_tao)) = ?1 - 1 THEN hdct.so_luong ELSE 0 END) AS prior "
             + "      FROM hoa_don_chi_tiet hdct "
             + "      JOIN hoa_don hd ON hd.id_hoa_don = hdct.id_hoa_don "
             + "      JOIN san_pham_chi_tiet spct ON spct.id_san_pham_chi_tiet = hdct.id_san_pham_chi_tiet "
             + "      JOIN san_pham sp ON sp.id_san_pham = spct.id_san_pham "
-            + "      WHERE hd.trang_thai = 3 AND YEAR(hd.ngay_tao) IN (?1, ?1 - 1) "
+            + "      WHERE hd.trang_thai = 3 AND YEAR(DATEADD(HOUR, 7, hd.ngay_tao)) IN (?1, ?1 - 1) "
             + "      GROUP BY sp.ten_san_pham) t "
             + "WHERE t.latest > 0 ORDER BY growth DESC",
             nativeQuery = true)
@@ -191,7 +194,7 @@ public interface ThongKeRepository extends JpaRepository<HoaDon, Integer> {
             + "JOIN kich_co kc ON kc.id_kich_co = spct.id_kich_co "
             + "LEFT JOIN (SELECT hdct.id_san_pham_chi_tiet AS id, SUM(hdct.so_luong) AS daBan "
             + "           FROM hoa_don_chi_tiet hdct JOIN hoa_don hd ON hd.id_hoa_don = hdct.id_hoa_don "
-            + "           WHERE hd.trang_thai = 3 AND hd.ngay_tao >= DATEADD(DAY, -30, GETDATE()) "
+            + "           WHERE hd.trang_thai = 3 AND hd.ngay_tao >= DATEADD(DAY, -30, SYSUTCDATETIME()) "
             + "           GROUP BY hdct.id_san_pham_chi_tiet) b ON b.id = spct.id_san_pham_chi_tiet "
             + "WHERE spct.trang_thai_xoa = 0 "
             + "ORDER BY spct.so_luong_ton ASC, sp.ten_san_pham, kc.ten_kich_co", nativeQuery = true)
