@@ -4,6 +4,7 @@
 import { vnd, ngayGio } from '../../utils/format'
 import { moTaNgayGiao } from '../../utils/phiShip'
 import ThanhToanChuyenKhoan from './ThanhToanChuyenKhoan.vue'
+import GiaoLaiKhach from './GiaoLaiKhach.vue'
 
 defineProps({
   don: { type: Object, required: true },
@@ -19,6 +20,8 @@ const TT_THANH_TOAN = { 0: 'Chờ xác nhận', 1: 'Thành công', 2: 'Thất b�
     <div class="fw-semibold small mb-1">Chi tiết đơn hàng {{ don.ma }}</div>
     <!-- UC-AD-68: mã QR chuyển khoản lưu trong chi tiết đơn tới khi khách thanh toán / đơn hết hạn -->
     <ThanhToanChuyenKhoan :don="don" :tai-lai="taiLai" class="mb-2" @cap-nhat="d => emit('cap-nhat', d)" />
+    <!-- #163 UC-AD-97: giao không thành công — khách tự cập nhật SĐT / địa chỉ / ngày hẹn -->
+    <GiaoLaiKhach :don="don" @cap-nhat="d => emit('cap-nhat', d)" />
     <table class="table table-sm align-middle mb-2">
       <thead><tr class="small text-muted"><th>Sản phẩm</th><th class="text-end">Đơn giá</th><th class="text-center">SL</th><th class="text-end">Thành tiền</th></tr></thead>
       <tbody>

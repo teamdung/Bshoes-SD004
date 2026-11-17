@@ -49,4 +49,16 @@ public class HoaDonDto {
     private String qrGiaLap;
     /** UC-AD-51: hạn khách được yêu cầu trả hàng (Instant ISO) — chỉ có với đơn Hoàn thành. */
     private String hanTraHang;
+    /** UC-AD-96: các lần giao (thất bại / thành công) và số lần giao thất bại. */
+    private List<LanGiaoHangDto> lanGiao;
+    private Integer soLanGiaoThatBai;
+    /** UC-AD-97: sau lần giao thất bại gần nhất khách đã tự cập nhật SĐT / địa chỉ / ngày hẹn. */
+    private Boolean khachDaCapNhat;
+    /** UC-AD-99: chi phí giao thất bại (ship 2 chiều), tiền phải hoàn / lúc đã hoàn, hạn khách đến lấy hàng (ISO). */
+    private BigDecimal chiPhiHoanHang;
+    private BigDecimal tienHoan;
+    private String ngayHoanTien;
+    private String hanLayHang;
+    /** UC-MH-04: số đơn khách này / SĐT này đã boom (chỉ tính cho đơn online đang chờ xác nhận / đã xác nhận). */
+    private Integer soLanBoom;
 }

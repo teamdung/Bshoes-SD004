@@ -48,6 +48,10 @@ public class KhachHang {
     @Column(name = "diem_tich_luy", nullable = false)
     private Integer diemTichLuy = 0;
 
+    /** UC-MH-04: lúc quản lý gỡ hạn chế COD — chỉ đếm đơn boom hàng sau mốc này. */
+    @Column(name = "go_han_che_cod_luc")
+    private java.time.Instant goHanCheCodLuc;
+
     @Column(name = "email", length = 100)
     private String email;
 

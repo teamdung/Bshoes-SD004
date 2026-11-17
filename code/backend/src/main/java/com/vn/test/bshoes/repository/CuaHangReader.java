@@ -274,7 +274,7 @@ public class CuaHangReader {
                 ban AS (
                   SELECT v.id_san_pham, SUM(ct.so_luong) AS da_ban
                   FROM hoa_don_chi_tiet ct
-                    JOIN hoa_don h ON h.id_hoa_don = ct.id_hoa_don AND h.trang_thai <> 4
+                    JOIN hoa_don h ON h.id_hoa_don = ct.id_hoa_don AND h.trang_thai NOT IN (4, 5, 6, 7)
                     JOIN san_pham_chi_tiet v ON v.id_san_pham_chi_tiet = ct.id_san_pham_chi_tiet
                   WHERE v.id_san_pham IN (SELECT id_san_pham FROM mau)
                   GROUP BY v.id_san_pham

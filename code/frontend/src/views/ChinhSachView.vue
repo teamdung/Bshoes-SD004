@@ -103,6 +103,17 @@ const mienPhi = computed(() => mienPhiThapNhat(cs.value?.phiShip))
                 <li>Hàng đặt trước giao khi hàng về, theo ngày dự kiến ghi trên sản phẩm.</li>
                 <li>Khách kiểm tra hàng khi nhận; xác nhận "Đã nhận hàng" trong mục Đơn hàng của tôi.</li>
               </ul>
+              <!-- #165 UC-AD-99: chính sách giao hàng không thành công (thông số lấy từ cấu hình server) -->
+              <h2 class="h6 fw-bold mt-3" data-testid="cs-giao-that-bai">Giao hàng không thành công</h2>
+              <ul class="mb-0">
+                <li>Đơn vị vận chuyển giao lại <b>tối đa 3 lần</b>. Sau mỗi lần không thành công, bạn có thể cập nhật số điện thoại, địa chỉ nhận (trong cùng tỉnh / thành) hoặc hẹn ngày giao lại trong mục Đơn hàng của tôi.</li>
+                <li>Lần thứ 3 không giao được, hoặc khách từ chối nhận hàng, đơn được hoàn về cửa hàng.</li>
+                <li>Đơn thanh toán khi nhận hàng (COD): không phát sinh tiền phải hoàn.</li>
+                <li>Đơn đã thanh toán trước (chuyển khoản / VNPay): cửa hàng hoàn
+                  <template v-if="cs.truPhiShipLoiKhach">số tiền đã trả <b>sau khi trừ phí vận chuyển</b> nếu lỗi do khách (không liên lạc được, không nghe máy, từ chối nhận); các trường hợp khác hoàn đủ.</template>
+                  <template v-else><b>đủ số tiền đã thanh toán</b>.</template></li>
+                <li>Mua tại cửa hàng và nhờ giao: hàng được giữ tại cửa hàng <b>{{ cs.giuHangNgay }} ngày</b> để bạn đến nhận; quá hạn, đơn bị hủy và cửa hàng hoàn lại số tiền đã trả.</li>
+              </ul>
             </template>
 
             <!-- THANH TOÁN -->

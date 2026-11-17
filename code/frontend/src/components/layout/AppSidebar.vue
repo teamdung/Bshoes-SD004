@@ -1,6 +1,7 @@
 <script setup>
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { useDoiSoat } from '../../composables/useDoiSoat'
 import { useLayout } from '../../composables/useLayout'
 import { useAuth } from '../../composables/useAuth'
 import { SCREENS } from '../../config/screens'
@@ -15,6 +16,11 @@ const navItems = computed(() =>
     .map(s => ({ to: s.to, icon: s.icon, label: s.label, exact: s.to === '/' }))
 )
 async function doLogout() { await logout(); router.push('/login') }
+
+// #161: số đơn COD cần đối soát hiện cạnh "Đơn giao hàng"; tải lại mỗi lần đổi màn
+const { ds: doiSoat, taiLai } = useDoiSoat()
+const route = useRoute()
+watch(() => route.path, () => { if (allowed.value.includes('don-hang')) taiLai() }, { immediate: true })
 </script>
 
 <template>
@@ -32,6 +38,8 @@ async function doLogout() { await logout(); router.push('/login') }
       >
         <i :class="['bi', item.icon]"></i>
         <span class="nav-label">{{ item.label }}</span>
+        <span v-if="item.to === '/don-hang' && doiSoat.length" class="nav-dem" data-testid="dem-doi-soat"
+              :title="`${doiSoat.length} đơn cần đối soát`">{{ doiSoat.length }}</span>
       </router-link>
     </nav>
 
@@ -101,6 +109,8 @@ async function doLogout() { await logout(); router.push('/login') }
   margin-top: var(--sp-2);
 }
 
+.nav-dem { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #F5B301; color: #1F2933; font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.collapsed .nav-dem { position: absolute; margin: 0; transform: translate(10px, -10px); }
 /* collapsed: hide labels, center icons */
 .collapsed .nav-label { display: none; }
 .collapsed .nav-link-item { justify-content: center; padding: 10px 0; gap: 0; }

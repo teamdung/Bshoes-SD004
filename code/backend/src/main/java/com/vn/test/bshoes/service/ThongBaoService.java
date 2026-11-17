@@ -92,6 +92,44 @@ public class ThongBaoService {
         }
     }
 
+    /**
+     * UC-AD-97: shipper vừa báo giao thất bại — nêu lý do, số lần giao còn lại và hạn 48 giờ để khách cập nhật
+     * SĐT / địa chỉ / ngày hẹn; hoặc báo đơn được hoàn về cửa hàng (lần thứ 3 / từ chối nhận).
+     */
+    public void giaoThatBai(HoaDon h, int lanThatBai, String lyDo, int conLai, boolean hoanHang) {
+        String ma = h.getMaHoaDon();
+        if (hoanHang) {
+            ghi(h, "Đơn " + ma + " không giao được, đang hoàn về cửa hàng",
+                    "Đơn " + ma + " giao không thành công lần " + lanThatBai + " (" + lyDo + ") nên được hoàn về cửa hàng. "
+                            + "Nếu đã thanh toán trước, cửa hàng sẽ liên hệ hoàn tiền cho bạn.");
+        } else {
+            ghi(h, "Đơn " + ma + " giao không thành công (lần " + lanThatBai + ")",
+                    "Đơn vị vận chuyển chưa giao được đơn " + ma + ": " + lyDo + ". Cửa hàng sẽ giao lại (còn " + conLai
+                            + " lần). Trong 48 giờ, bạn có thể cập nhật số điện thoại, địa chỉ nhận hoặc hẹn ngày giao lại "
+                            + "trong mục Đơn hàng của tôi.");
+        }
+    }
+
+    /** UC-AD-99: đơn quầy giao thất bại, hàng đã về cửa hàng — mời khách đến lấy trước hạn. */
+    public void choKhachLay(HoaDon h, Instant han) {
+        String ngay = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).format(han);
+        ghi(h, "Đơn " + h.getMaHoaDon() + " đang chờ bạn đến lấy tại cửa hàng",
+                "Đơn " + h.getMaHoaDon() + " giao không thành công nên cửa hàng giữ hàng cho bạn tới hết ngày " + ngay
+                        + ". Quá hạn, đơn sẽ bị hủy và cửa hàng hoàn lại số tiền bạn đã trả.");
+    }
+
+    /** UC-AD-99: đơn trả trước giao thất bại đã về kho — báo số tiền sẽ được hoàn. */
+    public void seHoanTien(HoaDon h, BigDecimal soTien) {
+        ghi(h, "Đơn " + h.getMaHoaDon() + " sẽ được hoàn " + vnd(soTien),
+                "Đơn " + h.getMaHoaDon() + " giao không thành công và đã hoàn về cửa hàng. Cửa hàng sẽ hoàn cho bạn " + vnd(soTien) + ".");
+    }
+
+    /** UC-AD-99: cửa hàng đã hoàn tiền cho đơn giao thất bại. */
+    public void daHoanTien(HoaDon h, BigDecimal soTien) {
+        ghi(h, "Đã hoàn " + vnd(soTien) + " cho đơn " + h.getMaHoaDon(),
+                "Cửa hàng đã hoàn " + vnd(soTien) + " cho đơn " + h.getMaHoaDon() + " giao không thành công.");
+    }
+
     /** Khách vừa đặt đơn online (đơn mới ở trạng thái Chờ xác nhận). */
     public void datDon(HoaDon h) {
         datDon(h, null);

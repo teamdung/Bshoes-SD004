@@ -19,9 +19,19 @@ public class HoaDonController {
     private final HoaDonService service;
     private final com.vn.test.bshoes.service.VanChuyenService vanChuyen;
 
-    public HoaDonController(HoaDonService service, com.vn.test.bshoes.service.VanChuyenService vanChuyen) {
+    public HoaDonController(HoaDonService service, com.vn.test.bshoes.service.VanChuyenService vanChuyen,
+                            com.vn.test.bshoes.service.DonTuHoanThanhJob tuHoanThanh) {
         this.service = service;
         this.vanChuyen = vanChuyen;
+        this.tuHoanThanh = tuHoanThanh;
+    }
+
+    private final com.vn.test.bshoes.service.DonTuHoanThanhJob tuHoanThanh;
+
+    /** #161 UC-AD-95: đơn COD đang giao quá hạn tự hoàn thành mà còn tiền chưa thu — cần đối soát. */
+    @GetMapping("/can-doi-soat")
+    public List<HoaDonDto> canDoiSoat() {
+        return service.canDoiSoat(tuHoanThanh.mocDuNgay());
     }
 
     @GetMapping
@@ -127,6 +137,37 @@ public class HoaDonController {
     public HoaDonDto daGiao(@PathVariable int id,
                             @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
         return service.daGiao(id, staff(null, s));
+    }
+
+    /** UC-AD-96: ghi một lần giao thất bại (lý do, ghi chú, ngày hẹn giao lại yyyy-MM-dd). */
+    public record GiaoThatBaiRequest(String lyDo, String ghiChu, java.time.LocalDate ngayHenGiaoLai) {
+    }
+
+    /** UC-AD-98: đã nhận lại hàng của đơn Đang hoàn hàng (cộng tồn, trả voucher / suất / điểm). */
+    @PostMapping("/{id}/nhan-lai-hang")
+    public HoaDonDto nhanLaiHang(@PathVariable int id,
+                                 @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.nhanLaiHang(id, staff(null, s));
+    }
+
+    /** UC-AD-99: đã hoàn tiền cho khách (đơn trả trước đã hoàn hàng). */
+    @PostMapping("/{id}/xac-nhan-hoan-tien")
+    public HoaDonDto xacNhanHoanTien(@PathVariable int id,
+                                     @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.xacNhanHoanTien(id, staff(null, s));
+    }
+
+    /** UC-AD-99: khách đến cửa hàng lấy hàng (đơn quầy Chờ khách lấy). */
+    @PostMapping("/{id}/khach-lay-hang")
+    public HoaDonDto khachLayHang(@PathVariable int id,
+                                  @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.khachLayHang(id, staff(null, s));
+    }
+
+    @PostMapping("/{id}/giao-that-bai")
+    public HoaDonDto giaoThatBai(@PathVariable int id, @RequestBody GiaoThatBaiRequest req,
+                                 @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.giaoThatBai(id, req.lyDo(), req.ghiChu(), req.ngayHenGiaoLai(), staff(null, s));
     }
 
     /** Trả cả hóa đơn Hoàn thành (hoàn kho, chuyển Đã hủy). */

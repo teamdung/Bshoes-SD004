@@ -24,6 +24,13 @@ public class GioHangController {
     private final SessionRegistry sessions;
     private final com.vn.test.bshoes.service.GioHangKiemTraService gioHangKiemTra;
     private final com.vn.test.bshoes.service.GioHangKhachService gioHangKhach;
+    /** UC-MH-04 (setter: test dựng controller bằng constructor không phải đổi). */
+    private com.vn.test.bshoes.service.BoomHangService boomHangService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setBoomHangService(com.vn.test.bshoes.service.BoomHangService boomHangService) {
+        this.boomHangService = boomHangService;
+    }
 
     public GioHangController(HoaDonService hoaDonService, com.vn.test.bshoes.service.GiaBanService giaBanService,
                              SessionRegistry sessions,
@@ -124,6 +131,27 @@ public class GioHangController {
     }
 
     /** Khách xác nhận đã nhận hàng (Đang giao → Hoàn thành); phải đúng SĐT chủ đơn. */
+    /** UC-AD-97: khách cập nhật SĐT / địa chỉ cụ thể / ngày hẹn cho đơn đang giao lại. Chủ đơn: token khách hoặc SĐT. */
+    public record CapNhatGiaoLaiRequest(String soDienThoaiMoi, String diaChiCuThe, java.time.LocalDate ngayHenGiaoLai) {
+    }
+
+    @PutMapping("/giao-lai/{idHoaDon}")
+    public HoaDonDto capNhatGiaoLai(@PathVariable int idHoaDon, @RequestParam(required = false) String soDienThoai,
+                                    @RequestBody CapNhatGiaoLaiRequest req,
+                                    @RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        return hoaDonService.khachCapNhatGiaoLai(idHoaDon, s == null ? null : s.idKhachHang(), soDienThoai,
+                req.soDienThoaiMoi(), req.diaChiCuThe(), req.ngayHenGiaoLai());
+    }
+
+    /** UC-MH-04: SĐT / tài khoản này còn được chọn COD không (chỉ trả có / không, không lộ số lần). */
+    @GetMapping("/cod-duoc")
+    public java.util.Map<String, Object> codDuoc(@RequestParam(required = false) String soDienThoai,
+                                                 @RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        return java.util.Map.of("codDuoc", boomHangService == null || !boomHangService.chanCod(s == null ? null : s.idKhachHang(), soDienThoai));
+    }
+
     @PutMapping("/nhan-hang/{idHoaDon}")
     public HoaDonDto nhanHang(@PathVariable int idHoaDon, @RequestParam(required = false) String soDienThoai) {
         return hoaDonService.khachNhanHang(idHoaDon, soDienThoai);

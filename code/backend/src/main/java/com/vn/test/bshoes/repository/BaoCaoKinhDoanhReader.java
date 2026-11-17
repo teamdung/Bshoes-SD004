@@ -61,6 +61,13 @@ public class BaoCaoKinhDoanhReader {
                 tu, den);
     }
 
+    /** UC-AD-99: đơn có chi phí giao thất bại (COD hoàn về), tính theo ngày nhận lại hàng (ngay_cap_nhat của đơn Đã hoàn hàng). */
+    public com.vn.test.bshoes.dto.BaoCaoKinhDoanhDto.GiaoThatBai giaoThatBai(Timestamp tu, Timestamp den) {
+        return jdbc.queryForObject("SELECT COUNT(*), ISNULL(SUM(hd.chi_phi_hoan_hang), 0) FROM hoa_don hd "
+                        + "WHERE hd.chi_phi_hoan_hang IS NOT NULL AND hd.ngay_cap_nhat >= ? AND hd.ngay_cap_nhat < ?",
+                (rs, i) -> new com.vn.test.bshoes.dto.BaoCaoKinhDoanhDto.GiaoThatBai(rs.getInt(1), rs.getBigDecimal(2)), tu, den);
+    }
+
     /** Số đơn và số đơn Đã hủy theo kênh, bỏ giỏ chờ ở quầy (trang_thai 0 tại quầy). */
     public List<DongHuy> huy(Timestamp tu, Timestamp den) {
         return jdbc.query("SELECT hd.loai_hoa_don, COUNT(*), SUM(CASE WHEN hd.trang_thai = " + HUY + " THEN 1 ELSE 0 END) "

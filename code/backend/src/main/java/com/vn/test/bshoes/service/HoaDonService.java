@@ -53,6 +53,35 @@ public interface HoaDonService {
     HoaDonDto daGiao(int idHoaDon, Integer idNhanVien);
 
     /**
+     * UC-AD-96: shipper báo giao thất bại cho đơn Đang giao — ghi một lần giao kèm lý do, ghi chú, ngày hẹn
+     * giao lại. Đơn vẫn Đang giao; lần thất bại thứ 3 hoặc khách từ chối nhận thì chuyển Đang hoàn hàng.
+     */
+    HoaDonDto giaoThatBai(int idHoaDon, String lyDo, String ghiChu, java.time.LocalDate ngayHenGiaoLai, Integer idNhanVien);
+
+    /**
+     * UC-AD-98: nhân viên đã nhận lại hàng của đơn Đang hoàn hàng — cộng lại tồn, trả suất khuyến mãi,
+     * lượt voucher, điểm khách đã dùng (không cộng điểm thưởng); chuyển Đã hoàn hàng.
+     */
+    HoaDonDto nhanLaiHang(int idHoaDon, Integer idNhanVien);
+
+    /** UC-AD-99: nhân viên đã hoàn tiền cho đơn trả trước đã hoàn hàng — các dòng thanh toán chuyển Hoàn tiền. */
+    HoaDonDto xacNhanHoanTien(int idHoaDon, Integer idNhanVien);
+
+    /** UC-AD-99: khách đến cửa hàng lấy hàng của đơn quầy Chờ khách lấy — thu nốt phần còn thiếu, Hoàn thành. */
+    HoaDonDto khachLayHang(int idHoaDon, Integer idNhanVien);
+
+    /** UC-AD-99: đơn quầy Chờ khách lấy quá hạn {@code bayGio} — hoàn phần đã trả, trả kho / voucher / suất, hủy. */
+    int huyDonQuaHanLayHang(java.time.Instant bayGio);
+
+    /**
+     * UC-AD-97: khách tự cập nhật đơn đang giao lại (đã có lần giao thất bại): SĐT người nhận, địa chỉ cụ thể
+     * (giữ tỉnh / thành — không đổi phí ship), ngày hẹn giao lại. Chủ đơn: tài khoản (idKhachHang) hoặc SĐT
+     * đang ghi trên đơn. Đơn đã chuyển hoàn hàng thì không sửa được. Tham số null = không đổi.
+     */
+    HoaDonDto khachCapNhatGiaoLai(int idHoaDon, Integer idKhachHang, String soDienThoaiXacThuc,
+                                  String soDienThoaiMoi, String diaChiCuThe, java.time.LocalDate ngayHenGiaoLai);
+
+    /**
      * Khách đặt hàng online từ giỏ hàng: tạo hoá đơn Online "Chờ xác nhận" (COD, chưa
      * thanh toán), trừ kho atomically từng dòng. Không đi qua {@link #createEmpty} vì giới
      * hạn 3 hoá đơn chờ là quy tắc của quầy, không áp cho khách.
@@ -122,10 +151,14 @@ public interface HoaDonService {
     HoaDonDto doiSangCod(int idHoaDon, String soDienThoai);
 
     /**
-     * UC-AD-51: chuyển Hoàn thành các đơn Đang giao từ trước {@code moc} mà khách không khiếu nại:
-     * thu COD còn thiếu như daGiao, ghi lịch sử "Hệ thống". Trả về số đơn đã hoàn thành.
+     * UC-AD-51: chuyển Hoàn thành các đơn Đang giao từ trước {@code moc} mà khách không khiếu nại,
+     * ghi lịch sử "Hệ thống". Trả về số đơn đã hoàn thành. #161 UC-AD-95: chỉ đơn đã thu đủ tiền; đơn
+     * còn COD chưa thu giữ Đang giao (không ghi khống tiền mặt), lịch sử ghi một lần "Cần đối soát".
      */
     int tuHoanThanhDonDaGiao(java.time.Instant moc);
+
+    /** #161 UC-AD-95: đơn COD Đang giao từ trước {@code moc} còn tiền chưa thu — nhân viên cần đối soát. */
+    List<HoaDonDto> canDoiSoat(java.time.Instant moc);
 
     /**
      * Trả cả hóa đơn đã Hoàn thành: hoàn kho, chuyển Đã hủy (4) để rút khỏi doanh thu,

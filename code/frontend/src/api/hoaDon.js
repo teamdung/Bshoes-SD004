@@ -8,6 +8,8 @@ export const hoaDonApi = {
   cart: () => http.get('/hoa-don/cart').then(r => r.data),
   findAll: () => http.get('/hoa-don').then(r => r.data),
   findById: (id) => http.get(`/hoa-don/${id}`).then(r => r.data),
+  // #161: đơn COD quá hạn tự hoàn thành mà còn tiền chưa thu
+  canDoiSoat: () => http.get('/hoa-don/can-doi-soat').then(r => r.data),
   scanByMa: (ma) => http.get('/san-pham-chi-tiet/by-ma/' + encodeURIComponent(ma)).then(r => r.data),
   // --- POS write flow (server-backed cart + payment) ---
   // UC-AD-91: báo giá hãng vận chuyển (mô phỏng) cho đơn giao tạo tại quầy
@@ -25,6 +27,13 @@ export const hoaDonApi = {
   xacNhan: (id) => http.post(`/hoa-don/${id}/xac-nhan`).then(r => r.data),
   dangGiao: (id) => http.post(`/hoa-don/${id}/dang-giao`).then(r => r.data),
   daGiao: (id) => http.post(`/hoa-don/${id}/da-giao`).then(r => r.data),
+  // #162 UC-AD-96: shipper báo giao thất bại { lyDo, ghiChu, ngayHenGiaoLai }
+  giaoThatBai: (id, body) => http.post(`/hoa-don/${id}/giao-that-bai`, body).then(r => r.data),
+  // #164 UC-AD-98: hàng hoàn đã về kho — cộng tồn, trả voucher / suất / điểm
+  nhanLaiHang: (id) => http.post(`/hoa-don/${id}/nhan-lai-hang`).then(r => r.data),
+  // #165 UC-AD-99: đã hoàn tiền cho khách / khách đến cửa hàng lấy hàng
+  xacNhanHoanTien: (id) => http.post(`/hoa-don/${id}/xac-nhan-hoan-tien`).then(r => r.data),
+  khachLayHang: (id) => http.post(`/hoa-don/${id}/khach-lay-hang`).then(r => r.data),
   // Chuyển khoản online chờ xác nhận (UC-MH-03)
   xacNhanThanhToan: (idThanhToan, maGiaoDich) => http.post(`/hoa-don/thanh-toan/${idThanhToan}/xac-nhan`, null, { params: maGiaoDich ? { maGiaoDich } : {} }).then(r => r.data),
   thanhToanThatBai: (idThanhToan) => http.post(`/hoa-don/thanh-toan/${idThanhToan}/that-bai`).then(r => r.data),

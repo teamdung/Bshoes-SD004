@@ -636,6 +636,8 @@ CREATE TABLE khach_hang
 
     /* UC-AD-60: điểm thưởng hiện có (1 điểm = 1.000 ₫ khi dùng). Không bao giờ âm. */
     diem_tich_luy INT NOT NULL DEFAULT 0,
+    /* UC-MH-04: quản lý gỡ hạn chế COD lúc này — chỉ đếm đơn boom hàng sau mốc (NULL = chưa gỡ lần nào). */
+    go_han_che_cod_luc DATETIME NULL,
 
     nguoi_tao_ma NVARCHAR(50),
     nguoi_cap_nhat NVARCHAR(50),
@@ -1010,6 +1012,12 @@ CREATE TABLE hoa_don
     ngay_giao_du_kien DATE NULL,
     /* UC-AD-91: hãng vận chuyển của đơn giao tạo tại quầy (GHTK / GHN / GRAB / AHAMOVE); NULL = cửa hàng tự giao. */
     don_vi_van_chuyen VARCHAR(20) NULL,
+    /* UC-AD-99: giao thất bại — chi phí ship 2 chiều cửa hàng chịu (đơn COD), số tiền phải hoàn cho khách
+       (đơn trả trước / đơn quầy quá hạn lấy), lúc đã hoàn tiền, hạn khách đến lấy hàng (đơn quầy, trạng thái 7). */
+    chi_phi_hoan_hang DECIMAL(19,2) NULL,
+    tien_hoan DECIMAL(19,2) NULL,
+    ngay_hoan_tien DATETIME NULL,
+    han_lay_hang DATETIME NULL,
 
     ten_nguoi_nhan NVARCHAR(100),
     so_dien_thoai VARCHAR(20),
@@ -1073,8 +1081,10 @@ CREATE TABLE hoa_don
             AND tien_giam_diem >= 0
         ),
 
+    -- 5 = Đang hoàn hàng (giao thất bại, hàng đang về kho — UC-AD-96 / UC-AD-98), 6 = Đã hoàn hàng (đã nhận lại, cộng tồn),
+    -- 7 = Chờ khách lấy (đơn mua tại quầy giao thất bại, hàng giữ ở cửa hàng — UC-AD-99)
     CONSTRAINT CK_hoa_don_trang_thai
-        CHECK (trang_thai IN (0,1,2,3,4))
+        CHECK (trang_thai IN (0,1,2,3,4,5,6,7))
 );
 GO
 
@@ -1291,6 +1301,48 @@ CREATE TABLE lich_su_hoa_don
     CONSTRAINT FK_lshd_nhan_vien
         FOREIGN KEY (id_nhan_vien)
         REFERENCES nhan_vien(id_nhan_vien)
+);
+GO
+
+
+/*
+    UC-AD-96: các lần giao hàng của đơn có giao (COD, trả trước, mua tại quầy cần ship).
+    Mỗi lần shipper báo giao thất bại là một dòng THAT_BAI kèm lý do; giao lại thành công sau đó
+    ghi một dòng THANH_CONG. Tối đa 3 lần giao; lần thất bại thứ 3 hoặc khách từ chối nhận thì
+    đơn chuyển Đang hoàn hàng (hoa_don.trang_thai = 5).
+*/
+CREATE TABLE lan_giao_hang
+(
+    id_lan_giao_hang INT IDENTITY(1,1) NOT NULL,
+
+    id_hoa_don INT NOT NULL,
+    lan_thu INT NOT NULL,
+
+    thoi_gian DATETIME NOT NULL DEFAULT GETDATE(),
+
+    ket_qua VARCHAR(20) NOT NULL,
+    ly_do VARCHAR(30) NULL,
+    ghi_chu NVARCHAR(255) NULL,
+    nguoi_ghi NVARCHAR(100) NULL,
+    ngay_hen_giao_lai DATE NULL,
+    -- UC-AD-97: khách tự cập nhật SĐT / địa chỉ / ngày hẹn sau lần thất bại này (tóm tắt cho nhân viên)
+    khach_cap_nhat NVARCHAR(255) NULL,
+
+    CONSTRAINT PK_lan_giao_hang
+        PRIMARY KEY (id_lan_giao_hang),
+
+    CONSTRAINT FK_lgh_hoa_don
+        FOREIGN KEY (id_hoa_don)
+        REFERENCES hoa_don(id_hoa_don),
+
+    CONSTRAINT CK_lgh_ket_qua
+        CHECK (ket_qua IN ('THAT_BAI', 'THANH_CONG')),
+
+    CONSTRAINT CK_lgh_ly_do
+        CHECK (ly_do IS NULL OR ly_do IN ('KHONG_LIEN_LAC_DUOC', 'KHONG_NGHE_MAY', 'HEN_NGAY_KHAC', 'SAI_DIA_CHI', 'TU_CHOI_NHAN', 'KHAC')),
+
+    CONSTRAINT CK_lgh_lan_thu
+        CHECK (lan_thu >= 1)
 );
 GO
 

@@ -16,6 +16,9 @@ import { crudErrorMessage } from '../composables/useCrud'
 import { diaChiApi } from '../api/diaChi'
 import ChonDiaChi from '../components/ui/ChonDiaChi.vue'
 import { loiDiaChi, loiHoSo } from '../utils/taiKhoan'
+import CanhBaoBoom from '../components/ui/CanhBaoBoom.vue'
+import { khachHangApi } from '../api/khachHang'
+import { useAuth } from '../composables/useAuth'
 
 const { keyword, filtered, add, update, remove, load, isDemo } = useKhachHang()
 const { trang, dong, batDau } = usePhanTrang(filtered)
@@ -35,6 +38,20 @@ const form = ref(blankForm())
 const selectedId = ref(null)
 const confirmOpen = ref(false)
 const target = ref(null)
+
+// #166 UC-MH-04: khách boom hàng — cảnh báo + quản lý (vào được màn Nhân viên: MANAGER / ADMIN) gỡ hạn chế COD.
+// Server vẫn kiểm tra vai trò, nút chỉ ẩn bớt cho nhân viên thường.
+const { can } = useAuth()
+const boomKq = ref(null)
+const boomRef = ref(null)
+async function goHanCheCod() {
+  if (!confirm(`Gỡ hạn chế COD cho ${form.value.ten}? Bộ đếm boom hàng tính lại từ bây giờ.`)) return
+  try {
+    await khachHangApi.goHanCheCod(form.value.id)
+    notify('Đã gỡ hạn chế COD', 'success')
+    await boomRef.value?.tai()
+  } catch (e) { notify(crudErrorMessage(e), 'warning') }
+}
 
 function selectRow(row) {
   selectedId.value = row.id
@@ -190,6 +207,12 @@ async function removeAddr(a) {
       </div>
 
       <InspectorPanel :tab-label="form.id ? 'Sửa khách hàng' : 'Thêm khách hàng'" title="Thông tin khách hàng">
+        <template v-if="form.id">
+          <CanhBaoBoom ref="boomRef" :id-khach-hang="form.id" @ket-qua="k => boomKq = k" />
+          <button v-if="boomKq && boomKq.chanCod && can('nhan-vien')" class="btn btn-sm btn-outline-danger w-100 mb-2" data-testid="go-han-che" @click="goHanCheCod">
+            <i class="bi bi-unlock"></i> Gỡ hạn chế COD
+          </button>
+        </template>
         <!-- Mã do server sinh ("KH" + id) khi tạo, nên hiển thị dạng chữ chứ không phải ô nhập. -->
         <InspectorField label="Mã KH">
           <p class="ins-static" :class="{ 'chua-co': !form.ma }">{{ form.ma || 'Tự sinh khi lưu' }}</p>

@@ -21,7 +21,11 @@ public record BaoCaoKinhDoanhDto(
         List<TraSanPham> traTheoSanPham,
         List<TraLyDo> traTheoLyDo,
         List<BanCham> banCham,
-        TonKho tonKho) {
+        TonKho tonKho,
+        GiaoThatBai giaoThatBai) {
+
+    /** UC-AD-99: đơn COD giao thất bại đã hoàn về trong kỳ và chi phí ship 2 chiều cửa hàng chịu. */
+    public record GiaoThatBai(int soDon, BigDecimal chiPhi) {}
 
     /** Một kỳ (ngày yyyy-MM-dd hoặc tháng yyyy-MM). taiQuay / online là doanh thu thuần của kênh. */
     public record Ky(String ky, BigDecimal taiQuay, BigDecimal online, BigDecimal doanhThu,
