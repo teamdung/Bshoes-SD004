@@ -85,8 +85,37 @@ public class NhanVienServiceImpl implements NhanVienService {
                 e.getTrangThai(),
                 e.getIdVaiTro() != null ? e.getIdVaiTro().getId() : null,
                 null,
-                null
+                null,
+                e.getNgaySinh() != null ? java.time.LocalDate.ofInstant(e.getNgaySinh(), java.time.ZoneOffset.UTC).toString() : null,
+                e.getDiaChi(),
+                e.getAnh()
         );
+    }
+
+    /** #182: ngày sinh lưu cột DATE — ghi nửa đêm UTC của ngày đó để không lệch ngày khi đổi múi giờ. */
+    private static Instant ngaySinh(String s) {
+        if (!StringUtils.hasText(s)) return null;
+        java.time.LocalDate d;
+        try { d = java.time.LocalDate.parse(s.trim().substring(0, Math.min(10, s.trim().length()))); }
+        catch (RuntimeException ex) { throw new IllegalArgumentException("Ngày sinh không hợp lệ"); }
+        java.time.LocalDate homNay = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        if (d.isAfter(homNay)) throw new IllegalArgumentException("Ngày sinh không được sau hôm nay");
+        if (d.isAfter(homNay.minusYears(15))) throw new IllegalArgumentException("Nhân viên phải từ đủ 15 tuổi");
+        if (d.getYear() < 1900) throw new IllegalArgumentException("Ngày sinh không hợp lệ");
+        return d.atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+    }
+
+    /** #182: địa chỉ tối đa 255 ký tự, ảnh là đường dẫn upload hoặc http(s). */
+    private static void ganThongTinThem(NhanVienDto dto, NhanVien e) {
+        String dc = clean(dto.getDiaChi());
+        if (dc != null && dc.length() > 255) throw new IllegalArgumentException("Địa chỉ tối đa 255 ký tự");
+        String anh = clean(dto.getAnh());
+        if (anh != null && (anh.length() > 500 || !(anh.startsWith("/") || anh.startsWith("http://") || anh.startsWith("https://")))) {
+            throw new IllegalArgumentException("Ảnh đại diện không hợp lệ");
+        }
+        e.setNgaySinh(ngaySinh(dto.getNgaySinh()));
+        e.setDiaChi(dc);
+        e.setAnh(anh);
     }
 
     /**
@@ -251,6 +280,7 @@ public class NhanVienServiceImpl implements NhanVienService {
         e.setSoDienThoai(dto.getSdt());
         e.setCccd(dto.getCccd());
         e.setGioiTinh(dto.getGioiTinh());
+        ganThongTinThem(dto, e);
         e.setMatKhau(PasswordHasher.hash(dto.getMatKhau()));
         e.setTrangThai(dto.getTrangThai() == null ? Boolean.TRUE : dto.getTrangThai());
         e.setTrangThaiXoa(false);
@@ -292,6 +322,7 @@ public class NhanVienServiceImpl implements NhanVienService {
         e.setSoDienThoai(dto.getSdt());
         e.setCccd(dto.getCccd());
         e.setGioiTinh(dto.getGioiTinh());
+        ganThongTinThem(dto, e);
         // Để trống = giữ nguyên mật khẩu hiện tại.
         if (StringUtils.hasText(dto.getMatKhau())) e.setMatKhau(PasswordHasher.hash(dto.getMatKhau()));
         if (dto.getTrangThai() != null) e.setTrangThai(dto.getTrangThai());
@@ -311,6 +342,26 @@ public class NhanVienServiceImpl implements NhanVienService {
         // Quyền suy ra từ vai trò (HardcodedPermissions), nên đổi vai trò là đổi quyền luôn.
         NhanVienDto kq = toDto(repo.save(e));
         if (huyPhien) huyPhien(e.getId());
+        return kq;
+    }
+
+    @Override
+    @Transactional
+    public NhanVienDto doiTrangThai(int id, boolean dangLam) {
+        NhanVien e = timHoacBaoLoi(id);
+        chanNangQuyen(e);
+        boolean dangLamCu = !Boolean.FALSE.equals(e.getTrangThai());
+        if (dangLamCu == dangLam) return toDto(e);
+        if (!dangLam) chanTuKhoa(e, "khóa");
+        e.setTrangThai(dangLam);
+        e.setNgayCapNhat(Instant.now());
+        NhanVienDto kq = toDto(repo.save(e));
+        if (!dangLam) huyPhien(e.getId());   // đã nghỉ: đăng xuất ngay mọi phiên
+        if (nhatKyThaoTacService != null) {
+            nhatKyThaoTacService.ghiLog(null, dangLam ? "MO_KHOA_NHAN_VIEN" : "KHOA_NHAN_VIEN", "NHAN_VIEN", e.getMaNhanVien(),
+                    dangLamCu ? "Đang làm" : "Đã nghỉ", dangLam ? "Đang làm" : "Đã nghỉ",
+                    (dangLam ? "Mở lại" : "Cho nghỉ") + " nhân viên " + e.getTenNhanVien() + " (" + e.getMaNhanVien() + ")");
+        }
         return kq;
     }
 

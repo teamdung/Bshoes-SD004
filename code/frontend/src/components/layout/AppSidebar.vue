@@ -48,6 +48,22 @@ function bamSanPham() {
   if (sidebarCollapsed.value) router.push('/san-pham')
   else moSanPham.value = !moSanPham.value
 }
+
+// #182: nhóm "Tài khoản" thay cho 2 mục Nhân Viên + Khách Hàng: Nhân viên, Khách hàng, Phân quyền (theo quyền từng màn).
+const TK_CON = computed(() => [
+  allowed.value.includes('nhan-vien') && { to: '/nhan-vien', label: 'Nhân viên', icon: 'bi-person-badge', khop: p => p.startsWith('/nhan-vien') },
+  allowed.value.includes('khach-hang') && { to: '/khach-hang', label: 'Khách hàng', icon: 'bi-people', khop: p => p.startsWith('/khach-hang') },
+  allowed.value.includes('nhan-vien') && { to: '/phan-quyen', label: 'Phân quyền', icon: 'bi-shield-lock', khop: p => p.startsWith('/phan-quyen') },
+].filter(Boolean))
+// nhóm đặt ở vị trí mục đầu tiên trong 2 màn mà vai trò được thấy; mục còn lại không vẽ riêng
+const dauNhomTk = computed(() => (allowed.value.includes('nhan-vien') ? '/nhan-vien' : '/khach-hang'))
+const trongTaiKhoan = computed(() => TK_CON.value.some(c => c.khop(route.path)))
+const moTaiKhoan = ref(false)
+watch(trongTaiKhoan, (v) => { if (v) moTaiKhoan.value = true }, { immediate: true })
+function bamTaiKhoan() {
+  if (sidebarCollapsed.value) router.push(TK_CON.value[0]?.to || '/')
+  else moTaiKhoan.value = !moTaiKhoan.value
+}
 </script>
 
 <template>
@@ -67,6 +83,22 @@ function bamSanPham() {
             <i :class="['bi', c.icon]"></i><span>{{ c.label }}</span>
           </router-link>
         </div>
+      </template>
+      <template v-else-if="item.to === '/nhan-vien' || item.to === '/khach-hang'">
+        <template v-if="item.to === dauNhomTk">
+          <a href="#" class="nav-link-item" :class="{ 'nhom-dang-o': trongTaiKhoan }" data-testid="nhom-tai-khoan"
+             :aria-expanded="moTaiKhoan" :title="sidebarCollapsed ? 'Tài khoản' : undefined" @click.prevent="bamTaiKhoan">
+            <i class="bi bi-person-gear"></i>
+            <span class="nav-label">Tài khoản</span>
+            <i class="bi nav-mui nav-label" :class="moTaiKhoan ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+          </a>
+          <div v-if="moTaiKhoan && !sidebarCollapsed" class="nav-con">
+            <router-link v-for="c in TK_CON" :key="c.to" :to="c.to" class="nav-con-item"
+                         :class="{ active: c.khop(route.path) }" active-class="" exact-active-class="">
+              <i :class="['bi', c.icon]"></i><span>{{ c.label }}</span>
+            </router-link>
+          </div>
+        </template>
       </template>
       <router-link
         v-else

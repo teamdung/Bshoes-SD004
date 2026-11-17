@@ -23,6 +23,11 @@ const routes = [
   { path: '/thuoc-tinh', redirect: '/thuoc-tinh/danh-muc' },
   { path: '/thuoc-tinh/:loai', name: 'thuoc-tinh', component: () => import('../views/ThuocTinhView.vue'), meta: { quyen: 'san-pham' } },
   { path: '/nhan-vien', name: 'nhan-vien', component: () => import('../views/NhanVienView.vue') },
+  // #182: thêm / sửa / xem nhân viên + phân quyền — trang riêng, theo quyền màn Nhân viên
+  { path: '/nhan-vien/them', name: 'nhan-vien-them', component: () => import('../views/NhanVienFormView.vue'), meta: { quyen: 'nhan-vien' } },
+  { path: '/nhan-vien/sua/:id(\\d+)', name: 'nhan-vien-sua', component: () => import('../views/NhanVienFormView.vue'), meta: { quyen: 'nhan-vien' } },
+  { path: '/nhan-vien/xem/:id(\\d+)', name: 'nhan-vien-xem', component: () => import('../views/NhanVienFormView.vue'), meta: { quyen: 'nhan-vien' } },
+  { path: '/phan-quyen', name: 'phan-quyen', component: () => import('../views/PhanQuyenView.vue'), meta: { quyen: 'nhan-vien' } },
   { path: '/khach-hang', name: 'khach-hang', component: () => import('../views/KhachHangView.vue') },
   { path: '/hoa-don', name: 'hoa-don', component: () => import('../views/HoaDonView.vue') },
   { path: '/don-hang', name: 'don-hang', component: () => import('../views/DonHangView.vue') },
