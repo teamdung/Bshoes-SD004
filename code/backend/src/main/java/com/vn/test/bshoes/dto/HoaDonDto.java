@@ -61,4 +61,6 @@ public class HoaDonDto {
     private String hanLayHang;
     /** UC-MH-04: số đơn khách này / SĐT này đã boom (chỉ tính cho đơn online đang chờ xác nhận / đã xác nhận). */
     private Integer soLanBoom;
+    /** #174: hạn nhân viên phải xác nhận đơn COD (quá hạn hệ thống tự hủy); null nếu không áp dụng. */
+    private String hanXacNhan;
 }

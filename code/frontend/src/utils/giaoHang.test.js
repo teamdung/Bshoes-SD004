@@ -45,3 +45,16 @@ describe('giao hàng thất bại (#162)', () => {
     expect(loiCapNhatGiaoLai(don, { ...f, soDienThoai: '0912345678' }, '2026-11-16')).toBe('')
   })
 })
+
+describe('#174 hạn xác nhận COD', async () => {
+  const { hanXacNhanCod } = await import('./giaoHang')
+  const goc = Date.parse('2026-11-17T10:00:00Z')
+  const sau = (gio) => new Date(goc + gio * 3600000).toISOString()
+  it('còn nhiều giờ / sắp hết / dưới 1 giờ / quá hạn / không có hạn', () => {
+    expect(hanXacNhanCod(sau(47.5), goc)).toEqual({ nhan: 'Còn 47 giờ để xác nhận', sapHet: false })
+    expect(hanXacNhanCod(sau(5), goc)).toEqual({ nhan: 'Còn 5 giờ để xác nhận', sapHet: true })
+    expect(hanXacNhanCod(sau(0.25), goc)).toEqual({ nhan: 'Còn 15 phút để xác nhận', sapHet: true })
+    expect(hanXacNhanCod(sau(-1), goc)).toEqual({ nhan: 'Quá hạn xác nhận', sapHet: true })
+    expect(hanXacNhanCod(null)).toBeNull()
+  })
+})

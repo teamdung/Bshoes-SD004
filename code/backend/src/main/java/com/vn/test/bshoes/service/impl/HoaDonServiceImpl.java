@@ -64,8 +64,12 @@ public class HoaDonServiceImpl implements HoaDonService {
     private static final java.util.Set<String> THANH_TOAN_TRUOC = java.util.Set.of("BANK", "VNPAY");
 
     /** UC-AD-42 / UC-AD-68: số phút khách có để chuyển khoản trước khi đơn tự hủy (bshoes.don.han-chuyen-khoan-phut). */
-    @org.springframework.beans.factory.annotation.Value("${bshoes.don.han-chuyen-khoan-phut:60}")
-    private long hanChuyenKhoanPhut = 60;
+    @org.springframework.beans.factory.annotation.Value("${bshoes.don.han-chuyen-khoan-phut:10}")
+    private long hanChuyenKhoanPhut = 10;
+
+    /** #174: số giờ nhân viên có để xác nhận đơn COD trước khi hệ thống tự hủy (bshoes.don.han-xac-nhan-cod-gio). */
+    @org.springframework.beans.factory.annotation.Value("${bshoes.don.han-xac-nhan-cod-gio:48}")
+    private long hanXacNhanCodGio = 48;
     /** UC-AD-99: số ngày giữ hàng chờ khách đến lấy (đơn quầy giao thất bại). */
     @org.springframework.beans.factory.annotation.Value("${bshoes.don.giu-hang-ngay:7}")
     private long giuHangNgay = 7;
@@ -99,6 +103,8 @@ public class HoaDonServiceImpl implements HoaDonService {
 
     /** Ghi chú lịch sử khi job tự hủy đơn quá hạn — ThongBaoService dựa vào để báo đúng lý do cho khách. */
     public static final String TU_HUY_QUA_HAN = "Tự hủy: quá hạn chuyển khoản - ";
+    /** #174: ghi chú lịch sử khi hệ thống hủy đơn COD quá hạn xác nhận (khách nhận thông báo kèm câu này). */
+    public static final String TU_HUY_COD_QUA_HAN = "Tự hủy: cửa hàng chưa xác nhận đơn trong thời hạn - ";
     /** #161: ghi chú lịch sử khi job bỏ qua đơn COD quá hạn chưa thu tiền. */
     public static final String CAN_DOI_SOAT = "Cần đối soát: ";
 
@@ -250,6 +256,13 @@ public class HoaDonServiceImpl implements HoaDonService {
         }
         Instant han = hanThanhToan(h, dongTT);
         dto.setHanThanhToan(han != null ? han.toString() : null);
+        // #174: đơn COD chờ xác nhận (không có khoản trả trước đang chờ / đã thu) có hạn xác nhận
+        if (Boolean.TRUE.equals(h.getLoaiHoaDon()) && Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai()) && h.getNgayTao() != null
+                && dongTT.stream().noneMatch(t -> (Integer.valueOf(ThanhToanHoaDon.CHO_THANH_TOAN).equals(t.getTrangThai())
+                        || Integer.valueOf(ThanhToanHoaDon.THANH_CONG).equals(t.getTrangThai()))
+                        && t.getIdPhuongThucThanhToan() != null && THANH_TOAN_TRUOC.contains(t.getIdPhuongThucThanhToan().getMaPhuongThuc()))) {
+            dto.setHanXacNhan(h.getNgayTao().plus(java.time.Duration.ofHours(hanXacNhanCodGio)).toString());
+        }
         // UC-AD-69: QR mô phỏng cho khoản chuyển khoản đang chờ của đơn còn hạn
         if (qrGiaLap != null && qrGiaLap.bat() && han != null) {
             dongTT.stream().filter(t -> Integer.valueOf(ThanhToanHoaDon.CHO_THANH_TOAN).equals(t.getTrangThai())
@@ -1251,6 +1264,36 @@ public class HoaDonServiceImpl implements HoaDonService {
             log.info("Tự hủy đơn {} vì quá hạn chuyển khoản (tạo trước {})", h.getMaHoaDon(), moc);
             if (nhatKyThaoTacService != null) {
                 nhatKyThaoTacService.ghiLog("Hệ thống", "HUY_DON", "HOA_DON", h.getMaHoaDon(), "Chờ thanh toán", "Đã hủy", "Tự hủy đơn quá hạn chuyển khoản: " + h.getMaHoaDon());
+            }
+            n++;
+        }
+        return n;
+    }
+
+    /**
+     * #174: hủy đơn COD quá hạn xác nhận — như nhân viên hủy (hoàn kho, trả suất khuyến mãi) và trả lượt voucher;
+     * lịch sử / nhật ký ghi "Hệ thống"; ghiLichSu gửi thông báo cho khách và hoàn điểm đã dùng.
+     */
+    @Override
+    @Transactional
+    public int tuHuyCodQuaHanXacNhan(Instant moc) {
+        int n = 0;
+        for (HoaDon h : hoaDonRepository.findCodQuaHanXacNhan(moc)) {
+            hoanKho(h.getId());
+            traSuatKhuyenMai(activeLines(h.getId()));
+            if (h.getIdPhieuGiamGia() != null) phieuGiamGiaRepository.traLuot(h.getIdPhieuGiamGia().getId());
+            if (h.getIdPhieuFreeship() != null) phieuGiamGiaRepository.traLuot(h.getIdPhieuFreeship().getId());
+            h = hoaDonRepository.save(h);
+            int cu = h.getTrangThai();
+            h.setTrangThai(DA_HUY);
+            h.setNgayCapNhat(Instant.now());
+            h.setNguoiCapNhat(HE_THONG);
+            hoaDonRepository.save(h);
+            ghiLichSu(h, cu, null, TU_HUY_COD_QUA_HAN + h.getMaHoaDon(), HE_THONG);
+            log.info("Tự hủy đơn COD {} vì quá {} giờ chưa xác nhận", h.getMaHoaDon(), hanXacNhanCodGio);
+            if (nhatKyThaoTacService != null) {
+                nhatKyThaoTacService.ghiLog("Hệ thống", "HUY_DON", "HOA_DON", h.getMaHoaDon(), "Chờ xác nhận", "Đã hủy",
+                        "Tự hủy đơn COD quá hạn xác nhận " + hanXacNhanCodGio + " giờ: " + h.getMaHoaDon());
             }
             n++;
         }

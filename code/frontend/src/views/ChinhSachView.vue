@@ -121,6 +121,7 @@ const mienPhi = computed(() => mienPhiThapNhat(cs.value?.phiShip))
               <h2 class="h6 fw-bold">Mua online</h2>
               <ul><li v-for="t in cs.thanhToanOnline" :key="t">{{ t }}</li></ul>
               <p>Đơn chuyển khoản / VNPay chưa thanh toán sau <b>{{ cs.hanChuyenKhoanPhut }} phút</b> sẽ tự hủy để trả hàng về kho. Mã QR chuyển khoản và đồng hồ đếm ngược luôn có trong chi tiết đơn hàng.</p>
+              <p v-if="cs.hanXacNhanCodGio">Đơn thanh toán khi nhận hàng (COD) được cửa hàng xác nhận trong vòng <b>{{ cs.hanXacNhanCodGio }} giờ</b> kể từ lúc đặt; quá thời hạn mà chưa được xác nhận, đơn tự hủy và bạn nhận được thông báo.</p>
               <h2 class="h6 fw-bold">Mua tại cửa hàng</h2>
               <ul><li v-for="t in cs.thanhToanTaiQuay" :key="t">{{ t }}</li></ul>
               <h2 class="h6 fw-bold">Hàng đặt trước</h2>

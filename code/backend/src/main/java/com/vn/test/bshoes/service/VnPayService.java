@@ -55,6 +55,20 @@ public class VnPayService {
                         @Value("${bshoes.vnpay.hash-secret:${VNPAY_HASH_SECRET:}}") String hashSecret,
                         @Value("${bshoes.vnpay.pay-url:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}") String payUrl,
                         @Value("${bshoes.vnpay.return-url:http://localhost:5173/thanh-toan/vnpay}") String returnUrl) {
+        this(thanhToanRepo, hoaDonService, clock, tmnCode, hashSecret, payUrl, returnUrl, 10);
+    }
+
+    /** #175: link VNPay hết hạn cùng lúc với hạn thanh toán của đơn (bshoes.don.han-chuyen-khoan-phut). */
+    private long hanPhut = 10;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public VnPayService(ThanhToanHoaDonRepository thanhToanRepo, HoaDonService hoaDonService, Clock clock,
+                        @Value("${bshoes.vnpay.tmn-code:${VNPAY_TMN_CODE:}}") String tmnCode,
+                        @Value("${bshoes.vnpay.hash-secret:${VNPAY_HASH_SECRET:}}") String hashSecret,
+                        @Value("${bshoes.vnpay.pay-url:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}") String payUrl,
+                        @Value("${bshoes.vnpay.return-url:http://localhost:5173/thanh-toan/vnpay}") String returnUrl,
+                        @Value("${bshoes.don.han-chuyen-khoan-phut:10}") long hanPhut) {
+        this.hanPhut = hanPhut;
         this.thanhToanRepo = thanhToanRepo;
         this.hoaDonService = hoaDonService;
         this.clock = clock;
@@ -126,7 +140,7 @@ public class VnPayService {
         p.put("vnp_ReturnUrl", returnUrl);
         p.put("vnp_IpAddr", ipKhach == null || ipKhach.isBlank() ? "127.0.0.1" : ipKhach);
         p.put("vnp_CreateDate", bayGio.format(NGAY));
-        p.put("vnp_ExpireDate", bayGio.plusMinutes(15).format(NGAY));
+        p.put("vnp_ExpireDate", bayGio.plusMinutes(hanPhut).format(NGAY));
         String chuoi = chuoiKy(p);
         return payUrl + "?" + chuoi + "&vnp_SecureHash=" + hmacSha512(hashSecret, chuoi);
     }

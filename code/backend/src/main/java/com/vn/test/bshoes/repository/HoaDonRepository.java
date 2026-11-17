@@ -43,6 +43,15 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
     List<HoaDon> findChuyenKhoanQuaHan(java.time.Instant moc);
 
     /**
+     * #174: đơn online COD còn Chờ xác nhận, đặt trước {@code moc}. Đơn có khoản chuyển khoản / VNPay đang chờ
+     * hoặc đã thu (đơn trả trước) không tính — chúng có luật hạn thanh toán riêng.
+     */
+    @Query("select h from HoaDon h where h.loaiHoaDon = true and h.trangThai = 0 and h.ngayTao < ?1 "
+            + "and not exists (select t from ThanhToanHoaDon t where t.idHoaDon = h and t.trangThai in (0, 1) "
+            + "and t.idPhuongThucThanhToan.maPhuongThuc in ('BANK', 'VNPAY'))")
+    List<HoaDon> findCodQuaHanXacNhan(java.time.Instant moc);
+
+    /**
      * UC-AD-51: đơn Đang giao từ trước {@code moc} (lần chuyển sang Đang giao cuối cùng; không có
      * lịch sử thì lấy ngày cập nhật) và không có yêu cầu đổi trả đang xử lý (Chờ kiểm tra / Chờ duyệt / Hợp lệ).
      */
