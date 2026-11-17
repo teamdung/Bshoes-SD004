@@ -14,6 +14,9 @@ export const sanPhamPublicApi = {
 
 export const sanPhamApi = {
   findAll: () => http.get('/san-pham-ql').then(r => r.data),
+  findById: (id) => http.get(`/san-pham-ql/${id}`).then(r => r.data),
+  // #172: sản phẩm + biến thể trong một giao dịch { sanPham, bienThe: [] }
+  createKemBienThe: (body) => http.post('/san-pham-ql/kem-bien-the', body).then(r => r.data),
   recycle: () => http.get('/san-pham-ql/recycle').then(r => r.data),
   create: (e) => http.post('/san-pham-ql', e).then(r => r.data),
   update: (e) => http.put('/san-pham-ql', e).then(r => r.data),

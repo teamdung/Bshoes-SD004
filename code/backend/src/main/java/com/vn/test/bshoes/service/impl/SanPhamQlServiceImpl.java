@@ -17,6 +17,25 @@ public class SanPhamQlServiceImpl implements SanPhamQlService {
         this.sanPhamService = sanPhamService;
     }
 
+    /** #172: biến thể (setter để test dựng bằng constructor không phải đổi). */
+    private com.vn.test.bshoes.service.SanPhamChiTietService bienTheService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setBienTheService(com.vn.test.bshoes.service.SanPhamChiTietService bienTheService) {
+        this.bienTheService = bienTheService;
+    }
+
+    @Override
+    @Transactional
+    public SanPhamDto createKemBienThe(SanPhamDto dto, List<com.vn.test.bshoes.dto.BienTheDto> bienThe) {
+        if (bienThe == null || bienThe.isEmpty()) {
+            throw new IllegalArgumentException("Chưa có biến thể nào — chọn màu, kích cỡ rồi bấm Tạo biến thể tự động.");
+        }
+        SanPhamDto sp = sanPhamService.create(dto);
+        bienTheService.createMany(sp.getId(), bienThe);   // lỗi → ném ra, rollback cả sản phẩm
+        return sanPhamService.findById(sp.getId());
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<SanPhamDto> findAllActive() {

@@ -1,55 +1,35 @@
 <script setup>
-// Faithful to NetBeans Pnl_3_qlSanPham (see frontend/refui): a JTabbedPane with
-// three tabs — "Sản phẩm", "Sản phẩm chi tiết", "Thuộc tính". Each tab is a
-// master-detail screen: a table on the left and a green inspector panel on the
-// right. Riêng tab "Sản phẩm" (UC-AD-37): bảng full chiều rộng, nút mắt ở mỗi dòng
-// mở modal chi tiết / sửa sản phẩm thay cho inspector.
+// Màn Sản phẩm (trang người bán): Danh sách sản phẩm (#170), Danh sách biến thể (#173, DanhSachBienThe),
+// Nhập kho, Đánh giá — chọn bằng ?tab=. Thêm mới / nút mắt mở trang riêng SanPhamFormView (#172).
 import { ref, computed, watch } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import QrScanner from '../components/ui/QrScanner.vue'
-import AppSelect from '../components/ui/AppSelect.vue'
-import ONhapTien from '../components/ui/ONhapTien.vue'
-import ImagePicker from '../components/ui/ImagePicker.vue'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
 import DanhGiaPanel from '../components/panels/DanhGiaPanel.vue'
 import { useSanPham } from '../composables/useSanPham'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
 import { vnd } from '../utils/format'
-import { validateImageFile } from '../utils/upload'
 import { downloadJson, stamp } from '../utils/csv'
-import { bienTheApi } from '../api/bienThe'
 import { sanPhamApi } from '../api/sanPham'
-import { uploadApi } from '../api/upload'
 import { rollup, khoangGia, LOC_SO_LUONG, giaToiDa, locSanPham, timTheoMaQuet, csvSanPham } from '../utils/sanPhamQl'
-import { ANH_MAC_DINH as PLACEHOLDER } from '../utils/cuaHang'
-import SanPhamModal from '../components/san-pham/SanPhamModal.vue'
 import ThungRacModal from '../components/san-pham/ThungRacModal.vue'
-import TaoNhieuBienThe from '../components/san-pham/TaoNhieuBienThe.vue'
 import NhapKhoPanel from '../components/panels/NhapKhoPanel.vue'
-import LichSuTonModal from '../components/panels/LichSuTonModal.vue'
 import PhanTrang from '../components/ui/PhanTrang.vue'
 import { usePhanTrang } from '../composables/usePhanTrang'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  TRANG_THAI_BIEN_THE, TT_DANG_BAN, trangThaiSo, nhanTrangThai, ngayInput,
-} from '../utils/bienThe'
+import DanhSachBienThe from '../components/san-pham/DanhSachBienThe.vue'
+import { traiPhang } from '../utils/bienTheQl'
 
 const {
-  filtered, load, add, update, remove, isDemo,
+  filtered, load, add, isDemo,
   thuongHieuList, chatLieuList, loaiSanPhamList, kieuDangList,
   kieuCoGiayList, kieuDayGiayList, xuatXuList, mauSacList, kichThuocList,
 } = useSanPham()
 const { notify } = useToast()
-const dsLuaChon = { loaiSanPhamList, chatLieuList, kieuDangList, kieuCoGiayList, kieuDayGiayList, thuongHieuList, xuatXuList, mauSacList }
 // thùng rác (ThungRacModal): nút ở thanh công cụ gọi .mo()
 const spThungRac = ref(null)
-const ctThungRac = ref(null)
 function openRecycle() { spThungRac.value?.mo() }
-function openCtRecycle() { ctThungRac.value?.mo() }
-// UC-AD-93: thêm nhiều biến thể một lúc (ma trận màu × size)
-const nhieuBtOpen = ref(false)
-async function xongNhieuBienThe(idSp) { await load(); ctFilterProductId.value = idSp }
 
 // #170: không còn hàng tab — menu trái "Sản Phẩm" xổ Danh sách sản phẩm (/san-pham) và Danh sách biến thể
 // (?tab=chitiet). Nhập kho (?tab=nhapkho) / Đánh giá (?tab=danhgia) không nằm trên menu, mở từ các nút.
@@ -63,35 +43,12 @@ watch(() => route.query.tab, () => { tab.value = tabTuUrl() })
 watch(tab, (t) => {
   if (t === tabTuUrl()) return
   const q = { ...route.query }
+  delete q.spct; delete q.dg; delete q.sp           // tham số chỉ dùng lúc mở trang
   if (t === 'sanpham') delete q.tab
   else q.tab = t
   router.push({ path: route.path, query: q })
 })
 const TIEU_DE = { sanpham: 'Danh sách sản phẩm', chitiet: 'Danh sách biến thể', nhapkho: 'Nhập kho', danhgia: 'Đánh giá sản phẩm' }
-
-function onImgError(e) { e.target.style.visibility = 'hidden' }
-
-// ảnh của biến thể: chọn từ thư viện có sẵn
-const ctImgOpen = ref(false)
-
-// "Tải ảnh từ máy" — upload a local file for the variant image, as an
-// alternative to picking one from the built-in image library.
-const ctFileInput = ref(null)
-function ctTriggerUpload() { ctFileInput.value?.click() }
-async function ctUploadImage(ev) {
-  const file = ev.target.files && ev.target.files[0]
-  ev.target.value = '' // allow re-selecting the same file later
-  if (!file) return
-  const { ok, error } = validateImageFile(file)
-  if (!ok) { notify(error, 'warning'); return }
-  try {
-    const res = await uploadApi.image(file)
-    ctForm.value.imageUrl = res.url
-    notify('Đã tải ảnh lên', 'success')
-  } catch (e) {
-    notify(crudErrorMessage(e) || 'Tải ảnh thất bại', 'warning')
-  }
-}
 
 /* ============================ TAB 1 — Sản phẩm ============================ */
 // #170: bộ lọc theo mẫu (thu gọn được) — tìm, thương hiệu, số lượng, khoảng giá, loại, còn / hết hàng
@@ -108,6 +65,7 @@ const spThuongHieu = computed(() => [...new Set(filtered.value.map(p => p.thuong
 const spLoai = computed(() => [...new Set(filtered.value.map(p => p.loaiSP).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'vi')))
 const spRows = computed(() => locSanPham(filtered.value, { ...spLoc.value, giaDen: giaDenHieuLuc.value, giaMax: spGiaMax.value }))
 const spSoDong = ref(10)
+const { trang: spTrang, dong: spDong, batDau: spBd } = usePhanTrang(spRows, spSoDong)
 const SO_DONG = [10, 15, 20, 50]
 function spTaiExcel() {
   if (!spRows.value.length) { notify('Không có sản phẩm nào để tải', 'warning'); return }
@@ -129,7 +87,7 @@ function daQuet(ma) {
 }
 // Đánh giá (không có trên menu): mở từ chi tiết sản phẩm, lọc sẵn theo tên sản phẩm
 const dgTuKhoa = ref('')
-function xemDanhGia(p) { spModalOpen.value = false; dgTuKhoa.value = p.ten || ''; tab.value = 'danhgia' }
+dgTuKhoa.value = String(route.query.dg || '')
 
 function blankSP() {
   return {
@@ -138,84 +96,13 @@ function blankSP() {
     xuatXu: '', moTa: '', imageUrl: '', thoiHanBaoHanh: 12, bienThe: [], anh: [],
   }
 }
-const spForm = ref(blankSP())
-const spSelectedId = ref(null)
-// Tab Sản phẩm không còn inspector bên phải (UC-AD-37): chi tiết / sửa mở trong modal qua nút mắt.
-const spModalOpen = ref(false)
-function selectSP(p) {
-  spSelectedId.value = p.id
-  spForm.value = { ...blankSP(), ...JSON.parse(JSON.stringify(p)) }
-  // Ảnh chung đến từ server với mau = null; ô chọn màu dùng '' cho "Chung".
-  spForm.value.anh = (Array.isArray(spForm.value.anh) ? spForm.value.anh : []).map(x => ({ url: x.url, mau: x.mau || '' }))
-}
-
-function xemSP(p) {
-  selectSP(p)
-  spModalOpen.value = true
-}
-function moThemSP() {
-  spLamMoi()
-  spModalOpen.value = true
-}
-// double-click a product → jump to its variants (Sản phẩm chi tiết tab), filtered by product id
-function openBienThe(p) {
-  selectSP(p)
-  ctFilterProductId.value = p.id
-  ctSearch.value = ''
-  ctSelectedKey.value = null
-  tab.value = 'chitiet'
-}
-// Từ inspector sản phẩm → sang tab biến thể, form đã điền sẵn sản phẩm cha.
-function themBienTheCho(p) {
-  spModalOpen.value = false
-  ctFilterProductId.value = p.id
-  ctSearch.value = ''
-  ctLamMoi()
-  ctForm.value.idSanPham = p.id
-  tab.value = 'chitiet'
-}
-// "Làm mới" = XOÁ TRẮNG inspector (trước đây nó nạp lại sản phẩm đang chọn).
-function spLamMoi() {
-  spSelectedId.value = null
-  spForm.value = blankSP()
-}
-
-/** Luôn TẠO MỚI từ nội dung inspector, bỏ id + mã + biến thể của bản gốc. */
-async function spTaoMoi() {
-  if (!spForm.value.ten) { notify('Nhập tên sản phẩm', 'warning'); return }
-  try {
-    await add({ ...spForm.value, id: null, ma: '', bienThe: [] })
-    notify('Đã thêm sản phẩm', 'success')
-    spLamMoi()
-    spModalOpen.value = false
-  } catch (e) {
-    notify(crudErrorMessage(e), 'warning')
-  }
-}
-
-/** Chỉ CẬP NHẬT sản phẩm đang chọn. */
-async function spLuu() {
-  if (!spForm.value.id) { notify('Chọn sản phẩm trong danh sách để sửa', 'warning'); return }
-  if (!spForm.value.ten) { notify('Nhập tên sản phẩm', 'warning'); return }
-  try {
-    await update({ ...spForm.value })
-    notify('Đã cập nhật sản phẩm', 'success')
-    spModalOpen.value = false
-  } catch (e) {
-    notify(crudErrorMessage(e), 'warning')
-  }
-}
-async function spAn() {
-  if (!spForm.value.id) { notify('Chọn sản phẩm để ẩn', 'warning'); return }
-  if (!confirm(`Ẩn (xóa mềm) sản phẩm ${spForm.value.ma}?`)) return
-  try {
-    await remove(spForm.value.ma)
-    spLamMoi()
-    spModalOpen.value = false
-  } catch (e) {
-    notify(crudErrorMessage(e), 'warning')
-  }
-}
+// #172: Thêm mới / nút mắt mở trang riêng (thay popup cũ)
+function xemSP(p) { router.push(`/san-pham/chi-tiet/${p.id}`) }
+function moThemSP() { router.push('/san-pham/them') }
+// double-click một sản phẩm → Danh sách biến thể lọc theo sản phẩm đó
+const btLocSp = ref(route.query.sp ? Number(route.query.sp) : null)
+watch(() => route.query.sp, v => { if (v) btLocSp.value = Number(v) })
+function openBienThe(p) { btLocSp.value = p.id; tab.value = 'chitiet' }
 
 /* ---- Xuất / nhập JSON danh sách sản phẩm ---- */
 function spXuatJson() {
@@ -266,122 +153,19 @@ async function spNhapJson(ev) {
   if (loi.length) notify(`${loi.length} mục lỗi — ${loi.slice(0, 3).join('; ')}`, 'warning')
 }
 
-/* ============= TAB 2 — Sản phẩm chi tiết (biến thể), wired to backend ============= */
-const ctSearch = ref('')
-// scope the variant list to a single product (set via the dropdown or by
-// double-clicking a product row); null = no filter, show every product's variants
-const ctFilterProductId = ref(null)
-const ctFilterProductLabel = computed(() => {
-  if (ctFilterProductId.value == null) return ''
-  const p = filtered.value.find(x => x.id === ctFilterProductId.value)
-  return p ? p.ten : ''
-})
-function ctClearProductFilter() { ctFilterProductId.value = null }
-// flatten every product's variants; each row carries the server variant id (idSpct)
-const ctTatCa = computed(() => {
-  const rows = []
-  filtered.value.forEach(p => (p.bienThe || []).forEach(v => {
-    rows.push({
-      key: v.id != null ? 'v' + v.id : (p.id + '-' + v.ma), idSpct: v.id, idSanPham: p.id,
-      ma: v.ma, tenSP: p.ten, mau: v.mau, size: v.size, gia: v.gia, giaNhap: v.giaNhap ?? '',
-      ton: v.ton, tonToiThieu: v.tonToiThieu ?? 5, trangThai: trangThaiSo(v.trangThai), imageUrl: v.imageUrl || p.imageUrl,
-      ngayDuKienRaMat: ngayInput(v.ngayDuKienRaMat), ngayDuKienCoHang: ngayInput(v.ngayDuKienCoHang),
-    })
-  }))
-  return rows
-})
-const { trang: spTrang, dong: spDong, batDau: spBd } = usePhanTrang(spRows, spSoDong)
-const ctRows = computed(() => {
-  const k = ctSearch.value.trim().toLowerCase()
-  return ctTatCa.value
-    .filter(r => ctFilterProductId.value == null || r.idSanPham === ctFilterProductId.value)
-    .filter(r => !k || (r.ma || '').toLowerCase().includes(k) || (r.tenSP || '').toLowerCase().includes(k))
-})
-const { trang: ctTrang, dong: ctDong, batDau: ctBd } = usePhanTrang(ctRows)
-const ctSelectedKey = ref(null)
-const ctNhap = ref(0)
-function blankCT() {
-  return {
-    idSpct: null, idSanPham: '', ma: '', tenSP: '', mau: mauSacList[0] || '', size: kichThuocList[0] || '',
-    gia: 0, giaNhap: '', ton: 0, tonToiThieu: 5, trangThai: TT_DANG_BAN, imageUrl: '', ngayDuKienRaMat: '', ngayDuKienCoHang: '',
-  }
-}
-const ctForm = ref(blankCT())
-function selectCT(r) { ctSelectedKey.value = r.key; ctForm.value = { ...r }; ctNhap.value = 0 }
-// "Làm mới" = XOÁ TRẮNG inspector (trước đây nó nạp lại biến thể đang chọn).
-function ctLamMoi() { ctSelectedKey.value = null; ctForm.value = blankCT() }
-
-// Cùng bộ ràng buộc mà entity SanPhamChiTiet enforce ở backend — chặn sớm ở đây để
-// người dùng thấy lỗi ngay tại ô nhập thay vì đợi một toast 400 từ server.
-function ctLoi(f, { batBuocTon }) {
-  if (!f.mau) return 'Chọn màu sắc cho biến thể'
-  if (!f.size) return 'Chọn kích cỡ cho biến thể'
-  if (!(Number(f.gia) > 0)) return 'Đơn giá bán phải lớn hơn 0'
-  if (f.giaNhap !== '' && f.giaNhap != null && Number(f.giaNhap) < 0) return 'Giá nhập không được âm'
-  if (Number(f.ton) < 0) return 'Số lượng tồn không được âm'
-  if (!(Number(f.tonToiThieu) >= 0)) return 'Tồn tối thiểu phải là số không âm'
-  // Chỉ "Đang bán" mới bắt buộc có hàng; Hết hàng / Đặt trước / Ngừng bán được phép tồn 0.
-  if (batBuocTon && f.trangThai === TT_DANG_BAN && !(Number(f.ton) > 0)) {
-    return 'Biến thể Đang bán phải có số lượng > 0 (chọn Đặt trước nếu chưa có hàng)'
-  }
-  if (f.ngayDuKienRaMat && f.ngayDuKienCoHang && f.ngayDuKienCoHang < f.ngayDuKienRaMat) {
-    return 'Ngày dự kiến có hàng không được trước ngày dự kiến ra mắt'
-  }
-  return ''
-}
-// Không gửi `ma`: SKU là của server (SPCT<id>-<màu>-<cỡ>), client gửi lên cũng bị bỏ qua.
-// gia_nhap không bắt buộc (NULL = chưa khai báo, không tính vào ROI). Ô trống gửi null.
-function ctDto(f) {
-  return {
-    mau: f.mau, size: f.size, gia: f.gia, ton: f.ton, tonToiThieu: Number(f.tonToiThieu),
-    giaNhap: f.giaNhap === '' || f.giaNhap == null ? null : Number(f.giaNhap), trangThai: f.trangThai, imageUrl: f.imageUrl,
-    ngayDuKienRaMat: f.ngayDuKienRaMat || null, ngayDuKienCoHang: f.ngayDuKienCoHang || null,
-  }
-}
-
-/** Luôn TẠO MỚI biến thể từ nội dung inspector, kể cả khi đang chọn một biến thể khác. */
-async function ctTaoMoi() {
-  const f = ctForm.value
-  // selectCT() giữ lại idSanPham của dòng đang chọn, nên "chọn một biến thể, đổi màu,
-  // Tạo mới" tạo đúng biến thể mới cho cùng sản phẩm cha.
-  if (!f.idSanPham) { notify('Chọn sản phẩm cho biến thể', 'warning'); return }
-  const loi = ctLoi(f, { batBuocTon: true })
-  if (loi) { notify(loi, 'warning'); return }
-  try {
-    await bienTheApi.create(f.idSanPham, ctDto(f))
-    notify('Đã thêm biến thể', 'success')
-    await load(); ctLamMoi()
-  } catch (e) { notify(crudErrorMessage(e), 'warning') }
-}
-
-/** Chỉ CẬP NHẬT biến thể đang chọn. */
-async function ctLuu() {
-  const f = ctForm.value
-  if (!f.idSpct) { notify('Chọn biến thể trong danh sách để sửa', 'warning'); return }
-  const loi = ctLoi(f, { batBuocTon: false })
-  if (loi) { notify(loi, 'warning'); return }
-  try {
-    await bienTheApi.update(f.idSpct, ctDto(f))
-    notify('Đã cập nhật biến thể', 'success')
-    await load()
-  } catch (e) { notify(crudErrorMessage(e), 'warning') }
-}
-// Nhập kho đi qua phiếu nhập (UC-AD-58): mở tab "Nhập kho" với biến thể này đã thêm sẵn.
+/* ============= Danh sách biến thể (#173) — components/san-pham/DanhSachBienThe.vue ============= */
+const dsBienThe = ref(null)
+const btDayDu = ref(false)
+const ctTatCa = computed(() => traiPhang(filtered.value))   // nguồn cho Nhập kho
+// Nhập kho đi qua phiếu nhập (UC-AD-58): mở với biến thể đã chọn sẵn — từ hộp thoại sửa biến thể
+// hoặc từ trang Chi tiết sản phẩm (?tab=nhapkho&spct=<id>).
 const nkThemTruoc = ref(null)
-function ctTaoPhieuNhap() {
-  if (!ctForm.value.idSpct) { notify('Chọn biến thể để nhập kho', 'warning'); return }
-  nkThemTruoc.value = { ...ctForm.value }
-  tab.value = 'nhapkho'
-}
-const ctLsOpen = ref(false)
-// Biến thể dưới mức tồn tối thiểu (bỏ Ngừng bán / Đặt trước) — tô cảnh báo ở cột Tồn.
-function ctSapHet(r) { return (r.trangThai === 1 || r.trangThai === 2) && Number(r.ton) <= Number(r.tonToiThieu) }
-async function ctAn() {
-  if (!ctForm.value.idSpct) { notify('Chọn biến thể để ẩn', 'warning'); return }
-  if (!confirm('Ẩn (xóa mềm) biến thể ' + ctForm.value.ma + '?')) return
-  try { await bienTheApi.remove(ctForm.value.idSpct); notify('Đã ẩn biến thể', 'success'); await load(); ctLamMoi() }
-  catch (e) { notify('Thao tác thất bại', 'warning') }
-}
+function moNhapKho(r) { nkThemTruoc.value = { ...r }; tab.value = 'nhapkho' }
+watch([() => route.query.spct, ctTatCa], ([id]) => {
+  if (!id || nkThemTruoc.value?.idSpct === Number(id)) return
+  const r = ctTatCa.value.find(x => x.idSpct === Number(id))
+  if (r) nkThemTruoc.value = { ...r }
+}, { immediate: true })
 </script>
 
 <template>
@@ -392,6 +176,15 @@ async function ctAn() {
         <button v-if="tab === 'nhapkho' || tab === 'danhgia'" class="btn btn-sm btn-light me-2" title="Quay lại" data-testid="sp-quay-lai" @click="tab = tab === 'nhapkho' ? 'chitiet' : 'sanpham'"><i class="bi bi-arrow-left"></i></button>
         Quản lý sản phẩm / {{ TIEU_DE[tab] }}
       </h5>
+      <div v-if="tab === 'chitiet'" class="d-flex gap-2 flex-wrap">
+        <button class="btn btn-sm btn-outline-primary" @click="dsBienThe?.moQuet()" data-testid="bt-quet"><i class="bi bi-qr-code-scan"></i> Quét QR</button>
+        <button class="btn btn-sm btn-outline-primary" @click="dsBienThe?.taiExcel()" data-testid="bt-excel"><i class="bi bi-download"></i> Tải Excel</button>
+        <button class="btn btn-sm" :class="btDayDu ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="btDayDu" @click="btDayDu = !btDayDu" data-testid="bt-day-du">
+          <i class="bi bi-list-check"></i> {{ btDayDu ? 'Ẩn biến thể ngừng bán' : 'Hiển thị đầy đủ biến thể' }}
+        </button>
+        <button class="btn btn-sm btn-outline-secondary" @click="dsBienThe?.moThungRac()" title="Biến thể đã ẩn (xóa mềm)" data-testid="bt-bi-an"><i class="bi bi-eye-slash"></i> Bị ẩn</button>
+        <button class="btn btn-sm btn-secondary" @click="tab = 'sanpham'" data-testid="bt-quay-lai"><i class="bi bi-arrow-left"></i> Quay lại</button>
+      </div>
       <div v-if="tab === 'sanpham'" class="d-flex gap-2 flex-wrap">
         <button class="btn btn-sm btn-outline-primary" @click="quetMo = true" data-testid="sp-quet"><i class="bi bi-qr-code-scan"></i> Quét QR</button>
         <button class="btn btn-sm btn-outline-primary" @click="spTaiExcel" data-testid="sp-excel"><i class="bi bi-download"></i> Tải Excel</button>
@@ -505,138 +298,16 @@ async function ctAn() {
       <QrScanner v-model:open="quetMo" @detected="daQuet" />
     </div>
 
-    <!-- ==================== TAB 2: SẢN PHẨM CHI TIẾT ==================== -->
-    <div v-show="tab === 'chitiet'" class="sp-grid">
-      <div class="sp-master">
-        <div class="card sp-panel">
-          <header class="sp-panel-head flex-wrap gap-2">
-            <h6 class="sp-title">CHI TIẾT SẢN PHẨM</h6>
-            <div class="d-flex gap-2 align-items-center flex-wrap">
-              <select class="form-select form-select-sm" style="width:220px" v-model="ctFilterProductId">
-                <option :value="null">Tất cả sản phẩm</option>
-                <option v-for="p in filtered" :key="p.id" :value="p.id">{{ p.ten }}</option>
-              </select>
-              <span v-if="ctFilterProductId != null" class="badge bg-primary-subtle text-primary-emphasis border ct-filter-chip">
-                {{ ctFilterProductLabel }}
-                <button type="button" class="ct-filter-chip-x" @click="ctClearProductFilter" title="Bỏ lọc theo sản phẩm">✕</button>
-              </span>
-              <div class="input-group input-group-sm sp-search">
-                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-                <input class="form-control" v-model="ctSearch" placeholder="Tìm sản phẩm chi tiết" />
-              </div>
-              <button class="btn btn-sm btn-primary" @click="nhieuBtOpen = true"><i class="bi bi-grid-3x3-gap"></i> Thêm nhiều biến thể</button>
-            </div>
-          </header>
-          <div class="table-scroll" style="height: 460px">
-            <table class="table table-sm table-hover align-middle sp-table mb-0">
-              <thead><tr>
-                <th class="text-center">STT</th><th>Mã SP</th><th>Tên sp</th><th>Màu sắc</th>
-                <th>Kích cỡ</th><th class="text-end">Đơn giá</th><th class="text-end">Giá nhập</th><th class="text-end">Tồn</th><th>Trạng thái</th>
-              </tr></thead>
-              <tbody>
-                <tr v-for="(r, i) in ctDong" :key="r.key" :class="{ 'row-active': r.key === ctSelectedKey }" @click="selectCT(r)">
-                  <td class="text-center">{{ ctBd + i + 1 }}</td><td class="fw-medium">{{ r.ma }}</td><td>{{ r.tenSP }}</td>
-                  <td>{{ r.mau }}</td><td>{{ r.size }}</td><td class="text-end">{{ vnd(r.gia) }}</td>
-                  <td class="text-end">{{ r.giaNhap === '' ? '—' : vnd(r.giaNhap) }}</td><td class="text-end">{{ r.ton }}<i v-if="ctSapHet(r)" class="bi bi-exclamation-triangle-fill text-warning ms-1" :title="`Dưới mức tối thiểu ${r.tonToiThieu}`"></i></td><td>{{ nhanTrangThai(r.trangThai) }}</td>
-                </tr>
-                <tr v-if="ctRows.length === 0"><td colspan="9" class="text-center text-muted py-3">Không có biến thể</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <PhanTrang :trang="ctTrang" :so-muc="ctRows.length" :moi-trang="15" don-vi="biến thể" nhan="Phân trang biến thể" @doi="ctTrang = $event" />
-          <footer class="sp-master-foot">
-            <button class="btn btn-sm btn-outline-secondary" @click="openCtRecycle">Xem danh sách bị ẩn</button>
-          </footer>
-        </div>
-      </div>
-
-      <div class="sp-detail">
-        <div class="sp-tab-r">{{ ctForm.idSpct ? 'Sửa biến thể' : 'Thêm biến thể' }}</div>
-        <div class="sp-panel-green">
-          <h6 class="green-title">Thông tin biến thể</h6>
-          <div class="green-img">
-            <button type="button" class="img-choose" @click="ctImgOpen = true" title="Chọn ảnh">
-              <img :src="ctForm.imageUrl || PLACEHOLDER" alt="" @error="onImgError">
-              <span class="img-choose-overlay"><i class="bi bi-images"></i> Chọn ảnh</span>
-            </button>
-            <div class="mt-2">
-              <button type="button" class="btn btn-sm btn-light" @click="ctTriggerUpload">
-                <i class="bi bi-upload"></i> Tải ảnh từ máy
-              </button>
-              <input ref="ctFileInput" type="file" accept="image/png,image/jpeg" class="d-none" @change="ctUploadImage">
-            </div>
-          </div>
-          <dl class="green-fields">
-            <!-- Luôn cho chọn, kể cả khi đang chọn một biến thể: nếu khoá lại thì không
-                 thể "Tạo mới" một biến thể cho sản phẩm khác từ nội dung đang có. -->
-            <div class="gf"><dt>Sản phẩm <span class="req">*</span></dt><dd>
-              <select class="form-select form-select-sm" v-model="ctForm.idSanPham">
-                <option value="">-- Chọn sản phẩm --</option>
-                <option v-for="p in filtered" :key="p.id" :value="p.id">{{ p.ma }} · {{ p.ten }}</option>
-              </select>
-            </dd></div>
-            <!-- Mã biến thể do server sinh: SPCT<id>-<mã màu>-<mã cỡ>. Trước đây là ô
-                 nhập tự do và mọi biến thể của cùng sản phẩm dùng chung một mã. -->
-            <div class="gf"><dt>Mã biến thể</dt><dd>
-              <p class="ins-static" :class="{ 'chua-co': !ctForm.ma }">{{ ctForm.ma || 'Tự sinh khi lưu' }}</p>
-            </dd></div>
-            <div class="gf"><dt>Màu sắc <span class="req">*</span></dt><dd><AppSelect v-model="ctForm.mau" :options="mauSacList" /></dd></div>
-            <div class="gf"><dt>Kích cỡ <span class="req">*</span></dt><dd><AppSelect v-model="ctForm.size" :options="kichThuocList" /></dd></div>
-            <div class="gf"><dt>Đơn giá (bán) <span class="req">*</span></dt><dd><ONhapTien class="form-control form-control-sm text-end" :class="{ 'is-invalid': !(Number(ctForm.gia) > 0) }" v-model="ctForm.gia" /></dd></div>
-            <div class="gf"><dt>Giá nhập (vốn)</dt><dd><ONhapTien class="form-control form-control-sm text-end" :class="{ 'is-invalid': ctForm.giaNhap !== '' && Number(ctForm.giaNhap) < 0 }" v-model="ctForm.giaNhap" placeholder="Bỏ trống nếu chưa có" /></dd></div>
-            <div class="gf"><dt>Số lượng tồn <span class="req">*</span></dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': !ctForm.idSpct && !(Number(ctForm.ton) > 0) }" v-model.number="ctForm.ton"></dd></div>
-            <div class="gf"><dt>Tồn tối thiểu</dt><dd><input type="number" min="0" class="form-control form-control-sm text-end" :class="{ 'is-invalid': !(Number(ctForm.tonToiThieu) >= 0) }" v-model.number="ctForm.tonToiThieu" title="Tồn bằng hoặc dưới mức này thì báo sắp hết hàng"></dd></div>
-            <div class="gf"><dt>Trạng thái</dt><dd>
-              <select class="form-select form-select-sm" v-model.number="ctForm.trangThai">
-                <option v-for="t in TRANG_THAI_BIEN_THE" :key="t.value" :value="t.value">{{ t.label }}</option>
-              </select>
-            </dd></div>
-            <div class="gf"><dt>Dự kiến ra mắt</dt><dd><input type="date" class="form-control form-control-sm" v-model="ctForm.ngayDuKienRaMat"></dd></div>
-            <div class="gf"><dt>Dự kiến có hàng</dt><dd><input type="date" class="form-control form-control-sm" v-model="ctForm.ngayDuKienCoHang"></dd></div>
-          </dl>
-          <p class="ct-hint">
-            Biến thể phải có màu, kích cỡ và đơn giá &gt; 0. Đang bán cần số lượng &gt; 0;
-            chưa có hàng thì chọn Đặt trước và nhập ngày dự kiến có hàng để khách đặt trước.
-          </p>
-          <div class="ct-nhapkho" v-if="ctForm.idSpct">
-            <button class="btn btn-sm btn-light" @click="ctTaoPhieuNhap"><i class="bi bi-box-arrow-in-down"></i> Tạo phiếu nhập</button>
-            <button class="btn btn-sm btn-light" @click="ctLsOpen = true"><i class="bi bi-clock-history"></i> Lịch sử tồn</button>
-          </div>
-        </div>
-        <div class="green-actions">
-          <button class="btn btn-primary w-100" @click="ctTaoMoi">Tạo mới</button>
-          <button class="btn btn-primary w-100" :disabled="!ctForm.idSpct" @click="ctLuu">Lưu (Sửa)</button>
-          <button class="btn btn-primary w-100" @click="ctLamMoi">Làm mới</button>
-          <button class="btn btn-outline-danger w-100" :disabled="!ctForm.idSpct" @click="ctAn">Ẩn (Xóa mềm)</button>
-        </div>
-      </div>
+    <!-- ==================== DANH SÁCH BIẾN THỂ (#173) ==================== -->
+    <div v-if="tab === 'chitiet'">
+      <DanhSachBienThe ref="dsBienThe" v-model:id-san-pham="btLocSp" :san-phams="filtered" :maus="mauSacList" :sizes="kichThuocList"
+                       :day-du="btDayDu" @changed="load" @nhap-kho="moNhapKho" />
     </div>
 
-    <!-- Danh mục / Thuộc tính: gộp vào đây thay vì màn riêng. Lazy bằng v-if để
-         panel chỉ gọi API khi người dùng thực sự mở tab. -->
     <div v-if="tab === 'nhapkho'"><NhapKhoPanel :key="nkThemTruoc?.idSpct ?? 'nk'" :bien-the="ctTatCa" :them-truoc="nkThemTruoc" @changed="load" /></div>
-    <LichSuTonModal v-model:open="ctLsOpen" :id-spct="ctForm.idSpct" :nhan="ctForm.ma" />
     <div v-if="tab === 'danhgia'"><DanhGiaPanel :tu-khoa="dgTuKhoa" /></div>
 
-    <!-- Chi tiết sản phẩm (UC-AD-37) — mở bằng nút mắt ở từng dòng hoặc "Thêm sản phẩm". -->
-    <SanPhamModal v-model:open="spModalOpen" v-model:form="spForm" :ds="dsLuaChon"
-                  @luu="spLuu" @tao-moi="spTaoMoi" @an="spAn" @them-bien-the="themBienTheCho" @xem-bien-the="p => { spModalOpen = false; openBienThe(p) }" @xem-danh-gia="xemDanhGia" />
-
-    <ImagePicker v-model:open="ctImgOpen" v-model="ctForm.imageUrl" />
-
-    <TaoNhieuBienThe v-model:open="nhieuBtOpen" :san-phams="filtered" :id-san-pham="ctFilterProductId ?? (ctForm.idSanPham || null)"
-                     :maus="mauSacList" :sizes="kichThuocList" @xong="xongNhieuBienThe" />
-
     <!-- Thùng rác: biến thể / sản phẩm đã ẩn (xóa mềm) -->
-    <ThungRacModal ref="ctThungRac" tieu-de="Biến thể đã ẩn" rong="Không có biến thể nào bị ẩn."
-                   loi-tai="Không tải được danh sách biến thể bị ẩn" :tai="bienTheApi.recycle" :khoi-phuc="r => bienTheApi.restore(r.id)" @da-khoi-phuc="load">
-      <template #dau><th>Mã biến thể</th><th>Sản phẩm</th><th>Màu</th><th>Cỡ</th><th class="text-end">Đơn giá</th><th class="text-end">Tồn</th></template>
-      <template #dong="{ r }">
-        <td class="fw-semibold">{{ r.ma }}</td><td>{{ r.tenSanPham || '—' }}</td>
-        <td>{{ r.mau || '—' }}</td><td>{{ r.size || '—' }}</td>
-        <td class="text-end">{{ vnd(r.gia) }}</td><td class="text-end">{{ r.ton }}</td>
-      </template>
-    </ThungRacModal>
     <ThungRacModal ref="spThungRac" tieu-de="Sản phẩm đã ẩn" rong="Không có sản phẩm nào bị ẩn."
                    :tai="sanPhamApi.recycle" :khoi-phuc="r => sanPhamApi.restore(r.ma)" :khoa="r => r.id ?? r.ma" @da-khoi-phuc="load">
       <template #dau><th>Mã</th><th>Tên sản phẩm</th><th>Thương hiệu</th></template>

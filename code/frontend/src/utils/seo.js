@@ -28,6 +28,8 @@ export const TRANG = {
   dashboard: { tieuDe: 'Tổng quan' },
   'san-pham': { tieuDe: 'Quản lý sản phẩm' },
   'thuoc-tinh': { tieuDe: 'Thuộc tính sản phẩm' },
+  'san-pham-them': { tieuDe: 'Thêm sản phẩm' },
+  'san-pham-sua': { tieuDe: 'Chi tiết sản phẩm' },
   'nhan-vien': { tieuDe: 'Nhân viên' },
   'khach-hang': { tieuDe: 'Khách hàng' },
   'hoa-don': { tieuDe: 'Bán tại quầy' },
