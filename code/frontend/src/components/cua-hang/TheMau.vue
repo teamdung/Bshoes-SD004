@@ -14,7 +14,7 @@ defineProps({
   kieu: { type: String, default: 'luoi' },
   thich: { type: Boolean, default: false },
 })
-const emit = defineEmits(['xem', 'tim'])
+const emit = defineEmits(['xem', 'tim', 'gio'])
 </script>
 
 <template>
@@ -43,6 +43,11 @@ const emit = defineEmits(['xem', 'tim'])
     <div class="p-thumb" @click="emit('xem', p)" style="cursor:pointer">
       <span class="sale" v-if="p.saleToiDa && p.coTheMua">-{{ p.saleToiDa }}%</span>
       <span class="tag-pre" v-if="!p.coTheMua">{{ p.datTruoc ? 'ĐẶT TRƯỚC' : 'HẾT HÀNG' }}</span>
+      <!-- #178: thêm vào giỏ nhanh (bên trái tim) — chỉ thẻ đang bán -->
+      <button v-if="p.coTheMua" type="button" class="nut-gio" data-testid="the-gio" @click.stop="emit('gio', p)"
+              :aria-label="`Thêm ${p.ten} vào giỏ hàng`" title="Thêm vào giỏ hàng">
+        <i class="bi bi-cart-plus"></i>
+      </button>
       <button type="button" class="wish" :class="{ on: thich }" @click.stop="emit('tim', p)"
               :aria-pressed="thich" :aria-label="thich ? `Bỏ ${p.ten} khỏi Yêu thích` : `Thêm ${p.ten} vào Yêu thích`">
         <i class="bi" :class="thich ? 'bi-heart-fill' : 'bi-heart'"></i>
@@ -86,6 +91,8 @@ const emit = defineEmits(['xem', 'tim'])
 .p-thumb .sale { position:absolute; top:8px; left:8px; background:#E5484D; color:#fff; font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; }
 .p-thumb .wish { position:absolute; top:6px; right:6px; z-index:2; color:#9aa4b2; font-size:18px; border:none; background:rgba(255,255,255,.85); border-radius:50%; width:32px; height:32px; line-height:1; padding:0; }
 .p-thumb .wish:hover { color:#e03131; }
+.p-thumb .nut-gio { position:absolute; top:6px; right:44px; z-index:2; color:#0F52BA; font-size:17px; border:none; background:rgba(255,255,255,.85); border-radius:50%; width:32px; height:32px; line-height:1; padding:0; }
+.p-thumb .nut-gio:hover { background:#0F52BA; color:#fff; }
 .p-thumb .wish.on { color:#e03131; }
 .p-body { padding:10px 12px 12px; }
 .p-name { font-size:13.5px; font-weight:600; line-height:1.3; height:2.6em; overflow:hidden; }
