@@ -1,8 +1,8 @@
 // Single registry of admin screens: drives the sidebar, the router guard AND the
 // phân-quyền grid (mỗi key = 1 cột). `key` phải khớp backend HardcodedPermissions.SCREENS
 // (ScreenPermissionsTest so sánh hai danh sách) — thêm màn mới thì sửa cả hai chỗ.
-// Danh mục / Thuộc tính giờ là tab trong Sản Phẩm, Phân quyền là tab trong Nhân Viên
-// → tab kế thừa quyền của màn cha, không có key riêng.
+// Danh mục + Thuộc tính (#168) là nhóm "Thuộc tính" trên menu trái, dùng quyền 'san-pham' (route meta.quyen);
+// Phân quyền là tab trong Nhân Viên → kế thừa quyền của màn cha, không có key riêng.
 export const SCREENS = [
   { key: 'dashboard', label: 'Doanh Thu', icon: 'bi-graph-up', to: '/' },
   { key: 'san-pham', label: 'Sản Phẩm', icon: 'bi-box-seam', to: '/san-pham' },

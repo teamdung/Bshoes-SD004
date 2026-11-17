@@ -1,10 +1,11 @@
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useDoiSoat } from '../../composables/useDoiSoat'
 import { useLayout } from '../../composables/useLayout'
 import { useAuth } from '../../composables/useAuth'
 import { SCREENS } from '../../config/screens'
+import { LOAI_THUOC_TINH } from '../../utils/thuocTinh'
 
 const { sidebarCollapsed } = useLayout()
 const { allowed, logout } = useAuth()
@@ -21,14 +22,24 @@ async function doLogout() { await logout(); router.push('/login') }
 const { ds: doiSoat, taiLai } = useDoiSoat()
 const route = useRoute()
 watch(() => route.path, () => { if (allowed.value.includes('don-hang')) taiLai() }, { immediate: true })
+
+// #168: nhóm "Thuộc tính" (Danh mục + thuộc tính sản phẩm) ngay sau Sản Phẩm, cùng quyền 'san-pham'.
+// Đang ở một trang con thì tự xổ ra; thu gọn sidebar thì bấm nhóm → trang con đầu tiên.
+const coThuocTinh = computed(() => allowed.value.includes('san-pham'))
+const trongThuocTinh = computed(() => route.path.startsWith('/thuoc-tinh'))
+const moThuocTinh = ref(false)
+watch(trongThuocTinh, (v) => { if (v) moThuocTinh.value = true }, { immediate: true })
+function bamThuocTinh() {
+  if (sidebarCollapsed.value) router.push('/thuoc-tinh/' + LOAI_THUOC_TINH[0].slug)
+  else moThuocTinh.value = !moThuocTinh.value
+}
 </script>
 
 <template>
   <aside class="app-sidebar d-flex flex-column" :class="{ collapsed: sidebarCollapsed }">
     <nav class="side-nav d-flex flex-column">
+      <template v-for="item in navItems" :key="item.to">
       <router-link
-        v-for="item in navItems"
-        :key="item.to"
         :to="item.to"
         class="nav-link-item"
         :class="{ 'exact-link': item.exact }"
@@ -41,6 +52,20 @@ watch(() => route.path, () => { if (allowed.value.includes('don-hang')) taiLai()
         <span v-if="item.to === '/don-hang' && doiSoat.length" class="nav-dem" data-testid="dem-doi-soat"
               :title="`${doiSoat.length} đơn cần đối soát`">{{ doiSoat.length }}</span>
       </router-link>
+      <template v-if="item.to === '/san-pham' && coThuocTinh">
+        <a href="#" class="nav-link-item" :class="{ 'nhom-dang-o': trongThuocTinh }" data-testid="nhom-thuoc-tinh"
+           :aria-expanded="moThuocTinh" :title="sidebarCollapsed ? 'Thuộc tính' : undefined" @click.prevent="bamThuocTinh">
+          <i class="bi bi-grid-3x3-gap"></i>
+          <span class="nav-label">Thuộc tính</span>
+          <i class="bi nav-mui nav-label" :class="moThuocTinh ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+        </a>
+        <div v-if="moThuocTinh && !sidebarCollapsed" class="nav-con">
+          <router-link v-for="l in LOAI_THUOC_TINH" :key="l.slug" :to="'/thuoc-tinh/' + l.slug" class="nav-con-item" active-class="active">
+            <i :class="['bi', l.icon]"></i><span>{{ l.label }}</span>
+          </router-link>
+        </div>
+      </template>
+      </template>
     </nav>
 
     <a href="#" class="nav-link-item logout-link" @click.prevent="doLogout" :title="sidebarCollapsed ? 'Đăng xuất' : undefined">
@@ -109,6 +134,14 @@ watch(() => route.path, () => { if (allowed.value.includes('don-hang')) taiLai()
   margin-top: var(--sp-2);
 }
 
+.nav-link-item.nhom-dang-o { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.nav-mui { margin-left: auto; font-size: .8rem !important; width: auto !important; }
+.nav-con { margin: 0 0 6px 18px; padding-left: 10px; border-left: 1px solid rgba(255, 255, 255, 0.25); }
+.nav-con-item { display: flex; align-items: center; gap: 10px; padding: 6px 12px; margin-bottom: 2px; border-radius: var(--radius-sm, 6px);
+  color: rgba(255, 255, 255, 0.85); text-decoration: none; font-size: 13px; white-space: nowrap; }
+.nav-con-item i { font-size: .9rem; width: 16px; text-align: center; }
+.nav-con-item:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.nav-con-item.active { background: #fff; color: var(--c-primary); font-weight: 600; }
 .nav-dem { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #F5B301; color: #1F2933; font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
 .collapsed .nav-dem { position: absolute; margin: 0; transform: translate(10px, -10px); }
 /* collapsed: hide labels, center icons */

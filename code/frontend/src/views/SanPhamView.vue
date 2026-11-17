@@ -11,8 +11,6 @@ import AppSelect from '../components/ui/AppSelect.vue'
 import ONhapTien from '../components/ui/ONhapTien.vue'
 import ImagePicker from '../components/ui/ImagePicker.vue'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
-import DanhMucPanel from '../components/panels/DanhMucPanel.vue'
-import ThuocTinhPanel from '../components/panels/ThuocTinhPanel.vue'
 import DanhGiaPanel from '../components/panels/DanhGiaPanel.vue'
 import { useSanPham } from '../composables/useSanPham'
 import { useToast } from '../composables/useToast'
@@ -53,9 +51,9 @@ function openCtRecycle() { ctThungRac.value?.mo() }
 const nhieuBtOpen = ref(false)
 async function xongNhieuBienThe(idSp) { await load(); ctFilterProductId.value = idSp }
 
-// 'sanpham' | 'chitiet' | 'nhapkho' | 'danhmuc' | 'thuoctinh'. Mở thẳng tab bằng ?tab=nhapkho (link từ dashboard).
+// 'sanpham' | 'chitiet' | 'nhapkho' | 'danhgia' (Danh mục / Thuộc tính chuyển ra menu trái — #168). Mở thẳng tab bằng ?tab=nhapkho (link từ dashboard).
 const route = useRoute()
-const TABS = ['sanpham', 'chitiet', 'nhapkho', 'danhmuc', 'thuoctinh', 'danhgia']
+const TABS = ['sanpham', 'chitiet', 'nhapkho', 'danhgia']
 const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'sanpham')
 
 function onImgError(e) { e.target.style.visibility = 'hidden' }
@@ -360,8 +358,6 @@ async function ctAn() {
       <button class="sp-tab" :class="{ active: tab === 'sanpham' }" @click="tab = 'sanpham'">Sản phẩm</button>
       <button class="sp-tab" :class="{ active: tab === 'chitiet' }" @click="tab = 'chitiet'">Sản phẩm chi tiết</button>
       <button class="sp-tab" :class="{ active: tab === 'nhapkho' }" @click="nkThemTruoc = null; tab = 'nhapkho'">Nhập kho</button>
-      <button class="sp-tab" :class="{ active: tab === 'danhmuc' }" @click="tab = 'danhmuc'">Danh mục</button>
-      <button class="sp-tab" :class="{ active: tab === 'thuoctinh' }" @click="tab = 'thuoctinh'">Thuộc tính</button>
       <button class="sp-tab" :class="{ active: tab === 'danhgia' }" @click="tab = 'danhgia'">Đánh giá</button>
     </div>
 
@@ -538,8 +534,6 @@ async function ctAn() {
          panel chỉ gọi API khi người dùng thực sự mở tab. -->
     <div v-if="tab === 'nhapkho'"><NhapKhoPanel :key="nkThemTruoc?.idSpct ?? 'nk'" :bien-the="ctTatCa" :them-truoc="nkThemTruoc" @changed="load" /></div>
     <LichSuTonModal v-model:open="ctLsOpen" :id-spct="ctForm.idSpct" :nhan="ctForm.ma" />
-    <div v-if="tab === 'danhmuc'"><DanhMucPanel /></div>
-    <div v-if="tab === 'thuoctinh'"><ThuocTinhPanel /></div>
     <div v-if="tab === 'danhgia'"><DanhGiaPanel /></div>
 
     <!-- Chi tiết sản phẩm (UC-AD-37) — mở bằng nút mắt ở từng dòng hoặc "Thêm sản phẩm". -->
