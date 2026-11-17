@@ -81,6 +81,14 @@ public class HoaDonServiceImpl implements HoaDonService {
         this.qrGiaLap = qrGiaLap;
     }
 
+    /** UC-MH-04: khách boom hàng — chặn COD (setter như trên). */
+    private com.vn.test.bshoes.service.BoomHangService boomHangService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setBoomHangService(com.vn.test.bshoes.service.BoomHangService boomHangService) {
+        this.boomHangService = boomHangService;
+    }
+
     /** UC-AD-96: các lần giao hàng (setter như trên). */
     private com.vn.test.bshoes.repository.LanGiaoHangRepository lanGiaoHangRepository;
 
@@ -236,6 +244,10 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setTienHoan(h.getTienHoan());
         dto.setNgayHoanTien(h.getNgayHoanTien() != null ? h.getNgayHoanTien().toString() : null);
         dto.setHanLayHang(h.getHanLayHang() != null ? h.getHanLayHang().toString() : null);
+        if (boomHangService != null && Boolean.TRUE.equals(h.getLoaiHoaDon())
+                && (Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai()) || Integer.valueOf(DA_XAC_NHAN).equals(h.getTrangThai()))) {
+            dto.setSoLanBoom(boomHangService.dem(h.getIdKhachHang() != null ? h.getIdKhachHang().getId() : null, h.getSoDienThoai()));
+        }
         Instant han = hanThanhToan(h, dongTT);
         dto.setHanThanhToan(han != null ? han.toString() : null);
         // UC-AD-69: QR mô phỏng cho khoản chuyển khoản đang chờ của đơn còn hạn
@@ -941,6 +953,10 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (req.getSoDienThoai() == null || req.getSoDienThoai().isBlank()) {
             throw new IllegalArgumentException("Nhập số điện thoại.");
         }
+        // UC-MH-04: SĐT / tài khoản đã boom đủ ngưỡng chỉ được thanh toán trước — kiểm tra trước khi trừ kho.
+        if (boomHangService != null && (req.getHinhThucThanhToan() == null || "COD".equalsIgnoreCase(req.getHinhThucThanhToan().trim()))) {
+            boomHangService.kiemTraCod(req.getIdKhachHang(), req.getSoDienThoai());
+        }
         if (req.getDiaChi() == null || req.getDiaChi().isBlank()) {
             throw new IllegalArgumentException("Nhập địa chỉ nhận hàng.");
         }
@@ -1250,6 +1266,10 @@ public class HoaDonServiceImpl implements HoaDonService {
         }
         if (!Boolean.TRUE.equals(h.getLoaiHoaDon()) || !Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai())) {
             throw new IllegalStateException("Chỉ đổi hình thức thanh toán khi đơn còn Chờ xác nhận.");
+        }
+        // UC-MH-04: khách đã boom đủ ngưỡng không đổi sang COD được
+        if (boomHangService != null) {
+            boomHangService.kiemTraCod(h.getIdKhachHang() != null ? h.getIdKhachHang().getId() : null, h.getSoDienThoai());
         }
         boolean coDong = false;
         for (ThanhToanHoaDon t : thanhToanHoaDonRepository.findByHoaDon(idHoaDon)) {

@@ -59,4 +59,6 @@ public class HoaDonDto {
     private BigDecimal tienHoan;
     private String ngayHoanTien;
     private String hanLayHang;
+    /** UC-MH-04: số đơn khách này / SĐT này đã boom (chỉ tính cho đơn online đang chờ xác nhận / đã xác nhận). */
+    private Integer soLanBoom;
 }

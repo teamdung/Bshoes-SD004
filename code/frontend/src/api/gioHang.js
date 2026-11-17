@@ -43,6 +43,8 @@ export const gioHangApi = {
   // #163 UC-AD-97: khách cập nhật SĐT / địa chỉ cụ thể / ngày hẹn cho đơn đang giao lại (token hoặc SĐT đơn)
   capNhatGiaoLai: (idHoaDon, body, soDienThoai, token) => http.put(`/gio-hang/giao-lai/${idHoaDon}`, body,
     { params: soDienThoai ? { soDienThoai } : {}, ...(asKhach(token) || {}) }).then(r => r.data),
+  // #166 UC-MH-04: SĐT / tài khoản còn được chọn COD không → { codDuoc }
+  codDuoc: (soDienThoai, token) => http.get('/gio-hang/cod-duoc', { params: soDienThoai ? { soDienThoai } : {}, ...(asKhach(token) || {}) }).then(r => r.data),
   nhanHang: (idHoaDon, soDienThoai) => http.put(`/gio-hang/nhan-hang/${idHoaDon}`, null, { params: { soDienThoai } }).then(r => r.data),
   // Khách tự hủy đơn còn Chờ xác nhận (UC-AD-41): đã đăng nhập gửi token, chưa đăng nhập gửi SĐT đặt hàng.
   huyDon: (idHoaDon, body, soDienThoai, token) => http.put(`/gio-hang/huy-don/${idHoaDon}`, body,

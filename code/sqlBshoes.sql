@@ -636,6 +636,8 @@ CREATE TABLE khach_hang
 
     /* UC-AD-60: điểm thưởng hiện có (1 điểm = 1.000 ₫ khi dùng). Không bao giờ âm. */
     diem_tich_luy INT NOT NULL DEFAULT 0,
+    /* UC-MH-04: quản lý gỡ hạn chế COD lúc này — chỉ đếm đơn boom hàng sau mốc (NULL = chưa gỡ lần nào). */
+    go_han_che_cod_luc DATETIME NULL,
 
     nguoi_tao_ma NVARCHAR(50),
     nguoi_cap_nhat NVARCHAR(50),

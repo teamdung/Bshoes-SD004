@@ -10,6 +10,7 @@ import { tenDon } from '../../utils/banTaiQuay'
 import MaGiamGiaQuay from './MaGiamGiaQuay.vue'
 import ChonHangVanChuyen from './ChonHangVanChuyen.vue'
 import ChonDiaChi from '../ui/ChonDiaChi.vue'
+import CanhBaoBoom from '../ui/CanhBaoBoom.vue'
 
 const props = defineProps({
   // trạng thái của useHoaDon() gói reactive: pos.active, pos.tamTinh, pos.phaiTra, …
@@ -50,6 +51,8 @@ const showMenu = ref(false)
 
       <!-- Khách: SĐT → tra cứu / thêm mới; để trống = khách lẻ -->
       <h6 class="green-sub">Khách hàng</h6>
+      <!-- #166 UC-MH-04: khách / SĐT nhận đã boom hàng -->
+      <CanhBaoBoom :id-khach-hang="pos.active.idKhachHang || null" :so-dien-thoai="pos.active.giaoHang ? pos.active.sdtNhan : pos.active.sdt" />
       <div class="green-box">
         <div v-if="pos.active.idKhachHang" class="d-flex align-items-center gap-2">
           <i class="bi bi-person-check"></i>

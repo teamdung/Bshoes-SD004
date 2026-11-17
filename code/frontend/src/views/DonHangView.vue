@@ -271,7 +271,8 @@ onMounted(load)
                 <td><span class="badge-soft" :class="badge(r.trangThaiCode)">{{ r.trangThai }}</span>
                   <span v-if="r.trangThaiCode === TT.DANG_GIAO && r.soLanGiaoThatBai" class="badge-soft b-fail ms-1" data-testid="giao-lai">Giao lại lần {{ r.soLanGiaoThatBai + 1 }}</span>
                   <span v-if="r.trangThaiCode === TT.DANG_GIAO && r.khachDaCapNhat" class="badge-soft b-done ms-1" data-testid="khach-cap-nhat">Khách đã cập nhật</span>
-                  <span v-if="choHoanTien(r)" class="badge-soft b-fail ms-1" data-testid="cho-hoan-tien">Chờ hoàn tiền</span></td>
+                  <span v-if="choHoanTien(r)" class="badge-soft b-fail ms-1" data-testid="cho-hoan-tien">Chờ hoàn tiền</span>
+                  <span v-if="r.soLanBoom > 0" class="badge-soft b-fail ms-1" data-testid="boom" :title="`Khách / SĐT này đã ${r.soLanBoom} lần không nhận hàng`">Boom {{ r.soLanBoom }}</span></td>
                 <td class="text-end text-nowrap">
                   <button v-if="tt(r).xacNhan" class="btn btn-sm btn-primary py-0 px-2 me-1" @click.stop="xacNhan(r)" title="Xác nhận"><i class="bi bi-clipboard-check"></i></button>
                   <button v-if="tt(r).dangGiao" class="btn btn-sm btn-outline-primary py-0 px-2 me-1" @click.stop="dangGiao(r)" title="Bắt đầu giao"><i class="bi bi-truck"></i></button>

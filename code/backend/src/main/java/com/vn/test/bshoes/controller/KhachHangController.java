@@ -13,6 +13,30 @@ public class KhachHangController {
 
     private final KhachHangService service;
 
+    /** UC-MH-04: khách boom hàng (setter: test dựng controller bằng constructor không phải đổi). */
+    private com.vn.test.bshoes.service.BoomHangService boom;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setBoom(com.vn.test.bshoes.service.BoomHangService boom) {
+        this.boom = boom;
+    }
+
+    /** UC-MH-04: số đơn boom hàng của khách / SĐT (cảnh báo ở màn bán hàng, hồ sơ khách). */
+    @GetMapping("/boom")
+    public java.util.Map<String, Object> boom(@RequestParam(required = false) Integer idKhachHang,
+                                              @RequestParam(required = false) String soDienThoai) {
+        int n = boom.dem(idKhachHang, soDienThoai);
+        return java.util.Map.of("soLan", n, "nguong", boom.nguong(), "chanCod", n >= boom.nguong());
+    }
+
+    /** UC-MH-04: quản lý (MANAGER / ADMIN) gỡ hạn chế COD cho khách — ghi nhật ký thao tác. */
+    @PostMapping("/{id}/go-han-che-cod")
+    public java.util.Map<String, Object> goHanCheCod(@PathVariable int id,
+            @RequestAttribute(name = "bshoes.session", required = false) com.vn.test.bshoes.security.SessionRegistry.Session s) {
+        boom.goHanChe(id, s == null ? null : s.idNhanVien());
+        return boom(id, null);
+    }
+
     public KhachHangController(KhachHangService service) {
         this.service = service;
     }

@@ -98,6 +98,20 @@ const form = ref({
 })
 // ---- khách đã đăng nhập (UC-MH-01): điền sẵn từ hồ sơ + chọn địa chỉ đã lưu ----
 const { isAuthed, getToken, hetPhien } = useCustomerAuth()
+
+// #166 UC-MH-04: SĐT / tài khoản đã nhiều lần không nhận hàng → ẩn COD, chỉ cho thanh toán trước (server cũng chặn)
+const codDuoc = ref(true)
+let henCod = null
+watch(() => [form.value.soDienThoai, isAuthed.value], ([sdt]) => {
+  clearTimeout(henCod)
+  henCod = setTimeout(async () => {
+    const s = /^0\d{9,10}$/.test((sdt || '').trim()) ? sdt.trim() : null
+    if (!s && !isAuthed.value) { codDuoc.value = true; return }
+    try { codDuoc.value = (await gioHangApi.codDuoc(s, isAuthed.value ? getToken() : null)).codDuoc !== false }
+    catch { codDuoc.value = true }
+    if (!codDuoc.value && form.value.hinhThucThanhToan === 'COD') form.value.hinhThucThanhToan = 'BANK'
+  }, 400)
+}, { immediate: true })
 const diaChiDaLuu = ref([])
 const idDiaChiChon = ref('')   // '' = tự nhập địa chỉ mới
 function chonDiaChi(id) {
@@ -577,7 +591,8 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             </div>
             <label class="lbl">Thanh toán</label>
             <div class="d-flex gap-3 mb-3 small">
-              <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="COD" v-model="form.hinhThucThanhToan"> Khi nhận hàng (COD)</label>
+              <label v-if="codDuoc" class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="COD" v-model="form.hinhThucThanhToan"> Khi nhận hàng (COD)</label>
+              <div v-else class="small text-danger w-100" data-testid="cod-bi-chan"><i class="bi bi-info-circle"></i> Số điện thoại / tài khoản này đã có đơn không nhận hàng nên tạm không dùng được thanh toán khi nhận hàng. Vui lòng chuyển khoản hoặc VNPay.</div>
               <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="BANK" v-model="form.hinhThucThanhToan"> Chuyển khoản (VietQR)</label>
               <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="VNPAY" v-model="form.hinhThucThanhToan"> VNPay</label>
             </div>
