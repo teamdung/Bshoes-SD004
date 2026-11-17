@@ -147,6 +147,9 @@ public interface HoaDonService {
      */
     int tuHuyChuyenKhoanQuaHan(java.time.Instant moc);
 
+    /** #174: tự hủy đơn COD còn Chờ xác nhận đặt trước {@code moc}; trả về số đơn đã hủy. */
+    int tuHuyCodQuaHanXacNhan(java.time.Instant moc);
+
     /** UC-AD-49: khách bỏ VNPay, trả khi nhận hàng — dòng VNPay đang chờ → Thất bại; phải đúng SĐT chủ đơn. */
     HoaDonDto doiSangCod(int idHoaDon, String soDienThoai);
 

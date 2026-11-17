@@ -1,14 +1,14 @@
 <script setup>
 // Theo dõi đơn hàng / giao hàng — lists orders by status (bộ mã CSDL mới 0–4) and
 // advances them: xác nhận → đang giao → hoàn thành, hủy, hoặc trả hàng (hoàn kho).
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
 import PhanTrang from '../components/ui/PhanTrang.vue'
 import { usePhanTrang } from '../composables/usePhanTrang'
 import AddKhachHangModal from '../components/ui/AddKhachHangModal.vue'
 import AppModal from '../components/ui/AppModal.vue'
-import { LY_DO_GIAO_THAT_BAI, loiGiaoThatBai, seChuyenHoanHang, homNay } from '../utils/giaoHang'
+import { LY_DO_GIAO_THAT_BAI, loiGiaoThatBai, seChuyenHoanHang, homNay, hanXacNhanCod } from '../utils/giaoHang'
 import { hoaDonApi } from '../api/hoaDon'
 import { useToast } from '../composables/useToast'
 import { useAuth } from '../composables/useAuth'
@@ -223,6 +223,11 @@ async function inPhieuGiao() {
 const showAddKH = ref(false)
 function onCustomerCreated(kh) { notify('Đã thêm khách hàng: ' + (kh?.ten || ''), 'success') }
 onMounted(load)
+// #174: hạn xác nhận đơn COD — cập nhật nhãn "Còn n giờ" mỗi phút
+const bayGio = ref(Date.now())
+const henGio = setInterval(() => { bayGio.value = Date.now() }, 60000)
+onUnmounted(() => clearInterval(henGio))
+function hanCod(r) { return r.trangThaiCode === TT.CHO_XAC_NHAN ? hanXacNhanCod(r.hanXacNhan, bayGio.value) : null }
 </script>
 
 <template>
@@ -272,7 +277,9 @@ onMounted(load)
                   <span v-if="r.trangThaiCode === TT.DANG_GIAO && r.soLanGiaoThatBai" class="badge-soft b-fail ms-1" data-testid="giao-lai">Giao lại lần {{ r.soLanGiaoThatBai + 1 }}</span>
                   <span v-if="r.trangThaiCode === TT.DANG_GIAO && r.khachDaCapNhat" class="badge-soft b-done ms-1" data-testid="khach-cap-nhat">Khách đã cập nhật</span>
                   <span v-if="choHoanTien(r)" class="badge-soft b-fail ms-1" data-testid="cho-hoan-tien">Chờ hoàn tiền</span>
-                  <span v-if="r.soLanBoom > 0" class="badge-soft b-fail ms-1" data-testid="boom" :title="`Khách / SĐT này đã ${r.soLanBoom} lần không nhận hàng`">Boom {{ r.soLanBoom }}</span></td>
+                  <span v-if="r.soLanBoom > 0" class="badge-soft b-fail ms-1" data-testid="boom" :title="`Khách / SĐT này đã ${r.soLanBoom} lần không nhận hàng`">Boom {{ r.soLanBoom }}</span>
+                  <span v-if="hanCod(r)" class="badge-soft ms-1" :class="hanCod(r).sapHet ? 'b-fail' : 'b-wait'" data-testid="han-xac-nhan"
+                        :title="`Đơn COD: quá hạn chưa xác nhận hệ thống tự hủy (hạn ${ngayGio(r.hanXacNhan)})`"><i class="bi bi-hourglass-split"></i> {{ hanCod(r).nhan }}</span></td>
                 <td class="text-end text-nowrap">
                   <button v-if="tt(r).xacNhan" class="btn btn-sm btn-primary py-0 px-2 me-1" @click.stop="xacNhan(r)" title="Xác nhận"><i class="bi bi-clipboard-check"></i></button>
                   <button v-if="tt(r).dangGiao" class="btn btn-sm btn-outline-primary py-0 px-2 me-1" @click.stop="dangGiao(r)" title="Bắt đầu giao"><i class="bi bi-truck"></i></button>

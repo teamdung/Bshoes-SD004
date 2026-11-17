@@ -16,6 +16,9 @@ const routes = [
   { path: '/doi-tra/:ma', name: 'doi-tra-chi-tiet', component: () => import('../views/DoiTraChiTietView.vue') },
   { path: '/', name: 'dashboard', component: () => import('../views/DashboardView.vue') },
   { path: '/san-pham', name: 'san-pham', component: () => import('../views/SanPhamView.vue') },
+  // #172: trang Thêm / Chi tiết sản phẩm (đường tĩnh 'them' xếp trên '/san-pham/:id' của cửa hàng)
+  { path: '/san-pham/them', name: 'san-pham-them', component: () => import('../views/SanPhamFormView.vue'), meta: { quyen: 'san-pham' } },
+  { path: '/san-pham/chi-tiet/:id(\\d+)', name: 'san-pham-sua', component: () => import('../views/SanPhamFormView.vue'), meta: { quyen: 'san-pham' } },
   // #168: Danh mục + thuộc tính sản phẩm — mỗi loại một trang, theo quyền màn Sản phẩm
   { path: '/thuoc-tinh', redirect: '/thuoc-tinh/danh-muc' },
   { path: '/thuoc-tinh/:loai', name: 'thuoc-tinh', component: () => import('../views/ThuocTinhView.vue'), meta: { quyen: 'san-pham' } },

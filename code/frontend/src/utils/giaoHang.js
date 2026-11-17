@@ -55,3 +55,20 @@ export function loiCapNhatGiaoLai(don, f, hom = homNay()) {
   if (!doiSdt && !doiDiaChi && !f.ngayHen) return 'Bạn chưa thay đổi thông tin nào.'
   return ''
 }
+
+/** #174: số giờ trước hạn xác nhận COD thì tô đỏ "sắp quá hạn". */
+export const GIO_SAP_QUA_HAN = 6
+
+/**
+ * #174: nhãn hạn xác nhận đơn COD. han = ISO; trả { nhan, sapHet } hoặc null khi không có hạn.
+ * Còn ≥ 1 giờ: "Còn n giờ"; dưới 1 giờ: "Còn n phút"; đã qua: "Quá hạn" (hệ thống sẽ tự hủy trong lần quét tới).
+ */
+export function hanXacNhanCod(han, bayGio = Date.now()) {
+  if (!han) return null
+  const ms = new Date(han).getTime() - bayGio
+  if (Number.isNaN(ms)) return null
+  if (ms <= 0) return { nhan: 'Quá hạn xác nhận', sapHet: true }
+  const phut = Math.floor(ms / 60000)
+  const nhan = phut >= 60 ? `Còn ${Math.floor(phut / 60)} giờ để xác nhận` : `Còn ${Math.max(phut, 1)} phút để xác nhận`
+  return { nhan, sapHet: ms < GIO_SAP_QUA_HAN * 3600000 }
+}

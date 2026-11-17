@@ -38,7 +38,7 @@ export function hoiDap(cs) {
   const vung = (cs?.phiShip || []).map(v => `${v.tenVung}: ${moTaVung(v)}`)
   const coc = cs?.tyLeCocPhanTram ?? 15
   const baoHanh = cs?.baoHanhMacDinhThang ?? 12
-  const ck = cs?.hanChuyenKhoanPhut ?? 60
+  const ck = cs?.hanChuyenKhoanPhut ?? 10
   const tuHt = cs?.soNgayTuHoanThanh ?? 7
   return [
     { ma: 'size', ten: 'Chọn size', icon: 'bi-rulers', cau: [
