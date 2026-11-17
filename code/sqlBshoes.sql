@@ -1010,6 +1010,12 @@ CREATE TABLE hoa_don
     ngay_giao_du_kien DATE NULL,
     /* UC-AD-91: hãng vận chuyển của đơn giao tạo tại quầy (GHTK / GHN / GRAB / AHAMOVE); NULL = cửa hàng tự giao. */
     don_vi_van_chuyen VARCHAR(20) NULL,
+    /* UC-AD-99: giao thất bại — chi phí ship 2 chiều cửa hàng chịu (đơn COD), số tiền phải hoàn cho khách
+       (đơn trả trước / đơn quầy quá hạn lấy), lúc đã hoàn tiền, hạn khách đến lấy hàng (đơn quầy, trạng thái 7). */
+    chi_phi_hoan_hang DECIMAL(19,2) NULL,
+    tien_hoan DECIMAL(19,2) NULL,
+    ngay_hoan_tien DATETIME NULL,
+    han_lay_hang DATETIME NULL,
 
     ten_nguoi_nhan NVARCHAR(100),
     so_dien_thoai VARCHAR(20),
@@ -1073,9 +1079,10 @@ CREATE TABLE hoa_don
             AND tien_giam_diem >= 0
         ),
 
-    -- 5 = Đang hoàn hàng (giao thất bại, hàng đang về kho — UC-AD-96 / UC-AD-98), 6 = Đã hoàn hàng (đã nhận lại, cộng tồn)
+    -- 5 = Đang hoàn hàng (giao thất bại, hàng đang về kho — UC-AD-96 / UC-AD-98), 6 = Đã hoàn hàng (đã nhận lại, cộng tồn),
+    -- 7 = Chờ khách lấy (đơn mua tại quầy giao thất bại, hàng giữ ở cửa hàng — UC-AD-99)
     CONSTRAINT CK_hoa_don_trang_thai
-        CHECK (trang_thai IN (0,1,2,3,4,5,6))
+        CHECK (trang_thai IN (0,1,2,3,4,5,6,7))
 );
 GO
 

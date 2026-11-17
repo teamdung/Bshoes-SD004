@@ -31,6 +31,9 @@ export const hoaDonApi = {
   giaoThatBai: (id, body) => http.post(`/hoa-don/${id}/giao-that-bai`, body).then(r => r.data),
   // #164 UC-AD-98: hàng hoàn đã về kho — cộng tồn, trả voucher / suất / điểm
   nhanLaiHang: (id) => http.post(`/hoa-don/${id}/nhan-lai-hang`).then(r => r.data),
+  // #165 UC-AD-99: đã hoàn tiền cho khách / khách đến cửa hàng lấy hàng
+  xacNhanHoanTien: (id) => http.post(`/hoa-don/${id}/xac-nhan-hoan-tien`).then(r => r.data),
+  khachLayHang: (id) => http.post(`/hoa-don/${id}/khach-lay-hang`).then(r => r.data),
   // Chuyển khoản online chờ xác nhận (UC-MH-03)
   xacNhanThanhToan: (idThanhToan, maGiaoDich) => http.post(`/hoa-don/thanh-toan/${idThanhToan}/xac-nhan`, null, { params: maGiaoDich ? { maGiaoDich } : {} }).then(r => r.data),
   thanhToanThatBai: (idThanhToan) => http.post(`/hoa-don/thanh-toan/${idThanhToan}/that-bai`).then(r => r.data),

@@ -28,7 +28,7 @@ class ChinhSachControllerTest {
         v.setSoNgayGiao(1);
         when(ship.danhSach()).thenReturn(List.of(v));
 
-        ChinhSachController.ChinhSach r = new ChinhSachController(ship, 7, 60).chinhSach();
+        ChinhSachController.ChinhSach r = new ChinhSachController(ship, 7, 60, 7, false).chinhSach();
         assertThat(r.phiShip()).hasSize(1);
         assertThat(r.phiShip().get(0).phiShip()).isEqualByComparingTo("20000");
         assertThat(r.phiShip().get(0).mienPhiTu()).isEqualByComparingTo("3000000");

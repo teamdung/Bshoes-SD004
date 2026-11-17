@@ -110,6 +110,26 @@ public class ThongBaoService {
         }
     }
 
+    /** UC-AD-99: đơn quầy giao thất bại, hàng đã về cửa hàng — mời khách đến lấy trước hạn. */
+    public void choKhachLay(HoaDon h, Instant han) {
+        String ngay = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).format(han);
+        ghi(h, "Đơn " + h.getMaHoaDon() + " đang chờ bạn đến lấy tại cửa hàng",
+                "Đơn " + h.getMaHoaDon() + " giao không thành công nên cửa hàng giữ hàng cho bạn tới hết ngày " + ngay
+                        + ". Quá hạn, đơn sẽ bị hủy và cửa hàng hoàn lại số tiền bạn đã trả.");
+    }
+
+    /** UC-AD-99: đơn trả trước giao thất bại đã về kho — báo số tiền sẽ được hoàn. */
+    public void seHoanTien(HoaDon h, BigDecimal soTien) {
+        ghi(h, "Đơn " + h.getMaHoaDon() + " sẽ được hoàn " + vnd(soTien),
+                "Đơn " + h.getMaHoaDon() + " giao không thành công và đã hoàn về cửa hàng. Cửa hàng sẽ hoàn cho bạn " + vnd(soTien) + ".");
+    }
+
+    /** UC-AD-99: cửa hàng đã hoàn tiền cho đơn giao thất bại. */
+    public void daHoanTien(HoaDon h, BigDecimal soTien) {
+        ghi(h, "Đã hoàn " + vnd(soTien) + " cho đơn " + h.getMaHoaDon(),
+                "Cửa hàng đã hoàn " + vnd(soTien) + " cho đơn " + h.getMaHoaDon() + " giao không thành công.");
+    }
+
     /** Khách vừa đặt đơn online (đơn mới ở trạng thái Chờ xác nhận). */
     public void datDon(HoaDon h) {
         datDon(h, null);

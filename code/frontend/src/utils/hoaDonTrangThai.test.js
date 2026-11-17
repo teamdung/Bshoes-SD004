@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { TT, TT_LABEL, trangThaiTone, thaoTac, laHoaDonChoQuay } from './hoaDonTrangThai'
+import { TT, TT_LABEL, trangThaiTone, thaoTac, laHoaDonChoQuay, choHoanTien } from './hoaDonTrangThai'
 
-describe('hoaDonTrangThai — bộ mã CSDL mới 0–5', () => {
+describe('hoaDonTrangThai — bộ mã CSDL mới 0–7', () => {
   it('nhãn khớp backend HoaDonTrangThai.label', () => {
     expect([0, 1, 2, 3, 4].map(c => TT_LABEL[c])).toEqual(
       ['Chờ xác nhận', 'Đã xác nhận', 'Đang giao', 'Hoàn thành', 'Đã hủy'])
@@ -15,19 +15,19 @@ describe('hoaDonTrangThai — bộ mã CSDL mới 0–5', () => {
 
   it('đơn online chờ xác nhận: chỉ xác nhận hoặc hủy, chưa giao được', () => {
     expect(thaoTac(TT.CHO_XAC_NHAN, true)).toEqual(
-      { xacNhan: true, dangGiao: false, daGiao: false, huy: true, traHang: false, giaoThatBai: false, nhanLaiHang: false })
+      { xacNhan: true, dangGiao: false, daGiao: false, huy: true, traHang: false, giaoThatBai: false, nhanLaiHang: false, khachLayHang: false })
   })
 
   it('đã xác nhận: bắt đầu giao, giao xong luôn, hoặc hủy', () => {
     expect(thaoTac(TT.DA_XAC_NHAN, false)).toEqual(
-      { xacNhan: false, dangGiao: true, daGiao: true, huy: true, traHang: false, giaoThatBai: false, nhanLaiHang: false })
+      { xacNhan: false, dangGiao: true, daGiao: true, huy: true, traHang: false, giaoThatBai: false, nhanLaiHang: false, khachLayHang: false })
   })
 
   it('đang giao không hủy được; hoàn thành chỉ còn trả hàng', () => {
     expect(thaoTac(TT.DANG_GIAO, true).huy).toBe(false)
     expect(thaoTac(TT.DANG_GIAO, true).daGiao).toBe(true)
     expect(thaoTac(TT.HOAN_THANH, false)).toEqual(
-      { xacNhan: false, dangGiao: false, daGiao: false, huy: false, traHang: true, giaoThatBai: false, nhanLaiHang: false })
+      { xacNhan: false, dangGiao: false, daGiao: false, huy: false, traHang: true, giaoThatBai: false, nhanLaiHang: false, khachLayHang: false })
   })
 
   it('hóa đơn chờ ở quầy không phải đơn để xác nhận/giao', () => {
@@ -59,5 +59,22 @@ describe('hoaDonTrangThai — bộ mã CSDL mới 0–5', () => {
     expect(TT_LABEL[6]).toBe('Đã hoàn hàng')
     expect(trangThaiTone(6)).toBe('secondary')
     expect(Object.values(thaoTac(6, true)).some(Boolean)).toBe(false)
+  })
+
+  // #165 UC-AD-99
+  it('trạng thái 7 Chờ khách lấy: nhãn khớp backend, chỉ còn "Khách đã lấy hàng"', () => {
+    expect(TT.CHO_KHACH_LAY).toBe(7)
+    expect(TT_LABEL[7]).toBe('Chờ khách lấy')
+    expect(trangThaiTone(7)).toBe('warning')
+    const t = thaoTac(7, false)
+    expect(t.khachLayHang).toBe(true)
+    expect(Object.entries(t).filter(([k, v]) => v && k !== 'khachLayHang')).toEqual([])
+  })
+
+  it('chờ hoàn tiền: Đã hoàn hàng, có tiền phải hoàn, chưa hoàn', () => {
+    expect(choHoanTien({ trangThaiCode: 6, tienHoan: 500000, ngayHoanTien: null })).toBe(true)
+    expect(choHoanTien({ trangThaiCode: 6, tienHoan: 500000, ngayHoanTien: '2026-11-17T01:00:00Z' })).toBe(false)
+    expect(choHoanTien({ trangThaiCode: 6, tienHoan: null })).toBe(false)
+    expect(choHoanTien({ trangThaiCode: 4, tienHoan: 500000, ngayHoanTien: null })).toBe(false)
   })
 })

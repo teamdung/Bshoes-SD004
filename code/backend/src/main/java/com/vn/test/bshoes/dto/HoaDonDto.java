@@ -54,4 +54,9 @@ public class HoaDonDto {
     private Integer soLanGiaoThatBai;
     /** UC-AD-97: sau lần giao thất bại gần nhất khách đã tự cập nhật SĐT / địa chỉ / ngày hẹn. */
     private Boolean khachDaCapNhat;
+    /** UC-AD-99: chi phí giao thất bại (ship 2 chiều), tiền phải hoàn / lúc đã hoàn, hạn khách đến lấy hàng (ISO). */
+    private BigDecimal chiPhiHoanHang;
+    private BigDecimal tienHoan;
+    private String ngayHoanTien;
+    private String hanLayHang;
 }

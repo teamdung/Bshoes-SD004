@@ -80,6 +80,10 @@ onMounted(tai)
               <thead><tr><th class="text-center">STT</th><th>Kênh</th><th class="text-end">Số đơn</th><th class="text-end">Đã hủy</th><th class="text-end">Tỉ lệ</th></tr></thead>
               <tbody><tr v-for="(h, i) in bc.huy" :key="h.kenh" :class="{ 'fw-semibold': h.kenh === 'Tất cả' }"><td class="text-center">{{ i + 1 }}</td><td>{{ h.kenh }}</td><td class="text-end">{{ h.soDon }}</td><td class="text-end">{{ h.soHuy }}</td><td class="text-end">{{ h.tiLe }}%</td></tr></tbody>
             </table>
+            <div v-if="bc.giaoThatBai" class="gtb small mb-3" data-testid="bc-giao-that-bai">
+              <i class="bi bi-truck"></i> Chi phí giao thất bại (ship 2 chiều, đơn COD hoàn về):
+              <b>{{ vnd(bc.giaoThatBai.chiPhi) }}</b> · {{ bc.giaoThatBai.soDon }} đơn
+            </div>
             <div class="sec">Trả hàng theo lý do</div>
             <table class="table table-sm mb-0 ly-do">
               <thead><tr><th class="text-center">STT</th><th>Lý do</th><th class="text-end">SL</th><th class="text-end">Phiếu</th></tr></thead>
@@ -131,5 +135,6 @@ onMounted(tai)
 .tile .val { font-size:18px; font-weight:800; font-variant-numeric:tabular-nums; }
 .tile .sub { color:#6b7280; font-size:12px; }
 .sec { font-weight:700; font-size:13px; margin-bottom:4px; }
+.gtb { background:#FDECEA; color:#B42318; border-radius:8px; padding:6px 10px; }
 table { font-size:13px; font-variant-numeric:tabular-nums; }
 </style>

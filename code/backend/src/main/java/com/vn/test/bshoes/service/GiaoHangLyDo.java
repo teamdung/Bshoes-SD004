@@ -2,6 +2,7 @@ package com.vn.test.bshoes.service;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /** UC-AD-96: lý do giao thất bại cố định (khớp CK_lgh_ly_do trong sqlBshoes.sql) và luật số lần giao. */
 public final class GiaoHangLyDo {
@@ -24,6 +25,9 @@ public final class GiaoHangLyDo {
         TEN.put(TU_CHOI_NHAN, "Khách từ chối nhận");
         TEN.put(KHAC, "Khác");
     }
+
+    /** UC-AD-99 / UC-MH-04: giao thất bại do lỗi khách (trừ phí ship khi hoàn tiền nếu bật chính sách; đếm boom hàng). */
+    public static final Set<String> LOI_KHACH = Set.of(KHONG_LIEN_LAC_DUOC, KHONG_NGHE_MAY, TU_CHOI_NHAN);
 
     private GiaoHangLyDo() {}
 

@@ -150,6 +150,20 @@ public class HoaDonController {
         return service.nhanLaiHang(id, staff(null, s));
     }
 
+    /** UC-AD-99: đã hoàn tiền cho khách (đơn trả trước đã hoàn hàng). */
+    @PostMapping("/{id}/xac-nhan-hoan-tien")
+    public HoaDonDto xacNhanHoanTien(@PathVariable int id,
+                                     @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.xacNhanHoanTien(id, staff(null, s));
+    }
+
+    /** UC-AD-99: khách đến cửa hàng lấy hàng (đơn quầy Chờ khách lấy). */
+    @PostMapping("/{id}/khach-lay-hang")
+    public HoaDonDto khachLayHang(@PathVariable int id,
+                                  @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.khachLayHang(id, staff(null, s));
+    }
+
     @PostMapping("/{id}/giao-that-bai")
     public HoaDonDto giaoThatBai(@PathVariable int id, @RequestBody GiaoThatBaiRequest req,
                                  @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {

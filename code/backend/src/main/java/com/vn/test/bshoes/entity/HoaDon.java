@@ -87,6 +87,22 @@ public class HoaDon {
     @Column(name = "don_vi_van_chuyen", length = 20)
     private String donViVanChuyen;
 
+    /** UC-AD-99: chi phí ship 2 chiều cửa hàng chịu khi đơn COD giao thất bại (null = không có). */
+    @Column(name = "chi_phi_hoan_hang")
+    private BigDecimal chiPhiHoanHang;
+
+    /** UC-AD-99: số tiền phải hoàn cho khách (đơn trả trước hoàn hàng / đơn quầy quá hạn lấy). */
+    @Column(name = "tien_hoan")
+    private BigDecimal tienHoan;
+
+    /** UC-AD-99: lúc nhân viên xác nhận đã hoàn tiền (null = chưa hoàn). */
+    @Column(name = "ngay_hoan_tien")
+    private Instant ngayHoanTien;
+
+    /** UC-AD-99: hạn khách đến lấy hàng của đơn quầy Chờ khách lấy (trạng thái 7). */
+    @Column(name = "han_lay_hang")
+    private Instant hanLayHang;
+
     @Nationalized
     @Column(name = "ten_nguoi_nhan", length = 100)
     private String tenNguoiNhan;

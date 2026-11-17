@@ -64,6 +64,15 @@ public interface HoaDonService {
      */
     HoaDonDto nhanLaiHang(int idHoaDon, Integer idNhanVien);
 
+    /** UC-AD-99: nhân viên đã hoàn tiền cho đơn trả trước đã hoàn hàng — các dòng thanh toán chuyển Hoàn tiền. */
+    HoaDonDto xacNhanHoanTien(int idHoaDon, Integer idNhanVien);
+
+    /** UC-AD-99: khách đến cửa hàng lấy hàng của đơn quầy Chờ khách lấy — thu nốt phần còn thiếu, Hoàn thành. */
+    HoaDonDto khachLayHang(int idHoaDon, Integer idNhanVien);
+
+    /** UC-AD-99: đơn quầy Chờ khách lấy quá hạn {@code bayGio} — hoàn phần đã trả, trả kho / voucher / suất, hủy. */
+    int huyDonQuaHanLayHang(java.time.Instant bayGio);
+
     /**
      * UC-AD-97: khách tự cập nhật đơn đang giao lại (đã có lần giao thất bại): SĐT người nhận, địa chỉ cụ thể
      * (giữ tỉnh / thành — không đổi phí ship), ngày hẹn giao lại. Chủ đơn: tài khoản (idKhachHang) hoặc SĐT

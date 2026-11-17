@@ -47,7 +47,8 @@ public class BaoCaoKinhDoanhService {
         List<DongTon> ton = reader.tonKho(tu, den);
         return new BaoCaoKinhDoanhDto(tuNgay, denNgay, theoThang ? "thang" : "ngay", theoKy, tong(theoKy),
                 tiLeHuy(reader.huy(tu, den)), traTheoSanPham(reader.traTheoSanPham(tu, den)),
-                traTheoLyDo(reader.traTheoLyDo(tu, den)), banCham(ton, homNay, SO_BAN_CHAM), tonKho(ton));
+                traTheoLyDo(reader.traTheoLyDo(tu, den)), banCham(ton, homNay, SO_BAN_CHAM), tonKho(ton),
+                reader.giaoThatBai(tu, den));
     }
 
     /** Ghép doanh thu và tiền hoàn theo kỳ; mỗi kênh trừ tiền hoàn của chính kênh đó. */
