@@ -7,10 +7,12 @@ import { useToast } from '../../composables/useToast'
 import { boDau } from '../../utils/timKiem'
 import SaoDiem from '../ui/SaoDiem.vue'
 
+// #170: mở từ chi tiết sản phẩm → lọc sẵn theo tên sản phẩm
+const props = defineProps({ tuKhoa: { type: String, default: '' } })
 const { notify } = useToast()
 const ds = ref([])
 const dangTai = ref(true)
-const loc = ref({ kw: '', soSao: '', trangThai: '' })   // trangThai: '' | 'hien' | 'an' | 'chua-tl'
+const loc = ref({ kw: props.tuKhoa || '', soSao: '', trangThai: '' })   // trangThai: '' | 'hien' | 'an' | 'chua-tl'
 const dangSua = ref(null)       // { id, kieu: 'an' | 'tl', text }
 
 async function tai() {

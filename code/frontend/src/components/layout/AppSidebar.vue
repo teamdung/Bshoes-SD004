@@ -33,13 +33,43 @@ function bamThuocTinh() {
   if (sidebarCollapsed.value) router.push('/thuoc-tinh/' + LOAI_THUOC_TINH[0].slug)
   else moThuocTinh.value = !moThuocTinh.value
 }
+
+// #170: "Sản Phẩm" cũng là nhóm: Danh sách sản phẩm (/san-pham) + Danh sách biến thể (/san-pham?tab=chitiet).
+// Nhập kho / Đánh giá (?tab=nhapkho / danhgia) không có trên menu — khi đó chỉ tô nhóm, không tô mục con.
+const SP_CON = [
+  { tab: 'sanpham', label: 'Danh sách sản phẩm', icon: 'bi-list-ul', to: '/san-pham' },
+  { tab: 'chitiet', label: 'Danh sách biến thể', icon: 'bi-grid', to: { path: '/san-pham', query: { tab: 'chitiet' } } },
+]
+const trongSanPham = computed(() => route.path === '/san-pham')
+const tabSanPham = computed(() => route.query.tab || 'sanpham')
+const moSanPham = ref(false)
+watch(trongSanPham, (v) => { if (v) moSanPham.value = true }, { immediate: true })
+function bamSanPham() {
+  if (sidebarCollapsed.value) router.push('/san-pham')
+  else moSanPham.value = !moSanPham.value
+}
 </script>
 
 <template>
   <aside class="app-sidebar d-flex flex-column" :class="{ collapsed: sidebarCollapsed }">
     <nav class="side-nav d-flex flex-column">
       <template v-for="item in navItems" :key="item.to">
+      <template v-if="item.to === '/san-pham'">
+        <a href="#" class="nav-link-item" :class="{ 'nhom-dang-o': trongSanPham }" data-testid="nhom-san-pham"
+           :aria-expanded="moSanPham" :title="sidebarCollapsed ? item.label : undefined" @click.prevent="bamSanPham">
+          <i :class="['bi', item.icon]"></i>
+          <span class="nav-label">{{ item.label }}</span>
+          <i class="bi nav-mui nav-label" :class="moSanPham ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+        </a>
+        <div v-if="moSanPham && !sidebarCollapsed" class="nav-con">
+          <router-link v-for="c in SP_CON" :key="c.tab" :to="c.to" class="nav-con-item"
+                       :class="{ active: trongSanPham && tabSanPham === c.tab }" active-class="" exact-active-class="">
+            <i :class="['bi', c.icon]"></i><span>{{ c.label }}</span>
+          </router-link>
+        </div>
+      </template>
       <router-link
+        v-else
         :to="item.to"
         class="nav-link-item"
         :class="{ 'exact-link': item.exact }"

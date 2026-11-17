@@ -4,9 +4,9 @@
 // master-detail screen: a table on the left and a green inspector panel on the
 // right. Riêng tab "Sản phẩm" (UC-AD-37): bảng full chiều rộng, nút mắt ở mỗi dòng
 // mở modal chi tiết / sửa sản phẩm thay cho inspector.
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
-import PageHeader from '../components/ui/PageHeader.vue'
+import QrScanner from '../components/ui/QrScanner.vue'
 import AppSelect from '../components/ui/AppSelect.vue'
 import ONhapTien from '../components/ui/ONhapTien.vue'
 import ImagePicker from '../components/ui/ImagePicker.vue'
@@ -21,7 +21,7 @@ import { downloadJson, stamp } from '../utils/csv'
 import { bienTheApi } from '../api/bienThe'
 import { sanPhamApi } from '../api/sanPham'
 import { uploadApi } from '../api/upload'
-import { rollup } from '../utils/sanPhamQl'
+import { rollup, khoangGia, LOC_SO_LUONG, giaToiDa, locSanPham, timTheoMaQuet, csvSanPham } from '../utils/sanPhamQl'
 import { ANH_MAC_DINH as PLACEHOLDER } from '../utils/cuaHang'
 import SanPhamModal from '../components/san-pham/SanPhamModal.vue'
 import ThungRacModal from '../components/san-pham/ThungRacModal.vue'
@@ -30,7 +30,7 @@ import NhapKhoPanel from '../components/panels/NhapKhoPanel.vue'
 import LichSuTonModal from '../components/panels/LichSuTonModal.vue'
 import PhanTrang from '../components/ui/PhanTrang.vue'
 import { usePhanTrang } from '../composables/usePhanTrang'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   TRANG_THAI_BIEN_THE, TT_DANG_BAN, trangThaiSo, nhanTrangThai, ngayInput,
 } from '../utils/bienThe'
@@ -51,10 +51,23 @@ function openCtRecycle() { ctThungRac.value?.mo() }
 const nhieuBtOpen = ref(false)
 async function xongNhieuBienThe(idSp) { await load(); ctFilterProductId.value = idSp }
 
-// 'sanpham' | 'chitiet' | 'nhapkho' | 'danhgia' (Danh mục / Thuộc tính chuyển ra menu trái — #168). Mở thẳng tab bằng ?tab=nhapkho (link từ dashboard).
+// #170: không còn hàng tab — menu trái "Sản Phẩm" xổ Danh sách sản phẩm (/san-pham) và Danh sách biến thể
+// (?tab=chitiet). Nhập kho (?tab=nhapkho) / Đánh giá (?tab=danhgia) không nằm trên menu, mở từ các nút.
+// tab và ?tab= luôn khớp nhau (bấm menu → đổi tab; code đổi tab → cập nhật URL).
 const route = useRoute()
+const router = useRouter()
 const TABS = ['sanpham', 'chitiet', 'nhapkho', 'danhgia']
-const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'sanpham')
+const tabTuUrl = () => (TABS.includes(route.query.tab) ? route.query.tab : 'sanpham')
+const tab = ref(tabTuUrl())
+watch(() => route.query.tab, () => { tab.value = tabTuUrl() })
+watch(tab, (t) => {
+  if (t === tabTuUrl()) return
+  const q = { ...route.query }
+  if (t === 'sanpham') delete q.tab
+  else q.tab = t
+  router.push({ path: route.path, query: q })
+})
+const TIEU_DE = { sanpham: 'Danh sách sản phẩm', chitiet: 'Danh sách biến thể', nhapkho: 'Nhập kho', danhgia: 'Đánh giá sản phẩm' }
 
 function onImgError(e) { e.target.style.visibility = 'hidden' }
 
@@ -81,19 +94,42 @@ async function ctUploadImage(ev) {
 }
 
 /* ============================ TAB 1 — Sản phẩm ============================ */
-const spSearch = ref('')
-// "Xem theo": group/filter products by Danh mục / Thương hiệu (hãng) / Kiểu dáng
-const spDim = ref('all')     // 'all' | 'loaiSP' | 'thuongHieu' | 'kieuDang'
-const spDimVal = ref('')
-const spDimValues = computed(() =>
-  spDim.value === 'all' ? [] : [...new Set(filtered.value.map(p => p[spDim.value]).filter(Boolean))].sort())
-function onSpDimChange() { spDimVal.value = '' }
-const spRows = computed(() => {
-  const k = spSearch.value.trim().toLowerCase()
-  return filtered.value.filter(p =>
-    (!k || p.ma.toLowerCase().includes(k) || p.ten.toLowerCase().includes(k)) &&
-    (spDim.value === 'all' || !spDimVal.value || p[spDim.value] === spDimVal.value))
-})
+// #170: bộ lọc theo mẫu (thu gọn được) — tìm, thương hiệu, số lượng, khoảng giá, loại, còn / hết hàng
+const boLocMo = ref(true)
+const spGiaMax = computed(() => giaToiDa(filtered.value))
+const locRong = () => ({ tuKhoa: '', thuongHieu: '', soLuong: '', loai: '', trangThai: '', giaTu: 0, giaDen: null })
+const spLoc = ref(locRong())
+const giaDenHieuLuc = computed(() => (spLoc.value.giaDen == null ? spGiaMax.value : Math.min(spLoc.value.giaDen, spGiaMax.value)))
+const buocGia = computed(() => (spGiaMax.value > 2000000 ? 50000 : 10000))
+function keoGiaTu(v) { spLoc.value.giaTu = Math.min(Number(v), giaDenHieuLuc.value) }
+function keoGiaDen(v) { spLoc.value.giaDen = Math.max(Number(v), spLoc.value.giaTu) }
+function datLaiLoc() { spLoc.value = locRong() }
+const spThuongHieu = computed(() => [...new Set(filtered.value.map(p => p.thuongHieu).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'vi')))
+const spLoai = computed(() => [...new Set(filtered.value.map(p => p.loaiSP).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'vi')))
+const spRows = computed(() => locSanPham(filtered.value, { ...spLoc.value, giaDen: giaDenHieuLuc.value, giaMax: spGiaMax.value }))
+const spSoDong = ref(10)
+const SO_DONG = [10, 15, 20, 50]
+function spTaiExcel() {
+  if (!spRows.value.length) { notify('Không có sản phẩm nào để tải', 'warning'); return }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([csvSanPham(spRows.value)], { type: 'text/csv;charset=utf-8' }))
+  a.download = `san-pham-${stamp()}.csv`
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+// Quét QR / mã vạch: mã sản phẩm hoặc mã biến thể → lọc ra và mở chi tiết sản phẩm đó
+const quetMo = ref(false)
+const khacMo = ref(false)   // menu nhỏ: Xuất / Import JSON, Danh sách bị ẩn
+function daQuet(ma) {
+  const p = timTheoMaQuet(filtered.value, ma)
+  if (!p) { notify('Không tìm thấy sản phẩm có mã ' + ma, 'warning'); return }
+  datLaiLoc()
+  spLoc.value.tuKhoa = p.ma
+  xemSP(p)
+}
+// Đánh giá (không có trên menu): mở từ chi tiết sản phẩm, lọc sẵn theo tên sản phẩm
+const dgTuKhoa = ref('')
+function xemDanhGia(p) { spModalOpen.value = false; dgTuKhoa.value = p.ten || ''; tab.value = 'danhgia' }
 
 function blankSP() {
   return {
@@ -254,7 +290,7 @@ const ctTatCa = computed(() => {
   }))
   return rows
 })
-const { trang: spTrang, dong: spDong, batDau: spBd } = usePhanTrang(spRows)
+const { trang: spTrang, dong: spDong, batDau: spBd } = usePhanTrang(spRows, spSoDong)
 const ctRows = computed(() => {
   const k = ctSearch.value.trim().toLowerCase()
   return ctTatCa.value
@@ -351,76 +387,122 @@ async function ctAn() {
 <template>
   <AppShell>
     <DemoDataBanner v-if="isDemo" what="danh sách sản phẩm" @retry="load" />
-    <PageHeader title="Quản lý sản phẩm" />
-
-    <!-- JTabbedPane section_1: Sản phẩm | Sản phẩm chi tiết | Thuộc tính -->
-    <div class="sp-tabs">
-      <button class="sp-tab" :class="{ active: tab === 'sanpham' }" @click="tab = 'sanpham'">Sản phẩm</button>
-      <button class="sp-tab" :class="{ active: tab === 'chitiet' }" @click="tab = 'chitiet'">Sản phẩm chi tiết</button>
-      <button class="sp-tab" :class="{ active: tab === 'nhapkho' }" @click="nkThemTruoc = null; tab = 'nhapkho'">Nhập kho</button>
-      <button class="sp-tab" :class="{ active: tab === 'danhgia' }" @click="tab = 'danhgia'">Đánh giá</button>
-    </div>
-
-    <!-- ==================== TAB 1: SẢN PHẨM ==================== -->
-    <div v-show="tab === 'sanpham'">
-      <div class="sp-master">
-        <div class="card sp-panel">
-          <header class="sp-panel-head flex-wrap gap-2">
-            <h6 class="sp-title">SẢN PHẨM</h6>
-            <div class="d-flex gap-2 align-items-center flex-wrap">
-              <span class="small text-muted">Xem theo:</span>
-              <select class="form-select form-select-sm" style="width:140px" v-model="spDim" @change="onSpDimChange">
-                <option value="all">Tất cả</option>
-                <option value="loaiSP">Danh mục</option>
-                <option value="thuongHieu">Thương hiệu</option>
-                <option value="kieuDang">Kiểu dáng</option>
-              </select>
-              <select v-if="spDim !== 'all'" class="form-select form-select-sm" style="width:150px" v-model="spDimVal">
-                <option value="">-- Tất cả --</option>
-                <option v-for="v in spDimValues" :key="v" :value="v">{{ v }}</option>
-              </select>
-              <div class="input-group input-group-sm sp-search">
-                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-                <input class="form-control" v-model="spSearch" placeholder="Tìm kiếm sản phẩm" />
-              </div>
-              <button class="btn btn-sm btn-primary" @click="moThemSP"><i class="bi bi-plus-lg"></i> Thêm sản phẩm</button>
-              <button class="btn btn-sm btn-outline-secondary" @click="spXuatJson" title="Xuất json thông tin sản phẩm"><i class="bi bi-download"></i> Xuất JSON</button>
-              <button class="btn btn-sm btn-outline-secondary" @click="spTriggerImport" title="Import sản phẩm bằng list json"><i class="bi bi-upload"></i> Import JSON</button>
-              <input ref="spJsonInput" type="file" accept=".json,application/json" class="d-none" @change="spNhapJson">
-            </div>
-          </header>
-          <div class="table-scroll" style="height: 460px">
-            <table class="table table-sm table-hover align-middle sp-table mb-0">
-              <!-- Không còn cột Màu sắc / Kích thước: đó là thuộc tính của BIẾN THỂ.
-                   Thay bằng khoảng giá + số biến thể + tồn, tổng hợp từ các con. -->
-              <thead><tr>
-                <th class="text-center">STT</th><th>Mã SP</th><th>Tên sp</th><th>Chất liệu</th>
-                <th>Kiểu dáng</th><th>Thương hiệu</th>
-                <th>Loại giày</th><th class="text-center">Biến thể</th>
-                <th class="text-end">Tồn</th><th>Trạng thái</th><th class="text-center">Chi tiết</th>
-              </tr></thead>
-              <tbody>
-                <tr v-for="(p, i) in spDong" :key="p.id" :class="{ 'row-active': p.id === spSelectedId }" @click="selectSP(p)" @dblclick="openBienThe(p)" title="Double-click để xem biến thể">
-                  <td class="text-center">{{ spBd + i + 1 }}</td><td class="fw-medium">{{ p.ma }}</td><td>{{ p.ten }}</td>
-                  <td>{{ p.chatLieu }}</td><td>{{ p.kieuDang || '—' }}</td><td>{{ p.thuongHieu }}</td>
-                  <td>{{ p.loaiSP || '—' }}</td>
-                  <td class="text-center">{{ rollup(p).soBienThe }}</td>
-                  <td class="text-end">{{ rollup(p).tongTon }}</td>
-                  <td>{{ rollup(p).dangBan ? 'Đang bán' : 'Chưa bán' }}</td>
-                  <td class="text-center">
-                    <button class="btn btn-sm btn-eye py-0 px-2" :title="`Xem chi tiết ${p.ma}`" :aria-label="`Xem chi tiết ${p.ma}`" @click.stop="xemSP(p)" @dblclick.stop>
-                      <i class="bi bi-eye"></i>
-                    </button>
-                  </td>
-                </tr>
-                <tr v-if="spRows.length === 0"><td colspan="11" class="text-center text-muted py-3">Không có sản phẩm</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <PhanTrang :trang="spTrang" :so-muc="spRows.length" :moi-trang="15" nhan="Phân trang sản phẩm" @doi="spTrang = $event" />
-          <footer class="sp-master-foot"><button class="btn btn-sm btn-outline-secondary" @click="openRecycle">Xem danh sách bị ẩn</button></footer>
+    <div class="ds-head">
+      <h5 class="ds-title" data-testid="sp-tieu-de">
+        <button v-if="tab === 'nhapkho' || tab === 'danhgia'" class="btn btn-sm btn-light me-2" title="Quay lại" data-testid="sp-quay-lai" @click="tab = tab === 'nhapkho' ? 'chitiet' : 'sanpham'"><i class="bi bi-arrow-left"></i></button>
+        Quản lý sản phẩm / {{ TIEU_DE[tab] }}
+      </h5>
+      <div v-if="tab === 'sanpham'" class="d-flex gap-2 flex-wrap">
+        <button class="btn btn-sm btn-outline-primary" @click="quetMo = true" data-testid="sp-quet"><i class="bi bi-qr-code-scan"></i> Quét QR</button>
+        <button class="btn btn-sm btn-outline-primary" @click="spTaiExcel" data-testid="sp-excel"><i class="bi bi-download"></i> Tải Excel</button>
+        <button class="btn btn-sm btn-primary" @click="moThemSP" data-testid="sp-them"><i class="bi bi-plus-lg"></i> Thêm mới</button>
+        <div class="position-relative" @focusout="e => { if (!e.currentTarget.contains(e.relatedTarget)) khacMo = false }">
+          <button class="btn btn-sm btn-outline-secondary" :aria-expanded="khacMo" title="Thao tác khác" data-testid="sp-khac" @click="khacMo = !khacMo"><i class="bi bi-three-dots"></i></button>
+          <ul v-if="khacMo" class="dropdown-menu dropdown-menu-end show ds-khac" @click="khacMo = false">
+            <li><button class="dropdown-item" @click="spXuatJson"><i class="bi bi-filetype-json"></i> Xuất JSON</button></li>
+            <li><button class="dropdown-item" @click="spTriggerImport"><i class="bi bi-upload"></i> Import JSON</button></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button class="dropdown-item" @click="openRecycle" data-testid="sp-bi-an"><i class="bi bi-eye-slash"></i> Danh sách bị ẩn</button></li>
+          </ul>
+          <input ref="spJsonInput" type="file" accept=".json,application/json" class="d-none" @change="spNhapJson">
         </div>
       </div>
+    </div>
+
+
+    <!-- ==================== DANH SÁCH SẢN PHẨM (#170, theo mẫu) ==================== -->
+    <div v-show="tab === 'sanpham'">
+      <div class="card ds-card mb-3">
+        <button type="button" class="ds-loc-head" :aria-expanded="boLocMo" data-testid="bo-loc" @click="boLocMo = !boLocMo">
+          <span><i class="bi" :class="boLocMo ? 'bi-caret-up-fill' : 'bi-caret-down-fill'"></i> Bộ lọc tìm kiếm</span>
+          <small>Nhấn để thu gọn / mở rộng</small>
+        </button>
+        <div v-show="boLocMo" class="ds-loc">
+          <div class="ds-loc-grid">
+            <div>
+              <label class="form-label" for="sp-tim">Tìm kiếm</label>
+              <input id="sp-tim" class="form-control form-control-sm" v-model="spLoc.tuKhoa" placeholder="Tìm kiếm theo tên / mã sản phẩm..." data-testid="sp-tim">
+            </div>
+            <div>
+              <label class="form-label" for="sp-th">Thương hiệu</label>
+              <select id="sp-th" class="form-select form-select-sm" v-model="spLoc.thuongHieu" data-testid="sp-th">
+                <option value="">-- Chọn thương hiệu --</option>
+                <option v-for="v in spThuongHieu" :key="v" :value="v">{{ v }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="sp-sl">Số lượng</label>
+              <select id="sp-sl" class="form-select form-select-sm" v-model="spLoc.soLuong" data-testid="sp-sl">
+                <option value="">-- Chọn số lượng --</option>
+                <option v-for="o in LOC_SO_LUONG" :key="o.value" :value="o.value">{{ o.label }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label mb-0">Khoảng giá: <b class="ds-gia" data-testid="sp-gia-nhan">{{ vnd(spLoc.giaTu) }} - {{ vnd(giaDenHieuLuc) }}</b></label>
+              <div class="ds-range">
+                <div class="ds-range-ray"></div>
+                <div class="ds-range-chon" :style="{ left: (spGiaMax ? spLoc.giaTu / spGiaMax * 100 : 0) + '%', right: (spGiaMax ? 100 - giaDenHieuLuc / spGiaMax * 100 : 0) + '%' }"></div>
+                <input type="range" min="0" :max="spGiaMax" :step="buocGia" :value="spLoc.giaTu" aria-label="Giá từ" data-testid="sp-gia-tu" @input="keoGiaTu($event.target.value)">
+                <input type="range" min="0" :max="spGiaMax" :step="buocGia" :value="giaDenHieuLuc" aria-label="Giá đến" data-testid="sp-gia-den" @input="keoGiaDen($event.target.value)">
+              </div>
+              <small class="text-muted">Giá tối đa hiện tại: {{ vnd(spGiaMax) }}</small>
+            </div>
+            <div>
+              <label class="form-label" for="sp-loai">Loại sản phẩm</label>
+              <select id="sp-loai" class="form-select form-select-sm" v-model="spLoc.loai" data-testid="sp-loai">
+                <option value="">-- Chọn loại sản phẩm --</option>
+                <option v-for="v in spLoai" :key="v" :value="v">{{ v }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label d-block">Trạng thái</label>
+              <div class="d-flex gap-3 small" data-testid="sp-tt">
+                <label class="form-check m-0"><input class="form-check-input" type="radio" value="" v-model="spLoc.trangThai"> Tất cả</label>
+                <label class="form-check m-0"><input class="form-check-input" type="radio" value="con" v-model="spLoc.trangThai"> Còn hàng</label>
+                <label class="form-check m-0"><input class="form-check-input" type="radio" value="het" v-model="spLoc.trangThai"> Hết hàng</label>
+              </div>
+            </div>
+          </div>
+          <div class="text-end"><button class="btn btn-sm btn-link text-dark fw-semibold text-decoration-none" @click="datLaiLoc" data-testid="sp-dat-lai"><i class="bi bi-arrow-counterclockwise"></i> Đặt lại</button></div>
+        </div>
+      </div>
+
+      <div class="card ds-card">
+        <div class="ds-tong">Tổng số sản phẩm <span data-testid="sp-tong">{{ spRows.length }}</span></div>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0 ds-table" data-testid="sp-bang">
+            <thead><tr>
+              <th>STT</th><th>Mã sản phẩm</th><th>Tên sản phẩm</th><th>Loại sản phẩm</th><th>Thương hiệu</th>
+              <th>Hàng tồn</th><th>Khoảng giá</th><th>Trạng thái</th><th>Hành động</th>
+            </tr></thead>
+            <tbody>
+              <tr v-for="(p, i) in spDong" :key="p.id" @dblclick="openBienThe(p)" title="Double-click để xem biến thể">
+                <td>{{ spBd + i + 1 }}</td>
+                <td class="fw-semibold">{{ p.ma }}</td>
+                <td>{{ p.ten }}</td>
+                <td>{{ p.loaiSP || '—' }}</td>
+                <td>{{ p.thuongHieu || '—' }}</td>
+                <td>{{ rollup(p).tongTon }}</td>
+                <td class="text-nowrap">{{ khoangGia(p) }}</td>
+                <td><span class="ds-tt" :class="(Number(rollup(p).tongTon) || 0) > 0 ? 'con' : 'het'">{{ (Number(rollup(p).tongTon) || 0) > 0 ? 'Còn hàng' : 'Hết hàng' }}</span></td>
+                <td>
+                  <button class="btn btn-sm ds-mat" :title="`Xem chi tiết ${p.ma}`" :aria-label="`Xem chi tiết ${p.ma}`" @click.stop="xemSP(p)" @dblclick.stop data-testid="sp-mat">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </td>
+              </tr>
+              <tr v-if="spRows.length === 0"><td colspan="9" class="text-center text-muted py-4">Không có sản phẩm</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="d-flex align-items-end gap-3 flex-wrap">
+          <PhanTrang class="flex-grow-1" :trang="spTrang" :so-muc="spRows.length" :moi-trang="spSoDong" nhan="Phân trang sản phẩm" @doi="spTrang = $event" />
+          <select class="form-select form-select-sm ds-so-dong" v-model.number="spSoDong" aria-label="Số bản ghi / trang" data-testid="sp-so-dong">
+            <option v-for="n in SO_DONG" :key="n" :value="n">{{ n }} bản ghi / trang</option>
+          </select>
+        </div>
+      </div>
+      <QrScanner v-model:open="quetMo" @detected="daQuet" />
     </div>
 
     <!-- ==================== TAB 2: SẢN PHẨM CHI TIẾT ==================== -->
@@ -534,11 +616,11 @@ async function ctAn() {
          panel chỉ gọi API khi người dùng thực sự mở tab. -->
     <div v-if="tab === 'nhapkho'"><NhapKhoPanel :key="nkThemTruoc?.idSpct ?? 'nk'" :bien-the="ctTatCa" :them-truoc="nkThemTruoc" @changed="load" /></div>
     <LichSuTonModal v-model:open="ctLsOpen" :id-spct="ctForm.idSpct" :nhan="ctForm.ma" />
-    <div v-if="tab === 'danhgia'"><DanhGiaPanel /></div>
+    <div v-if="tab === 'danhgia'"><DanhGiaPanel :tu-khoa="dgTuKhoa" /></div>
 
     <!-- Chi tiết sản phẩm (UC-AD-37) — mở bằng nút mắt ở từng dòng hoặc "Thêm sản phẩm". -->
     <SanPhamModal v-model:open="spModalOpen" v-model:form="spForm" :ds="dsLuaChon"
-                  @luu="spLuu" @tao-moi="spTaoMoi" @an="spAn" @them-bien-the="themBienTheCho" @xem-bien-the="p => { spModalOpen = false; openBienThe(p) }" />
+                  @luu="spLuu" @tao-moi="spTaoMoi" @an="spAn" @them-bien-the="themBienTheCho" @xem-bien-the="p => { spModalOpen = false; openBienThe(p) }" @xem-danh-gia="xemDanhGia" />
 
     <ImagePicker v-model:open="ctImgOpen" v-model="ctForm.imageUrl" />
 
@@ -564,6 +646,34 @@ async function ctAn() {
 </template>
 
 <style scoped>
+/* #170: danh sách sản phẩm theo mẫu */
+.ds-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.ds-title { margin: 0; font-weight: 700; color: var(--c-text); display: flex; align-items: center; }
+.ds-card { padding: 14px 16px; border: 1px solid var(--c-border); }
+.ds-loc-head { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 0; border-radius: 6px; background: #1F2933; color: #fff; padding: 10px 14px; font-weight: 600; font-size: 14px; }
+.ds-loc-head small { font-weight: 400; font-size: 11.5px; opacity: .85; }
+.ds-loc { padding: 14px 4px 0; }
+.ds-loc .form-label { font-size: 13px; margin-bottom: 4px; }
+.ds-loc-grid { display: grid; grid-template-columns: 2fr 1.2fr 1.2fr; gap: 14px 20px; }
+.ds-gia { color: var(--c-primary); }
+.ds-range { position: relative; height: 26px; }
+.ds-range-ray, .ds-range-chon { position: absolute; top: 11px; height: 4px; border-radius: 2px; }
+.ds-range-ray { left: 0; right: 0; background: #E5E9EF; }
+.ds-range-chon { background: var(--c-primary); }
+.ds-range input[type=range] { position: absolute; left: 0; top: 4px; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; height: 18px; }
+.ds-range input[type=range]::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid var(--c-primary); cursor: pointer; }
+.ds-range input[type=range]::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid var(--c-primary); cursor: pointer; }
+.ds-tong { font-weight: 700; margin-bottom: 10px; }
+.ds-table thead th { background: #1F2933; color: #fff; font-size: 13px; font-weight: 600; text-align: center; white-space: nowrap; padding: 11px 8px; }
+.ds-table tbody td { text-align: center; font-size: 13.5px; padding: 11px 8px; }
+.ds-tt { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 6px; }
+.ds-tt.con { background: #DCFCE7; color: #15803D; }
+.ds-tt.het { background: #FEE2E2; color: #B91C1C; }
+.ds-mat { border: 1px solid var(--c-primary); color: var(--c-primary); background: #fff; width: 34px; height: 30px; display: inline-flex; align-items: center; justify-content: center; }
+.ds-mat:hover { background: var(--c-primary-subtle, #E8F0FC); }
+.ds-khac { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; }
+.ds-so-dong { width: auto; margin-top: 18px; }
+@media (max-width: 992px) { .ds-loc-grid { grid-template-columns: 1fr; } }
 .sp-tabs { display: flex; gap: 4px; margin-bottom: 12px; }
 .sp-tab {
   padding: 8px 20px;

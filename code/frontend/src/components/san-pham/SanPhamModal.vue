@@ -20,7 +20,7 @@ const props = defineProps({
   // danh sách lựa chọn của useSanPham: loaiSanPhamList, chatLieuList, …, mauSacList
   ds: { type: Object, required: true },
 })
-const emit = defineEmits(['luu', 'tao-moi', 'an', 'them-bien-the', 'xem-bien-the'])
+const emit = defineEmits(['luu', 'tao-moi', 'an', 'them-bien-the', 'xem-bien-the', 'xem-danh-gia'])
 const { notify } = useToast()
 
 function onImgError(e) { e.target.style.visibility = 'hidden' }
@@ -85,6 +85,9 @@ async function spTaiAnh(ev) {
           </button>
           <button class="btn btn-sm btn-outline-secondary w-100 mt-1" @click="emit('xem-bien-the', form)">
             <i class="bi bi-list-ul"></i> Xem biến thể
+          </button>
+          <button v-if="form.id" class="btn btn-sm btn-outline-secondary w-100 mt-1" data-testid="xem-danh-gia" @click="emit('xem-danh-gia', form)">
+            <i class="bi bi-star-half"></i> Xem đánh giá
           </button>
         </div>
       </div>
