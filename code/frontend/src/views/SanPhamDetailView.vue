@@ -209,7 +209,7 @@ function themGio() {
 }
 function muaNgay() {
   if (!chon.value || !conHang.value) return
-  const r = addToCart(cartItem(), qty.value)
+  const r = addToCart(cartItem(), qty.value, { tich: true })   // #176: Mua ngay → dòng này tích sẵn
   if (r.ok) router.push('/gio-hang')
   else notify(r.message, 'warning')
 }

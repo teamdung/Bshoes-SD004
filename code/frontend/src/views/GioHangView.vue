@@ -9,6 +9,7 @@ import { khachHuyDuoc } from '../utils/huyDon'
 import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { trangThaiChonHet } from '../utils/gioChon'
 import { useCart } from '../composables/useCart'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
@@ -33,7 +34,7 @@ import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 import { kepSoLuong, xepPhieu, phieuTotNhat, xepPhieuShip, phieuShipTotNhat, goiYMuaThem } from '../utils/gioHang'
 
 const router = useRouter()
-const { items, soLuong, setQty, remove, clear, capNhatDong } = useCart()
+const { items, soLuong, setQty, remove, clear, capNhatDong, chon, datChon, boDong } = useCart()
 
 // ---- kiểm tra lại tồn / giá với server (UC-AD-43) ----
 // Giỏ ở trình duyệt chỉ có ảnh chụp lúc thêm: mở giỏ và ngay trước khi đặt đều hỏi lại server.
@@ -52,9 +53,14 @@ async function kiemTraGio() {
   }
 }
 const muaDuoc = (i) => tinhTrang.value[i.id]?.muaDuoc !== false
-const itemsMua = computed(() => items.value.filter(muaDuoc))
-const soDongKhongMua = computed(() => items.value.length - itemsMua.value.length)
+const soDongKhongMua = computed(() => items.value.filter(i => !muaDuoc(i)).length)
+// #176: chỉ các dòng khách đã tích (và còn mua được) mới tính tiền / đặt hàng; dòng khác ở lại giỏ
+const daTich = (i) => chon.value.includes(i.id)
+const itemsMua = computed(() => items.value.filter(i => muaDuoc(i) && daTich(i)))
 const soLuongMua = computed(() => itemsMua.value.reduce((t, i) => t + (Number(i.soLuong) || 0), 0))
+const idTichDuoc = computed(() => items.value.filter(muaDuoc).map(i => i.id))
+const chonHet = computed(() => trangThaiChonHet(idTichDuoc.value, chon.value))
+function batChonHet(e) { datChon(idTichDuoc.value, e.target.checked) }
 function linkDatTruoc(i) {
   const t = tinhTrang.value[i.id] || {}
   return duongDanSanPham({ idSanPham: t.idSanPham, maSanPham: t.maSanPham, ten: t.ten || i.ten })
@@ -265,10 +271,15 @@ async function datHang() {
   loi.value = ''
   if (!items.value.length) { loi.value = 'Giỏ hàng đang trống.'; return }
   // Hỏi lại server ngay trước khi đặt: có gì thay đổi thì dừng để khách xem lại (UC-AD-43).
+  if (!itemsMua.value.length) { loi.value = 'Chọn (tích) sản phẩm muốn thanh toán.'; return }
+  const tichTruoc = itemsMua.value.map(i => i.id)
   const kt = await kiemTraGio()
-  if (!kt.ok) {
-    loi.value = soDongKhongMua.value
-      ? `Giỏ có ${soDongKhongMua.value} sản phẩm không còn mua được — xóa hoặc chuyển sang đặt trước rồi đặt lại.`
+  // #176: chỉ dừng khi thay đổi chạm tới dòng đã tích (dòng không tích không ảnh hưởng đơn này)
+  const doiDongTich = (kt.capNhat || []).some(c => tichTruoc.includes(c.id))
+  const tichHetMua = tichTruoc.some(id => tinhTrang.value[id]?.muaDuoc === false)
+  if (tichHetMua || doiDongTich) {
+    loi.value = tichHetMua
+      ? 'Có sản phẩm đã tích không còn mua được — bỏ tích, xóa hoặc chuyển sang đặt trước rồi đặt lại.'
       : 'Giỏ hàng vừa được cập nhật theo tồn kho / giá mới — kiểm tra lại rồi bấm Đặt hàng.'
     return
   }
@@ -287,13 +298,13 @@ async function datHang() {
       maPhieuGiamGia: phieu.value ? phieu.value.ma : null,
       maPhieuFreeship: phieuShip.value && tienGiamShip.value > 0 ? phieuShip.value.ma : null,
       diemSuDung: diemDung.value > 0 ? diemDung.value : null,
-      items: items.value.map(i => ({ idSanPhamChiTiet: i.id, soLuong: i.soLuong })),
+      items: itemsMua.value.map(i => ({ idSanPhamChiTiet: i.id, soLuong: i.soLuong })),
     }, isAuthed.value ? getToken() : null)
     donVuaTao.value = don
     nhoMaDon(don.ma)
     localStorage.setItem(PHONE_KEY, form.value.soDienThoai.trim())
     tra.value.sdt = form.value.soDienThoai.trim()
-    clear()
+    boDong(tichTruoc)              // #176: chỉ bỏ các dòng vừa mua; dòng chưa tích ở lại giỏ
     boMa()
     phieuShip.value = null
     tuChonMa.value = false
@@ -445,11 +456,17 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             </div>
             <table class="table align-middle mb-0">
               <thead><tr class="small text-muted">
-                <th>Sản phẩm</th><th class="text-end">Đơn giá</th><th class="text-center" style="width:130px">Số lượng</th>
+                <th style="width:34px"><input type="checkbox" class="form-check-input" aria-label="Chọn tất cả"
+                       :checked="chonHet === 'het'" :indeterminate.prop="chonHet === 'mot-phan'" :disabled="!idTichDuoc.length"
+                       data-testid="gh-chon-het" @change="batChonHet"></th>
+                <th>Sản phẩm <span class="fw-normal">(chọn sản phẩm muốn thanh toán)</span></th><th class="text-end">Đơn giá</th><th class="text-center" style="width:130px">Số lượng</th>
                 <th class="text-end">Thành tiền</th><th></th>
               </tr></thead>
               <tbody>
-                <tr v-for="i in items" :key="i.id" :class="{ 'gh-khong-mua': !muaDuoc(i) }">
+                <tr v-for="i in items" :key="i.id" :class="{ 'gh-khong-mua': !muaDuoc(i), 'gh-tich': muaDuoc(i) && daTich(i) }" data-testid="gh-dong">
+                  <td><input type="checkbox" class="form-check-input" :aria-label="`Chọn ${i.ten}`" :checked="muaDuoc(i) && daTich(i)"
+                             :disabled="!muaDuoc(i)" :title="muaDuoc(i) ? '' : 'Sản phẩm không còn mua được'"
+                             data-testid="gh-chon" @change="datChon(i.id, $event.target.checked)"></td>
                   <td>
                     <div class="d-flex align-items-center gap-2">
                       <img :src="i.img" class="gh-img" :alt="i.ten">
@@ -604,7 +621,8 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
               Có {{ soDongKhongMua }} sản phẩm không còn mua được.
               <button type="button" class="btn btn-sm btn-link p-0 align-baseline" @click="xoaHetHang">Xóa khỏi giỏ</button>
             </div>
-            <button class="btn btn-cart w-100" data-cta :disabled="dangGui || soDongKhongMua > 0" @click="datHang">
+            <div v-if="!itemsMua.length" class="small text-muted text-center mb-2" data-testid="gh-chua-chon">Tích chọn sản phẩm ở giỏ hàng để thanh toán.</div>
+            <button class="btn btn-cart w-100" data-cta :disabled="dangGui || !itemsMua.length" @click="datHang">
               <i class="bi bi-bag-check"></i> {{ dangGui ? 'Đang gửi...' : ({ BANK: 'Đặt hàng & chuyển khoản', VNPAY: 'Đặt hàng & thanh toán VNPay' }[form.hinhThucThanhToan] || 'Đặt hàng (COD)') }}
             </button>
             <div class="text-muted small mt-2 text-center">{{ {
@@ -714,6 +732,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 .gh-tab .n { display:inline-block; min-width:18px; padding:0 5px; margin-left:6px; border-radius:999px; background:#d5dbe2; color:#374151; font-size:11px; }
 .gh-tab.active { background:#0F52BA; color:#fff; border-color:#0F52BA; }
 .gh-tab.active .n { background:#fff; color:#0F52BA; }
+.gh-tich > td { background: #F5F9FF; }
 .gh-grid { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; align-items:start; }
 .gh-img { width:52px; height:52px; object-fit:contain; background:#f7f9fb; border-radius:8px; }
 .lbl { font-size:12px; font-weight:600; color:#6b7280; margin-bottom:2px; }
