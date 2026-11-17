@@ -51,6 +51,7 @@ export function theTuServer(d) {
 export function conBanTuServer(ds) {
   return new Map((ds || []).map(d => [d.idSanPham, {
     ten: d.ten, thuongHieu: d.thuongHieu || '', imageUrl: d.anh || '', giaTu: Number(d.giaTu) || 0, giaDen: Number(d.giaDen) || Number(d.giaTu) || 0,
+    coTheMua: d.coTheMua !== false,   // #180: nút thêm giỏ nhanh chỉ cho mẫu còn hàng
   }]))
 }
 

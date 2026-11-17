@@ -50,13 +50,19 @@ function themVao(v, n) {
   return r.ok
 }
 
-/** the: thẻ ở trang chủ ({ idSanPham, ten }). */
+/** the: thẻ ở trang chủ ({ idSanPham, ten, idSanPhamChiTiet? }) — có idSanPhamChiTiet (thẻ flash sale) thì thêm thẳng biến thể đó. */
 async function moHop(the) {
   if (dangTai.value) return
   dangTai.value = true
   try {
     sp.value = await sanPhamPublicApi.findById(the.idSanPham)
     try { km.value = (await gioHangApi.giaKhuyenMai(bienThe.value.map(b => b.id).filter(id => id != null).slice(0, 100))) || {} } catch { km.value = {} }
+    if (the.idSanPhamChiTiet != null) {
+      const v = bienTheMuaDuoc(bienThe.value).find(b => b.id === the.idSanPhamChiTiet)
+      if (v) themVao(v, 1)
+      else notify(`"${the.ten}" đã hết hàng`, 'warning')
+      return
+    }
     const thang = themThangDuoc(bienThe.value)
     if (thang) { themVao(thang, 1); return }
     const dau = bienTheMuaDuoc(bienThe.value)[0]

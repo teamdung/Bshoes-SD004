@@ -72,8 +72,10 @@ describe('slideTrangChu: tổng số mẫu đặt trước tách khỏi danh sá
 describe('conBanTuServer (đã xem gần đây)', () => {
   it('id → tên / ảnh / giá từ–đến; danh sách rỗng → Map rỗng', async () => {
     const { conBanTuServer } = await import('./cuaHang')
-    const m = conBanTuServer([{ idSanPham: 4, ten: 'Ultraboost', thuongHieu: 'Adidas', anh: '/u.webp', giaTu: 3000000, giaDen: 3500000 }])
-    expect(m.get(4)).toEqual({ ten: 'Ultraboost', thuongHieu: 'Adidas', imageUrl: '/u.webp', giaTu: 3000000, giaDen: 3500000 })
+    const m = conBanTuServer([{ idSanPham: 4, ten: 'Ultraboost', thuongHieu: 'Adidas', anh: '/u.webp', giaTu: 3000000, giaDen: 3500000 },
+      { idSanPham: 5, ten: 'Hết', coTheMua: false }])
+    expect(m.get(4)).toEqual({ ten: 'Ultraboost', thuongHieu: 'Adidas', imageUrl: '/u.webp', giaTu: 3000000, giaDen: 3500000, coTheMua: true })
+    expect(m.get(5).coTheMua).toBe(false)   // #180
     expect(conBanTuServer(null).size).toBe(0)
   })
 })

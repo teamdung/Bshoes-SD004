@@ -322,7 +322,7 @@ function denMuc(den) {
       <!-- flash sale (UC-AD-55) — ẩn khi không có chương trình nào đang / sắp chạy -->
       <div class="khung-sale mb-4">
         <div class="ks-dau" aria-hidden="true"><span class="ks-hoa-van"></span><span class="ks-tieu-de">HỘI ONG SĂN SALE</span><span class="ks-hoa-van"></span></div>
-        <FlashSaleBlock :du-lieu="flashSale" @doi-gio="flashDoiGio" />
+        <FlashSaleBlock :du-lieu="flashSale" @doi-gio="flashDoiGio" @gio="the => themNhanh?.mo(the)" />
       </div>
 
       <!-- hàng chỉ bán qua đặt trước, cọc 15% (UC-AD-31) -->
@@ -334,7 +334,7 @@ function denMuc(den) {
 
       <!-- đã xem gần đây (UC-AD-59) -->
       <div v-if="daXem.length" class="sec p-3 p-md-4 mb-3">
-        <SanPhamCuon tieu-de="Đã xem gần đây" icon="bi-clock-history" :ds="daXem" xoa-duoc @xoa="xoaDaXem" />
+        <SanPhamCuon tieu-de="Đã xem gần đây" icon="bi-clock-history" :ds="daXem" xoa-duoc nut-gio @xoa="xoaDaXem" @gio="the => themNhanh?.mo(the)" />
       </div>
 
       <!-- products -->
