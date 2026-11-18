@@ -44,7 +44,7 @@ class TuHuyCodQuaHanDbIT {
         r.setHinhThucThanhToan(ht);
         AddItemRequest it = new AddItemRequest();
         it.setIdSanPhamChiTiet(BT);
-        it.setSoLuong(2);
+        it.setSoLuong(1);   // #190: 1 đôi (< 8 triệu) — đơn COD thường, không phải cọc
         r.setItems(List.of(it));
         return hoaDon.datHangOnline(r);
     }
@@ -77,7 +77,7 @@ class TuHuyCodQuaHanDbIT {
         luiNgay(codCu.getId());
         luiNgay(codDaXn.getId());
         luiNgay(ck.getId());
-        assertThat(ton()).isEqualTo(tonDau - 8);
+        assertThat(ton()).isEqualTo(tonDau - 4);
 
         int n = hoaDon.tuHuyCodQuaHanXacNhan(Instant.now().minus(Duration.ofHours(48)));
         em.flush();
@@ -87,7 +87,7 @@ class TuHuyCodQuaHanDbIT {
         assertThat(trangThai(codMoi.getId())).isZero();
         assertThat(trangThai(codDaXn.getId())).isEqualTo(1);
         assertThat(trangThai(ck.getId())).isZero();   // chuyển khoản do job hạn thanh toán xử lý
-        assertThat(ton()).isEqualTo(tonDau - 6);
+        assertThat(ton()).isEqualTo(tonDau - 3);
         assertThat(jdbc.queryForObject("SELECT TOP 1 ghi_chu FROM lich_su_hoa_don WHERE id_hoa_don = ? ORDER BY id_lich_su DESC",
                 String.class, codCu.getId())).startsWith("Tự hủy: cửa hàng chưa xác nhận");
         assertThat(hoaDon.findById(codMoi.getId()).getHanXacNhan()).isNotNull();

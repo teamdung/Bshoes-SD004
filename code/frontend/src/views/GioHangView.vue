@@ -30,6 +30,8 @@ import { toiDaDung, kepDiem, tienGiamDiem } from '../utils/diemThuong'
 import { ngayGio } from '../utils/format'
 import { dongChoXacNhan, dongChoVnPay, hanConLai, hanTraHangConLai, trangThaiChuyenKhoan } from '../utils/thanhToan'
 import ThanhToanChuyenKhoan from '../components/ui/ThanhToanChuyenKhoan.vue'
+import { tienCocCod } from '../utils/cocCod'
+import { useChinhSach } from '../composables/useChinhSach'
 import { apGiaKhuyenMai } from '../utils/chuongTrinh'
 import { kepSoLuong, xepPhieu, phieuTotNhat, xepPhieuShip, phieuShipTotNhat, goiYMuaThem } from '../utils/gioHang'
 
@@ -101,6 +103,7 @@ const PHONE_KEY = 'bshoes_sdt'   // nhớ SĐT để khách khỏi gõ lại m�
 const form = ref({
   tenNguoiNhan: '', soDienThoai: localStorage.getItem(PHONE_KEY) || '', diaChi: '', ghiChu: '',
   hinhThucThanhToan: 'COD',   // 'COD' | 'BANK' (chuyển khoản VietQR, nhân viên xác nhận) | 'VNPAY' (UC-AD-49)
+  hinhThucCoc: 'BANK',        // #190: đơn COD vượt ngưỡng cọc bằng 'BANK' | 'VNPAY'
 })
 // ---- khách đã đăng nhập (UC-MH-01): điền sẵn từ hồ sơ + chọn địa chỉ đã lưu ----
 const { isAuthed, getToken, hetPhien } = useCustomerAuth()
@@ -184,6 +187,10 @@ const phieuShip = ref(null)
 const tienGiamShip = computed(() => tinhGiamShip(tongTien.value, baoGia.value?.phiShip, phieuShip.value))
 const tongCong = computed(() => phaiTraCoShip(tongTien.value, tienGiam.value + tienDiem.value,
   Math.max(0, (Number(baoGia.value?.phiShip) || 0) - tienGiamShip.value)))
+// #190: COD trên ngưỡng (8 triệu) phải cọc trước (20%) — server tính lại, đây chỉ để hiện cho khách
+const { chinhSach } = useChinhSach()
+const tienCoc = computed(() => form.value.hinhThucThanhToan === 'COD' ? tienCocCod(tongCong.value, chinhSach.value) : 0)
+const vndNguongCoc = computed(() => vnd(chinhSach.value?.cocCodNguong || 0))
 // Khách tự chọn / bỏ mã thì thôi tự áp mã tốt nhất cho loại mã đó.
 const tuChonMa = ref(false)
 const tuChonShip = ref(false)
@@ -428,6 +435,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <h5 class="fw-bold mt-2 mb-1">Đặt hàng thành công!</h5>
           </template>
           <p class="text-muted mb-1">Mã đơn: <b style="color:#0F52BA">{{ donVuaTao.ma }}</b> — {{ vnd(donVuaTao.tongTien) }}</p>
+          <p v-if="Number(donVuaTao.tienCoc) > 0" class="small mb-1" data-testid="don-coc">Tiền cọc <b>{{ vnd(donVuaTao.tienCoc) }}</b> · trả khi nhận hàng <b>{{ vnd(donVuaTao.tongTien - donVuaTao.tienCoc) }}</b></p>
           <template v-if="ttDonVuaTao">
             <ThanhToanChuyenKhoan :don="donVuaTao" :tai-lai="() => taiLaiDon(donVuaTao)" class="my-3 mx-auto" style="max-width:560px"
                                   @cap-nhat="d => (donVuaTao = d)" />
@@ -617,6 +625,17 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
               <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="BANK" v-model="form.hinhThucThanhToan"> Chuyển khoản (VietQR)</label>
               <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="VNPAY" v-model="form.hinhThucThanhToan"> VNPay</label>
             </div>
+            <div v-if="tienCoc > 0" class="alert alert-warning py-2 px-3 small coc-cod" data-testid="coc-cod">
+              <div class="fw-semibold mb-1"><i class="bi bi-shield-lock"></i> Đơn trên {{ vndNguongCoc }} thanh toán khi nhận hàng cần cọc trước {{ chinhSach?.cocCodTyLe }}%</div>
+              <div class="d-flex justify-content-between"><span>Cọc trước</span><b data-testid="coc-cod-tien">{{ vnd(tienCoc) }}</b></div>
+              <div class="d-flex justify-content-between mb-1"><span>Trả khi nhận hàng</span><b>{{ vnd(tongCong - tienCoc) }}</b></div>
+              <div class="d-flex flex-wrap gap-3 align-items-center">
+                <span>Cọc bằng:</span>
+                <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="BANK" v-model="form.hinhThucCoc" data-testid="coc-bank"> Chuyển khoản (QR)</label>
+                <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="VNPAY" v-model="form.hinhThucCoc" data-testid="coc-vnpay"> VNPay</label>
+              </div>
+              <div class="text-muted mt-1">Chưa cọc trong {{ chinhSach?.hanChuyenKhoanPhut || 10 }} phút đơn tự hủy. Hủy trước khi giao được hoàn đủ cọc.</div>
+            </div>
             <div class="alert alert-danger py-1 px-2 small" v-if="loi">{{ loi }}</div>
             <p class="small text-muted mb-2 text-center">Bấm đặt hàng là bạn đồng ý với
               <router-link to="/chinh-sach/dieu-khoan" target="_blank">Điều khoản</router-link> và
@@ -627,12 +646,12 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             </div>
             <div v-if="!itemsMua.length" class="small text-muted text-center mb-2" data-testid="gh-chua-chon">Tích chọn sản phẩm ở giỏ hàng để thanh toán.</div>
             <button class="btn btn-cart w-100" data-cta :disabled="dangGui || !itemsMua.length" @click="datHang">
-              <i class="bi bi-bag-check"></i> {{ dangGui ? 'Đang gửi...' : ({ BANK: 'Đặt hàng & chuyển khoản', VNPAY: 'Đặt hàng & thanh toán VNPay' }[form.hinhThucThanhToan] || 'Đặt hàng (COD)') }}
+              <i class="bi bi-bag-check"></i> {{ dangGui ? 'Đang gửi...' : tienCoc > 0 ? `Đặt hàng & cọc ${vnd(tienCoc)}` : ({ BANK: 'Đặt hàng & chuyển khoản', VNPAY: 'Đặt hàng & thanh toán VNPay' }[form.hinhThucThanhToan] || 'Đặt hàng (COD)') }}
             </button>
             <div class="text-muted small mt-2 text-center">{{ {
               BANK: 'Mã QR hiện sau khi đặt; cửa hàng xác nhận khi nhận được tiền.',
               VNPAY: 'Chuyển sang cổng VNPay sau khi đặt; thanh toán xong đơn tự xác nhận.',
-            }[form.hinhThucThanhToan] || 'Thanh toán khi nhận hàng — chưa cần trả trước.' }}</div>
+            }[form.hinhThucThanhToan] || (tienCoc > 0 ? 'Cọc trước, phần còn lại trả khi nhận hàng.' : 'Thanh toán khi nhận hàng — chưa cần trả trước.') }}</div>
           </div>
         </div>
       </div>

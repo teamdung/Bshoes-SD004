@@ -59,6 +59,7 @@ public class HoaDonDto {
     /** UC-AD-99: chi phí giao thất bại (ship 2 chiều), tiền phải hoàn / lúc đã hoàn, hạn khách đến lấy hàng (ISO). */
     private BigDecimal chiPhiHoanHang;
     private BigDecimal tienHoan;
+    private BigDecimal tienCoc;         // #190: cọc bắt buộc của đơn COD vượt ngưỡng
     private String ngayHoanTien;
     private String hanLayHang;
     /** UC-MH-04: số đơn khách này / SĐT này đã boom (chỉ tính cho đơn online đang chờ xác nhận / đã xác nhận). */
