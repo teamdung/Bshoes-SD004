@@ -52,8 +52,28 @@ public class KhachHangServiceImpl implements KhachHangService {
                 e.getNguoiTaoMa(),
                 e.getNgayTaoMa(),
                 e.getNguoiCapNhat(),
-                e.getNgayCapNhat()
+                e.getNgayCapNhat(),
+                e.getNgaySinh() != null ? e.getNgaySinh().toString() : null,
+                e.getAnh()
         );
+    }
+
+    /** #184: ngày sinh không bắt buộc; có thì không sau hôm nay, từ năm 1900. Ảnh: đường dẫn upload hoặc http(s). */
+    private static void ganThongTinThem(KhachHangDto dto, KhachHang e) {
+        String ns = clean(dto.getNgaySinh());
+        java.time.LocalDate d = null;
+        if (ns != null) {
+            try { d = java.time.LocalDate.parse(ns.substring(0, Math.min(10, ns.length()))); }
+            catch (RuntimeException ex) { throw new IllegalArgumentException("Ngày sinh không hợp lệ"); }
+            if (d.isAfter(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")))) throw new IllegalArgumentException("Ngày sinh không được sau hôm nay");
+            if (d.getYear() < 1900) throw new IllegalArgumentException("Ngày sinh không hợp lệ");
+        }
+        String anh = clean(dto.getAnh());
+        if (anh != null && (anh.length() > 500 || !(anh.startsWith("/") || anh.startsWith("http://") || anh.startsWith("https://")))) {
+            throw new IllegalArgumentException("Ảnh đại diện không hợp lệ");
+        }
+        e.setNgaySinh(d);
+        e.setAnh(anh);
     }
 
     /** "" và khoảng trắng -> null, để unique index có lọc NULL không vấp chuỗi rỗng. */
@@ -165,6 +185,7 @@ public class KhachHangServiceImpl implements KhachHangService {
         e.setEmail(email);
         e.setDiaChi(clean(dto.getDiaChi()));
         e.setTrangThai(dto.getTrangThai() == null ? Boolean.TRUE : dto.getTrangThai());
+        ganThongTinThem(dto, e);
         return toDto(luuMoi(e, nguoiThucHien));
     }
 
@@ -181,6 +202,18 @@ public class KhachHangServiceImpl implements KhachHangService {
         e.setEmail(email);
         e.setDiaChi(clean(dto.getDiaChi()));
         if (dto.getTrangThai() != null) e.setTrangThai(dto.getTrangThai());
+        ganThongTinThem(dto, e);
+        e.setNguoiCapNhat(nguoiThucHien);
+        e.setNgayCapNhat(Instant.now());
+        return toDto(repo.save(e));
+    }
+
+    /** #184: công tắc Hoạt động ⇄ Không hoạt động ở danh sách (không hoạt động = khóa đăng nhập của khách). */
+    @Override
+    @Transactional
+    public KhachHangDto doiTrangThai(int id, boolean hoatDong, String nguoiThucHien) {
+        KhachHang e = require(id);
+        e.setTrangThai(hoatDong);
         e.setNguoiCapNhat(nguoiThucHien);
         e.setNgayCapNhat(Instant.now());
         return toDto(repo.save(e));

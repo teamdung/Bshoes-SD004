@@ -12,6 +12,8 @@ public interface KhachHangService {
     KhachHangDto create(KhachHangDto dto, String nguoiThucHien);
     KhachHangDto update(KhachHangDto dto, String nguoiThucHien);
     void delete(int id);
+    /** #184: công tắc Hoạt động ⇄ Không hoạt động. */
+    KhachHangDto doiTrangThai(int id, boolean hoatDong, String nguoiThucHien);
 
     // --- tài khoản khách (UC-TK-01..03) ---
 

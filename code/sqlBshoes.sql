@@ -640,6 +640,9 @@ CREATE TABLE khach_hang
     diem_tich_luy INT NOT NULL DEFAULT 0,
     /* UC-MH-04: quản lý gỡ hạn chế COD lúc này — chỉ đếm đơn boom hàng sau mốc (NULL = chưa gỡ lần nào). */
     go_han_che_cod_luc DATETIME NULL,
+    /* #184: ngày sinh (không bắt buộc) và ảnh đại diện của khách */
+    ngay_sinh DATE NULL,
+    anh NVARCHAR(500) NULL,
 
     nguoi_tao_ma NVARCHAR(50),
     nguoi_cap_nhat NVARCHAR(50),
@@ -695,6 +698,9 @@ CREATE TABLE dia_chi
     thanh_pho NVARCHAR(100),
     phuong NVARCHAR(100),
     dia_chi_them NVARCHAR(255),
+    /* #184: người nhận + SĐT người nhận của địa chỉ (NULL = dùng tên / SĐT của khách) */
+    ten_nguoi_nhan NVARCHAR(100) NULL,
+    sdt_nguoi_nhan VARCHAR(20) NULL,
 
     /*
         UC-AD-40: mã tỉnh / mã phường-xã theo đơn vị hành chính hai cấp từ 01/07/2025

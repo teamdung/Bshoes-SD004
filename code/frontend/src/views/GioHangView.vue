@@ -123,8 +123,12 @@ const idDiaChiChon = ref('')   // '' = tự nhập địa chỉ mới
 function chonDiaChi(id) {
   idDiaChiChon.value = id
   const a = diaChiDaLuu.value.find(x => String(x.id) === String(id))
-  if (a) form.value.diaChi = dongDiaChi(a)
-  else ghepDiaChi()
+  if (a) {
+    form.value.diaChi = dongDiaChi(a)
+    // #184: địa chỉ đã lưu có người nhận / SĐT riêng thì điền luôn
+    if (a.tenNguoiNhan) form.value.tenNguoiNhan = a.tenNguoiNhan
+    if (a.sdtNguoiNhan) form.value.soDienThoai = a.sdtNguoiNhan
+  } else ghepDiaChi()
 }
 // UC-AD-40: tự nhập thì chọn tỉnh → phường / xã từ danh mục + số nhà, ghép thành một dòng địa chỉ.
 const nhapDc = ref({ maTinh: null, maPhuong: null, tinh: '', phuong: '', duong: '' })

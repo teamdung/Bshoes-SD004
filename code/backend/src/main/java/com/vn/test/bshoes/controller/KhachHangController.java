@@ -60,6 +60,28 @@ public class KhachHangController {
         return service.update(dto, s != null ? s.ma() : null);
     }
 
+    /** #184: công tắc Hoạt động ⇄ Không hoạt động. */
+    @PutMapping("/{id}/trang-thai")
+    public KhachHangDto doiTrangThai(@PathVariable int id, @RequestParam boolean hoatDong,
+                                     @RequestAttribute(name = "bshoes.session", required = false) com.vn.test.bshoes.security.SessionRegistry.Session s) {
+        return service.doiTrangThai(id, hoatDong, s != null ? s.ma() : null);
+    }
+
+    /** #184: trang Thêm khách hàng — khách + các địa chỉ lưu trong một giao dịch. */
+    public record TaoKemDiaChi(KhachHangDto khachHang, List<com.vn.test.bshoes.dto.DiaChiDto> diaChi) { }
+
+    private com.vn.test.bshoes.service.KhachHangKemDiaChiService kemDiaChi;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setKemDiaChi(com.vn.test.bshoes.service.KhachHangKemDiaChiService kemDiaChi) { this.kemDiaChi = kemDiaChi; }
+
+    @PostMapping("/kem-dia-chi")
+    public KhachHangDto createKemDiaChi(@RequestBody TaoKemDiaChi req,
+                                        @RequestAttribute(name = "bshoes.session", required = false) com.vn.test.bshoes.security.SessionRegistry.Session s) {
+        if (req == null || req.khachHang() == null) throw new IllegalArgumentException("Thiếu thông tin khách hàng.");
+        return kemDiaChi.tao(req.khachHang(), req.diaChi(), s != null ? s.ma() : null);
+    }
+
     @DeleteMapping("/{id}")
     public void delete(@PathVariable int id) { service.delete(id); }
 

@@ -20,4 +20,7 @@ public class KhachHangDto {
     private java.time.Instant ngayTaoMa;
     private String nguoiCapNhat;
     private java.time.Instant ngayCapNhat;
+    // #184: ngày sinh yyyy-MM-dd (không bắt buộc), ảnh đại diện
+    private String ngaySinh;
+    private String anh;
 }

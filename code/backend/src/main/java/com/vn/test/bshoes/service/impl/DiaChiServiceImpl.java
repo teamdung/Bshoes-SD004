@@ -45,9 +45,16 @@ public class DiaChiServiceImpl implements DiaChiService {
                 e.getNguoiCapNhat(),
                 e.getNgayCapNhat(),
                 e.getMaTinh(),
-                e.getMaPhuong()
+                e.getMaPhuong(),
+                e.getTenNguoiNhan(),
+                e.getSdtNguoiNhan()
         );
     }
+
+    /** #184: mỗi khách tối đa bấy nhiêu địa chỉ (khách cũ đang quá vẫn giữ, chỉ không thêm mới được). */
+    public static final int TOI_DA_DIA_CHI = 5;
+    private static final java.util.regex.Pattern SDT_NN = java.util.regex.Pattern.compile("^0\\d{9,10}$");
+    private static final java.util.regex.Pattern TEN_NN = java.util.regex.Pattern.compile("^[\\p{L}\\p{M}][\\p{L}\\p{M} .'-]*$");
 
     private static String clean(String s) {
         return StringUtils.hasText(s) ? s.trim() : null;
@@ -80,6 +87,17 @@ public class DiaChiServiceImpl implements DiaChiService {
         if (dto.getMaPhuong() != null) e.setMaPhuong(dto.getMaPhuong());
         if (dto.getDiaChiThem() != null) e.setDiaChiThem(clean(dto.getDiaChiThem()));
         if (dto.getTrangThai() != null) e.setTrangThai(dto.getTrangThai());
+        // #184: người nhận / SĐT người nhận — gửi lên (kể cả rỗng) thì ghi đè; không gửi (null) thì giữ
+        if (dto.getTenNguoiNhan() != null) {
+            String t = clean(dto.getTenNguoiNhan());
+            if (t != null && (t.length() > 100 || !TEN_NN.matcher(t).matches())) throw new IllegalArgumentException("Tên người nhận chỉ gồm chữ cái, tối đa 100 ký tự");
+            e.setTenNguoiNhan(t);
+        }
+        if (dto.getSdtNguoiNhan() != null) {
+            String s = clean(dto.getSdtNguoiNhan());
+            if (s != null && !SDT_NN.matcher(s).matches()) throw new IllegalArgumentException("SĐT người nhận không hợp lệ (bắt đầu bằng 0, 10–11 số)");
+            e.setSdtNguoiNhan(s);
+        }
     }
 
     /**
@@ -117,6 +135,9 @@ public class DiaChiServiceImpl implements DiaChiService {
         KhachHang kh = khachHangRepository.findById(idKhachHang)
                 .filter(k -> !Boolean.TRUE.equals(k.getTrangThaiXoa()))
                 .orElseThrow(() -> new IllegalArgumentException("Khách hàng không tồn tại."));
+        if (repo.findByKhachHang(idKhachHang).size() >= TOI_DA_DIA_CHI) {
+            throw new IllegalArgumentException("Mỗi khách hàng tối đa " + TOI_DA_DIA_CHI + " địa chỉ — xóa bớt địa chỉ cũ trước khi thêm.");
+        }
         DiaChi e = new DiaChi();
         e.setIdKhachHang(kh);
         apply(dto, e);

@@ -29,6 +29,10 @@ const routes = [
   { path: '/nhan-vien/xem/:id(\\d+)', name: 'nhan-vien-xem', component: () => import('../views/NhanVienFormView.vue'), meta: { quyen: 'nhan-vien' } },
   { path: '/phan-quyen', name: 'phan-quyen', component: () => import('../views/PhanQuyenView.vue'), meta: { quyen: 'nhan-vien' } },
   { path: '/khach-hang', name: 'khach-hang', component: () => import('../views/KhachHangView.vue') },
+  // #184: thêm / sửa / xem khách hàng — trang riêng, theo quyền màn Khách hàng
+  { path: '/khach-hang/them', name: 'khach-hang-them', component: () => import('../views/KhachHangFormView.vue'), meta: { quyen: 'khach-hang' } },
+  { path: '/khach-hang/sua/:id(\\d+)', name: 'khach-hang-sua', component: () => import('../views/KhachHangFormView.vue'), meta: { quyen: 'khach-hang' } },
+  { path: '/khach-hang/xem/:id(\\d+)', name: 'khach-hang-xem', component: () => import('../views/KhachHangFormView.vue'), meta: { quyen: 'khach-hang' } },
   { path: '/hoa-don', name: 'hoa-don', component: () => import('../views/HoaDonView.vue') },
   { path: '/don-hang', name: 'don-hang', component: () => import('../views/DonHangView.vue') },
   { path: '/dat-truoc', name: 'dat-truoc', component: () => import('../views/DatTruocView.vue') },

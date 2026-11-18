@@ -43,6 +43,15 @@ public class KhachHang {
     @Column(name = "dia_chi")
     private String diaChi;
 
+    /** #184: ngày sinh (không bắt buộc). */
+    @Column(name = "ngay_sinh")
+    private java.time.LocalDate ngaySinh;
+
+    /** #184: ảnh đại diện. */
+    @Nationalized
+    @Column(name = "anh", length = 500)
+    private String anh;
+
     // UC-AD-60: điểm thưởng hiện có. Khởi tạo 0 vì Hibernate gửi giá trị trường (kể cả null),
     // DEFAULT 0 của CSDL không có tác dụng. Chỉ đổi qua KhachHangRepository.congDiem (không âm).
     @Column(name = "diem_tich_luy", nullable = false)
