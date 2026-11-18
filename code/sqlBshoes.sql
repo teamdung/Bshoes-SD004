@@ -640,6 +640,9 @@ CREATE TABLE khach_hang
     diem_tich_luy INT NOT NULL DEFAULT 0,
     /* UC-MH-04: quản lý gỡ hạn chế COD lúc này — chỉ đếm đơn boom hàng sau mốc (NULL = chưa gỡ lần nào). */
     go_han_che_cod_luc DATETIME NULL,
+    /* #184: ngày sinh (không bắt buộc) và ảnh đại diện của khách */
+    ngay_sinh DATE NULL,
+    anh NVARCHAR(500) NULL,
 
     nguoi_tao_ma NVARCHAR(50),
     nguoi_cap_nhat NVARCHAR(50),
@@ -695,6 +698,9 @@ CREATE TABLE dia_chi
     thanh_pho NVARCHAR(100),
     phuong NVARCHAR(100),
     dia_chi_them NVARCHAR(255),
+    /* #184: người nhận + SĐT người nhận của địa chỉ (NULL = dùng tên / SĐT của khách) */
+    ten_nguoi_nhan NVARCHAR(100) NULL,
+    sdt_nguoi_nhan VARCHAR(20) NULL,
 
     /*
         UC-AD-40: mã tỉnh / mã phường-xã theo đơn vị hành chính hai cấp từ 01/07/2025
@@ -919,6 +925,10 @@ CREATE TABLE phieu_giam_gia
 
     so_luong INT NULL,
 
+    /* #186: 0 = công khai (ai cũng dùng), 1 = cá nhân (chỉ khách trong phieu_giam_gia_khach_hang, mỗi khách 1 lần) */
+    loai_phieu TINYINT NOT NULL DEFAULT 0,
+    mo_ta NVARCHAR(500) NULL,
+
     thoi_gian_bat_dau DATETIME NOT NULL,
     thoi_gian_ket_thuc DATETIME NOT NULL,
 
@@ -972,6 +982,24 @@ CREATE TABLE vi_voucher
 
     CONSTRAINT UQ_vi_voucher
         UNIQUE (id_khach_hang, id_phieu_giam_gia)
+);
+GO
+
+CREATE TABLE phieu_giam_gia_khach_hang
+(
+    /* #186: phiếu giảm giá CÁ NHÂN — khách được tặng; mỗi khách dùng 1 lần (da_dung + đơn đã dùng). */
+    id INT IDENTITY(1,1) NOT NULL,
+    id_phieu_giam_gia INT NOT NULL,
+    id_khach_hang INT NOT NULL,
+    da_dung BIT NOT NULL DEFAULT 0,
+    id_hoa_don INT NULL,
+    ngay_dung DATETIME NULL,
+    ngay_tao DATETIME NOT NULL DEFAULT GETUTCDATE(),
+
+    CONSTRAINT PK_pgg_kh PRIMARY KEY (id),
+    CONSTRAINT FK_pgg_kh_phieu FOREIGN KEY (id_phieu_giam_gia) REFERENCES phieu_giam_gia(id_phieu_giam_gia),
+    CONSTRAINT FK_pgg_kh_khach FOREIGN KEY (id_khach_hang) REFERENCES khach_hang(id_khach_hang),
+    CONSTRAINT UQ_pgg_kh UNIQUE (id_phieu_giam_gia, id_khach_hang)
 );
 GO
 
@@ -1085,8 +1113,9 @@ CREATE TABLE hoa_don
 
     -- 5 = Đang hoàn hàng (giao thất bại, hàng đang về kho — UC-AD-96 / UC-AD-98), 6 = Đã hoàn hàng (đã nhận lại, cộng tồn),
     -- 7 = Chờ khách lấy (đơn mua tại quầy giao thất bại, hàng giữ ở cửa hàng — UC-AD-99)
+    -- 8 = Đang xử lý (đóng gói, sau Đã xác nhận), 9 = Đã giao (giao xong, chờ Hoàn thành) — #188
     CONSTRAINT CK_hoa_don_trang_thai
-        CHECK (trang_thai IN (0,1,2,3,4,5,6,7))
+        CHECK (trang_thai IN (0,1,2,3,4,5,6,7,8,9))
 );
 GO
 

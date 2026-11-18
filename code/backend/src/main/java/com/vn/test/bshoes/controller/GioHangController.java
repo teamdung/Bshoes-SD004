@@ -160,14 +160,27 @@ public class GioHangController {
     /** Kiểm tra mã giảm giá trước khi đặt (công khai như cả /api/gio-hang). */
     @GetMapping("/phieu-giam-gia")
     public com.vn.test.bshoes.dto.PhieuGiamGiaDto kiemTraPhieu(@RequestParam(required = false) String ma,
-                                                              @RequestParam(required = false) java.math.BigDecimal tongTien) {
-        return hoaDonService.kiemTraPhieu(ma, tongTien);
+                                                              @RequestParam(required = false) java.math.BigDecimal tongTien,
+                                                              @RequestParam(required = false) Integer idKhachHang,
+                                                              @RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        return hoaDonService.kiemTraPhieu(ma, tongTien, khachDung(token, idKhachHang));
+    }
+
+    /**
+     * #186: khách dùng phiếu = khách đang đăng nhập (token khách); ở quầy, nhân viên (token nhân viên) truyền
+     * idKhachHang của khách đã chọn. Người ngoài truyền idKhachHang không có tác dụng (không lộ phiếu cá nhân).
+     */
+    private Integer khachDung(String token, Integer idKhachHang) {
+        SessionRegistry.KhachSession k = sessions.getKhach(token);
+        if (k != null) return k.idKhachHang();
+        return idKhachHang != null && sessions.get(token) != null ? idKhachHang : null;
     }
 
     /** Danh sách mã giảm giá còn / hết hiệu lực để khách chọn ở giỏ hàng (UC-AD-29). */
     @GetMapping("/phieu-giam-gia/danh-sach")
-    public List<com.vn.test.bshoes.dto.PhieuGiamGiaDto> phieuChoKhach() {
-        return hoaDonService.phieuChoKhach();
+    public List<com.vn.test.bshoes.dto.PhieuGiamGiaDto> phieuChoKhach(@RequestParam(required = false) Integer idKhachHang,
+                                                                      @RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        return hoaDonService.phieuChoKhach(khachDung(token, idKhachHang));   // #186: + phiếu cá nhân của khách
     }
 
     /**

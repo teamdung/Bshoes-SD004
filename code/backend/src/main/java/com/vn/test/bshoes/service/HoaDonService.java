@@ -46,6 +46,22 @@ public interface HoaDonService {
     /** Nhân viên xác nhận đơn online: Chờ xác nhận (0) → Đã xác nhận (1). */
     HoaDonDto xacNhan(int idHoaDon, Integer idNhanVien);
 
+    /** #188: ghiChu khác rỗng thì ghi vào lịch sử thay cho mô tả mặc định. */
+    HoaDonDto xacNhan(int idHoaDon, Integer idNhanVien, String ghiChu);
+
+    /** #188: Đã xác nhận → Đang xử lý. */
+    HoaDonDto xuLy(int idHoaDon, Integer idNhanVien, String ghiChu);
+
+    HoaDonDto dangGiao(int idHoaDon, Integer idNhanVien, String ghiChu);
+
+    HoaDonDto daGiao(int idHoaDon, Integer idNhanVien, String ghiChu);
+
+    /** #188: Đã giao → Hoàn thành. */
+    HoaDonDto hoanThanh(int idHoaDon, Integer idNhanVien, String ghiChu);
+
+    /** #188: lịch sử đổi trạng thái của hóa đơn (cũ → mới), cho trang chi tiết. */
+    List<com.vn.test.bshoes.dto.LichSuTrangThaiDto> lichSu(int idHoaDon);
+
     /** Bắt đầu giao: Đã xác nhận (1) → Đang giao (2). */
     HoaDonDto dangGiao(int idHoaDon, Integer idNhanVien);
 
@@ -99,6 +115,10 @@ public interface HoaDonService {
      * đứng trước; phiếu hết hiệu lực kèm lý do (hết hạn, hết lượt...).
      */
     List<PhieuGiamGiaDto> phieuChoKhach();
+    /** #186 */
+    List<PhieuGiamGiaDto> phieuChoKhach(Integer idKhachHang);
+    /** #186 */
+    PhieuGiamGiaDto kiemTraPhieu(String ma, java.math.BigDecimal tongTien, Integer idKhachHang);
 
     /**
      * Ghi tiền cọc đặt trước đã nhận vào đơn (UC-AD-31): một dòng chuyển khoản Thành công,

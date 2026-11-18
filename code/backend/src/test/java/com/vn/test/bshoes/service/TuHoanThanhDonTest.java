@@ -104,6 +104,7 @@ class TuHoanThanhDonTest {
         r.setItems(List.of(it));
         service.datHangOnline(r);
         service.xacNhan(42, null);
+        service.xuLy(42, null, null);
         service.dangGiao(42, null);
     }
 

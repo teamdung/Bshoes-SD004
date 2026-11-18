@@ -15,6 +15,8 @@ public class HoaDonDto {
     private String ma;
     private String khach;
     private String nhanVien;
+    private String emailKhach;          // #188: email khách (trang chi tiết)
+    private String maNhanVien;          // #187: mã NV hiển thị dưới tên ở màn Hóa đơn
     private String ngayTao;
     private BigDecimal tongTien;
     private String trangThai;

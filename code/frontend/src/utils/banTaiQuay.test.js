@@ -40,8 +40,7 @@ describe('banTaiQuay — nút Tạo hóa đơn', () => {
 
   it('thông báo kết quả trỏ đúng màn', () => {
     expect(ketQuaTaoHoaDon('HD7', false)).toMatchObject({ link: '/lich-su?ma=HD7' })
-    expect(ketQuaTaoHoaDon('HD8', true).text).toMatch('Đơn giao hàng')
-    expect(ketQuaTaoHoaDon('HD8', true).link).toBe('/don-hang')
+    expect(ketQuaTaoHoaDon('HD8', true)).toMatchObject({ text: expect.stringContaining('Hóa Đơn'), link: '/lich-su?ma=HD8' })
   })
 })
 

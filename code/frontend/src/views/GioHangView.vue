@@ -123,8 +123,12 @@ const idDiaChiChon = ref('')   // '' = tự nhập địa chỉ mới
 function chonDiaChi(id) {
   idDiaChiChon.value = id
   const a = diaChiDaLuu.value.find(x => String(x.id) === String(id))
-  if (a) form.value.diaChi = dongDiaChi(a)
-  else ghepDiaChi()
+  if (a) {
+    form.value.diaChi = dongDiaChi(a)
+    // #184: địa chỉ đã lưu có người nhận / SĐT riêng thì điền luôn
+    if (a.tenNguoiNhan) form.value.tenNguoiNhan = a.tenNguoiNhan
+    if (a.sdtNguoiNhan) form.value.soDienThoai = a.sdtNguoiNhan
+  } else ghepDiaChi()
 }
 // UC-AD-40: tự nhập thì chọn tỉnh → phường / xã từ danh mục + số nhà, ghép thành một dòng địa chỉ.
 const nhapDc = ref({ maTinh: null, maPhuong: null, tinh: '', phuong: '', duong: '' })
@@ -190,7 +194,7 @@ async function apDungMa(tay) {
   const ma = maGiamGia.value.trim()
   if (!ma) return
   try {
-    const p = await gioHangApi.kiemTraPhieu(ma, tongTien.value)
+    const p = await gioHangApi.kiemTraPhieu(ma, tongTien.value, isAuthed.value ? getToken() : null)
     if (laFreeship(p)) {       // mã freeship gõ vào ô mã → dùng ở mục phí vận chuyển
       phieuShip.value = { ...p, conHieuLuc: true }
       tuChonShip.value = true
@@ -209,7 +213,7 @@ function chonPhieuShip(p) { if (p.conHieuLuc) { phieuShip.value = p; tuChonShip.
 // Khách không có chỗ nào khác để biết mã (UC-AD-29): hiện cả mã còn và hết hiệu lực.
 const dsPhieu = ref([])
 onMounted(async () => {
-  try { dsPhieu.value = (await gioHangApi.dsPhieu()) || [] } catch { dsPhieu.value = [] }
+  try { dsPhieu.value = (await gioHangApi.dsPhieu(isAuthed.value ? getToken() : null)) || [] } catch { dsPhieu.value = [] }   // #186: + phiếu cá nhân
 })
 // UC-AD-35: phần mã thu gọn 1 dòng, bấm mới mở; mã giảm nhiều nhất cho giỏ hiện tại đứng đầu.
 const moPhieu = ref(false)

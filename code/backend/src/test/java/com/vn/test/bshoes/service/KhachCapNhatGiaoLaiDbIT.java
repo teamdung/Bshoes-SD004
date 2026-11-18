@@ -51,6 +51,7 @@ class KhachCapNhatGiaoLaiDbIT {
         r.setItems(List.of(it));
         HoaDonDto d = hoaDon.datHangOnline(r);
         hoaDon.xacNhan(d.getId(), NV);
+        hoaDon.xuLy(d.getId(), NV, null);
         return hoaDon.dangGiao(d.getId(), NV);
     }
 

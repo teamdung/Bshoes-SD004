@@ -77,8 +77,11 @@ public class DongThoiGianService {
             boolean tuDong = "Hệ thống".equals(l.getNguoiTao());
             String tieuDe = switch (moi) {
                 case DA_XAC_NHAN -> "Đã xác nhận";
+                case DANG_XU_LY -> "Đang xử lý";
                 case DANG_GIAO -> "Đang giao";
-                case HOAN_THANH -> online ? "Đã giao" : "Hoàn thành";
+                case DA_GIAO -> "Đã giao";
+                // #188: trước khi có bước Đã giao, đơn online Hoàn thành = đã giao
+                case HOAN_THANH -> online && !Integer.valueOf(DA_GIAO).equals(l.getTrangThaiCu()) ? "Đã giao" : "Hoàn thành";
                 case DA_HUY -> Integer.valueOf(HOAN_THANH).equals(l.getTrangThaiCu()) ? "Đã trả hàng" : "Đã hủy";
                 default -> null;
             };

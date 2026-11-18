@@ -2,16 +2,16 @@
 // phân-quyền grid (mỗi key = 1 cột). `key` phải khớp backend HardcodedPermissions.SCREENS
 // (ScreenPermissionsTest so sánh hai danh sách) — thêm màn mới thì sửa cả hai chỗ.
 // Danh mục + Thuộc tính (#168) là nhóm "Thuộc tính" trên menu trái, dùng quyền 'san-pham' (route meta.quyen);
+// Đơn giao hàng gộp vào Hóa Đơn (#188): /don-hang chuyển sang /lich-su, chi tiết /lich-su/:id.
 // Phân quyền là tab trong Nhân Viên → kế thừa quyền của màn cha, không có key riêng.
 export const SCREENS = [
   { key: 'dashboard', label: 'Doanh Thu', icon: 'bi-graph-up', to: '/' },
   { key: 'san-pham', label: 'Sản Phẩm', icon: 'bi-box-seam', to: '/san-pham' },
   { key: 'hoa-don', label: 'Bán tại quầy', icon: 'bi-cart', to: '/hoa-don' },
-  { key: 'don-hang', label: 'Đơn giao hàng', icon: 'bi-truck', to: '/don-hang' },
   { key: 'dat-truoc', label: 'Đặt Trước', icon: 'bi-bookmark-star', to: '/dat-truoc' },
   { key: 'nhan-vien', label: 'Nhân Viên', icon: 'bi-people', to: '/nhan-vien' },
   { key: 'khach-hang', label: 'Khách Hàng', icon: 'bi-person-badge', to: '/khach-hang' },
-  { key: 'lich-su', label: 'Lịch Sử', icon: 'bi-clock-history', to: '/lich-su' },
+  { key: 'lich-su', label: 'Hóa Đơn', icon: 'bi-receipt', to: '/lich-su' },
   { key: 'bao-hanh', label: 'Bảo Hành', icon: 'bi-shield-check', to: '/bao-hanh' },
   { key: 'tra-hang', label: 'Trả Hàng', icon: 'bi-arrow-return-left', to: '/tra-hang' },
   { key: 'phieu-giam-gia', label: 'Khuyến Mãi', icon: 'bi-ticket-perforated', to: '/phieu-giam-gia' },

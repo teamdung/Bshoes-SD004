@@ -52,11 +52,12 @@ class PhieuGiamGiaServiceTest {
     }
 
     @Test
-    void themMoi_khongLuuMaNull_vaDoiSangPGGTheoId() {
+    void themMoi_khongLuuMaNull_boTrongThiTuSinhVC() {
+        // #186: bỏ trống mã → hệ thống sinh VC-XXXXXX (lưu 1 lần, không còn mã tạm TMP → PGG<id>)
         PhieuGiamGiaDto r = service.create(phieu("2026-01-01", "2026-12-31"));
         assertThat(maKhiLuu).doesNotContainNull();
-        assertThat(maKhiLuu.get(0)).startsWith("TMP").hasSizeLessThanOrEqualTo(20);
-        assertThat(r.getMa()).isEqualTo("PGG42");
+        assertThat(maKhiLuu.get(0)).matches("VC-[A-Z0-9]{6}");
+        assertThat(r.getMa()).isEqualTo(maKhiLuu.get(0));
     }
 
     @Test

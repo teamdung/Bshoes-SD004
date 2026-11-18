@@ -74,6 +74,7 @@ class HoanTienGiaoThatBaiDbIT {
                     .ifPresent(t -> hoaDon.xacNhanThanhToan(t.getId(), "FT-IT", NV));
         }
         hoaDon.xacNhan(d.getId(), NV);
+        hoaDon.xuLy(d.getId(), NV, null);
         return hoaDon.dangGiao(d.getId(), NV);
     }
 
@@ -93,6 +94,7 @@ class HoanTienGiaoThatBaiDbIT {
         r.setThanhToans(List.of(new ThanhToanDong("CASH", new BigDecimal("500000"), null)));
         HoaDonDto d = hoaDon.thanhToan(hd.getId(), r);
         assertThat(d.getTrangThaiCode()).isEqualTo(DA_XAC_NHAN);
+        hoaDon.xuLy(d.getId(), NV, null);
         return hoaDon.dangGiao(d.getId(), NV);
     }
 

@@ -29,13 +29,24 @@ const routes = [
   { path: '/nhan-vien/xem/:id(\\d+)', name: 'nhan-vien-xem', component: () => import('../views/NhanVienFormView.vue'), meta: { quyen: 'nhan-vien' } },
   { path: '/phan-quyen', name: 'phan-quyen', component: () => import('../views/PhanQuyenView.vue'), meta: { quyen: 'nhan-vien' } },
   { path: '/khach-hang', name: 'khach-hang', component: () => import('../views/KhachHangView.vue') },
+  // #184: thêm / sửa / xem khách hàng — trang riêng, theo quyền màn Khách hàng
+  { path: '/khach-hang/them', name: 'khach-hang-them', component: () => import('../views/KhachHangFormView.vue'), meta: { quyen: 'khach-hang' } },
+  { path: '/khach-hang/sua/:id(\\d+)', name: 'khach-hang-sua', component: () => import('../views/KhachHangFormView.vue'), meta: { quyen: 'khach-hang' } },
+  { path: '/khach-hang/xem/:id(\\d+)', name: 'khach-hang-xem', component: () => import('../views/KhachHangFormView.vue'), meta: { quyen: 'khach-hang' } },
   { path: '/hoa-don', name: 'hoa-don', component: () => import('../views/HoaDonView.vue') },
-  { path: '/don-hang', name: 'don-hang', component: () => import('../views/DonHangView.vue') },
+  // #188: Đơn giao hàng gộp vào Hóa Đơn
+  { path: '/don-hang', redirect: '/lich-su' },
   { path: '/dat-truoc', name: 'dat-truoc', component: () => import('../views/DatTruocView.vue') },
   { path: '/lich-su', name: 'lich-su', component: () => import('../views/LichSuView.vue') },
+  // #188: chi tiết hóa đơn — trang riêng, theo quyền màn Hóa Đơn
+  { path: '/lich-su/:id(\\d+)', name: 'hoa-don-chi-tiet', component: () => import('../views/HoaDonChiTietView.vue'), meta: { quyen: 'lich-su' } },
   { path: '/bao-hanh', name: 'bao-hanh', component: () => import('../views/BaoHanhView.vue') },
   { path: '/tra-hang', name: 'tra-hang', component: () => import('../views/PhieuTraHangView.vue') },
   { path: '/phieu-giam-gia', name: 'phieu-giam-gia', component: () => import('../views/PhieuGiamGiaView.vue') },
+  // #186: thêm / sửa phiếu + chương trình giảm giá — trang riêng, theo quyền màn Khuyến mãi
+  { path: '/phieu-giam-gia/them', name: 'phieu-giam-gia-them', component: () => import('../views/PhieuGiamGiaFormView.vue'), meta: { quyen: 'phieu-giam-gia' } },
+  { path: '/phieu-giam-gia/sua/:id(\\d+)', name: 'phieu-giam-gia-sua', component: () => import('../views/PhieuGiamGiaFormView.vue'), meta: { quyen: 'phieu-giam-gia' } },
+  { path: '/chuong-trinh-giam-gia', name: 'chuong-trinh-giam-gia', component: () => import('../views/ChuongTrinhGiamGiaView.vue'), meta: { quyen: 'phieu-giam-gia' } },
   { path: '/he-thong', name: 'he-thong', component: () => import('../views/HeThongView.vue') },
   { path: '/style-guide', name: 'style-guide', component: () => import('../views/StyleGuideView.vue') },
   { path: '/dang-ky', name: 'dang-ky', component: () => import('../views/DangKyView.vue') },

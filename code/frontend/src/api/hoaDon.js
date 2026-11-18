@@ -24,9 +24,13 @@ export const hoaDonApi = {
   huyQrChuyenKhoan: (id) => http.delete(`/hoa-don/${id}/qr-chuyen-khoan`).then(r => r.data),
   huyHoaDon: (id, idNhanVien) => http.post(`/hoa-don/${id}/huy`, null, { params: idNhanVien ? { idNhanVien } : {} }).then(r => r.data),
   // Chuyển trạng thái (nhân viên thao tác lấy từ phiên đăng nhập phía server)
-  xacNhan: (id) => http.post(`/hoa-don/${id}/xac-nhan`).then(r => r.data),
-  dangGiao: (id) => http.post(`/hoa-don/${id}/dang-giao`).then(r => r.data),
-  daGiao: (id) => http.post(`/hoa-don/${id}/da-giao`).then(r => r.data),
+  // #188: luồng Chờ xác nhận → Đã xác nhận → Đang xử lý → Đang giao → Đã giao → Hoàn thành; ghiChu (tùy chọn) ghi vào lịch sử
+  xacNhan: (id, ghiChu) => http.post(`/hoa-don/${id}/xac-nhan`, null, { params: ghiChu ? { ghiChu } : {} }).then(r => r.data),
+  xuLy: (id, ghiChu) => http.post(`/hoa-don/${id}/xu-ly`, null, { params: ghiChu ? { ghiChu } : {} }).then(r => r.data),
+  dangGiao: (id, ghiChu) => http.post(`/hoa-don/${id}/dang-giao`, null, { params: ghiChu ? { ghiChu } : {} }).then(r => r.data),
+  daGiao: (id, ghiChu) => http.post(`/hoa-don/${id}/da-giao`, null, { params: ghiChu ? { ghiChu } : {} }).then(r => r.data),
+  hoanThanh: (id, ghiChu) => http.post(`/hoa-don/${id}/hoan-thanh`, null, { params: ghiChu ? { ghiChu } : {} }).then(r => r.data),
+  lichSu: (id) => http.get(`/hoa-don/${id}/lich-su`).then(r => r.data),
   // #162 UC-AD-96: shipper báo giao thất bại { lyDo, ghiChu, ngayHenGiaoLai }
   giaoThatBai: (id, body) => http.post(`/hoa-don/${id}/giao-that-bai`, body).then(r => r.data),
   // #164 UC-AD-98: hàng hoàn đã về kho — cộng tồn, trả voucher / suất / điểm

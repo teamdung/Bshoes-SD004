@@ -47,6 +47,14 @@ public class DiaChi {
     @Column(name = "ma_phuong")
     private Integer maPhuong;
 
+    /** #184: người nhận + SĐT người nhận (NULL = dùng tên / SĐT của khách). */
+    @Nationalized
+    @Column(name = "ten_nguoi_nhan", length = 100)
+    private String tenNguoiNhan;
+
+    @Column(name = "sdt_nguoi_nhan", length = 20)
+    private String sdtNguoiNhan;
+
     // Số nhà, đường, ghi chú giao hàng.
     @Nationalized
     @Column(name = "dia_chi_them")

@@ -16,10 +16,11 @@ const props = defineProps({
 
 // Mã freeship chỉ dùng cho đơn online — ở quầy không hiện (server cũng không nhận).
 const dsPhieu = ref([])
+// #186: khách đã chọn ở quầy → kèm phiếu cá nhân của khách đó; đổi khách thì tải lại
 async function taiPhieu() {
-  try { dsPhieu.value = ((await gioHangApi.dsPhieu()) || []).filter(p => !laFreeship(p)) } catch { dsPhieu.value = [] }
+  try { dsPhieu.value = ((await gioHangApi.dsPhieu(null, props.pos.active?.idKhachHang || null)) || []).filter(p => !laFreeship(p)) } catch { dsPhieu.value = [] }
 }
-taiPhieu()
+watch(() => props.pos.active?.idKhachHang, taiPhieu, { immediate: true })
 
 const mo = ref(false)
 const maNhap = ref('')
@@ -45,7 +46,7 @@ async function apDung(tay) {
   if (!ma) return
   dangKiemTra.value = true
   try {
-    const p = await gioHangApi.kiemTraPhieu(ma, tong.value)
+    const p = await gioHangApi.kiemTraPhieu(ma, tong.value, null, don.value?.idKhachHang || null)
     if (laFreeship(p)) { loi.value = `Mã ${p.ma} là mã miễn phí vận chuyển — chỉ dùng cho đơn online.`; return }
     gan(p)
     if (tay) don.value.tuChonMa = true

@@ -24,6 +24,10 @@ public final class HoaDonTrangThai {
     public static final int DA_HOAN_HANG = 6;
     /** UC-AD-99: đơn mua tại quầy giao thất bại, hàng giữ ở cửa hàng chờ khách đến lấy (chưa cộng tồn). */
     public static final int CHO_KHACH_LAY = 7;
+    /** #188: Đã xác nhận → Đang xử lý (đóng gói) → Đang giao; vẫn hủy được. */
+    public static final int DANG_XU_LY = 8;
+    /** #188: shipper giao xong (đã thu COD) — chờ Hoàn thành (nhân viên / khách bấm, hoặc tự động sau N ngày). */
+    public static final int DA_GIAO = 9;
 
     public static final boolean POS = false;
     public static final boolean ONLINE = true;
@@ -41,6 +45,8 @@ public final class HoaDonTrangThai {
             case DANG_HOAN_HANG -> "Đang hoàn hàng";
             case DA_HOAN_HANG -> "Đã hoàn hàng";
             case CHO_KHACH_LAY -> "Chờ khách lấy";
+            case DANG_XU_LY -> "Đang xử lý";
+            case DA_GIAO -> "Đã giao";
             default -> "Khác";
         };
     }

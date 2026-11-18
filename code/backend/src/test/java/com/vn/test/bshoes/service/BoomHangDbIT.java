@@ -56,6 +56,7 @@ class BoomHangDbIT {
     private HoaDonDto donBoom(Integer idKhach, String sdt, String lyDo) {
         HoaDonDto d = hoaDon.datHangOnline(dat(idKhach, sdt, "COD"));
         hoaDon.xacNhan(d.getId(), STAFF);
+        hoaDon.xuLy(d.getId(), STAFF, null);
         hoaDon.dangGiao(d.getId(), STAFF);
         HoaDonDto x = null;
         for (int i = 0; i < 3 && (x == null || x.getTrangThaiCode() == 2); i++) {

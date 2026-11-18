@@ -134,7 +134,10 @@ class ThanhToanOnlineTest {
         assertThat(don.getTienConThieu()).isEqualByComparingTo("0");
 
         service.xacNhan(42, null);
+        service.xuLy(42, null, null);
+        service.dangGiao(42, null);
         service.daGiao(42, null);
+        service.hoanThanh(42, null, null);
         assertThat(don.getTrangThai()).isEqualTo(HOAN_THANH);
         assertThat(tt).hasSize(1);
     }
@@ -145,6 +148,8 @@ class ThanhToanOnlineTest {
         datHang("BANK");
         service.thanhToanThatBai(1, null);
         service.xacNhan(42, null);
+        service.xuLy(42, null, null);
+        service.dangGiao(42, null);
         service.daGiao(42, null);
 
         assertThat(tt.get(0).getTrangThai()).isEqualTo(ThanhToanHoaDon.THAT_BAI);
