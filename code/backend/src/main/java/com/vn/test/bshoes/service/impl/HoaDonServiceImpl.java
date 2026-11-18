@@ -258,6 +258,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setKhachDaCapNhat(!lanGiao.isEmpty() && lanGiao.get(lanGiao.size() - 1).getKhachCapNhat() != null);
         dto.setChiPhiHoanHang(h.getChiPhiHoanHang());
         dto.setTienHoan(h.getTienHoan());
+        dto.setTienCoc(h.getTienCoc());
         dto.setNgayHoanTien(h.getNgayHoanTien() != null ? h.getNgayHoanTien().toString() : null);
         dto.setHanLayHang(h.getHanLayHang() != null ? h.getHanLayHang().toString() : null);
         if (boomHangService != null && Boolean.TRUE.equals(h.getLoaiHoaDon())
@@ -337,6 +338,13 @@ public class HoaDonServiceImpl implements HoaDonService {
     }
 
     private com.vn.test.bshoes.repository.SanPhamAnhRepository sanPhamAnhRepository;
+
+    private com.vn.test.bshoes.service.CocCodRules cocCodRules;
+
+    @Autowired(required = false)
+    public void setCocCodRules(com.vn.test.bshoes.service.CocCodRules r) {
+        this.cocCodRules = r;
+    }
 
     @Autowired(required = false)
     public void setSanPhamAnhRepository(com.vn.test.bshoes.repository.SanPhamAnhRepository r) {
@@ -807,20 +815,19 @@ public class HoaDonServiceImpl implements HoaDonService {
         // UC-AD-99: đã trả trước → yêu cầu hoàn tiền (trừ phí ship nếu bật chính sách và lỗi do khách);
         // COD chưa thu → không hoàn, ghi phí ship 2 chiều là chi phí giao thất bại.
         BigDecimal daTra = nz(h.getTongTienDaThanhToan());
-        if (daTra.signum() > 0) {
+        if (daTra.signum() > 0 && nz(h.getTienCoc()).signum() > 0) {
+            // #190: đơn COD đã cọc giao thất bại — cọc bù phí ship 2 chiều, phần dư hoàn cho khách
+            BigDecimal chiPhi = phiShipGoc(h).multiply(BigDecimal.valueOf(2));
+            h.setChiPhiHoanHang(chiPhi);
+            h.setTienHoan(daTra.subtract(chiPhi).max(BigDecimal.ZERO));
+        } else if (daTra.signum() > 0) {
             List<com.vn.test.bshoes.entity.LanGiaoHang> lan = lanGiao(idHoaDon);
             String lyDoCuoi = lan.isEmpty() ? null : lan.get(lan.size() - 1).getLyDo();
             BigDecimal tru = truPhiShipLoiKhach && com.vn.test.bshoes.service.GiaoHangLyDo.LOI_KHACH.contains(lyDoCuoi)
                     ? nz(h.getPhiShip()).min(daTra) : BigDecimal.ZERO;
             h.setTienHoan(daTra.subtract(tru));
         } else {
-            // Đơn được miễn phí ship (đủ ngưỡng / mã freeship) cửa hàng vẫn trả hãng: lấy phí gốc theo vùng nhận.
-            BigDecimal phiGoc = nz(h.getPhiShip()).add(nz(h.getTienGiamPhiShip()));
-            if (phiShipService != null && h.getDiaChi() != null) {
-                BigDecimal theoVung = phiShipService.baoGia(h.getDiaChi(), nz(h.getTongTienBanDau())).phiShipGoc();
-                if (theoVung != null) phiGoc = phiGoc.max(theoVung);
-            }
-            h.setChiPhiHoanHang(phiGoc.multiply(BigDecimal.valueOf(2)));
+            h.setChiPhiHoanHang(phiShipGoc(h).multiply(BigDecimal.valueOf(2)));
         }
         HoaDon donHoan = h;
         // Điểm khách đã dùng trả qua DiemThuongService khi đổi trạng thái (ghiLichSu).
@@ -1168,6 +1175,19 @@ public class HoaDonServiceImpl implements HoaDonService {
             ghiThanhToan(h, new ThanhToanDong("BANK", h.getTongTienPhaiTra(), null), ThanhToanHoaDon.CHO_THANH_TOAN,
                     h.getTenNguoiNhan(), "Chờ xác nhận chuyển khoản, nội dung: " + h.getMaHoaDon());
         }
+        // #190: COD vượt ngưỡng → khoản cọc CHỜ (chuyển khoản / VNPay), phần còn lại thu khi giao. Chưa cọc
+        // trong hạn chuyển khoản thì đơn tự hủy như đơn chuyển khoản (findChuyenKhoanQuaHan).
+        BigDecimal coc = ht.equals("COD") && cocCodRules != null ? cocCodRules.tienCoc(h.getTongTienPhaiTra()) : BigDecimal.ZERO;
+        if (coc.signum() > 0) {
+            String htCoc = req.getHinhThucCoc() == null || req.getHinhThucCoc().isBlank() ? "BANK" : req.getHinhThucCoc().trim().toUpperCase();
+            if (!htCoc.equals("BANK") && !htCoc.equals("VNPAY")) {
+                throw new IllegalArgumentException("Tiền cọc chỉ trả bằng chuyển khoản hoặc VNPay.");
+            }
+            h.setTienCoc(coc);
+            hoaDonRepository.save(h);
+            ghiThanhToan(h, new ThanhToanDong(htCoc, coc, null), ThanhToanHoaDon.CHO_THANH_TOAN, h.getTenNguoiNhan(),
+                    "Chờ cọc " + cocCodRules.tyLe() + "% đơn COD, nội dung: " + h.getMaHoaDon());
+        }
         // UC-AD-49: VNPay ghi dòng CHỜ; IPN / trang quay về của VNPay xác nhận, không cần nhân viên.
         if (ht.equals("VNPAY") && h.getTongTienPhaiTra().signum() > 0) {
             ghiThanhToan(h, new ThanhToanDong("VNPAY", h.getTongTienPhaiTra(), null), ThanhToanHoaDon.CHO_THANH_TOAN,
@@ -1176,7 +1196,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         HoaDon don = h;
         // UC-AD-68: đơn trả trước (chuyển khoản / VNPay) chưa thanh toán thì báo "chờ thanh toán", chưa
         // phải "đặt hàng thành công" — báo thành công khi tiền về (daNhanChuyenKhoan).
-        boolean choTraTruoc = !ht.equals("COD") && h.getTongTienPhaiTra().signum() > 0;
+        boolean choTraTruoc = (!ht.equals("COD") && h.getTongTienPhaiTra().signum() > 0) || coc.signum() > 0;
         thongBao(tb -> tb.datDon(don, choTraTruoc ? hanChuyenKhoanPhut : null));
         return toDto(h);
     }
@@ -1443,6 +1463,11 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (!Boolean.TRUE.equals(h.getLoaiHoaDon()) || !Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai())) {
             throw new IllegalStateException("Chỉ đổi hình thức thanh toán khi đơn còn Chờ xác nhận.");
         }
+        // #190: đơn cọc — khoản VNPay đang chờ chính là tiền cọc, không bỏ được
+        if (nz(h.getTienCoc()).signum() > 0) {
+            throw new IllegalStateException("Đơn trên " + (cocCodRules != null ? cocCodRules.nguong().toBigInteger() : "") + "đ thanh toán khi nhận hàng "
+                    + "phải cọc trước " + h.getTienCoc().toBigInteger() + "đ — vui lòng thanh toán tiền cọc.");
+        }
         // UC-MH-04: khách đã boom đủ ngưỡng không đổi sang COD được
         if (boomHangService != null) {
             boomHangService.kiemTraCod(h.getIdKhachHang() != null ? h.getIdKhachHang().getId() : null, h.getSoDienThoai());
@@ -1666,6 +1691,16 @@ public class HoaDonServiceImpl implements HoaDonService {
                 thanhToanHoaDonRepository.save(t);
             }
         }
+    }
+
+    /** Phí ship một chiều cửa hàng trả hãng — đơn được miễn phí ship (đủ ngưỡng / mã freeship) vẫn lấy phí gốc theo vùng nhận. */
+    private BigDecimal phiShipGoc(HoaDon h) {
+        BigDecimal phiGoc = nz(h.getPhiShip()).add(nz(h.getTienGiamPhiShip()));
+        if (phiShipService != null && h.getDiaChi() != null) {
+            BigDecimal theoVung = phiShipService.baoGia(h.getDiaChi(), nz(h.getTongTienBanDau())).phiShipGoc();
+            if (theoVung != null) phiGoc = phiGoc.max(theoVung);
+        }
+        return phiGoc;
     }
 
     private static BigDecimal nz(BigDecimal v) {

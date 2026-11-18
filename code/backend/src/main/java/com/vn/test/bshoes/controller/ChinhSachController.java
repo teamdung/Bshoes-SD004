@@ -28,7 +28,8 @@ public class ChinhSachController {
                             long soNgayTuHoanThanh, long hanChuyenKhoanPhut, int baoHanhMacDinhThang,
                             List<String> thanhToanOnline, List<String> thanhToanTaiQuay,
                             long giuHangNgay, boolean truPhiShipLoiKhach,     // UC-AD-99: giao thất bại
-                            long hanXacNhanCodGio) {                          // #174
+                            long hanXacNhanCodGio,                            // #174
+                            BigDecimal cocCodNguong, int cocCodTyLe) {        // #190
     }
 
     private final PhiShipService phiShip;
@@ -37,6 +38,12 @@ public class ChinhSachController {
     private final long giuHangNgay;
     private final boolean truPhiShipLoiKhach;
     private final long hanXacNhanCodGio;
+    private com.vn.test.bshoes.service.CocCodRules cocCod;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCocCod(com.vn.test.bshoes.service.CocCodRules cocCod) {
+        this.cocCod = cocCod;
+    }
 
     public ChinhSachController(PhiShipService phiShip,
                                @Value("${bshoes.don.tu-hoan-thanh-ngay:7}") long soNgayTuHoanThanh,
@@ -61,6 +68,7 @@ public class ChinhSachController {
                 DatCocRules.TY_LE.movePointRight(2).intValue(), soNgayTuHoanThanh, hanChuyenKhoanPhut, BAO_HANH_MAC_DINH_THANG,
                 List.of("Thanh toán khi nhận hàng (COD)", "Chuyển khoản ngân hàng (quét mã VietQR)", "VNPay"),
                 List.of("Tiền mặt", "Chuyển khoản (quét mã QR)", "Tiền mặt + chuyển khoản"),   // #157: tại quầy không nhận thẻ
-                giuHangNgay, truPhiShipLoiKhach, hanXacNhanCodGio);
+                giuHangNgay, truPhiShipLoiKhach, hanXacNhanCodGio,
+                cocCod != null ? cocCod.nguong() : null, cocCod != null ? cocCod.tyLe() : 0);
     }
 }

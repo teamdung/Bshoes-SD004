@@ -106,6 +106,7 @@ public class DongThoiGianService {
             String ghi = t.getGhiChu() == null ? "" : t.getGhiChu().toLowerCase(Locale.ROOT);
             String tieuDe;
             if (ghi.contains("cọc")) tieuDe = "Đã nhận cọc";
+            else if (online && h.getTienCoc() != null && h.getTienCoc().signum() > 0 && ("BANK".equals(ma) || "VNPAY".equals(ma))) tieuDe = "Đã nhận cọc";   // #190
             else if ("VNPAY".equals(ma)) tieuDe = "Đã thanh toán VNPay";
             else if ("BANK".equals(ma)) tieuDe = "Đã nhận chuyển khoản";
             else if (online && "CASH".equals(ma)) tieuDe = "Đã thu tiền khi giao (COD)";

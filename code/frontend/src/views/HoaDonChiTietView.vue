@@ -209,6 +209,7 @@ watch(() => route.params.id, () => { hd.value = null; tai(); taiHddt() }, { imme
             <h6 class="fw-bold mb-1 d-flex flex-wrap align-items-center gap-2">Thông tin đơn hàng
               <span class="ct-tt" :class="mau(hd.trangThaiCode)" data-testid="ct-trang-thai">{{ hd.trangThai }}</span>
               <span class="ct-loai">Đơn hàng {{ loai.label }}</span>
+              <span v-if="Number(hd.tienCoc) > 0" class="ct-tt vang" data-testid="ct-nhan-coc">COD cọc {{ vnd(hd.tienCoc) }}</span>
               <span v-if="hd.soLanGiaoThatBai && hd.trangThaiCode === TT.DANG_GIAO" class="ct-tt do">Giao lại lần {{ hd.soLanGiaoThatBai + 1 }}</span>
               <span v-if="hd.soLanBoom > 0" class="ct-tt do" :title="`Khách / SĐT này đã ${hd.soLanBoom} lần không nhận hàng`">Boom {{ hd.soLanBoom }}</span>
               <span v-if="hanCod" class="ct-tt" :class="hanCod.sapHet ? 'do' : 'vang'" data-testid="han-xac-nhan"><i class="bi bi-hourglass-split"></i> {{ hanCod.nhan }}</span>
@@ -247,6 +248,7 @@ watch(() => route.params.id, () => { hd.value = null; tai(); taiHddt() }, { imme
               <template v-if="Number(hd.tienGiamDiem) > 0"><dt>Giảm điểm ({{ hd.diemSuDung }} điểm)</dt><dd>{{ vnd(hd.tienGiamDiem) }}</dd></template>
               <dt>Phí vận chuyển</dt><dd>{{ vnd(hd.phiShip) }}</dd>
               <dt>Phải trả</dt><dd class="text-danger fw-bold">{{ vnd(hd.tongTien) }}</dd>
+              <template v-if="Number(hd.tienCoc) > 0"><dt>Tiền cọc (đơn COD)</dt><dd data-testid="ct-coc">{{ vnd(hd.tienCoc) }}</dd></template>
               <template v-if="hd.chiPhiHoanHang != null"><dt>Chi phí giao thất bại</dt><dd class="text-danger">{{ vnd(hd.chiPhiHoanHang) }}</dd></template>
               <template v-if="Number(hd.tienHoan) > 0"><dt>Hoàn cho khách</dt><dd :class="hd.ngayHoanTien ? 'text-success' : 'text-danger'">{{ vnd(hd.tienHoan) }} ({{ hd.ngayHoanTien ? 'đã hoàn' : 'chưa hoàn' }})</dd></template></dl>
           </div>

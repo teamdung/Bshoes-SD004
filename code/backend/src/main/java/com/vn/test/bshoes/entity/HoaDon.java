@@ -91,6 +91,10 @@ public class HoaDon {
     @Column(name = "chi_phi_hoan_hang")
     private BigDecimal chiPhiHoanHang;
 
+    /** #190: tiền cọc bắt buộc của đơn COD vượt ngưỡng (null / 0 = không phải đơn cọc). */
+    @Column(name = "tien_coc")
+    private BigDecimal tienCoc;
+
     /** UC-AD-99: số tiền phải hoàn cho khách (đơn trả trước hoàn hàng / đơn quầy quá hạn lấy). */
     @Column(name = "tien_hoan")
     private BigDecimal tienHoan;

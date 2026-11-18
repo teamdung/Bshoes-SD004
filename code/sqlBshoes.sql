@@ -1048,6 +1048,8 @@ CREATE TABLE hoa_don
     tien_hoan DECIMAL(19,2) NULL,
     ngay_hoan_tien DATETIME NULL,
     han_lay_hang DATETIME NULL,
+    -- #190: tiền cọc bắt buộc của đơn COD vượt ngưỡng (8 triệu, cọc 20%) — NULL = không phải đơn cọc
+    tien_coc DECIMAL(19,2) NULL,
 
     ten_nguoi_nhan NVARCHAR(100),
     so_dien_thoai VARCHAR(20),

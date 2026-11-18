@@ -23,6 +23,8 @@ public class CheckoutRequest {
     private Integer diemSuDung;
     /** "COD" (mặc định) hoặc "BANK" — chuyển khoản VietQR, nhân viên xác nhận sau (UC-MH-03). */
     private String hinhThucThanhToan;
+    /** #190: đơn COD phải cọc — cọc bằng "BANK" (mặc định) hoặc "VNPAY". */
+    private String hinhThucCoc;
     /** Dùng lại AddItemRequest của POS — cùng shape (idSanPhamChiTiet + soLuong). */
     private List<AddItemRequest> items;
 }
