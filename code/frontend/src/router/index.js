@@ -40,6 +40,10 @@ const routes = [
   { path: '/bao-hanh', name: 'bao-hanh', component: () => import('../views/BaoHanhView.vue') },
   { path: '/tra-hang', name: 'tra-hang', component: () => import('../views/PhieuTraHangView.vue') },
   { path: '/phieu-giam-gia', name: 'phieu-giam-gia', component: () => import('../views/PhieuGiamGiaView.vue') },
+  // #186: thêm / sửa phiếu + chương trình giảm giá — trang riêng, theo quyền màn Khuyến mãi
+  { path: '/phieu-giam-gia/them', name: 'phieu-giam-gia-them', component: () => import('../views/PhieuGiamGiaFormView.vue'), meta: { quyen: 'phieu-giam-gia' } },
+  { path: '/phieu-giam-gia/sua/:id(\\d+)', name: 'phieu-giam-gia-sua', component: () => import('../views/PhieuGiamGiaFormView.vue'), meta: { quyen: 'phieu-giam-gia' } },
+  { path: '/chuong-trinh-giam-gia', name: 'chuong-trinh-giam-gia', component: () => import('../views/ChuongTrinhGiamGiaView.vue'), meta: { quyen: 'phieu-giam-gia' } },
   { path: '/he-thong', name: 'he-thong', component: () => import('../views/HeThongView.vue') },
   { path: '/style-guide', name: 'style-guide', component: () => import('../views/StyleGuideView.vue') },
   { path: '/dang-ky', name: 'dang-ky', component: () => import('../views/DangKyView.vue') },

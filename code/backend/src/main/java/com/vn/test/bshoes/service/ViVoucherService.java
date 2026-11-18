@@ -48,6 +48,8 @@ public class ViVoucherService {
                 .orElseThrow(() -> new IllegalArgumentException("Mã giảm giá không tồn tại."));
         String loi = loiKhiLuu(p, Instant.now(clock));
         if (loi != null) throw new IllegalStateException(loi);
+        // #186: phiếu cá nhân đã tự vào ví của khách được tặng; người khác không lưu được
+        if (PhieuCaNhanService.laCaNhan(p) && !repo.daLuu(idKhachHang, idPhieu)) throw new IllegalArgumentException("Mã giảm giá không tồn tại.");
         if (!repo.daLuu(idKhachHang, idPhieu)) {
             ViVoucher v = new ViVoucher();
             v.setIdKhachHang(idKhachHang);

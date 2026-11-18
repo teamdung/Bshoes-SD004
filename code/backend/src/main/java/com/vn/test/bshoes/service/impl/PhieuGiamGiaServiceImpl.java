@@ -18,6 +18,33 @@ public class PhieuGiamGiaServiceImpl implements PhieuGiamGiaService {
         this.repo = repo;
     }
 
+    /** #186: phiếu cá nhân (setter để test dựng bằng constructor không phải đổi). */
+    private com.vn.test.bshoes.service.PhieuCaNhanService caNhan;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCaNhan(com.vn.test.bshoes.service.PhieuCaNhanService caNhan) { this.caNhan = caNhan; }
+
+    private static final java.util.regex.Pattern MA = java.util.regex.Pattern.compile("^[A-Z0-9][A-Z0-9_-]{2,19}$");
+
+    /** #186: mã nhập tay (in hoa, 3–20 ký tự chữ / số / - _) phải chưa có; bỏ trống thì sinh VC-XXXXXX. */
+    private String maMoi(String nhap, Integer idHienTai) {
+        String m = nhap == null ? "" : nhap.trim().toUpperCase();
+        if (m.isEmpty()) {
+            String abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            java.security.SecureRandom r = new java.security.SecureRandom();
+            for (int lan = 0; lan < 20; lan++) {
+                StringBuilder sb = new StringBuilder("VC-");
+                for (int i = 0; i < 6; i++) sb.append(abc.charAt(r.nextInt(abc.length())));
+                if (repo.findByMaPhieuGiam(sb.toString()).isEmpty()) return sb.toString();
+            }
+            throw new IllegalStateException("Không sinh được mã giảm giá, thử lại.");
+        }
+        if (!MA.matcher(m).matches()) throw new IllegalArgumentException("Mã giảm giá 3–20 ký tự, chỉ gồm chữ không dấu, số, - và _.");
+        repo.findByMaPhieuGiam(m).filter(x -> !x.getId().equals(idHienTai))
+                .ifPresent(x -> { throw new IllegalArgumentException("Mã giảm giá " + m + " đã tồn tại."); });
+        return m;
+    }
+
     private PhieuGiamGiaDto toDto(PhieuGiamGia e) {
         PhieuGiamGiaDto dto = new PhieuGiamGiaDto();
         dto.setId(e.getId());
@@ -31,6 +58,12 @@ public class PhieuGiamGiaServiceImpl implements PhieuGiamGiaService {
         dto.setBatDau(e.getThoiGianBatDau() != null ? e.getThoiGianBatDau().toString() : null);
         dto.setKetThuc(e.getThoiGianKetThuc() != null ? e.getThoiGianKetThuc().toString() : null);
         dto.setTrangThai(e.getTrangThai());
+        dto.setLoaiPhieu(e.getLoaiPhieu());
+        dto.setMoTa(e.getMoTa());
+        if (caNhan != null && com.vn.test.bshoes.service.PhieuCaNhanService.laCaNhan(e) && e.getId() != null) {
+            dto.setIdKhachHangs(caNhan.khachNhan(e.getId()));
+            dto.setSoDaDung(caNhan.soDaDung(e.getId()));
+        }
         return dto;
     }
 
@@ -83,6 +116,9 @@ public class PhieuGiamGiaServiceImpl implements PhieuGiamGiaService {
         e.setThoiGianBatDau(parseDate(dto.getBatDau()));
         e.setThoiGianKetThuc(parseDate(dto.getKetThuc()));
         e.setTrangThai(dto.getTrangThai());
+        String moTa = dto.getMoTa() == null ? null : dto.getMoTa().trim();
+        if (moTa != null && moTa.length() > 500) throw new IllegalArgumentException("Mô tả tối đa 500 ký tự.");
+        e.setMoTa(moTa == null || moTa.isEmpty() ? null : moTa);
     }
 
     @Override
@@ -109,14 +145,20 @@ public class PhieuGiamGiaServiceImpl implements PhieuGiamGiaService {
         if (dto.getTrangThai() == null) e.setTrangThai(true);
         // ma_phieu_giam NOT NULL + UNIQUE ở CSDL mới: giữ chỗ bằng mã tạm duy nhất, có id rồi
         // mới đổi sang PGG<id> (trước đây lưu với mã NULL → 500).
-        e.setMaPhieuGiam("TMP" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 17));
+        // #186: mã nhập tay hoặc tự sinh VC-XXXXXX; loại phiếu công khai / cá nhân
+        e.setMaPhieuGiam(maMoi(dto.getMa(), null));
+        e.setLoaiPhieu(Integer.valueOf(1).equals(dto.getLoaiPhieu()) ? 1 : 0);
         // ngay_tao / ngay_cap_nhat NOT NULL: Hibernate ghi NULL tường minh nên DEFAULT GETDATE() không áp dụng.
         java.time.Instant now = java.time.Instant.now();
         e.setNgayTao(now);
         e.setNgayCapNhat(now);
         e = repo.save(e);
-        e.setMaPhieuGiam("PGG" + e.getId());
-        return toDto(repo.save(e));
+        if (e.getLoaiPhieu() == 1) {
+            if (caNhan == null) throw new IllegalStateException("Chưa hỗ trợ phiếu cá nhân.");
+            e.setSoLuong(caNhan.gan(e, dto.getIdKhachHangs()));   // số lượng = số khách nhận phiếu
+            e = repo.save(e);
+        }
+        return toDto(e);
     }
 
     @Override
@@ -124,6 +166,20 @@ public class PhieuGiamGiaServiceImpl implements PhieuGiamGiaService {
     public PhieuGiamGiaDto update(PhieuGiamGiaDto dto) {
         PhieuGiamGia e = repo.findById(dto.getId()).orElseThrow();
         apply(dto, e);
+        if (dto.getMa() != null && !dto.getMa().trim().equalsIgnoreCase(e.getMaPhieuGiam())) e.setMaPhieuGiam(maMoi(dto.getMa(), e.getId()));
+        // loại phiếu không đổi sau khi tạo; phiếu cá nhân: cập nhật danh sách khách, số lượng = số khách chưa dùng
+        if (e.getLoaiPhieu() != null && e.getLoaiPhieu() == 1 && caNhan != null) e.setSoLuong(caNhan.gan(e, dto.getIdKhachHangs()));
+        e.setNgayCapNhat(java.time.Instant.now());
+        return toDto(repo.save(e));
+    }
+
+    /** #186: công tắc bật / tắt ở danh sách. */
+    @Override
+    @Transactional
+    public PhieuGiamGiaDto doiTrangThai(int id, boolean bat) {
+        PhieuGiamGia e = repo.findById(id).filter(x -> !Boolean.TRUE.equals(x.getTrangThaiXoa()))
+                .orElseThrow(() -> new IllegalArgumentException("Phiếu giảm giá không tồn tại."));
+        e.setTrangThai(bat);
         e.setNgayCapNhat(java.time.Instant.now());
         return toDto(repo.save(e));
     }

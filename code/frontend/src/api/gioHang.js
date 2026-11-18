@@ -29,9 +29,10 @@ export const gioHangApi = {
   qrGiaLapCauHinh: () => http.get('/gio-hang/thanh-toan-gia-lap/cau-hinh').then(r => r.data),
   qrGiaLapXem: (duongDan) => http.get('/gio-hang' + duongDan).then(r => r.data),
   qrGiaLapThanhToan: (duongDan) => http.post('/gio-hang' + duongDan).then(r => r.data),
-  kiemTraPhieu: (ma, tongTien) => http.get('/gio-hang/phieu-giam-gia', { params: { ma, tongTien } }).then(r => r.data),
+  // #186: token khách (online) hoặc idKhachHang (quầy, kèm token nhân viên) → phiếu cá nhân của khách đó
+  kiemTraPhieu: (ma, tongTien, token, idKhachHang) => http.get('/gio-hang/phieu-giam-gia', { params: { ma, tongTien, ...(idKhachHang ? { idKhachHang } : {}) }, ...(asKhach(token) || {}) }).then(r => r.data),
   // Mã còn / hết hiệu lực để khách chọn (UC-AD-29): [{ ma, ten, ..., conHieuLuc, lyDo }].
-  dsPhieu: () => http.get('/gio-hang/phieu-giam-gia/danh-sach').then(r => r.data),
+  dsPhieu: (token, idKhachHang) => http.get('/gio-hang/phieu-giam-gia/danh-sach', { params: idKhachHang ? { idKhachHang } : {}, ...(asKhach(token) || {}) }).then(r => r.data),
   // Tra cứu cần SĐT + mã đơn (UC-MH-02). indexes:null → ?ma=HD7&ma=HD9 (Spring đọc được List).
   donHang: (soDienThoai, ma) => http.get('/gio-hang/don-hang', { params: { soDienThoai, ma }, paramsSerializer: { indexes: null } }).then(r => r.data),
   // Giỏ lưu trên server của khách đã đăng nhập (UC-AD-57)

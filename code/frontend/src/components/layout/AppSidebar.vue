@@ -60,6 +60,18 @@ const dauNhomTk = computed(() => (allowed.value.includes('nhan-vien') ? '/nhan-v
 const trongTaiKhoan = computed(() => TK_CON.value.some(c => c.khop(route.path)))
 const moTaiKhoan = ref(false)
 watch(trongTaiKhoan, (v) => { if (v) moTaiKhoan.value = true }, { immediate: true })
+// #186: nhóm "Khuyến mãi": Phiếu giảm giá + Chương trình giảm giá (cùng quyền phieu-giam-gia)
+const KM_CON = [
+  { to: '/phieu-giam-gia', label: 'Phiếu giảm giá', icon: 'bi-ticket-perforated', khop: p => p.startsWith('/phieu-giam-gia') },
+  { to: '/chuong-trinh-giam-gia', label: 'Chương trình giảm giá', icon: 'bi-lightning-charge', khop: p => p.startsWith('/chuong-trinh-giam-gia') },
+]
+const trongKm = computed(() => KM_CON.some(c => c.khop(route.path)))
+const moKm = ref(false)
+watch(trongKm, (v) => { if (v) moKm.value = true }, { immediate: true })
+function bamKm() {
+  if (sidebarCollapsed.value) router.push('/phieu-giam-gia')
+  else moKm.value = !moKm.value
+}
 function bamTaiKhoan() {
   if (sidebarCollapsed.value) router.push(TK_CON.value[0]?.to || '/')
   else moTaiKhoan.value = !moTaiKhoan.value
@@ -99,6 +111,20 @@ function bamTaiKhoan() {
             </router-link>
           </div>
         </template>
+      </template>
+      <template v-else-if="item.to === '/phieu-giam-gia'">
+        <a href="#" class="nav-link-item" :class="{ 'nhom-dang-o': trongKm }" data-testid="nhom-khuyen-mai"
+           :aria-expanded="moKm" :title="sidebarCollapsed ? item.label : undefined" @click.prevent="bamKm">
+          <i :class="['bi', item.icon]"></i>
+          <span class="nav-label">{{ item.label }}</span>
+          <i class="bi nav-mui nav-label" :class="moKm ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+        </a>
+        <div v-if="moKm && !sidebarCollapsed" class="nav-con">
+          <router-link v-for="c in KM_CON" :key="c.to" :to="c.to" class="nav-con-item"
+                       :class="{ active: c.khop(route.path) }" active-class="" exact-active-class="">
+            <i :class="['bi', c.icon]"></i><span>{{ c.label }}</span>
+          </router-link>
+        </div>
       </template>
       <router-link
         v-else

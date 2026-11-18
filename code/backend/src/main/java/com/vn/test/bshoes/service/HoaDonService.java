@@ -99,6 +99,10 @@ public interface HoaDonService {
      * đứng trước; phiếu hết hiệu lực kèm lý do (hết hạn, hết lượt...).
      */
     List<PhieuGiamGiaDto> phieuChoKhach();
+    /** #186 */
+    List<PhieuGiamGiaDto> phieuChoKhach(Integer idKhachHang);
+    /** #186 */
+    PhieuGiamGiaDto kiemTraPhieu(String ma, java.math.BigDecimal tongTien, Integer idKhachHang);
 
     /**
      * Ghi tiền cọc đặt trước đã nhận vào đơn (UC-AD-31): một dòng chuyển khoản Thành công,

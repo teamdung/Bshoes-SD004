@@ -925,6 +925,10 @@ CREATE TABLE phieu_giam_gia
 
     so_luong INT NULL,
 
+    /* #186: 0 = công khai (ai cũng dùng), 1 = cá nhân (chỉ khách trong phieu_giam_gia_khach_hang, mỗi khách 1 lần) */
+    loai_phieu TINYINT NOT NULL DEFAULT 0,
+    mo_ta NVARCHAR(500) NULL,
+
     thoi_gian_bat_dau DATETIME NOT NULL,
     thoi_gian_ket_thuc DATETIME NOT NULL,
 
@@ -978,6 +982,24 @@ CREATE TABLE vi_voucher
 
     CONSTRAINT UQ_vi_voucher
         UNIQUE (id_khach_hang, id_phieu_giam_gia)
+);
+GO
+
+CREATE TABLE phieu_giam_gia_khach_hang
+(
+    /* #186: phiếu giảm giá CÁ NHÂN — khách được tặng; mỗi khách dùng 1 lần (da_dung + đơn đã dùng). */
+    id INT IDENTITY(1,1) NOT NULL,
+    id_phieu_giam_gia INT NOT NULL,
+    id_khach_hang INT NOT NULL,
+    da_dung BIT NOT NULL DEFAULT 0,
+    id_hoa_don INT NULL,
+    ngay_dung DATETIME NULL,
+    ngay_tao DATETIME NOT NULL DEFAULT GETUTCDATE(),
+
+    CONSTRAINT PK_pgg_kh PRIMARY KEY (id),
+    CONSTRAINT FK_pgg_kh_phieu FOREIGN KEY (id_phieu_giam_gia) REFERENCES phieu_giam_gia(id_phieu_giam_gia),
+    CONSTRAINT FK_pgg_kh_khach FOREIGN KEY (id_khach_hang) REFERENCES khach_hang(id_khach_hang),
+    CONSTRAINT UQ_pgg_kh UNIQUE (id_phieu_giam_gia, id_khach_hang)
 );
 GO
 
