@@ -43,7 +43,7 @@ export function xuLyTaoHoaDon(d) {
 /** Thông báo sau khi tạo xong: hóa đơn tại quầy vào Lịch sử, đơn giao hàng sang Đơn giao hàng. */
 export function ketQuaTaoHoaDon(ma, giaoHang) {
   return giaoHang
-    ? { text: `Đã tạo đơn giao ${ma} — đã chuyển sang Đơn giao hàng`, link: '/don-hang', linkText: 'Mở Đơn giao hàng' }
+    ? { text: `Đã tạo đơn giao ${ma} — đã chuyển sang Hóa Đơn`, link: `/lich-su?ma=${encodeURIComponent(ma)}`, linkText: 'Mở đơn giao' }
     : { text: `Đã thanh toán ${ma} — đã lưu vào Lịch sử`, link: `/lich-su?ma=${encodeURIComponent(ma)}`, linkText: 'Mở hóa đơn / xuất hóa đơn điện tử' }
 }
 

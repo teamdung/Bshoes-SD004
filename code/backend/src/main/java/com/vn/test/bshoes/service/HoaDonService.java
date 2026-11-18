@@ -46,6 +46,22 @@ public interface HoaDonService {
     /** Nhân viên xác nhận đơn online: Chờ xác nhận (0) → Đã xác nhận (1). */
     HoaDonDto xacNhan(int idHoaDon, Integer idNhanVien);
 
+    /** #188: ghiChu khác rỗng thì ghi vào lịch sử thay cho mô tả mặc định. */
+    HoaDonDto xacNhan(int idHoaDon, Integer idNhanVien, String ghiChu);
+
+    /** #188: Đã xác nhận → Đang xử lý. */
+    HoaDonDto xuLy(int idHoaDon, Integer idNhanVien, String ghiChu);
+
+    HoaDonDto dangGiao(int idHoaDon, Integer idNhanVien, String ghiChu);
+
+    HoaDonDto daGiao(int idHoaDon, Integer idNhanVien, String ghiChu);
+
+    /** #188: Đã giao → Hoàn thành. */
+    HoaDonDto hoanThanh(int idHoaDon, Integer idNhanVien, String ghiChu);
+
+    /** #188: lịch sử đổi trạng thái của hóa đơn (cũ → mới), cho trang chi tiết. */
+    List<com.vn.test.bshoes.dto.LichSuTrangThaiDto> lichSu(int idHoaDon);
+
     /** Bắt đầu giao: Đã xác nhận (1) → Đang giao (2). */
     HoaDonDto dangGiao(int idHoaDon, Integer idNhanVien);
 

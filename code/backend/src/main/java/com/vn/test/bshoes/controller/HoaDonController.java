@@ -120,23 +120,43 @@ public class HoaDonController {
 
     /** Xác nhận đơn online: Chờ xác nhận → Đã xác nhận. */
     @PostMapping("/{id}/xac-nhan")
-    public HoaDonDto xacNhan(@PathVariable int id,
+    public HoaDonDto xacNhan(@PathVariable int id, @RequestParam(required = false) String ghiChu,
                              @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
-        return service.xacNhan(id, staff(null, s));
+        return service.xacNhan(id, staff(null, s), ghiChu);
     }
 
-    /** Bắt đầu giao: Đã xác nhận → Đang giao. */
+    /** #188: Đã xác nhận → Đang xử lý. */
+    @PostMapping("/{id}/xu-ly")
+    public HoaDonDto xuLy(@PathVariable int id, @RequestParam(required = false) String ghiChu,
+                          @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.xuLy(id, staff(null, s), ghiChu);
+    }
+
+    /** Bắt đầu giao: Đang xử lý → Đang giao. */
     @PostMapping("/{id}/dang-giao")
-    public HoaDonDto dangGiao(@PathVariable int id,
+    public HoaDonDto dangGiao(@PathVariable int id, @RequestParam(required = false) String ghiChu,
                               @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
-        return service.dangGiao(id, staff(null, s));
+        return service.dangGiao(id, staff(null, s), ghiChu);
     }
 
-    /** Giao xong: Đã xác nhận / Đang giao → Hoàn thành. */
+    /** Giao xong: Đang giao → Đã giao (thu COD). */
     @PostMapping("/{id}/da-giao")
-    public HoaDonDto daGiao(@PathVariable int id,
+    public HoaDonDto daGiao(@PathVariable int id, @RequestParam(required = false) String ghiChu,
                             @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
-        return service.daGiao(id, staff(null, s));
+        return service.daGiao(id, staff(null, s), ghiChu);
+    }
+
+    /** #188: Đã giao → Hoàn thành. */
+    @PostMapping("/{id}/hoan-thanh")
+    public HoaDonDto hoanThanh(@PathVariable int id, @RequestParam(required = false) String ghiChu,
+                               @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return service.hoanThanh(id, staff(null, s), ghiChu);
+    }
+
+    /** #188: lịch sử đổi trạng thái (trang chi tiết hóa đơn). */
+    @GetMapping("/{id}/lich-su")
+    public List<com.vn.test.bshoes.dto.LichSuTrangThaiDto> lichSu(@PathVariable int id) {
+        return service.lichSu(id);
     }
 
     /** UC-AD-96: ghi một lần giao thất bại (lý do, ghi chú, ngày hẹn giao lại yyyy-MM-dd). */

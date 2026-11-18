@@ -18,10 +18,10 @@ const navItems = computed(() =>
 )
 async function doLogout() { await logout(); router.push('/login') }
 
-// #161: số đơn COD cần đối soát hiện cạnh "Đơn giao hàng"; tải lại mỗi lần đổi màn
+// #161: số đơn COD cần đối soát hiện cạnh "Hóa Đơn" (#188); tải lại mỗi lần đổi màn
 const { ds: doiSoat, taiLai } = useDoiSoat()
 const route = useRoute()
-watch(() => route.path, () => { if (allowed.value.includes('don-hang')) taiLai() }, { immediate: true })
+watch(() => route.path, () => { if (allowed.value.includes('lich-su')) taiLai() }, { immediate: true })
 
 // #168: nhóm "Thuộc tính" (Danh mục + thuộc tính sản phẩm) ngay sau Sản Phẩm, cùng quyền 'san-pham'.
 // Đang ở một trang con thì tự xổ ra; thu gọn sidebar thì bấm nhóm → trang con đầu tiên.
@@ -137,7 +137,7 @@ function bamTaiKhoan() {
       >
         <i :class="['bi', item.icon]"></i>
         <span class="nav-label">{{ item.label }}</span>
-        <span v-if="item.to === '/don-hang' && doiSoat.length" class="nav-dem" data-testid="dem-doi-soat"
+        <span v-if="item.to === '/lich-su' && doiSoat.length" class="nav-dem" data-testid="dem-doi-soat"
               :title="`${doiSoat.length} đơn cần đối soát`">{{ doiSoat.length }}</span>
       </router-link>
       <template v-if="item.to === '/san-pham' && coThuocTinh">

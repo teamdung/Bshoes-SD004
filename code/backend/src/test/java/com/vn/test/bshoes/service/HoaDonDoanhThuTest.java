@@ -87,16 +87,20 @@ class HoaDonDoanhThuTest {
     }
 
     @Test
-    @DisplayName("Đơn online đi đủ vòng: Chờ xác nhận → Đã xác nhận → Đang giao → Hoàn thành")
+    @DisplayName("Đơn online đi đủ vòng: Chờ xác nhận → Đã xác nhận → Đang xử lý → Đang giao → Đã giao → Hoàn thành")
     void vongDoiDonOnline() {
         HoaDon h = hoaDon(10, CHO_XAC_NHAN, ONLINE);
         h.setTienConThieu(BigDecimal.ZERO);
 
         service.xacNhan(10, 5);
         assertThat(h.getTrangThai()).isEqualTo(DA_XAC_NHAN);
+        service.xuLy(10, 5, null);
+        assertThat(h.getTrangThai()).isEqualTo(DANG_XU_LY);
         service.dangGiao(10, 5);
         assertThat(h.getTrangThai()).isEqualTo(DANG_GIAO);
         service.daGiao(10, 5);
+        assertThat(h.getTrangThai()).as("#188: giao xong là Đã giao, chưa tính doanh thu").isEqualTo(DA_GIAO);
+        service.hoanThanh(10, 5, null);
         assertThat(h.getTrangThai())
                 .as("doanh thu chỉ cộng Hoàn thành, giao xong phải vào 3")
                 .isEqualTo(HOAN_THANH);
@@ -105,12 +109,12 @@ class HoaDonDoanhThuTest {
     @Test
     @DisplayName("Đổi trạng thái thì ghi lịch sử trang_thai_cu → trang_thai_moi kèm nhân viên")
     void ghiLichSuCuMoi() {
-        hoaDon(11, DA_XAC_NHAN, ONLINE);
+        hoaDon(11, DANG_XU_LY, ONLINE);
 
         service.dangGiao(11, 5);
 
         LichSuHoaDon ls = lichSuDaGhi();
-        assertThat(ls.getTrangThaiCu()).isEqualTo(DA_XAC_NHAN);
+        assertThat(ls.getTrangThaiCu()).isEqualTo(DANG_XU_LY);
         assertThat(ls.getTrangThaiMoi()).isEqualTo(DANG_GIAO);
         assertThat(ls.getIdNhanVien()).isSameAs(nv);
     }
@@ -127,7 +131,7 @@ class HoaDonDoanhThuTest {
         verify(lichSuRepo).save(ls.capture());
         assertThat(ls.getValue().getIdNhanVien()).isNull();
         assertThat(ls.getValue().getNguoiTao()).isEqualTo("Khách hàng");
-        assertThat(ls.getValue().getTrangThaiMoi()).isEqualTo(HOAN_THANH);
+        assertThat(ls.getValue().getTrangThaiMoi()).isEqualTo(DA_GIAO);
     }
 
     @Test
@@ -137,6 +141,11 @@ class HoaDonDoanhThuTest {
 
         assertThatThrownBy(() -> service.daGiao(13, 5)).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> service.dangGiao(13, 5)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.xuLy(13, 5, null)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.hoanThanh(13, 5, null)).isInstanceOf(IllegalStateException.class);
+        // #188: Đã xác nhận không nhảy thẳng sang Đang giao
+        hoaDon(14, DA_XAC_NHAN, ONLINE);
+        assertThatThrownBy(() -> service.dangGiao(14, 5)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

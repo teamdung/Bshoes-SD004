@@ -46,6 +46,7 @@ export const TRANG = {
   'don-hang': { tieuDe: 'Đơn hàng' },
   'dat-truoc': { tieuDe: 'Đơn đặt trước' },
   'lich-su': { tieuDe: 'Quản lý hoá đơn' },
+  'hoa-don-chi-tiet': { tieuDe: 'Chi tiết hóa đơn' },
   'bao-hanh': { tieuDe: 'Bảo hành' },
   'tra-hang': { tieuDe: 'Phiếu trả hàng' },
   'phieu-giam-gia': { tieuDe: 'Phiếu giảm giá' },

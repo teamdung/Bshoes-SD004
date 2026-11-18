@@ -72,11 +72,19 @@ public class ThongBaoService {
         switch (moi) {
             case DA_XAC_NHAN -> ghi(h, "Đơn " + ma + " đã được xác nhận",
                     "Cửa hàng đã xác nhận đơn " + ma + " và đang chuẩn bị hàng.");
+            case DANG_XU_LY -> ghi(h, "Đơn " + ma + " đang được xử lý",
+                    "Cửa hàng đang đóng gói đơn " + ma + ", sắp giao cho đơn vị vận chuyển.");
             case DANG_GIAO -> ghi(h, "Đơn " + ma + " đang được giao",
                     "Đơn " + ma + " đã giao cho đơn vị vận chuyển, bạn để ý điện thoại nhé.");
-            case HOAN_THANH -> ghi(h, online ? "Đơn " + ma + " đã giao thành công" : "Hóa đơn " + ma + " đã thanh toán",
+            case DA_GIAO -> ghi(h, "Đơn " + ma + " đã giao thành công",
+                    "Đơn " + ma + " đã giao tới bạn. Cảm ơn bạn đã mua hàng tại BShoes!");
+            case HOAN_THANH -> {
+                // #188: đơn giao đã báo "giao thành công" ở bước Đã giao — Hoàn thành không báo lại
+                if (Integer.valueOf(DA_GIAO).equals(trangThaiCu)) return;
+                ghi(h, online ? "Đơn " + ma + " đã giao thành công" : "Hóa đơn " + ma + " đã thanh toán",
                     online ? "Đơn " + ma + " đã giao tới bạn. Cảm ơn bạn đã mua hàng tại BShoes!"
                            : "Cảm ơn bạn đã mua hàng tại cửa hàng BShoes. Tổng tiền: " + vnd(h.getTongTienPhaiTra()) + ".");
+            }
             case DA_HUY -> {
                 if (ghiChu != null && ghiChu.startsWith(com.vn.test.bshoes.service.impl.HoaDonServiceImpl.TU_HUY_QUA_HAN)) {
                     ghi(h, "Đơn hàng " + ma + " đã hủy",

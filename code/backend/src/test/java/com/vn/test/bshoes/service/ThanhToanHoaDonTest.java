@@ -139,9 +139,11 @@ class ThanhToanHoaDonTest {
         assertThat(h.getTrangThai()).isEqualTo(DA_XAC_NHAN);
         assertThat(h.getTienConThieu()).isEqualByComparingTo("400000");
 
+        service.xuLy(4, null, null);
+        service.dangGiao(4, null);
         service.daGiao(4, null);
 
-        assertThat(h.getTrangThai()).isEqualTo(HOAN_THANH);
+        assertThat(h.getTrangThai()).isEqualTo(DA_GIAO);
         assertThat(h.getTienConThieu()).isEqualByComparingTo("0");
         assertThat(h.getTongTienDaThanhToan()).isEqualByComparingTo("500000");
         ThanhToanHoaDon cod = daGhi.get(1);

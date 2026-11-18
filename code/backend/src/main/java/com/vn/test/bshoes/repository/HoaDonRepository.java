@@ -62,6 +62,12 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
             + "and not exists (select lg from LanGiaoHang lg where lg.idHoaDon = h and lg.ketQua = 'THAT_BAI')")
     List<HoaDon> findDangGiaoQuaHan(java.time.Instant moc);
 
+    /** #188: đơn Đã giao (9) từ trước {@code moc}, không có yêu cầu đổi trả đang xử lý. */
+    @Query("select h from HoaDon h where h.trangThai = 9 "
+            + "and coalesce((select max(l.thoiGianThayDoi) from LichSuHoaDon l where l.idHoaDon = h and l.trangThaiMoi = 9), h.ngayCapNhat) < ?1 "
+            + "and not exists (select p from PhieuTraHang p where p.idHoaDon = h.id and p.trangThaiXoa = false and p.trangThai in (0, 1, 2))")
+    List<HoaDon> findDaGiaoQuaHan(java.time.Instant moc);
+
     /** UC-AD-99: đơn quầy Chờ khách lấy (7) đã quá hạn lấy hàng. */
     @Query("select h from HoaDon h where h.trangThai = 7 and h.hanLayHang < ?1")
     List<HoaDon> findChoKhachLayQuaHan(java.time.Instant bayGio);

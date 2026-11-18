@@ -65,13 +65,21 @@ class BanHangDbIT {
     void vongDoiDonOnline() {
         int id = 5;
         hoaDon.xacNhan(id, NV);
+        hoaDon.xuLy(id, NV, null);
         hoaDon.dangGiao(id, NV);
-        HoaDonDto d = hoaDon.daGiao(id, NV);
+        hoaDon.daGiao(id, NV);
+        HoaDonDto d = hoaDon.hoanThanh(id, NV, "Giao xong, chốt đơn");
 
         assertThat(d.getTrangThaiCode()).isEqualTo(HOAN_THANH);
         List<String> ls = jdbc.queryForList("SELECT CONCAT(trang_thai_cu, '>', trang_thai_moi) FROM lich_su_hoa_don "
                 + "WHERE id_hoa_don = ? AND id_nhan_vien = ? ORDER BY id_lich_su", String.class, id, NV);
-        assertThat(ls).endsWith("0>1", "1>2", "2>3");
+        assertThat(ls).endsWith("0>1", "1>8", "8>2", "2>9", "9>3");
+        // #188: ghi chú nhân viên nhập ở hộp xác nhận thay cho mô tả mặc định
+        assertThat(hoaDon.lichSu(id)).last().satisfies(l -> {
+            assertThat(l.moTa()).isEqualTo("Giao xong, chốt đơn");
+            assertThat(l.trangThai()).isEqualTo("Hoàn thành");
+            assertThat(l.maNhanVien()).isNotBlank();
+        });
     }
 
     @Test

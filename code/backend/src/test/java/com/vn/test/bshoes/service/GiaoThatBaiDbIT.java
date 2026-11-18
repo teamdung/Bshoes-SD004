@@ -57,6 +57,7 @@ class GiaoThatBaiDbIT {
         r.setItems(List.of(it));
         HoaDonDto d = hoaDon.datHangOnline(r);
         hoaDon.xacNhan(d.getId(), NV);
+        hoaDon.xuLy(d.getId(), NV, null);
         return hoaDon.dangGiao(d.getId(), NV);
     }
 
@@ -74,7 +75,7 @@ class GiaoThatBaiDbIT {
     }
 
     @Test
-    @DisplayName("thất bại 2 lần vẫn Đang giao (nhãn giao lại), giao lại thành công → Hoàn thành, thu COD, dòng thời gian 3 lần")
+    @DisplayName("thất bại 2 lần vẫn Đang giao (nhãn giao lại), giao lại thành công → Đã giao, thu COD, dòng thời gian 3 lần")
     void giaoLaiThanhCong() {
         HoaDonDto d = donDangGiao();
         HoaDonDto l1 = hoaDon.giaoThatBai(d.getId(), GiaoHangLyDo.KHONG_NGHE_MAY, "Gọi 3 lần", null, NV);
@@ -86,7 +87,7 @@ class GiaoThatBaiDbIT {
         assertThat(l2.getLanGiao().get(1).getNgayHenGiaoLai()).isEqualTo(LocalDate.now().plusDays(2).toString());
 
         HoaDonDto xong = hoaDon.daGiao(d.getId(), NV);
-        assertThat(xong.getTrangThaiCode()).isEqualTo(HOAN_THANH);
+        assertThat(xong.getTrangThaiCode()).isEqualTo(DA_GIAO);
         assertThat(xong.getTienConThieu()).isEqualByComparingTo("0");
         assertThat(xong.getLanGiao()).extracting(l -> l.getLanThu() + ":" + l.getKetQua() + ":" + l.getLyDo())
                 .containsExactly("1:THAT_BAI:KHONG_NGHE_MAY", "2:THAT_BAI:HEN_NGAY_KHAC", "3:THANH_CONG:null");

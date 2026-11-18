@@ -15,19 +15,26 @@ describe('hoaDonTrangThai — bộ mã CSDL mới 0–7', () => {
 
   it('đơn online chờ xác nhận: chỉ xác nhận hoặc hủy, chưa giao được', () => {
     expect(thaoTac(TT.CHO_XAC_NHAN, true)).toEqual(
-      { xacNhan: true, dangGiao: false, daGiao: false, huy: true, traHang: false, giaoThatBai: false, nhanLaiHang: false, khachLayHang: false })
+      { xacNhan: true, xuLy: false, dangGiao: false, daGiao: false, hoanThanh: false, huy: true, traHang: false, giaoThatBai: false, nhanLaiHang: false, khachLayHang: false })
   })
 
-  it('đã xác nhận: bắt đầu giao, giao xong luôn, hoặc hủy', () => {
+  // #188: Đã xác nhận → Đang xử lý → Đang giao → Đã giao → Hoàn thành, từng bước một
+  it('đã xác nhận: chỉ sang Đang xử lý hoặc hủy', () => {
     expect(thaoTac(TT.DA_XAC_NHAN, false)).toEqual(
-      { xacNhan: false, dangGiao: true, daGiao: true, huy: true, traHang: false, giaoThatBai: false, nhanLaiHang: false, khachLayHang: false })
+      { xacNhan: false, xuLy: true, dangGiao: false, daGiao: false, hoanThanh: false, huy: true, traHang: false, giaoThatBai: false, nhanLaiHang: false, khachLayHang: false })
+  })
+
+  it('#188 đang xử lý: bắt đầu giao hoặc hủy; đã giao: chỉ hoàn thành', () => {
+    expect(thaoTac(TT.DANG_XU_LY, true)).toMatchObject({ dangGiao: true, huy: true, xuLy: false, daGiao: false })
+    expect(thaoTac(TT.DA_GIAO, true)).toMatchObject({ hoanThanh: true, huy: false, daGiao: false, giaoThatBai: false, traHang: false })
+    expect([8, 9].map(c => TT_LABEL[c])).toEqual(['Đang xử lý', 'Đã giao'])
   })
 
   it('đang giao không hủy được; hoàn thành chỉ còn trả hàng', () => {
     expect(thaoTac(TT.DANG_GIAO, true).huy).toBe(false)
     expect(thaoTac(TT.DANG_GIAO, true).daGiao).toBe(true)
     expect(thaoTac(TT.HOAN_THANH, false)).toEqual(
-      { xacNhan: false, dangGiao: false, daGiao: false, huy: false, traHang: true, giaoThatBai: false, nhanLaiHang: false, khachLayHang: false })
+      { xacNhan: false, xuLy: false, dangGiao: false, daGiao: false, hoanThanh: false, huy: false, traHang: true, giaoThatBai: false, nhanLaiHang: false, khachLayHang: false })
   })
 
   it('hóa đơn chờ ở quầy không phải đơn để xác nhận/giao', () => {

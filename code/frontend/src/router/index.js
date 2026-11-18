@@ -34,9 +34,12 @@ const routes = [
   { path: '/khach-hang/sua/:id(\\d+)', name: 'khach-hang-sua', component: () => import('../views/KhachHangFormView.vue'), meta: { quyen: 'khach-hang' } },
   { path: '/khach-hang/xem/:id(\\d+)', name: 'khach-hang-xem', component: () => import('../views/KhachHangFormView.vue'), meta: { quyen: 'khach-hang' } },
   { path: '/hoa-don', name: 'hoa-don', component: () => import('../views/HoaDonView.vue') },
-  { path: '/don-hang', name: 'don-hang', component: () => import('../views/DonHangView.vue') },
+  // #188: Đơn giao hàng gộp vào Hóa Đơn
+  { path: '/don-hang', redirect: '/lich-su' },
   { path: '/dat-truoc', name: 'dat-truoc', component: () => import('../views/DatTruocView.vue') },
   { path: '/lich-su', name: 'lich-su', component: () => import('../views/LichSuView.vue') },
+  // #188: chi tiết hóa đơn — trang riêng, theo quyền màn Hóa Đơn
+  { path: '/lich-su/:id(\\d+)', name: 'hoa-don-chi-tiet', component: () => import('../views/HoaDonChiTietView.vue'), meta: { quyen: 'lich-su' } },
   { path: '/bao-hanh', name: 'bao-hanh', component: () => import('../views/BaoHanhView.vue') },
   { path: '/tra-hang', name: 'tra-hang', component: () => import('../views/PhieuTraHangView.vue') },
   { path: '/phieu-giam-gia', name: 'phieu-giam-gia', component: () => import('../views/PhieuGiamGiaView.vue') },

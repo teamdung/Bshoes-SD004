@@ -20,7 +20,7 @@ import { duongDanSanPham } from '../utils/slug'
 import { tenLoaiDiem, phanTramLenHang } from '../utils/diemThuong'
 import DonHangChiTiet from '../components/ui/DonHangChiTiet.vue'
 import DongThoiGian from '../components/DongThoiGian.vue'
-import { TT, TT_LABEL, trangThaiTone } from '../utils/hoaDonTrangThai'
+import { TT, TT_LABEL, THU_TU_TT, trangThaiTone } from '../utils/hoaDonTrangThai'
 import { locDonTheoTrangThai, demTheoTrangThai } from '../utils/gioHang'
 import { dongChoXacNhan, hanConLai, hanTraHangConLai, trangThaiChuyenKhoan } from '../utils/thanhToan'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
@@ -195,7 +195,7 @@ async function daNhan(o) {
   }
 }
 // UC-AD-35: lọc theo trạng thái (null = tất cả) và mở từng đơn xem đủ chi tiết.
-const LOC_DON = [{ code: null, ten: 'Tất cả' }, ...Object.values(TT).map(code => ({ code, ten: TT_LABEL[code] }))]
+const LOC_DON = [{ code: null, ten: 'Tất cả' }, ...THU_TU_TT.map(code => ({ code, ten: TT_LABEL[code] }))]
 const locDon = ref(null)
 const donLoc = computed(() => locDonTheoTrangThai(donHangs.value, locDon.value))
 const demDon = computed(() => demTheoTrangThai(donHangs.value))
@@ -513,7 +513,7 @@ onMounted(async () => {
               <button class="btn btn-sm btn-outline-primary" @click="moDon(o)">
                 <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> {{ donMo === o.id ? 'Ẩn chi tiết' : 'Xem chi tiết' }}
               </button>
-              <button v-if="o.trangThaiCode === TT.DANG_GIAO" class="btn btn-sm btn-primary" @click="daNhan(o)">Đã nhận hàng</button>
+              <button v-if="o.trangThaiCode === TT.DANG_GIAO || o.trangThaiCode === TT.DA_GIAO" class="btn btn-sm btn-primary" @click="daNhan(o)">Đã nhận hàng</button>
               <button v-if="khachHuyDuoc(o)" class="btn btn-sm btn-outline-danger" @click="donHuy = o"><i class="bi bi-x-circle"></i> Hủy đơn</button>
             </div>
             <div v-if="o.trangThaiCode === TT.HOAN_THANH && dongCuaDon(o).length" class="dg-don mt-2">

@@ -1113,8 +1113,9 @@ CREATE TABLE hoa_don
 
     -- 5 = Đang hoàn hàng (giao thất bại, hàng đang về kho — UC-AD-96 / UC-AD-98), 6 = Đã hoàn hàng (đã nhận lại, cộng tồn),
     -- 7 = Chờ khách lấy (đơn mua tại quầy giao thất bại, hàng giữ ở cửa hàng — UC-AD-99)
+    -- 8 = Đang xử lý (đóng gói, sau Đã xác nhận), 9 = Đã giao (giao xong, chờ Hoàn thành) — #188
     CONSTRAINT CK_hoa_don_trang_thai
-        CHECK (trang_thai IN (0,1,2,3,4,5,6,7))
+        CHECK (trang_thai IN (0,1,2,3,4,5,6,7,8,9))
 );
 GO
 
