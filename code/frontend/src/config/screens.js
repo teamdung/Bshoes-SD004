@@ -11,7 +11,7 @@ export const SCREENS = [
   { key: 'dat-truoc', label: 'Đặt Trước', icon: 'bi-bookmark-star', to: '/dat-truoc' },
   { key: 'nhan-vien', label: 'Nhân Viên', icon: 'bi-people', to: '/nhan-vien' },
   { key: 'khach-hang', label: 'Khách Hàng', icon: 'bi-person-badge', to: '/khach-hang' },
-  { key: 'lich-su', label: 'Lịch Sử', icon: 'bi-clock-history', to: '/lich-su' },
+  { key: 'lich-su', label: 'Hóa Đơn', icon: 'bi-receipt', to: '/lich-su' },
   { key: 'bao-hanh', label: 'Bảo Hành', icon: 'bi-shield-check', to: '/bao-hanh' },
   { key: 'tra-hang', label: 'Trả Hàng', icon: 'bi-arrow-return-left', to: '/tra-hang' },
   { key: 'phieu-giam-gia', label: 'Khuyến Mãi', icon: 'bi-ticket-perforated', to: '/phieu-giam-gia' },

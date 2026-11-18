@@ -1,32 +1,48 @@
 <script setup>
-import { ref, watch } from 'vue'
+// #187: "Quản lý hoá đơn" theo mẫu (menu "Hóa Đơn") — bộ lọc thu gọn (tìm mã / khách / SĐT, loại hóa đơn, từ / đến ngày),
+// tab lọc nhanh theo trạng thái kèm số đơn, bảng có loại hóa đơn + nút xem / in. Modal chi tiết giữ nguyên.
+import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
-import PageHeader from '../components/ui/PageHeader.vue'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
-import SearchBar from '../components/ui/SearchBar.vue'
-import AppSelect from '../components/ui/AppSelect.vue'
-import DataTable from '../components/ui/DataTable.vue'
 import PhanTrang from '../components/ui/PhanTrang.vue'
 import { usePhanTrang } from '../composables/usePhanTrang'
 import AppButton from '../components/ui/AppButton.vue'
 import AppModal from '../components/ui/AppModal.vue'
-import StatusBadge from '../components/ui/StatusBadge.vue'
-import { useLichSu } from '../composables/useLichSu'
+import { useLichSu, moiNhatTruoc } from '../composables/useLichSu'
 import { useToast } from '../composables/useToast'
 import { useAuth } from '../composables/useAuth'
 import { hoaDonApi } from '../api/hoaDon'
 import { vnd, ngayGio } from '../utils/format'
+import { stamp } from '../utils/csv'
 import { printReceipt, printHtml } from '../utils/receipt'
 import { hoaDonDienTuApi } from '../api/hoaDonDienTu'
 import { kiemTraNguoiMua, hoaDonDienTuHtml } from '../utils/hoaDonDienTu'
-import { TT_LABEL, trangThaiTone, thaoTac } from '../utils/hoaDonTrangThai'
+import { thaoTac } from '../utils/hoaDonTrangThai'
 import { gopTheoHinhThuc, moTaHinhThuc, trangThaiThanhToan, tongHoanTien } from '../utils/thanhToan'
+import { LOAI_HOA_DON, loaiHoaDon, tenKhach, locHoaDon, tabTrangThai, csvHoaDon } from '../utils/hoaDonQl'
 
-const { keyword, trangThai, filtered, load, isDemo } = useLichSu()
-const { trang, dong, batDau } = usePhanTrang(filtered)
+const { rows, load, isDemo } = useLichSu()
 const { notify } = useToast()
 const { user } = useAuth()
+
+const boLocMo = ref(true)
+const locRong = () => ({ tuKhoa: '', loai: '', tu: '', den: '' })
+const loc = ref(locRong())
+const trangThai = ref('')
+const daLoc = computed(() => moiNhatTruoc(locHoaDon(rows.value, loc.value)))
+const tabs = computed(() => tabTrangThai(daLoc.value))
+const filtered = computed(() => trangThai.value === '' ? daLoc.value : daLoc.value.filter(r => r.trangThaiCode === trangThai.value))
+const soDong = ref(10)
+const { trang, dong, batDau } = usePhanTrang(filtered, soDong)
+
+function xuatExcel() {
+  if (!filtered.value.length) { notify('Không có hóa đơn nào để xuất', 'warning'); return }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([csvHoaDon(filtered.value)], { type: 'text/csv;charset=utf-8' }))
+  a.download = `hoa-don-${stamp()}.csv`; a.click(); URL.revokeObjectURL(a.href)
+}
+function datLai() { loc.value = locRong(); trangThai.value = '' }
 
 function loi(e, fallback) { notify(e?.response?.data?.message || fallback, 'warning') }
 async function daGiao() {
@@ -40,28 +56,9 @@ async function traHang() {
 }
 const tt = (r) => thaoTac(r.trangThaiCode, r.online)
 
-const statusOptions = [
-  { value: '', label: '-- Trạng thái --' },
-  ...Object.entries(TT_LABEL).map(([code, label]) => ({ value: Number(code), label })),
-]
-
-const columns = [
-  { key: 'ma', label: 'Mã HĐ' },
-  { key: 'khach', label: 'Khách' },
-  { key: 'nhanVien', label: 'Nhân viên' },
-  { key: 'ngayTao', label: 'Ngày tạo' },
-  { key: 'tongTien', label: 'Tổng tiền', align: 'end' },
-  { key: 'thanhToan', label: 'Thanh toán' },
-  { key: 'trangThai', label: 'Trạng thái' }
-]
-
 // UC-AD-38: khách đã trả qua hình thức nào, bao nhiêu (chỉ dòng thành công); 2 hình thức trở lên = kết hợp.
 const TONE_THANH_TOAN = { 0: 'text-bg-warning', 1: 'text-bg-success', 2: 'text-bg-danger', 3: 'text-bg-secondary' }
 const ketHop = (r) => gopTheoHinhThuc(r?.thanhToans).length > 1
-
-function statusOf(row) {
-  return trangThaiTone(row.trangThaiCode)
-}
 
 const modalOpen = ref(false)
 const chon = ref(null)
@@ -97,7 +94,7 @@ const inHddt = () => printHtml(hoaDonDienTuHtml(hddt.value))
 
 // Từ màn bán tại quầy: /lich-su?ma=HD7 mở luôn hóa đơn vừa tạo.
 const maMo = String(useRoute().query.ma || '')
-if (maMo) keyword.value = maMo
+if (maMo) loc.value.tuKhoa = maMo
 let daMoTuLink = false
 watch(filtered, rows => {
   if (!maMo || daMoTuLink) return
@@ -109,9 +106,9 @@ watch(filtered, rows => {
 // normalized receipt shape shared with the POS (see utils/receipt.js). Fields
 // not present on the history payload (voucher amount, subtotal) default sensibly
 // rather than being fabricated. Hình thức in kèm số tiền từng hình thức (UC-AD-38).
-function inHoaDon() {
-  if (!chon.value) return
-  const c = chon.value
+function inHoaDon(row) {
+  const c = row || chon.value
+  if (!c) return
   const items = (c.chiTiet || []).map(d => ({
     ten: d.ten,
     soLuong: d.soLuong,
@@ -137,32 +134,88 @@ function inHoaDon() {
 
 <template>
   <AppShell>
-    <DemoDataBanner v-if="isDemo" what="lịch sử hoá đơn" @retry="load" />
-    <PageHeader title="Lịch sử hoá đơn" />
-
-    <div class="d-flex gap-2 mb-3">
-      <SearchBar v-model="keyword" placeholder="Tìm mã HĐ / khách..." />
-      <AppSelect v-model="trangThai" :options="statusOptions" style="max-width: 200px" />
+    <DemoDataBanner v-if="isDemo" what="hoá đơn" @retry="load" />
+    <div class="hd-head">
+      <h5 class="hd-title"><i class="bi bi-receipt"></i> Quản lý hoá đơn</h5>
     </div>
 
-    <DataTable :columns="columns" :rows="dong" :bat-dau="batDau">
-      <template #cell-tongTien="{ value }">{{ vnd(value) }}</template>
-      <template #cell-ngayTao="{ value }">{{ ngayGio(value) }}</template>
-      <template #cell-thanhToan="{ row }">
-        <div v-for="g in gopTheoHinhThuc(row.thanhToans)" :key="g.phuongThuc" class="small text-nowrap">
-          {{ g.phuongThuc }}: <b>{{ vnd(g.soTien) }}</b>
+    <div class="card hd-card mb-3">
+      <button type="button" class="hd-loc-head" :aria-expanded="boLocMo" @click="boLocMo = !boLocMo">
+        <span><i class="bi" :class="boLocMo ? 'bi-caret-up-fill' : 'bi-caret-down-fill'"></i> Bộ lọc tìm kiếm</span>
+        <small>Nhấn để thu gọn / mở rộng</small>
+      </button>
+      <div v-show="boLocMo" class="hd-loc">
+        <div class="hd-loc-grid">
+          <div>
+            <label class="form-label" for="hd-tim">Tìm kiếm</label>
+            <input id="hd-tim" class="form-control form-control-sm" v-model="loc.tuKhoa" placeholder="Nhập mã hóa đơn, tên khách hàng, số điện thoại..." data-testid="hd-tim">
+          </div>
+          <div>
+            <label class="form-label" for="hd-loai">Loại hóa đơn</label>
+            <select id="hd-loai" class="form-select form-select-sm" v-model="loc.loai" data-testid="hd-loai">
+              <option value="">Tất cả</option>
+              <option v-for="l in LOAI_HOA_DON" :key="l.value" :value="l.value">{{ l.label }}</option>
+            </select>
+          </div>
+          <div><label class="form-label" for="hd-tu">Từ ngày</label><input id="hd-tu" type="date" class="form-control form-control-sm" v-model="loc.tu" :max="loc.den || undefined" data-testid="hd-tu"></div>
+          <div><label class="form-label" for="hd-den">Đến ngày</label><input id="hd-den" type="date" class="form-control form-control-sm" v-model="loc.den" :min="loc.tu || undefined" data-testid="hd-den"></div>
         </div>
-        <div v-if="tongHoanTien(row.thanhToans)" class="small text-nowrap text-danger">Hoàn tiền: <b>−{{ vnd(tongHoanTien(row.thanhToans)) }}</b></div>
-        <span v-if="!gopTheoHinhThuc(row.thanhToans).length && !tongHoanTien(row.thanhToans)" class="small text-muted">Chưa thanh toán</span>
-        <span v-if="ketHop(row)" class="badge text-bg-info">Kết hợp</span>
-      </template>
-      <template #cell-trangThai="{ row, value }"><StatusBadge :status="statusOf(row)" :label="value" /></template>
-      <template #actions="{ row }">
-        <AppButton size="sm" variant="outline-secondary" @click="xem(row)">Chi tiết</AppButton>
-      </template>
-    </DataTable>
-    <PhanTrang :trang="trang" :so-muc="filtered.length" :moi-trang="15" don-vi="hóa đơn" @doi="trang = $event" />
+        <div class="d-flex justify-content-end gap-2 mt-3">
+          <button class="btn btn-sm btn-outline-secondary" @click="datLai" data-testid="hd-dat-lai"><i class="bi bi-arrow-counterclockwise"></i> Đặt lại</button>
+          <button class="btn btn-sm btn-success" @click="xuatExcel" data-testid="hd-excel"><i class="bi bi-file-earmark-excel"></i> Xuất Excel trang HĐ</button>
+        </div>
+      </div>
+    </div>
 
+    <div class="card hd-card">
+      <div class="hd-ds-head">
+        <h6 class="m-0 fw-bold"><i class="bi bi-list-ul"></i> Danh sách hóa đơn</h6>
+        <small class="text-muted">Lọc nhanh theo trạng thái</small>
+      </div>
+      <div class="hd-tabs" role="tablist" data-testid="hd-tabs">
+        <button v-for="t in tabs" :key="t.value" type="button" role="tab" class="hd-tab" :class="{ on: trangThai === t.value }"
+                :aria-selected="trangThai === t.value" @click="trangThai = t.value">
+          {{ t.label }} <span class="hd-so">{{ t.so }}</span>
+        </button>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 hd-table" data-testid="hd-bang">
+          <thead><tr>
+            <th>STT</th><th>Mã hóa đơn</th><th>Tên nhân viên</th><th>Khách hàng</th><th>Số điện thoại</th>
+            <th>Loại hóa đơn</th><th>Tổng tiền</th><th>Ngày tạo</th><th>Trạng thái</th><th>Hành động</th>
+          </tr></thead>
+          <tbody>
+            <tr v-for="(r, i) in dong" :key="r.id">
+              <td>{{ batDau + i + 1 }}</td>
+              <td class="fw-semibold">{{ r.ma }}</td>
+              <td>
+                <div>{{ r.nhanVien || '—' }}</div>
+                <small v-if="r.maNhanVien" class="text-muted">{{ r.maNhanVien }}</small>
+              </td>
+              <td>{{ tenKhach(r) }}</td>
+              <td>{{ r.soDienThoai || '—' }}</td>
+              <td><span class="hd-loai" :class="loaiHoaDon(r).value">{{ loaiHoaDon(r).label }}</span></td>
+              <td class="hd-tien">{{ vnd(r.tongTien) }}</td>
+              <td class="text-nowrap">{{ ngayGio(r.ngayTao) }}</td>
+              <td><span class="hd-tt" :class="'tt' + r.trangThaiCode">{{ r.trangThai }}</span></td>
+              <td>
+                <div class="d-inline-flex gap-2">
+                  <button class="hd-nut xem" title="Xem chi tiết" @click="xem(r)" data-testid="hd-xem"><i class="bi bi-eye"></i></button>
+                  <button class="hd-nut in" title="In hóa đơn" @click="inHoaDon(r)" data-testid="hd-in"><i class="bi bi-printer"></i></button>
+                </div>
+              </td>
+            </tr>
+            <tr v-if="!filtered.length"><td colspan="10" class="text-center text-muted py-4">Không có hóa đơn</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="d-flex align-items-end gap-3 flex-wrap">
+        <PhanTrang class="flex-grow-1" :trang="trang" :so-muc="filtered.length" :moi-trang="soDong" don-vi="hóa đơn" @doi="trang = $event" />
+        <select class="form-select form-select-sm hd-so-dong" v-model.number="soDong" aria-label="Số bản ghi / trang" data-testid="hd-so-dong">
+          <option v-for="s in [10, 15, 20, 50]" :key="s" :value="s">{{ s }} bản ghi / trang</option>
+        </select>
+      </div>
+    </div>
     <AppModal v-model:open="modalOpen" size="lg" :title="chon ? `Hoá đơn ${chon.ma}` : ''">
       <template v-if="chon">
         <p class="mb-2">
@@ -246,7 +299,7 @@ function inHoaDon() {
         </div>
       </template>
       <template #footer>
-        <AppButton v-if="chon" variant="outline-secondary" @click="inHoaDon">In hóa đơn</AppButton>
+        <AppButton v-if="chon" variant="outline-secondary" @click="inHoaDon()">In hóa đơn</AppButton>
         <AppButton v-if="chon && tt(chon).daGiao" variant="primary" @click="daGiao">Đánh dấu Hoàn thành</AppButton>
         <AppButton v-if="chon && tt(chon).traHang" variant="outline-danger" @click="traHang">Trả hàng</AppButton>
         <AppButton variant="secondary" @click="modalOpen = false">Đóng</AppButton>
@@ -256,5 +309,38 @@ function inHoaDon() {
 </template>
 
 <style scoped>
+.hd-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.hd-title { margin: 0; font-weight: 700; color: var(--c-text); }
+.hd-card { padding: 14px 16px; border: 1px solid var(--c-border); }
+.hd-loc-head { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 0; border-radius: 6px; background: #1F2933; color: #fff; padding: 10px 14px; font-weight: 600; font-size: 14px; }
+.hd-loc-head small { font-weight: 400; font-size: 11.5px; opacity: .85; }
+.hd-loc { padding: 14px 4px 0; }
+.hd-loc .form-label { font-size: 13px; margin-bottom: 4px; }
+.hd-loc-grid { display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr; gap: 14px 20px; }
+.hd-ds-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.hd-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.hd-tab { border: 1px solid var(--c-border); background: #fff; color: var(--c-text); border-radius: 999px; padding: 5px 14px; font-size: 13px; font-weight: 500; }
+.hd-tab.on { background: #1F2933; border-color: #1F2933; color: #fff; }
+.hd-so { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #F1F5F9; color: #475569; font-size: 11px; font-weight: 700; }
+.hd-tab.on .hd-so { background: #fff; color: #1F2933; }
+.hd-table thead th { background: #1F2933; color: #fff; font-size: 12.5px; font-weight: 600; text-align: center; white-space: nowrap; padding: 11px 6px; }
+.hd-table tbody td { text-align: center; font-size: 13px; padding: 10px 6px; }
+.hd-tien { color: #DC2626; font-weight: 700; white-space: nowrap; }
+.hd-loai { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; color: #fff; }
+.hd-loai.quay { background: #2563EB; }
+.hd-loai.quay-giao { background: #0891B2; }
+.hd-loai.online { background: #7C3AED; }
+.hd-tt { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; white-space: nowrap; background: #F1F5F9; color: #475569; }
+.hd-tt.tt0, .hd-tt.tt5, .hd-tt.tt7 { background: #FEF3C7; color: #B45309; }
+.hd-tt.tt1 { background: #DBEAFE; color: #1D4ED8; }
+.hd-tt.tt2 { background: #CFFAFE; color: #0E7490; }
+.hd-tt.tt3 { background: #DCFCE7; color: #15803D; }
+.hd-tt.tt4 { background: #FEE2E2; color: #B91C1C; }
+.hd-nut { width: 30px; height: 30px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; }
+.hd-nut.xem { border: 1px solid #F5B301; background: #FFFBEB; color: #B7791F; }
+.hd-nut.in { border: 1px solid #94A3B8; background: #F8FAFC; color: #334155; }
+.hd-so-dong { width: auto; margin-top: 18px; }
+@media (max-width: 992px) { .hd-loc-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 576px) { .hd-loc-grid { grid-template-columns: 1fr; } }
 .tt-the { border: 1px solid var(--c-border); border-radius: var(--radius-sm); padding: 6px 12px; min-width: 140px; background: var(--c-primary-subtle); }
 </style>

@@ -223,6 +223,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setMa(h.getMaHoaDon());
         dto.setKhach(h.getIdKhachHang() != null ? h.getIdKhachHang().getTenKhachHang() : h.getTenNguoiNhan());
         dto.setNhanVien(h.getIdNhanVien() != null ? h.getIdNhanVien().getTenNhanVien() : null);
+        dto.setMaNhanVien(h.getIdNhanVien() != null ? h.getIdNhanVien().getMaNhanVien() : null);
         dto.setNgayTao(h.getNgayTao() != null ? h.getNgayTao().toString() : null);
         dto.setTongTien(h.getTongTienPhaiTra());
         dto.setTrangThai(label(h.getTrangThai()));
