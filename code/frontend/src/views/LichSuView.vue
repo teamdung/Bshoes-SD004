@@ -15,11 +15,11 @@ import { useToast } from '../composables/useToast'
 import { hoaDonApi } from '../api/hoaDon'
 import { vnd, ngayGio } from '../utils/format'
 import { stamp } from '../utils/csv'
-import { printReceipt, printHtml } from '../utils/receipt'
+import { printHtml, receiptTuHoaDon } from '../utils/receipt'
+import XemTruocHoaDon from '../components/ui/XemTruocHoaDon.vue'
 import { chayHangLoat, moTaKetQua, phieuGiaoHtml } from '../utils/donGiao'
 import { BrowserQRCodeSvgWriter } from '@zxing/browser'
 import { TT, choHoanTien } from '../utils/hoaDonTrangThai'
-import { moTaHinhThuc } from '../utils/thanhToan'
 import { hanXacNhanCod } from '../utils/giaoHang'
 import { LOAI_HOA_DON, loaiHoaDon, tenKhach, locHoaDon, tabTrangThai, csvHoaDon, buocTiep } from '../utils/hoaDonQl'
 
@@ -61,18 +61,9 @@ watch(rows, ds => {
   if (row) { daMoTuLink = true; router.replace(`/lich-su/${row.id}`) }
 }, { immediate: true })
 
-function inHoaDon(c) {
-  const giamGia = Number(c.tienGiamGia) || 0
-  const tongTien = Number(c.tongTien) || 0
-  const ok = printReceipt({
-    ma: c.ma, ngay: ngayGio(c.ngayTao), khach: tenKhach(c),
-    hinhThuc: moTaHinhThuc(c.thanhToans) || c.phuongThucThanhToan || '',
-    items: (c.chiTiet || []).map(d => ({ ten: d.ten, soLuong: d.soLuong, donGia: d.donGia, thanhTien: d.thanhTien != null ? d.thanhTien : (d.donGia || 0) * (d.soLuong || 0) })),
-    tamTinh: c.tongTienBanDau != null ? Number(c.tongTienBanDau) : tongTien + giamGia - (Number(c.phiShip) || 0),
-    giamGia, phiShip: Number(c.phiShip) || 0, phaiTra: tongTien, paid: Number(c.tienConThieu) === 0,
-  })
-  if (!ok) notify('In hoá đơn thất bại — vui lòng thử lại', 'danger')
-}
+// #192: xem trước hóa đơn in nhiệt rồi In / Lưu PDF
+const banIn = ref(null)
+function inHoaDon(c) { banIn.value = receiptTuHoaDon(c) }
 
 // ---- UC-AD-64 (từ màn Đơn giao hàng): chọn nhiều đơn → chuyển bước tiếp / in phiếu giao ----
 const chon = ref(new Set())
@@ -227,6 +218,7 @@ const hanCod = (r) => r.trangThaiCode === TT.CHO_XAC_NHAN ? hanXacNhanCod(r.hanX
         </select>
       </div>
     </div>
+    <XemTruocHoaDon :receipt="banIn" @dong="banIn = null" />
   </AppShell>
 </template>
 
