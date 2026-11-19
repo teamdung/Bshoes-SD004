@@ -12,10 +12,11 @@ import { hoaDonDienTuApi } from '../api/hoaDonDienTu'
 import { useToast } from '../composables/useToast'
 import { useAuth } from '../composables/useAuth'
 import { vnd, ngayGio } from '../utils/format'
-import { printReceipt, printHtml } from '../utils/receipt'
+import { printHtml, receiptTuHoaDon } from '../utils/receipt'
+import XemTruocHoaDon from '../components/ui/XemTruocHoaDon.vue'
 import { kiemTraNguoiMua, hoaDonDienTuHtml } from '../utils/hoaDonDienTu'
 import { TT, thaoTac, choHoanTien, trangThaiTone } from '../utils/hoaDonTrangThai'
-import { moTaHinhThuc, trangThaiThanhToan, gopTheoHinhThuc } from '../utils/thanhToan'
+import { trangThaiThanhToan, gopTheoHinhThuc } from '../utils/thanhToan'
 import { LY_DO_GIAO_THAT_BAI, loiGiaoThatBai, seChuyenHoanHang, homNay, hanXacNhanCod } from '../utils/giaoHang'
 import { TEN_HANG_VC } from '../utils/vanChuyen'
 import { loaiHoaDon, tenKhach, buocTiep, ghiChuMacDinh, tienTrinh } from '../utils/hoaDonQl'
@@ -128,19 +129,9 @@ async function guiGiaoThatBai() {
 }
 
 // ---- in / xuất hóa đơn ----
-function inHoaDon() {
-  const c = hd.value
-  const giamGia = Number(c.tienGiamGia) || 0
-  const tongTien = Number(c.tongTien) || 0
-  const ok = printReceipt({
-    ma: c.ma, ngay: ngayGio(c.ngayTao), khach: tenKhach(c),
-    hinhThuc: moTaHinhThuc(c.thanhToans) || c.phuongThucThanhToan || '',
-    items: (c.chiTiet || []).map(d => ({ ten: d.ten, soLuong: d.soLuong, donGia: d.donGia, thanhTien: d.thanhTien != null ? d.thanhTien : (d.donGia || 0) * (d.soLuong || 0) })),
-    tamTinh: c.tongTienBanDau != null ? Number(c.tongTienBanDau) : tongTien + giamGia - (Number(c.phiShip) || 0),
-    giamGia, phiShip: Number(c.phiShip) || 0, phaiTra: tongTien, paid: Number(c.tienConThieu) === 0,
-  })
-  if (!ok) notify('In hoá đơn thất bại — vui lòng thử lại', 'danger')
-}
+// #192: xem trước hóa đơn in nhiệt rồi In / Lưu PDF
+const banIn = ref(null)
+function inHoaDon() { banIn.value = receiptTuHoaDon(hd.value) }
 
 // ---- hóa đơn điện tử mô phỏng (UC-AD-67) ----
 const hddt = ref(null)
@@ -410,6 +401,7 @@ watch(() => route.params.id, () => { hd.value = null; tai(); taiHddt() }, { imme
         <button class="btn btn-warning" :disabled="gtbDangGui" @click="guiGiaoThatBai">Ghi giao thất bại</button>
       </template>
     </AppModal>
+    <XemTruocHoaDon :receipt="banIn" @dong="banIn = null" />
   </AppShell>
 </template>
 
