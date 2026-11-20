@@ -1,4 +1,4 @@
-// Màn Bán tại quầy (UC-AD-32): một nút "Tạo hóa đơn" cho cả bán tại quầy lẫn giao hàng.
+// Màn Bán tại quầy (UC-AD-32): một nút "Thanh toán (hình thức)" (#194, trước là "Tạo hóa đơn") cho cả bán tại quầy lẫn giao hàng.
 // Hàm thuần để test được: quyết định bấm nút thì làm gì, KHÔNG gọi API.
 
 import { tachThanhToan } from './thanhToan'
@@ -67,6 +67,17 @@ export function dongThanhToanTaoHoaDon({ giaoHang, hinhThuc, phaiTra, khachDua }
  */
 export function tenDon(h) {
   return h?.ma || 'Đơn mới'
+}
+
+/** #194: nhãn nút chốt đơn theo hình thức đang chọn — "Thanh toán (Tiền mặt)". */
+export function nhanNutThanhToan(hinhThuc) {
+  return hinhThuc ? `Thanh toán (${hinhThuc})` : 'Thanh toán'
+}
+
+/** #194: câu hỏi ở hộp xác nhận — "Xác nhận thanh toán tiền mặt hóa đơn HD...?" */
+export function cauXacNhanThanhToan(hinhThuc, ma) {
+  const ht = String(hinhThuc || '').toLowerCase()
+  return `Xác nhận thanh toán${ht ? ' ' + ht : ''} ${ma ? 'hóa đơn ' + ma : 'đơn mới này'}?`
 }
 
 /** UC-AD-89: mỗi thu ngân mở tối đa 5 đơn cùng lúc (khớp HoaDonServiceImpl.MAX_PENDING). */
