@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest'
-import { xuLyTaoHoaDon, ketQuaTaoHoaDon, dongThanhToanTaoHoaDon, tenDon } from './banTaiQuay'
+import { xuLyTaoHoaDon, ketQuaTaoHoaDon, dongThanhToanTaoHoaDon, tenDon, nhanNutThanhToan, cauXacNhanThanhToan } from './banTaiQuay'
+
+describe('#194 nút Thanh toán (hình thức) + hộp xác nhận', () => {
+  it('nhãn nút theo hình thức', () => {
+    expect(nhanNutThanhToan('Tiền mặt')).toBe('Thanh toán (Tiền mặt)')
+    expect(nhanNutThanhToan('Tiền mặt + Chuyển khoản')).toBe('Thanh toán (Tiền mặt + Chuyển khoản)')
+    expect(nhanNutThanhToan('')).toBe('Thanh toán')
+  })
+  it('câu xác nhận', () => {
+    expect(cauXacNhanThanhToan('Tiền mặt', 'HD26042981918')).toBe('Xác nhận thanh toán tiền mặt hóa đơn HD26042981918?')
+    expect(cauXacNhanThanhToan('Chuyển khoản', '')).toBe('Xác nhận thanh toán chuyển khoản đơn mới này?')
+  })
+})
 import { posHinhThuc } from '../mock/data'
 
 const quay = { giaoHang: false, hinhThuc: 'Tiền mặt', phaiTra: 500000, khachDua: 500000 }

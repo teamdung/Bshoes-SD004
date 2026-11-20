@@ -6,7 +6,7 @@ import { ref } from 'vue'
 import AppSelect from '../ui/AppSelect.vue'
 import { vnd } from '../../utils/format'
 import { moTaNgayGiao } from '../../utils/phiShip'
-import { tenDon } from '../../utils/banTaiQuay'
+import { tenDon, nhanNutThanhToan } from '../../utils/banTaiQuay'
 import MaGiamGiaQuay from './MaGiamGiaQuay.vue'
 import ChonHangVanChuyen from './ChonHangVanChuyen.vue'
 import ChonDiaChi from '../ui/ChonDiaChi.vue'
@@ -123,7 +123,7 @@ const showMenu = ref(false)
 
       <div class="green-actions">
         <button class="btn btn-primary w-100 btn-lg" :disabled="pos.gio.length === 0 || paying" @click="emit('tao-hoa-don')">
-          <i class="bi bi-receipt"></i> {{ paying ? 'Đang tạo...' : 'Tạo hóa đơn' }}
+          <i class="bi bi-cash-coin"></i> {{ paying ? 'Đang thanh toán...' : nhanNutThanhToan(pos.active.hinhThuc) }}
         </button>
         <div class="d-flex gap-2">
           <button class="btn btn-white flex-fill" :disabled="pos.gio.length === 0" @click="emit('in-tam-tinh')">Phiếu tạm tính</button>

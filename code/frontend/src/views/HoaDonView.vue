@@ -1,5 +1,7 @@
 <script setup>
 import { ref, reactive } from 'vue'
+import { useRouter } from 'vue-router'
+import ConfirmDialog from '../components/ui/ConfirmDialog.vue'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
 import AppButton from '../components/ui/AppButton.vue'
@@ -11,7 +13,7 @@ import { vnd } from '../utils/format'
 import { khachHangApi } from '../api/khachHang'
 import { printReceipt as printReceiptDoc } from '../utils/receipt'
 import { downloadJson, stamp } from '../utils/csv'
-import { xuLyTaoHoaDon, ketQuaTaoHoaDon, tenDon, TOI_DA_DON_MO } from '../utils/banTaiQuay'
+import { xuLyTaoHoaDon, ketQuaTaoHoaDon, tenDon, TOI_DA_DON_MO, cauXacNhanThanhToan } from '../utils/banTaiQuay'
 import BangThanhToan from '../components/ban-hang/BangThanhToan.vue'
 import QrChuyenKhoan from '../components/ban-hang/QrChuyenKhoan.vue'
 import HopThoaiQuay from '../components/ban-hang/HopThoaiQuay.vue'
@@ -37,6 +39,7 @@ const {
   thanhToan, checkout, hangVCChon,
 } = posState
 const { notify } = useToast()
+const router = useRouter()
 
 // ---- xuất / nhập JSON danh mục sản phẩm bán tại quầy ----
 function xuatJsonSanPham() {
@@ -175,7 +178,7 @@ const showQR = ref(false)
 const qrAmount = ref(0)
 const qrLabel = ref('')
 
-// ---- UC-AD-32: một nút "Tạo hóa đơn" cho cả bán tại quầy lẫn giao hàng tận nơi ----
+// ---- UC-AD-32 / #194: một nút "Thanh toán (hình thức)" cho cả bán tại quầy lẫn giao hàng tận nơi ----
 async function taoHoaDon() {
   if (gio.value.length === 0) { notify('Giỏ hàng trống', 'warning'); return }
   const a = active.value
@@ -191,6 +194,15 @@ async function taoHoaDon() {
   })
   if (r.loi) { notify(r.loi, 'warning'); return }
   if (r.khachDua != null) a.khachDua = r.khachDua
+  // #194: hỏi xác nhận trước khi thu tiền
+  choXacNhan.value = { r, cau: cauXacNhanThanhToan(a.hinhThuc, a.ma) }
+}
+// #194: hộp "Xác nhận thanh toán" — Xác nhận → (chuyển khoản: hiện QR) → thanh toán → mở chi tiết hóa đơn
+const choXacNhan = ref(null)
+async function xacNhanThanhToan() {
+  const r = choXacNhan.value?.r
+  choXacNhan.value = null
+  if (!r) return
   if (r.buoc === 'qr') {
     qrAmount.value = r.soTien
     qrLabel.value = r.nhan
@@ -201,7 +213,7 @@ async function taoHoaDon() {
 }
 async function confirmQR() { showQR.value = false; await doCheckout() }
 
-// Double-submit guard: disables "Tạo hóa đơn" for the duration of a checkout.
+// Double-submit guard: disables "Thanh toán" for the duration of a checkout.
 const paying = ref(false)
 // Kết quả lần tạo gần nhất: tại quầy → đã vào Lịch sử; giao hàng → đã sang Đơn giao hàng.
 const vuaTao = ref(null)
@@ -217,14 +229,15 @@ async function doCheckout() {
       // Success: honest confirmation — paid, printed, and the invoice is gone from
       // the open-order queue (checkout() already refreshed it via loadQueue()).
       const kq = ketQuaTaoHoaDon(r.invoice?.ma || snapshot.ma, giao)
-      vuaTao.value = kq
       notify(kq.text, 'success')
-      printReceipt(snapshot)
+      // #194: mở trang Chi tiết hóa đơn vừa thanh toán (in / xuất hóa đơn ở đó); không có id thì hiện link như cũ
+      if (r.invoice?.id) router.push({ name: 'hoa-don-chi-tiet', params: { id: r.invoice.id } })
+      else vuaTao.value = kq
     } else {
       // Failure: no fake success — surface the real error, keep the cart/queue
       // untouched so the cashier can fix the issue (stock/voucher/etc.) and retry.
       const msg = r.error?.response?.data?.message || r.error?.message || 'Không thể thanh toán — vui lòng thử lại'
-      notify(`Tạo hóa đơn ${tenDon(snapshot)} thất bại: ${msg}`, 'danger')
+      notify(`Thanh toán ${tenDon(snapshot)} thất bại: ${msg}`, 'danger')
     }
   } finally {
     paying.value = false
@@ -461,6 +474,11 @@ function donMoi() {
     </div>
 
     <QrScanner v-model:open="showScanner" @detected="onScan" />
+
+    <!-- #194: xác nhận thanh toán -->
+    <ConfirmDialog :open="!!choXacNhan" title="Xác nhận thanh toán" :message="choXacNhan?.cau || ''"
+                   confirm-text="Xác nhận" confirm-variant="success"
+                   @update:open="v => { if (!v) choXacNhan = null }" @confirm="xacNhanThanhToan" />
 
     <!-- VietQR bank-transfer modal -->
     <QrChuyenKhoan v-model:open="showQR" :so-tien="qrAmount" :nhan="qrLabel" :ma-don="active.ma" :id-hoa-don="active.serverId" @xac-nhan="confirmQR" />
