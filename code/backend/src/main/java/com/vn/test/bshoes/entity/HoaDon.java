@@ -95,6 +95,10 @@ public class HoaDon {
     @Column(name = "tien_coc")
     private BigDecimal tienCoc;
 
+    /** #196: đơn COD không cọc chưa trừ tồn kho (trừ lúc nhân viên xác nhận). false = đã trừ như cũ. */
+    @Column(name = "chua_tru_kho", nullable = false)
+    private Boolean chuaTruKho = false;
+
     /** UC-AD-99: số tiền phải hoàn cho khách (đơn trả trước hoàn hàng / đơn quầy quá hạn lấy). */
     @Column(name = "tien_hoan")
     private BigDecimal tienHoan;

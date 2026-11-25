@@ -46,10 +46,25 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
      * #174: đơn online COD còn Chờ xác nhận, đặt trước {@code moc}. Đơn có khoản chuyển khoản / VNPay đang chờ
      * hoặc đã thu (đơn trả trước) không tính — chúng có luật hạn thanh toán riêng.
      */
-    @Query("select h from HoaDon h where h.loaiHoaDon = true and h.trangThai = 0 and h.ngayTao < ?1 "
+    // #196: đơn đợi hàng về quay lại Chờ xác nhận — tính hạn từ lần vào Chờ xác nhận cuối, không phải ngày đặt
+    @Query("select h from HoaDon h where h.loaiHoaDon = true and h.trangThai = 0 "
+            + "and coalesce((select max(l.thoiGianThayDoi) from LichSuHoaDon l where l.idHoaDon = h and l.trangThaiMoi = 0), h.ngayTao) < ?1 "
             + "and not exists (select t from ThanhToanHoaDon t where t.idHoaDon = h and t.trangThai in (0, 1) "
             + "and t.idPhuongThucThanhToan.maPhuongThuc in ('BANK', 'VNPAY'))")
     List<HoaDon> findCodQuaHanXacNhan(java.time.Instant moc);
+
+    /** #196: đơn Chờ khách chọn (thiếu hàng) từ trước {@code moc} — quá hạn chọn thì tự hủy. */
+    @Query("select h from HoaDon h where h.trangThai = 10 "
+            + "and coalesce((select max(l.thoiGianThayDoi) from LichSuHoaDon l where l.idHoaDon = h and l.trangThaiMoi = 10), h.ngayCapNhat) < ?1")
+    List<HoaDon> findChoKhachChonQuaHan(java.time.Instant moc);
+
+    /** #196: đơn Đợi hàng về, cũ trước (ưu tiên khách đợi lâu). */
+    @Query("select h from HoaDon h where h.trangThai = 11 order by h.ngayCapNhat asc, h.id asc")
+    List<HoaDon> findDoiHangVe();
+
+    /** #196: lần vào trạng thái {@code tt} gần nhất của đơn (hạn chọn tính từ đây). */
+    @Query("select max(l.thoiGianThayDoi) from LichSuHoaDon l where l.idHoaDon.id = ?1 and l.trangThaiMoi = ?2")
+    java.time.Instant lanVaoTrangThai(Integer idHoaDon, Integer tt);
 
     /**
      * UC-AD-51: đơn Đang giao từ trước {@code moc} (lần chuyển sang Đang giao cuối cùng; không có

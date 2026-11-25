@@ -87,6 +87,7 @@ class TuHuyDonQuaHanTest {
         SanPham sp = new SanPham();
         sp.setTenSanPham("Nike Dunk Low Panda");
         SanPhamChiTiet v = new SanPhamChiTiet();
+        v.setSoLuongTon(100);   // #196: lúc đặt kiểm tra đủ tồn (COD không cọc chưa trừ)
         v.setId(7);
         v.setIdSanPham(sp);
         v.setSku("DUNK-42");
@@ -169,7 +170,7 @@ class TuHuyDonQuaHanTest {
         assertThat(service.tuHuyCodQuaHanXacNhan(Instant.now())).isEqualTo(1);
         assertThat(don.getTrangThai()).isEqualTo(DA_HUY);
         assertThat(don.getNguoiCapNhat()).isEqualTo(HoaDonServiceImpl.HE_THONG);
-        verify(spctRepo).incrementStock(7, 3);
+        verify(spctRepo, never()).incrementStock(anyInt(), anyInt());   // #196: COD chưa xác nhận chưa trừ kho → không cộng trả
         ArgumentCaptor<LichSuHoaDon> ls = ArgumentCaptor.forClass(LichSuHoaDon.class);
         verify(lichSuRepo, atLeastOnce()).save(ls.capture());
         assertThat(ls.getValue().getTrangThaiMoi()).isEqualTo(DA_HUY);

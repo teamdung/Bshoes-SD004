@@ -73,13 +73,18 @@ public class DongThoiGianService {
                 .map(ThanhToanHoaDon::getSoTien).reduce(BigDecimal.ZERO, BigDecimal::add);
         for (LichSuHoaDon l : lichSu) {
             Integer moi = l.getTrangThaiMoi();
-            if (moi == null || moi == CHO_XAC_NHAN || l.getThoiGianThayDoi() == null) continue;
+            if (moi == null || l.getThoiGianThayDoi() == null) continue;
+            // #196: Chờ xác nhận chỉ hiện khi hàng đợi đã về (lần đặt hiện ở bước đầu riêng)
+            if (moi == CHO_XAC_NHAN && !Integer.valueOf(DOI_HANG_VE).equals(l.getTrangThaiCu())) continue;
             boolean tuDong = "Hệ thống".equals(l.getNguoiTao());
             String tieuDe = switch (moi) {
                 case DA_XAC_NHAN -> "Đã xác nhận";
                 case DANG_XU_LY -> "Đang xử lý";
                 case DANG_GIAO -> "Đang giao";
                 case DA_GIAO -> "Đã giao";
+                case CHO_KHACH_CHON -> "Tạm thiếu hàng";
+                case DOI_HANG_VE -> "Đợi hàng về";
+                case CHO_XAC_NHAN -> "Hàng đã về";
                 // #188: trước khi có bước Đã giao, đơn online Hoàn thành = đã giao
                 case HOAN_THANH -> online && !Integer.valueOf(DA_GIAO).equals(l.getTrangThaiCu()) ? "Đã giao" : "Hoàn thành";
                 case DA_HUY -> Integer.valueOf(HOAN_THANH).equals(l.getTrangThaiCu()) ? "Đã trả hàng" : "Đã hủy";

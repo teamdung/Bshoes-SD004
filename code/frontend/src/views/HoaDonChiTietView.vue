@@ -65,10 +65,14 @@ function moDoi() { doi.value = { ...tiep.value, ghiChu: ghiChuMacDinh(hd.value.t
 async function xacNhanDoi() {
   dangDoi.value = true
   try {
-    await hoaDonApi[doi.value.api](hd.value.id, doi.value.ghiChu.trim() || null)
+    const kq = await hoaDonApi[doi.value.api](hd.value.id, doi.value.ghiChu.trim() || null)
     const nhan = doi.value.nhan
     doi.value = null
-    await sauThaoTac(`${hd.value.ma}: đã chuyển sang ${nhan}`)
+    // #196: COD không đủ tồn lúc xác nhận — đơn sang Chờ khách chọn, không trừ kho
+    if (kq?.trangThaiCode === TT.CHO_KHACH_CHON) {
+      notify(`${hd.value.ma}: không đủ tồn kho — đã báo khách chọn Hủy đơn hoặc Đợi hàng về (48 giờ)`, 'warning')
+      await tai()
+    } else await sauThaoTac(`${hd.value.ma}: đã chuyển sang ${nhan}`)
   } catch (e) { loi(e, 'Không đổi được trạng thái') }
   finally { dangDoi.value = false }
 }

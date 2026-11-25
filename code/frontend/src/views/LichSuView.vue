@@ -84,7 +84,10 @@ async function chuyenTiepLo() {
     const kq = await chayHangLoat(daChon.value, r => {
       const b = buocTiep(r)
       if (!b) throw new Error(`đang ${(r.trangThai || '').toLowerCase()}, không có bước tiếp`)
-      return hoaDonApi[b.api](r.id)
+      return hoaDonApi[b.api](r.id).then(x => {
+        // #196: thiếu hàng lúc xác nhận — báo trong danh sách lỗi của lô
+        if (x?.trangThaiCode === TT.CHO_KHACH_CHON) throw new Error('không đủ tồn kho, đã báo khách chọn Hủy / Đợi hàng về')
+      })
     })
     ketQuaLo.value = { text: moTaKetQua('Chuyển trạng thái', kq), loi: kq.loi.length > 0 }
     notify(ketQuaLo.value.text, kq.loi.length ? 'warning' : 'success')

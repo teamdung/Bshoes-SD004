@@ -130,6 +130,14 @@ public class GioHangController {
                 req == null ? null : req.lyDo(), req == null ? null : req.chiTiet());
     }
 
+    /** #196: đơn thiếu hàng (Chờ khách chọn) — khách chọn đợi hàng về. Chủ đơn: token khách hoặc SĐT đặt hàng. */
+    @PutMapping("/doi-hang/{idHoaDon}")
+    public HoaDonDto doiHang(@PathVariable int idHoaDon, @RequestParam(required = false) String soDienThoai,
+                             @RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        SessionRegistry.KhachSession s = sessions.getKhach(token);
+        return hoaDonService.khachDoiHang(idHoaDon, s == null ? null : s.idKhachHang(), soDienThoai);
+    }
+
     /** Khách xác nhận đã nhận hàng (Đang giao → Hoàn thành); phải đúng SĐT chủ đơn. */
     /** UC-AD-97: khách cập nhật SĐT / địa chỉ cụ thể / ngày hẹn cho đơn đang giao lại. Chủ đơn: token khách hoặc SĐT. */
     public record CapNhatGiaoLaiRequest(String soDienThoaiMoi, String diaChiCuThe, java.time.LocalDate ngayHenGiaoLai) {

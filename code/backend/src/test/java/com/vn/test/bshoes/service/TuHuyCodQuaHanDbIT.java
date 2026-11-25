@@ -66,7 +66,7 @@ class TuHuyCodQuaHanDbIT {
     }
 
     @Test
-    @DisplayName("COD quá 48 giờ chưa xác nhận → Đã hủy + hoàn kho; COD mới, COD đã xác nhận, chuyển khoản chờ → không đụng")
+    @DisplayName("COD quá 48 giờ chưa xác nhận → Đã hủy (chưa trừ kho nên không cộng trả — #196); COD mới, COD đã xác nhận, chuyển khoản chờ → không đụng")
     void chiHuyCodQuaHan() {
         int tonDau = ton();
         HoaDonDto codCu = dat("COD", "0911740001");
@@ -77,17 +77,18 @@ class TuHuyCodQuaHanDbIT {
         luiNgay(codCu.getId());
         luiNgay(codDaXn.getId());
         luiNgay(ck.getId());
-        assertThat(ton()).isEqualTo(tonDau - 4);
+        // #196: COD không cọc chỉ trừ kho khi xác nhận — trừ: codDaXn + ck
+        assertThat(ton()).isEqualTo(tonDau - 2);
 
         int n = hoaDon.tuHuyCodQuaHanXacNhan(Instant.now().minus(Duration.ofHours(48)));
         em.flush();
 
-        assertThat(n).isEqualTo(1);
+        assertThat(n).as("có thể kèm đơn mẫu cũ trong CSDL test đã quá 48 giờ").isGreaterThanOrEqualTo(1);
         assertThat(trangThai(codCu.getId())).isEqualTo(4);
         assertThat(trangThai(codMoi.getId())).isZero();
         assertThat(trangThai(codDaXn.getId())).isEqualTo(1);
         assertThat(trangThai(ck.getId())).isZero();   // chuyển khoản do job hạn thanh toán xử lý
-        assertThat(ton()).isEqualTo(tonDau - 3);
+        assertThat(ton()).as("codCu chưa trừ kho → hủy không cộng trả").isEqualTo(tonDau - 2);
         assertThat(jdbc.queryForObject("SELECT TOP 1 ghi_chu FROM lich_su_hoa_don WHERE id_hoa_don = ? ORDER BY id_lich_su DESC",
                 String.class, codCu.getId())).startsWith("Tự hủy: cửa hàng chưa xác nhận");
         assertThat(hoaDon.findById(codMoi.getId()).getHanXacNhan()).isNotNull();

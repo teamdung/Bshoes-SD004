@@ -1050,6 +1050,8 @@ CREATE TABLE hoa_don
     han_lay_hang DATETIME NULL,
     -- #190: tiền cọc bắt buộc của đơn COD vượt ngưỡng (8 triệu, cọc 20%) — NULL = không phải đơn cọc
     tien_coc DECIMAL(19,2) NULL,
+    -- #196: đơn COD không cọc chưa trừ tồn kho (nhân viên xác nhận mới trừ); 0 = đã trừ
+    chua_tru_kho BIT NOT NULL CONSTRAINT DF_hoa_don_chua_tru_kho DEFAULT 0,
 
     ten_nguoi_nhan NVARCHAR(100),
     so_dien_thoai VARCHAR(20),
@@ -1116,8 +1118,9 @@ CREATE TABLE hoa_don
     -- 5 = Đang hoàn hàng (giao thất bại, hàng đang về kho — UC-AD-96 / UC-AD-98), 6 = Đã hoàn hàng (đã nhận lại, cộng tồn),
     -- 7 = Chờ khách lấy (đơn mua tại quầy giao thất bại, hàng giữ ở cửa hàng — UC-AD-99)
     -- 8 = Đang xử lý (đóng gói, sau Đã xác nhận), 9 = Đã giao (giao xong, chờ Hoàn thành) — #188
+    -- 10 = Thiếu hàng - chờ khách chọn, 11 = Đợi hàng về — #196
     CONSTRAINT CK_hoa_don_trang_thai
-        CHECK (trang_thai IN (0,1,2,3,4,5,6,7,8,9))
+        CHECK (trang_thai IN (0,1,2,3,4,5,6,7,8,9,10,11))
 );
 GO
 

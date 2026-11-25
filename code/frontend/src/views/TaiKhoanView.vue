@@ -3,6 +3,7 @@
 // (UC-MH-02) của khách đang đăng nhập. Mọi API gửi token khách; server lấy id khách từ token, không từ client.
 import BrandLogo from '../components/ui/BrandLogo.vue'
 import HuyDonModal from '../components/ui/HuyDonModal.vue'
+import ThieuHangKhach from '../components/ui/ThieuHangKhach.vue'
 import { khachHuyDuoc } from '../utils/huyDon'
 import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed, watch, onMounted } from 'vue'
@@ -516,6 +517,7 @@ onMounted(async () => {
               <button v-if="o.trangThaiCode === TT.DANG_GIAO || o.trangThaiCode === TT.DA_GIAO" class="btn btn-sm btn-primary" @click="daNhan(o)">Đã nhận hàng</button>
               <button v-if="khachHuyDuoc(o)" class="btn btn-sm btn-outline-danger" @click="donHuy = o"><i class="bi bi-x-circle"></i> Hủy đơn</button>
             </div>
+            <ThieuHangKhach :don="o" :token="getToken()" @cap-nhat="taiDonHang" />
             <div v-if="o.trangThaiCode === TT.HOAN_THANH && dongCuaDon(o).length" class="dg-don mt-2">
               <div v-for="d in dongCuaDon(o)" :key="d.idHoaDonChiTiet" class="dg-dong">
                 <div class="small flex-grow-1 text-truncate">
