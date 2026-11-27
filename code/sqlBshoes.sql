@@ -1,4 +1,4 @@
-
+﻿
 USE master;
 GO
 
@@ -627,6 +627,8 @@ CREATE TABLE khach_hang
     gioi_tinh NVARCHAR(10),
     so_dien_thoai VARCHAR(20),
     email VARCHAR(100),
+    /* #198: email đã xác thực bằng OTP / Google — chỉ tính khi trùng email hiện tại (điều kiện dùng COD) */
+    email_da_xac_thuc VARCHAR(100) NULL,
 
     /*
         Tài khoản khách (UC-TK-01): đăng nhập bằng email, so_dien_thoai hoặc ten_dang_nhap (UC-AD-84).

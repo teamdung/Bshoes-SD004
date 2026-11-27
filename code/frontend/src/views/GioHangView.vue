@@ -6,6 +6,7 @@ import { doiChieu } from '../utils/doiChieuGio'
 import { duongDanSanPham } from '../utils/slug'
 import HuyDonModal from '../components/ui/HuyDonModal.vue'
 import ThieuHangKhach from '../components/ui/ThieuHangKhach.vue'
+import XacThucEmail from '../components/ui/XacThucEmail.vue'
 import { khachHuyDuoc } from '../utils/huyDon'
 import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed, watch, onMounted } from 'vue'
@@ -109,19 +110,30 @@ const form = ref({
 // ---- khách đã đăng nhập (UC-MH-01): điền sẵn từ hồ sơ + chọn địa chỉ đã lưu ----
 const { isAuthed, getToken, hetPhien } = useCustomerAuth()
 
-// #166 UC-MH-04: SĐT / tài khoản đã nhiều lần không nhận hàng → ẩn COD, chỉ cho thanh toán trước (server cũng chặn)
+// #166 UC-MH-04 + #198: COD chỉ cho khách đã đăng nhập + email đã xác thực, chưa boom đủ ngưỡng, chưa quá số đơn
+// COD đang mở (theo tài khoản / SĐT / địa chỉ). Không được thì khóa COD kèm lý do (server cũng chặn).
 const codDuoc = ref(true)
+const codLyDo = ref(null)      // null | { lyDo, message }
 let henCod = null
-watch(() => [form.value.soDienThoai, isAuthed.value], ([sdt]) => {
+async function kiemTraCod() {
+  const sdt = form.value.soDienThoai
+  const s = /^0\d{9,10}$/.test((sdt || '').trim()) ? sdt.trim() : null
+  try {
+    const r = await gioHangApi.codDuoc(s, isAuthed.value ? getToken() : null, form.value.diaChi?.trim() || null)
+    codDuoc.value = r.codDuoc !== false
+    codLyDo.value = codDuoc.value ? null : { lyDo: r.lyDo, message: r.message }
+  } catch { codDuoc.value = true; codLyDo.value = null }
+  if (!codDuoc.value && form.value.hinhThucThanhToan === 'COD') form.value.hinhThucThanhToan = 'BANK'
+}
+watch(() => [form.value.soDienThoai, form.value.diaChi, isAuthed.value], () => {
   clearTimeout(henCod)
-  henCod = setTimeout(async () => {
-    const s = /^0\d{9,10}$/.test((sdt || '').trim()) ? sdt.trim() : null
-    if (!s && !isAuthed.value) { codDuoc.value = true; return }
-    try { codDuoc.value = (await gioHangApi.codDuoc(s, isAuthed.value ? getToken() : null)).codDuoc !== false }
-    catch { codDuoc.value = true }
-    if (!codDuoc.value && form.value.hinhThucThanhToan === 'COD') form.value.hinhThucThanhToan = 'BANK'
-  }, 400)
+  henCod = setTimeout(kiemTraCod, 400)
 }, { immediate: true })
+async function daXacThucEmail() {
+  notify('Đã xác thực email — bạn có thể chọn thanh toán khi nhận hàng', 'success')
+  await kiemTraCod()
+  if (codDuoc.value) form.value.hinhThucThanhToan = 'COD'
+}
 const diaChiDaLuu = ref([])
 const idDiaChiChon = ref('')   // '' = tự nhập địa chỉ mới
 function chonDiaChi(id) {
@@ -621,10 +633,15 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             </div>
             <label class="lbl">Thanh toán</label>
             <div class="d-flex gap-3 mb-3 small">
-              <label v-if="codDuoc" class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="COD" v-model="form.hinhThucThanhToan"> Khi nhận hàng (COD)</label>
-              <div v-else class="small text-danger w-100" data-testid="cod-bi-chan"><i class="bi bi-info-circle"></i> Số điện thoại / tài khoản này đã có đơn không nhận hàng nên tạm không dùng được thanh toán khi nhận hàng. Vui lòng chuyển khoản hoặc VNPay.</div>
+              <label class="form-check-label d-flex align-items-center gap-1" :class="{ 'text-muted': !codDuoc }"><input type="radio" class="form-check-input" value="COD" v-model="form.hinhThucThanhToan" :disabled="!codDuoc" data-testid="ht-cod"> Khi nhận hàng (COD)</label>
               <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="BANK" v-model="form.hinhThucThanhToan"> Chuyển khoản (VietQR)</label>
               <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="VNPAY" v-model="form.hinhThucThanhToan"> VNPay</label>
+            </div>
+            <div v-if="codLyDo" class="alert alert-light border py-2 px-3 small mb-3" data-testid="cod-bi-chan">
+              <div><i class="bi bi-info-circle"></i> {{ codLyDo.message }}</div>
+              <router-link v-if="codLyDo.lyDo === 'DANG_NHAP'" class="btn btn-sm btn-outline-primary mt-2" data-testid="cod-dang-nhap"
+                           :to="{ path: '/dang-nhap', query: { redirect: '/gio-hang' } }">Đăng nhập / Đăng ký</router-link>
+              <XacThucEmail v-else-if="codLyDo.lyDo === 'XAC_THUC'" class="mt-2" @xong="daXacThucEmail" />
             </div>
             <div v-if="tienCoc > 0" class="alert alert-warning py-2 px-3 small coc-cod" data-testid="coc-cod">
               <div class="fw-semibold mb-1"><i class="bi bi-shield-lock"></i> Đơn trên {{ vndNguongCoc }} thanh toán khi nhận hàng cần cọc trước {{ chinhSach?.cocCodTyLe }}%</div>

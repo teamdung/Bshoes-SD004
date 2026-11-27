@@ -64,6 +64,15 @@ public class KhachHang {
     @Column(name = "email", length = 100)
     private String email;
 
+    /** #198: email đã xác thực bằng OTP (hoặc Google). Chỉ tính là đã xác thực khi trùng email hiện tại. */
+    @Column(name = "email_da_xac_thuc", length = 100)
+    private String emailDaXacThuc;
+
+    /** #198: email hiện tại đã được xác thực chưa (đổi email thì phải xác thực lại). */
+    public boolean daXacThucEmail() {
+        return email != null && !email.isBlank() && emailDaXacThuc != null && emailDaXacThuc.equalsIgnoreCase(email.trim());
+    }
+
     @Column(name = "mat_khau", length = 255)
     private String matKhau;
 

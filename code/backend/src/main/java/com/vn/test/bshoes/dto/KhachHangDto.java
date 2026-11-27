@@ -23,4 +23,6 @@ public class KhachHangDto {
     // #184: ngày sinh yyyy-MM-dd (không bắt buộc), ảnh đại diện
     private String ngaySinh;
     private String anh;
+    // #198: email hiện tại đã xác thực (OTP / Google) — điều kiện dùng COD
+    private Boolean emailDaXacThuc;
 }

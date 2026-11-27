@@ -1135,12 +1135,12 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (req.getSoDienThoai() == null || req.getSoDienThoai().isBlank()) {
             throw new IllegalArgumentException("Nhập số điện thoại.");
         }
-        // UC-MH-04: SĐT / tài khoản đã boom đủ ngưỡng chỉ được thanh toán trước — kiểm tra trước khi trừ kho.
-        if (boomHangService != null && (req.getHinhThucThanhToan() == null || "COD".equalsIgnoreCase(req.getHinhThucThanhToan().trim()))) {
-            boomHangService.kiemTraCod(req.getIdKhachHang(), req.getSoDienThoai());
-        }
         if (req.getDiaChi() == null || req.getDiaChi().isBlank()) {
             throw new IllegalArgumentException("Nhập địa chỉ nhận hàng.");
+        }
+        // UC-MH-04 + #198: COD — chưa boom đủ ngưỡng, đã đăng nhập + xác thực email, chưa quá số đơn COD đang mở.
+        if (boomHangService != null && (req.getHinhThucThanhToan() == null || "COD".equalsIgnoreCase(req.getHinhThucThanhToan().trim()))) {
+            boomHangService.kiemTraCodDatOnline(req.getIdKhachHang(), req.getSoDienThoai(), req.getDiaChi());
         }
 
         // Đơn online chờ nhân viên xác nhận ở màn Giao hàng; COD nên chưa thu tiền.
@@ -1530,9 +1530,9 @@ public class HoaDonServiceImpl implements HoaDonService {
             throw new IllegalStateException("Đơn trên " + (cocCodRules != null ? cocCodRules.nguong().toBigInteger() : "") + "đ thanh toán khi nhận hàng "
                     + "phải cọc trước " + h.getTienCoc().toBigInteger() + "đ — vui lòng thanh toán tiền cọc.");
         }
-        // UC-MH-04: khách đã boom đủ ngưỡng không đổi sang COD được
+        // UC-MH-04 + #198: cùng điều kiện COD như lúc đặt (đơn này đang là đơn trả trước nên không tự đếm vào)
         if (boomHangService != null) {
-            boomHangService.kiemTraCod(h.getIdKhachHang() != null ? h.getIdKhachHang().getId() : null, h.getSoDienThoai());
+            boomHangService.kiemTraCodDatOnline(h.getIdKhachHang() != null ? h.getIdKhachHang().getId() : null, h.getSoDienThoai(), h.getDiaChi());
         }
         boolean coDong = false;
         for (ThanhToanHoaDon t : thanhToanHoaDonRepository.findByHoaDon(idHoaDon)) {

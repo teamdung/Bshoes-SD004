@@ -54,7 +54,8 @@ public class KhachHangServiceImpl implements KhachHangService {
                 e.getNguoiCapNhat(),
                 e.getNgayCapNhat(),
                 e.getNgaySinh() != null ? e.getNgaySinh().toString() : null,
-                e.getAnh()
+                e.getAnh(),
+                e.daXacThucEmail()
         );
     }
 
@@ -319,6 +320,7 @@ public class KhachHangServiceImpl implements KhachHangService {
                     throw new IllegalStateException("Email này đã liên kết với một tài khoản Google khác");
                 }
                 e.setGoogleSub(googleSub);
+                e.setEmailDaXacThuc(mail);   // #198: Google đã xác thực email này
                 e.setNguoiCapNhat("Google");
                 e.setNgayCapNhat(Instant.now());
                 e = repo.save(e);
@@ -327,12 +329,18 @@ public class KhachHangServiceImpl implements KhachHangService {
                 moi.setTenKhachHang(tenTuGoogle(ten, mail));
                 moi.setEmail(mail);
                 moi.setGoogleSub(googleSub);
+                moi.setEmailDaXacThuc(mail);   // #198
                 moi.setTrangThai(Boolean.TRUE);
                 e = luuMoi(moi, "Đăng nhập Google");
             }
         }
         if (Boolean.TRUE.equals(e.getTrangThaiXoa()) || Boolean.FALSE.equals(e.getTrangThai())) {
             throw new IllegalStateException("Tài khoản đã bị khóa, vui lòng liên hệ cửa hàng");
+        }
+        // #198: tài khoản Google cũ có email trùng email Google → coi là đã xác thực
+        if (!e.daXacThucEmail() && e.getEmail() != null && e.getEmail().trim().equalsIgnoreCase(mail)) {
+            e.setEmailDaXacThuc(mail);
+            e = repo.save(e);
         }
         return toDto(e);
     }

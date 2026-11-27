@@ -6,7 +6,13 @@
         <h4 class="fw-bold mt-2 mb-1">Tạo tài khoản</h4>
         <p class="text-muted small mb-3">Đăng nhập bằng email hoặc số điện thoại — cần ít nhất một trong hai.</p>
 
-        <form @submit.prevent="submit" novalidate>
+        <!-- #198: vừa tạo tài khoản có email → nhập mã xác thực (để dùng COD); bỏ qua được, xác thực sau -->
+        <div v-if="choXacThuc" data-testid="dk-xac-thuc">
+          <div class="alert alert-success py-2 small">Đã tạo tài khoản. Nhập mã 6 số vừa gửi tới email để xác thực — cần để dùng thanh toán khi nhận hàng (COD).</div>
+          <XacThucEmail tu-gui @xong="xongXacThuc" />
+          <button type="button" class="btn btn-link btn-sm px-0 mt-2" data-testid="dk-bo-qua" @click="tiepTuc">Để sau</button>
+        </div>
+        <form v-else @submit.prevent="submit" novalidate>
           <div class="mb-2">
             <label class="form-label small mb-1" for="dk-ten">Họ tên <span class="text-danger">*</span></label>
             <input id="dk-ten" class="form-control" v-model="form.ten" autocomplete="name" />
@@ -59,6 +65,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { authApi } from '../api/auth'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import PasswordInput from '../components/ui/PasswordInput.vue'
+import XacThucEmail from '../components/ui/XacThucEmail.vue'
 import { loiDangKy, loiServer, duongDanQuayLai, MAT_KHAU_TOI_THIEU } from '../utils/taiKhoan'
 
 const route = useRoute()
@@ -69,6 +76,12 @@ const { login } = useCustomerAuth()
 const form = ref({ ten: '', gioiTinh: '', email: '', sdt: '', matKhau: '', nhapLai: '' })
 const error = ref('')
 const dangGui = ref(false)
+const choXacThuc = ref(false)   // #198
+const tiepTuc = () => router.push(duongDanQuayLai(route.query.redirect))
+function xongXacThuc() {
+  choXacThuc.value = false
+  tiepTuc()
+}
 
 async function submit() {
   error.value = loiDangKy(form.value)
@@ -79,7 +92,8 @@ async function submit() {
     await authApi.khachRegister(body)
     // Đăng ký xong đăng nhập luôn bằng chính tên đăng nhập vừa khai.
     await login(body.email?.trim() || body.sdt.trim(), body.matKhau)
-    router.push(duongDanQuayLai(route.query.redirect))
+    if (body.email?.trim()) choXacThuc.value = true   // #198
+    else tiepTuc()
   } catch (err) {
     error.value = loiServer(err, 'Đăng ký thất bại, vui lòng thử lại')
   } finally {
