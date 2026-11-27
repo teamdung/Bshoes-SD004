@@ -280,8 +280,6 @@ CREATE TABLE san_pham
     ten_san_pham NVARCHAR(100) NOT NULL,
     mo_ta NVARCHAR(255),
 
-    thoi_han_bao_hanh INT NOT NULL DEFAULT 12,
-
     ngay_tao DATETIME NOT NULL DEFAULT GETDATE(),
     ngay_cap_nhat DATETIME NOT NULL DEFAULT GETDATE(),
 
@@ -320,10 +318,7 @@ CREATE TABLE san_pham
 
     CONSTRAINT FK_san_pham_xuat_su
         FOREIGN KEY (id_xuat_su)
-        REFERENCES xuat_su(id_xuat_su),
-
-    CONSTRAINT CK_san_pham_bao_hanh
-        CHECK (thoi_han_bao_hanh >= 0)
+        REFERENCES xuat_su(id_xuat_su)
 );
 GO
 
@@ -1474,10 +1469,9 @@ CREATE TABLE phieu_tra_hang
     id_khach_hang INT NULL,
 
     /*
-        0 = Trả hàng
-        1 = Bảo hành
+        0 = Trả hàng (chỉ còn loại này)
     */
-    loai_phieu INT NOT NULL,
+    loai_phieu INT NOT NULL DEFAULT 0,
 
     ngay_yeu_cau DATETIME NOT NULL DEFAULT GETDATE(),
 
@@ -1549,7 +1543,7 @@ CREATE TABLE phieu_tra_hang
         REFERENCES nhan_vien(id_nhan_vien),
 
     CONSTRAINT CK_pt_loai
-        CHECK (loai_phieu IN (0,1)),
+        CHECK (loai_phieu = 0),
 
     CONSTRAINT CK_pt_hinh_thuc
         CHECK
@@ -1628,7 +1622,7 @@ GO
 
 
 /*
-    Bằng chứng khách gửi kèm yêu cầu trả hàng / bảo hành (UC-AD-52):
+    Bằng chứng khách gửi kèm yêu cầu trả hàng (UC-AD-52):
     trả hàng bắt buộc ít nhất 1 ảnh, tối đa 5 ảnh + 1 video ngắn.
     loai: 0 = ảnh, 1 = video
 */
@@ -2517,65 +2511,56 @@ INSERT INTO san_pham
     id_xuat_su,
     ma_san_pham,
     ten_san_pham,
-    mo_ta,
-    thoi_han_bao_hanh
+    mo_ta
 )
 VALUES
 (
     1, 1, 1, 1, 1, 1, 2,
     'SP001',
     N'Nike Air Force 1 White',
-    N'Giày Nike Air Force 1 màu trắng',
-    12
+    N'Giày Nike Air Force 1 màu trắng'
 ),
 (
     1, 1, 5, 1, 1, 1, 2,
     'SP002',
     N'Nike Dunk Low Panda',
-    N'Nike Dunk Low màu Panda',
-    12
+    N'Nike Dunk Low màu Panda'
 ),
 (
     2, 3, 4, 1, 2, 1, 2,
     'SP003',
     N'Nike Air Zoom Pegasus',
-    N'Giày chạy bộ Nike Pegasus',
-    12
+    N'Giày chạy bộ Nike Pegasus'
 ),
 (
     2, 5, 4, 1, 2, 2, 3,
     'SP004',
     N'Adidas Ultraboost',
-    N'Giày chạy bộ Adidas Ultraboost',
-    12
+    N'Giày chạy bộ Adidas Ultraboost'
 ),
 (
     3, 1, 4, 1, 2, 1, 3,
     'SP005',
     N'Nike Mercurial',
-    N'Giày bóng đá Nike Mercurial',
-    12
+    N'Giày bóng đá Nike Mercurial'
 ),
 (
     4, 3, 2, 2, 1, 1, 2,
     'SP006',
     N'Nike Air Jordan 1',
-    N'Giày bóng rổ Air Jordan 1',
-    12
+    N'Giày bóng rổ Air Jordan 1'
 ),
 (
     5, 4, 1, 1, 1, 4, 1,
     'SP007',
     N'Converse Chuck Taylor',
-    N'Giày Converse Chuck Taylor Classic',
-    6
+    N'Giày Converse Chuck Taylor Classic'
 ),
 (
     2, 3, 4, 1, 2, 5, 5,
     'SP008',
     N'New Balance 530',
-    N'New Balance 530 thời trang',
-    12
+    N'New Balance 530 thời trang'
 ),
 -- Hàng chỉ bán qua đặt trước, cọc 15% (UC-AD-31, UC-AD-34).
 -- Tên đặt theo đúng mẫu trong ảnh public/images/shoes.
@@ -2583,43 +2568,37 @@ VALUES
     2, 3, 4, 1, 1, 6, 1,
     'SP009',
     N'Hoka Clifton 9',
-    N'Giày chạy bộ đệm dày, êm cho chạy dài — sắp về, nhận đặt trước',
-    12
+    N'Giày chạy bộ đệm dày, êm cho chạy dài — sắp về, nhận đặt trước'
 ),
 (
     2, 3, 4, 1, 1, 1, 1,
     'SP010',
     N'Nike Pegasus 41',
-    N'Giày chạy hằng ngày đệm ReactX — sắp về, nhận đặt trước',
-    12
+    N'Giày chạy hằng ngày đệm ReactX — sắp về, nhận đặt trước'
 ),
 (
     2, 3, 4, 1, 1, 7, 1,
     'SP011',
     N'On Cloudsurfer',
-    N'Đế CloudTec Phase êm, nhẹ — sắp về, nhận đặt trước',
-    12
+    N'Đế CloudTec Phase êm, nhẹ — sắp về, nhận đặt trước'
 ),
 (
     6, 3, 4, 1, 1, 8, 1,
     'SP012',
     N'Asics Gel-Game FF',
-    N'Giày tennis / pickleball bám sân, đệm GEL — sắp về, nhận đặt trước',
-    6
+    N'Giày tennis / pickleball bám sân, đệm GEL — sắp về, nhận đặt trước'
 ),
 (
     6, 3, 4, 1, 1, 9, 3,
     'SP013',
     N'Babolat Jet Mach 3',
-    N'Giày tennis nhẹ, chuyển hướng nhanh — sắp về, nhận đặt trước',
-    6
+    N'Giày tennis nhẹ, chuyển hướng nhanh — sắp về, nhận đặt trước'
 ),
 (
     2, 3, 4, 1, 1, 3, 1,
     'SP014',
     N'Puma Deviate Nitro 3',
-    N'Giày chạy đệm Nitro, tấm carbon — sắp về, nhận đặt trước',
-    12
+    N'Giày chạy đệm Nitro, tấm carbon — sắp về, nhận đặt trước'
 );
 GO
 
@@ -3153,150 +3132,150 @@ GO
 INSERT INTO san_pham
 (
     id_loai_san_pham, id_chat_lieu, id_kieu_dang, id_kieu_co_giay, id_kieu_day_giay, id_thuong_hieu, id_xuat_su,
-    ma_san_pham, ten_san_pham, mo_ta, thoi_han_bao_hanh
+    ma_san_pham, ten_san_pham, mo_ta
 )
 SELECT l.id_loai_san_pham, cl.id_chat_lieu, kd.id_kieu_dang, cg.id_kieu_co_giay, dg.id_kieu_day_giay, th.id_thuong_hieu, xs.id_xuat_su,
-       v.ma, v.ten, v.mo_ta, v.bh
+       v.ma, v.ten, v.mo_ta
 FROM (VALUES
-('SP015', N'Biti''s Hunter', N'Giày sneaker Biti''s Hunter — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
-('SP016', N'Vans Old Skool', N'Giày sneaker Vans Old Skool — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH024', 'XS004'),
-('SP017', N'Converse Chuck 70 At-Cx', N'Giày sneaker Converse Chuck 70 At-Cx — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
-('SP018', N'Anta Basic', N'Giày sneaker Anta Basic — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH017', 'XS003'),
-('SP019', N'Li-Ning Sportlife Platform Unisex', N'Giày thời trang unisex Li-Ning dòng Sportlife (mã AGCW377) — đế cao tôn dáng, đế giữa siêu nhẹ, viền cao su bám tốt', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH018', 'XS003'),
-('SP020', N'K-Swiss Mellow', N'Giày sneaker K-Swiss Mellow — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
-('SP021', N'Biti''s Hunter Neo', N'Giày sneaker Biti''s Hunter Neo — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
-('SP022', N'Vans Range Brz Mesh', N'Giày sneaker Vans Range Brz Mesh — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH024', 'XS004'),
-('SP023', N'Converse Run Star Motion Canvas Platform Foundational', N'Giày sneaker Converse Run Star Motion Canvas Platform Foundational — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
-('SP024', N'Anta Sunny Wind V2', N'Giày sneaker Anta Sunny Wind V2 — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH017', 'XS003'),
-('SP025', N'Li-Ning Soft Go 3 V3', N'Giày sneaker Li-Ning Soft Go 3 V3 — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH018', 'XS003'),
-('SP026', N'K-Swiss Court Tiebreak II', N'Giày sneaker K-Swiss Court Tiebreak II — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
-('SP027', N'Biti''s Hunter Nova', N'Giày sneaker Biti''s Hunter Nova — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
-('SP028', N'Vans Rowley Classic', N'Giày sneaker Vans Rowley Classic — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH024', 'XS004'),
-('SP029', N'Converse Run Star Motion Canvas Platform Seasonal Color', N'Giày sneaker Converse Run Star Motion Canvas Platform Seasonal Color — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
-('SP030', N'Anta Light Breeze', N'Giày sneaker Anta Light Breeze — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH017', 'XS003'),
-('SP031', N'Li-Ning Sportlife Platform Nam', N'Giày thời trang nam Li-Ning dòng Sportlife (mã AGCW037) — đế cao tôn dáng, đế giữa siêu nhẹ, dây dẹt ít tuột', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH018', 'XS003'),
-('SP032', N'K-Swiss Court Palisades', N'Giày sneaker K-Swiss Court Palisades — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
-('SP033', N'Biti''s Hunter Street', N'Giày sneaker Biti''s Hunter Street — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
-('SP034', N'Vans Old Skool 2-Tone', N'Giày sneaker Vans Old Skool 2-Tone — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH024', 'XS004'),
-('SP035', N'Converse Run Star Hike Twisted Classic Foundational Canvas', N'Giày sneaker Converse Run Star Hike Twisted Classic Foundational Canvas — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
-('SP036', N'Anta Vitality', N'Giày sneaker Anta Vitality — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH017', 'XS003'),
-('SP037', N'Li-Ning Common 80S', N'Giày sneaker Li-Ning Common 80S — phong cách đường phố, êm chân cả ngày', 12, 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH018', 'XS003'),
-('SP038', N'Kamito Flyrun', N'Giày chạy bộ Kamito Flyrun — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH011', 'XS001'),
-('SP039', N'Anta Cloud Journey', N'Giày chạy bộ Anta Cloud Journey — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
-('SP040', N'Li-Ning Super Light 23', N'Giày chạy bộ Li-Ning Super Light 23 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
-('SP041', N'Kamito Magic Run', N'Giày chạy bộ Kamito Magic Run — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH011', 'XS001'),
-('SP042', N'Anta PG7 Travel V2', N'Giày chạy bộ Anta PG7 Travel V2 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
-('SP043', N'Li-Ning Infinity 6', N'Giày chạy bộ Li-Ning Infinity 6 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
-('SP044', N'Kamito TM Legend', N'Giày chạy bộ Kamito TM Legend — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH011', 'XS001'),
-('SP045', N'Anta PG7 Journey', N'Giày chạy bộ Anta PG7 Journey — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
-('SP046', N'Li-Ning Chaoying', N'Giày chạy bộ Li-Ning Chaoying — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
-('SP047', N'Anta PG7 Travel', N'Giày chạy bộ Anta PG7 Travel — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
-('SP048', N'Li-Ning Feidian 6 Challenger', N'Giày chạy bộ Li-Ning Feidian 6 Challenger — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
-('SP049', N'Anta City Commuting', N'Giày chạy bộ Anta City Commuting — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
-('SP050', N'Li-Ning Chaoying Pro', N'Giày chạy bộ Li-Ning Chaoying Pro — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
-('SP051', N'Anta C202 7', N'Giày chạy bộ Anta C202 7 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
-('SP052', N'Li-Ning Chitu 9 Pro', N'Giày chạy bộ Li-Ning Chitu 9 Pro — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
-('SP053', N'Anta PG7 Travel 3', N'Giày chạy bộ Anta PG7 Travel 3 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
-('SP054', N'Li-Ning Infinity 5', N'Giày chạy bộ Li-Ning Infinity 5 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
-('SP055', N'Anta PG7 Journey 3', N'Giày chạy bộ Anta PG7 Journey 3 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
-('SP056', N'Li-Ning Jinghong Comfy', N'Giày chạy bộ Li-Ning Jinghong Comfy — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
-('SP057', N'Anta Zone 2 90', N'Giày chạy bộ Anta Zone 2 90 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
-('SP058', N'Li-Ning Chitu 9', N'Giày chạy bộ Li-Ning Chitu 9 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
-('SP059', N'Anta Light Cloud', N'Giày chạy bộ Anta Light Cloud — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
-('SP060', N'Li-Ning Feidian 5', N'Giày chạy bộ Li-Ning Feidian 5 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 12, 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
-('SP061', N'Kamito Artista KL TF', N'Giày bóng đá Kamito Artista KL TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
-('SP062', N'Zocker Inspire Pro Gen 2', N'Giày bóng đá Zocker Inspire Pro Gen 2 — đế bám sân, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH012', 'XS001'),
-('SP063', N'Nike Tiempo Maestro Academy MG', N'Giày bóng đá Nike Tiempo Maestro Academy MG — đế MG đa mặt sân, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH001', 'XS004'),
-('SP064', N'adidas F50 Hyperfast Elite FG', N'Giày bóng đá adidas F50 Hyperfast Elite FG — đế FG cho sân cỏ tự nhiên, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH002', 'XS004'),
-('SP065', N'Puma Ultra Ultimate Cage TT', N'Giày bóng đá Puma Ultra Ultimate Cage TT — đế TT cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH003', 'XS004'),
-('SP066', N'Mizuno Morelia Neo V Pro TF', N'Giày bóng đá Mizuno Morelia Neo V Pro TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH013', 'XS005'),
-('SP067', N'Kelme V-MACH 3.0.4 TF', N'Giày bóng đá Kelme V-MACH 3.0.4 TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH014', 'XS003'),
-('SP068', N'Joma Top Flex 2602 IN', N'Giày bóng đá Joma Top Flex 2602 IN — đế IN cho sân futsal trong nhà, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH015', 'XS003'),
-('SP069', N'Asics DS Light Club TF', N'Giày bóng đá Asics DS Light Club TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH008', 'XS002'),
-('SP070', N'X Munich Prisma 25 Verde', N'Giày bóng đá X Munich Prisma 25 Verde — đế bám sân, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH016', 'XS003'),
-('SP071', N'Kamito Artista Pro TF', N'Giày bóng đá Kamito Artista Pro TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
-('SP072', N'Zocker Winner Energy Gen II', N'Giày bóng đá Zocker Winner Energy Gen II — đế bám sân, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH012', 'XS001'),
-('SP073', N'Nike Mercurial Superfly 11 Academy TF', N'Giày bóng đá Nike Mercurial Superfly 11 Academy TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH001', 'XS004'),
-('SP074', N'adidas F50 Hyperfast League TF', N'Giày bóng đá adidas F50 Hyperfast League TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH002', 'XS004'),
-('SP075', N'Puma Ultra Match TT', N'Giày bóng đá Puma Ultra Match TT — đế TT cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH003', 'XS004'),
-('SP076', N'Mizuno Morelia Sala Beta Japan TF', N'Giày bóng đá Mizuno Morelia Sala Beta Japan TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH013', 'XS005'),
-('SP077', N'Kelme Flash 6.0.4 TF', N'Giày bóng đá Kelme Flash 6.0.4 TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH014', 'XS003'),
-('SP078', N'Joma Top Flex Rebound IN 2632', N'Giày bóng đá Joma Top Flex Rebound IN 2632 — đế IN cho sân futsal trong nhà, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH015', 'XS003'),
-('SP079', N'Asics Calcetto WD 9 IC', N'Giày bóng đá Asics Calcetto WD 9 IC — đế IC cho sân futsal trong nhà, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH008', 'XS002'),
-('SP080', N'X Munich Prisma 23 Amarillo', N'Giày bóng đá X Munich Prisma 23 Amarillo — đế bám sân, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH016', 'XS003'),
-('SP081', N'Kamito Artista 2 KL TF Classic', N'Giày bóng đá Kamito Artista 2 KL TF Classic — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
-('SP082', N'Zocker Winner Energy', N'Giày bóng đá Zocker Winner Energy — đế bám sân, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH012', 'XS001'),
-('SP083', N'Nike Mercurial Vapor 17 Pro TF', N'Giày bóng đá Nike Mercurial Vapor 17 Pro TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 12, 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH001', 'XS004'),
-('SP084', N'Anta KT BM', N'Giày bóng rổ Anta KT BM — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH017', 'XS003'),
-('SP085', N'Li-Ning BADFIVE 5', N'Giày bóng rổ Li-Ning BADFIVE 5 (mã ABFV025) — cổ giữa nhẹ, nảy tốt với đệm Light Foam Plus, hợp sân ngoài trời', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH018', 'XS003'),
-('SP086', N'361° Zen VIII', N'Giày bóng rổ 361° Zen VIII — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH020', 'XS003'),
-('SP087', N'Rigorer Rebound 1', N'Giày bóng rổ Rigorer Rebound 1 — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH019', 'XS003'),
-('SP088', N'AND1 Attack 4.0 Racer SE', N'Giày bóng rổ AND1 Attack 4.0 Racer SE — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH021', 'XS003'),
-('SP089', N'Anta Shock Wave 8', N'Giày bóng rổ Anta Shock Wave 8 — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH017', 'XS003'),
-('SP090', N'Li-Ning Way of Wade 11', N'Giày bóng rổ Li-Ning Way of Wade 11 — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH018', 'XS003'),
-('SP091', N'361° Joker 2', N'Giày bóng rổ 361° Joker 2 — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH020', 'XS003'),
-('SP092', N'Rigorer BP1', N'Giày bóng rổ Rigorer BP1 — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH019', 'XS003'),
-('SP093', N'AND1 Mad Game Pro', N'Giày bóng rổ AND1 Mad Game Pro — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH021', 'XS003'),
-('SP094', N'Anta Light Cavalry 10', N'Giày bóng rổ Anta Light Cavalry 10 — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH017', 'XS003'),
-('SP095', N'Li-Ning Wade 808 6 Ultra', N'Giày bóng rổ Li-Ning Wade 808 6 Ultra — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH018', 'XS003'),
-('SP096', N'361° AG 6', N'Giày bóng rổ 361° AG 6 — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH020', 'XS003'),
-('SP097', N'Rigorer AR Battle 2', N'Giày bóng rổ Rigorer AR Battle 2 — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH019', 'XS003'),
-('SP098', N'AND1 Attack 4.0', N'Giày bóng rổ AND1 Attack 4.0 — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH021', 'XS003'),
-('SP099', N'Anta Shock Wave 7.0 Pro', N'Giày bóng rổ Anta Shock Wave 7.0 Pro — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH017', 'XS003'),
-('SP100', N'Li-Ning Wade 808 6 Ultra Fear', N'Giày bóng rổ Li-Ning Wade 808 6 Ultra Fear — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH018', 'XS003'),
-('SP101', N'361° Nikola Jokic Joker 1', N'Giày bóng rổ 361° Nikola Jokic Joker 1 — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH020', 'XS003'),
-('SP102', N'Rigorer AR1', N'Giày bóng rổ Rigorer AR1 — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH019', 'XS003'),
-('SP103', N'AND1 Tai Chi', N'Giày bóng rổ AND1 Tai Chi — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH021', 'XS003'),
-('SP104', N'Anta Kai 2 Team', N'Giày bóng rổ Anta Kai 2 Team — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH017', 'XS003'),
-('SP105', N'Li-Ning Wade Shadow 7 Mismatch', N'Giày bóng rổ Li-Ning Wade Shadow 7 Mismatch — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH018', 'XS003'),
-('SP106', N'361° Shuffle 2', N'Giày bóng rổ 361° Shuffle 2 — đệm dày, cổ ôm, bám sân khi đổi hướng', 12, 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH020', 'XS003'),
-('SP107', N'Biti''s Eros', N'Giày Biti''s Eros — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
-('SP108', N'Kamito Novastep', N'Giày Kamito Novastep — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH011', 'XS001'),
-('SP109', N'Converse Chuck Taylor All Star Classic Low Top', N'Giày Converse Chuck Taylor All Star Classic Low Top — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL004', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
-('SP110', N'Vans Authentic', N'Giày Vans Authentic — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL004', 'KD001', 'CG001', 'DG001', 'TH024', 'XS004'),
-('SP111', N'K-Swiss Classic Pro', N'Giày K-Swiss Classic Pro — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
-('SP112', N'Biti''s Crewmate', N'Giày Biti''s Crewmate — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
-('SP113', N'Kamito LS01 Lifestyle', N'Giày life style Kamito LS01 — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH011', 'XS001'),
-('SP114', N'Converse Chuck Taylor All Star', N'Giày Converse Chuck Taylor All Star — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL004', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
-('SP115', N'Vans Slip On', N'Giày Vans Slip On — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL004', 'KD003', 'CG001', 'DG004', 'TH024', 'XS004'),
-('SP116', N'K-Swiss Classic VN', N'Giày K-Swiss Classic VN — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
-('SP117', N'Biti''s Soulmate', N'Giày Biti''s Soulmate — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
-('SP118', N'Kamito LS03 Lifestyle', N'Giày thể thao life style Kamito LS03 — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH011', 'XS001'),
-('SP119', N'Converse Chuck Taylor All Star Move', N'Giày Converse Chuck Taylor All Star Move — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL004', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
-('SP120', N'Vans Authentic 44 DX Anaheim Factory', N'Giày Vans Authentic 44 DX Anaheim Factory — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL004', 'KD001', 'CG001', 'DG001', 'TH024', 'XS004'),
-('SP121', N'K-Swiss Ksrc Classic 66 NXT', N'Giày K-Swiss Ksrc Classic 66 NXT — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
-('SP122', N'Biti''s Êmbrace', N'Giày Biti''s Êmbrace — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
-('SP123', N'Kamito LS04 Lifestyle', N'Giày life style Kamito LS04 — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH011', 'XS001'),
-('SP124', N'Converse Chuck Taylor All Star 1970s Hi Top', N'Giày Converse Chuck Taylor All Star 1970s Hi Top — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL004', 'KD002', 'CG002', 'DG001', 'TH004', 'XS004'),
-('SP125', N'Vans Classic Slip-On', N'Giày Vans Classic Slip-On — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL004', 'KD003', 'CG001', 'DG004', 'TH024', 'XS004'),
-('SP126', N'K-Swiss Classic VN VLC', N'Giày K-Swiss Classic VN VLC — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
-('SP127', N'Converse Chuck Taylor All Star 1970s Low Top', N'Giày Converse Chuck Taylor All Star 1970s Low Top — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL004', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
-('SP128', N'Vans Lx Classic Slip-On 98', N'Giày Vans Lx Classic Slip-On 98 — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL004', 'KD003', 'CG001', 'DG004', 'TH024', 'XS004'),
-('SP129', N'K-Swiss Lozan Klub SDE', N'Giày K-Swiss Lozan Klub SDE — đi hằng ngày, nhẹ, dễ phối đồ', 6, 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
-('SP130', N'Kamito Alpha', N'Giày pickleball Kamito Alpha — đế bám sân, chống lật cổ chân', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
-('SP131', N'K-Swiss Hypercourt Express 2', N'Giày tennis / pickleball K-Swiss Hypercourt Express 2 — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH022', 'XS003'),
-('SP132', N'Wilson Intrigue Pro', N'Giày tennis / pickleball Wilson Intrigue Pro — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH023', 'XS003'),
-('SP133', N'Li-Ning Secure Pro', N'Giày tennis / pickleball Li-Ning Secure Pro — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH018', 'XS003'),
-('SP134', N'Kamito Baseline', N'Giày pickleball Kamito Baseline — đế bám sân, chống lật cổ chân', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
-('SP135', N'K-Swiss Speedex', N'Giày tennis / pickleball K-Swiss Speedex — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH022', 'XS003'),
-('SP136', N'Wilson Intrigue Tour', N'Giày tennis / pickleball Wilson Intrigue Tour — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH023', 'XS003'),
-('SP137', N'Li-Ning Sortie Pro', N'Giày tennis / pickleball Li-Ning Sortie Pro — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH018', 'XS003'),
-('SP138', N'Kamito Ace', N'Giày pickleball Kamito Ace — đế bám sân, chống lật cổ chân', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
-('SP139', N'K-Swiss Ultrashot 4', N'Giày tennis / pickleball K-Swiss Ultrashot 4 — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH022', 'XS003'),
-('SP140', N'Wilson Rush Pro 5', N'Giày tennis / pickleball Wilson Rush Pro 5 — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH023', 'XS003'),
-('SP141', N'Li-Ning Sortie SE', N'Giày tennis / pickleball Li-Ning Sortie SE — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH018', 'XS003'),
-('SP142', N'Kamito Voltage Pro', N'Giày pickleball Kamito Voltage Pro — đế bám sân, chống lật cổ chân', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
-('SP143', N'K-Swiss Ultrashot Light 2', N'Giày tennis / pickleball K-Swiss Ultrashot Light 2 — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH022', 'XS003'),
-('SP144', N'Wilson Rush Tour 5', N'Giày tennis / pickleball Wilson Rush Tour 5 — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH023', 'XS003'),
-('SP145', N'Li-Ning Hard King', N'Giày tennis / pickleball Li-Ning Hard King — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH018', 'XS003'),
-('SP146', N'Kamito All Court V2', N'Giày pickleball Kamito All Court V2 — đế bám sân, chống lật cổ chân', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
-('SP147', N'K-Swiss Ultracourt Club', N'Giày tennis / pickleball K-Swiss Ultracourt Club — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH022', 'XS003'),
-('SP148', N'Wilson Rush Lite 5', N'Giày tennis / pickleball Wilson Rush Lite 5 — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH023', 'XS003'),
-('SP149', N'Li-Ning Secure Pro 2026', N'Giày tennis / pickleball Li-Ning Secure Pro bản 2026 (mã ATAV003) — êm nhẹ, nảy tốt, mũi chống va chạm, đế bền cho sân cứng', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH018', 'XS003'),
-('SP150', N'Kamito Brillant V2', N'Giày pickleball Kamito Brillant V2 — đế bám sân, chống lật cổ chân', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
-('SP151', N'K-Swiss Ultrashot Light', N'Giày tennis / pickleball K-Swiss Ultrashot Light — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH022', 'XS003'),
-('SP152', N'Wilson Courtglide', N'Giày tennis / pickleball Wilson Courtglide — đế bền cho sân cứng, chuyển hướng nhanh', 12, 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH023', 'XS003')
-) AS v(ma, ten, mo_ta, bh, loai, cl, kd, cg, dg, th, xs)
+('SP015', N'Biti''s Hunter', N'Giày sneaker Biti''s Hunter — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
+('SP016', N'Vans Old Skool', N'Giày sneaker Vans Old Skool — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH024', 'XS004'),
+('SP017', N'Converse Chuck 70 At-Cx', N'Giày sneaker Converse Chuck 70 At-Cx — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
+('SP018', N'Anta Basic', N'Giày sneaker Anta Basic — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH017', 'XS003'),
+('SP019', N'Li-Ning Sportlife Platform Unisex', N'Giày thời trang unisex Li-Ning dòng Sportlife (mã AGCW377) — đế cao tôn dáng, đế giữa siêu nhẹ, viền cao su bám tốt', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH018', 'XS003'),
+('SP020', N'K-Swiss Mellow', N'Giày sneaker K-Swiss Mellow — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
+('SP021', N'Biti''s Hunter Neo', N'Giày sneaker Biti''s Hunter Neo — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
+('SP022', N'Vans Range Brz Mesh', N'Giày sneaker Vans Range Brz Mesh — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH024', 'XS004'),
+('SP023', N'Converse Run Star Motion Canvas Platform Foundational', N'Giày sneaker Converse Run Star Motion Canvas Platform Foundational — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
+('SP024', N'Anta Sunny Wind V2', N'Giày sneaker Anta Sunny Wind V2 — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH017', 'XS003'),
+('SP025', N'Li-Ning Soft Go 3 V3', N'Giày sneaker Li-Ning Soft Go 3 V3 — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH018', 'XS003'),
+('SP026', N'K-Swiss Court Tiebreak II', N'Giày sneaker K-Swiss Court Tiebreak II — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
+('SP027', N'Biti''s Hunter Nova', N'Giày sneaker Biti''s Hunter Nova — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
+('SP028', N'Vans Rowley Classic', N'Giày sneaker Vans Rowley Classic — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH024', 'XS004'),
+('SP029', N'Converse Run Star Motion Canvas Platform Seasonal Color', N'Giày sneaker Converse Run Star Motion Canvas Platform Seasonal Color — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
+('SP030', N'Anta Light Breeze', N'Giày sneaker Anta Light Breeze — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH017', 'XS003'),
+('SP031', N'Li-Ning Sportlife Platform Nam', N'Giày thời trang nam Li-Ning dòng Sportlife (mã AGCW037) — đế cao tôn dáng, đế giữa siêu nhẹ, dây dẹt ít tuột', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH018', 'XS003'),
+('SP032', N'K-Swiss Court Palisades', N'Giày sneaker K-Swiss Court Palisades — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
+('SP033', N'Biti''s Hunter Street', N'Giày sneaker Biti''s Hunter Street — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
+('SP034', N'Vans Old Skool 2-Tone', N'Giày sneaker Vans Old Skool 2-Tone — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH024', 'XS004'),
+('SP035', N'Converse Run Star Hike Twisted Classic Foundational Canvas', N'Giày sneaker Converse Run Star Hike Twisted Classic Foundational Canvas — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
+('SP036', N'Anta Vitality', N'Giày sneaker Anta Vitality — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH017', 'XS003'),
+('SP037', N'Li-Ning Common 80S', N'Giày sneaker Li-Ning Common 80S — phong cách đường phố, êm chân cả ngày', 'LSP001', 'CL001', 'KD001', 'CG001', 'DG001', 'TH018', 'XS003'),
+('SP038', N'Kamito Flyrun', N'Giày chạy bộ Kamito Flyrun — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH011', 'XS001'),
+('SP039', N'Anta Cloud Journey', N'Giày chạy bộ Anta Cloud Journey — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
+('SP040', N'Li-Ning Super Light 23', N'Giày chạy bộ Li-Ning Super Light 23 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
+('SP041', N'Kamito Magic Run', N'Giày chạy bộ Kamito Magic Run — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH011', 'XS001'),
+('SP042', N'Anta PG7 Travel V2', N'Giày chạy bộ Anta PG7 Travel V2 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
+('SP043', N'Li-Ning Infinity 6', N'Giày chạy bộ Li-Ning Infinity 6 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
+('SP044', N'Kamito TM Legend', N'Giày chạy bộ Kamito TM Legend — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH011', 'XS001'),
+('SP045', N'Anta PG7 Journey', N'Giày chạy bộ Anta PG7 Journey — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
+('SP046', N'Li-Ning Chaoying', N'Giày chạy bộ Li-Ning Chaoying — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
+('SP047', N'Anta PG7 Travel', N'Giày chạy bộ Anta PG7 Travel — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
+('SP048', N'Li-Ning Feidian 6 Challenger', N'Giày chạy bộ Li-Ning Feidian 6 Challenger — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
+('SP049', N'Anta City Commuting', N'Giày chạy bộ Anta City Commuting — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
+('SP050', N'Li-Ning Chaoying Pro', N'Giày chạy bộ Li-Ning Chaoying Pro — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
+('SP051', N'Anta C202 7', N'Giày chạy bộ Anta C202 7 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
+('SP052', N'Li-Ning Chitu 9 Pro', N'Giày chạy bộ Li-Ning Chitu 9 Pro — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
+('SP053', N'Anta PG7 Travel 3', N'Giày chạy bộ Anta PG7 Travel 3 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
+('SP054', N'Li-Ning Infinity 5', N'Giày chạy bộ Li-Ning Infinity 5 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
+('SP055', N'Anta PG7 Journey 3', N'Giày chạy bộ Anta PG7 Journey 3 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
+('SP056', N'Li-Ning Jinghong Comfy', N'Giày chạy bộ Li-Ning Jinghong Comfy — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
+('SP057', N'Anta Zone 2 90', N'Giày chạy bộ Anta Zone 2 90 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
+('SP058', N'Li-Ning Chitu 9', N'Giày chạy bộ Li-Ning Chitu 9 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
+('SP059', N'Anta Light Cloud', N'Giày chạy bộ Anta Light Cloud — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH017', 'XS003'),
+('SP060', N'Li-Ning Feidian 5', N'Giày chạy bộ Li-Ning Feidian 5 — đệm êm, nhẹ, thoáng khí cho chạy hằng ngày', 'LSP002', 'CL003', 'KD004', 'CG001', 'DG002', 'TH018', 'XS003'),
+('SP061', N'Kamito Artista KL TF', N'Giày bóng đá Kamito Artista KL TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
+('SP062', N'Zocker Inspire Pro Gen 2', N'Giày bóng đá Zocker Inspire Pro Gen 2 — đế bám sân, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH012', 'XS001'),
+('SP063', N'Nike Tiempo Maestro Academy MG', N'Giày bóng đá Nike Tiempo Maestro Academy MG — đế MG đa mặt sân, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH001', 'XS004'),
+('SP064', N'adidas F50 Hyperfast Elite FG', N'Giày bóng đá adidas F50 Hyperfast Elite FG — đế FG cho sân cỏ tự nhiên, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH002', 'XS004'),
+('SP065', N'Puma Ultra Ultimate Cage TT', N'Giày bóng đá Puma Ultra Ultimate Cage TT — đế TT cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH003', 'XS004'),
+('SP066', N'Mizuno Morelia Neo V Pro TF', N'Giày bóng đá Mizuno Morelia Neo V Pro TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH013', 'XS005'),
+('SP067', N'Kelme V-MACH 3.0.4 TF', N'Giày bóng đá Kelme V-MACH 3.0.4 TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH014', 'XS003'),
+('SP068', N'Joma Top Flex 2602 IN', N'Giày bóng đá Joma Top Flex 2602 IN — đế IN cho sân futsal trong nhà, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH015', 'XS003'),
+('SP069', N'Asics DS Light Club TF', N'Giày bóng đá Asics DS Light Club TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH008', 'XS002'),
+('SP070', N'X Munich Prisma 25 Verde', N'Giày bóng đá X Munich Prisma 25 Verde — đế bám sân, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH016', 'XS003'),
+('SP071', N'Kamito Artista Pro TF', N'Giày bóng đá Kamito Artista Pro TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
+('SP072', N'Zocker Winner Energy Gen II', N'Giày bóng đá Zocker Winner Energy Gen II — đế bám sân, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH012', 'XS001'),
+('SP073', N'Nike Mercurial Superfly 11 Academy TF', N'Giày bóng đá Nike Mercurial Superfly 11 Academy TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH001', 'XS004'),
+('SP074', N'adidas F50 Hyperfast League TF', N'Giày bóng đá adidas F50 Hyperfast League TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH002', 'XS004'),
+('SP075', N'Puma Ultra Match TT', N'Giày bóng đá Puma Ultra Match TT — đế TT cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH003', 'XS004'),
+('SP076', N'Mizuno Morelia Sala Beta Japan TF', N'Giày bóng đá Mizuno Morelia Sala Beta Japan TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH013', 'XS005'),
+('SP077', N'Kelme Flash 6.0.4 TF', N'Giày bóng đá Kelme Flash 6.0.4 TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH014', 'XS003'),
+('SP078', N'Joma Top Flex Rebound IN 2632', N'Giày bóng đá Joma Top Flex Rebound IN 2632 — đế IN cho sân futsal trong nhà, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH015', 'XS003'),
+('SP079', N'Asics Calcetto WD 9 IC', N'Giày bóng đá Asics Calcetto WD 9 IC — đế IC cho sân futsal trong nhà, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH008', 'XS002'),
+('SP080', N'X Munich Prisma 23 Amarillo', N'Giày bóng đá X Munich Prisma 23 Amarillo — đế bám sân, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH016', 'XS003'),
+('SP081', N'Kamito Artista 2 KL TF Classic', N'Giày bóng đá Kamito Artista 2 KL TF Classic — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
+('SP082', N'Zocker Winner Energy', N'Giày bóng đá Zocker Winner Energy — đế bám sân, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH012', 'XS001'),
+('SP083', N'Nike Mercurial Vapor 17 Pro TF', N'Giày bóng đá Nike Mercurial Vapor 17 Pro TF — đế TF cho sân cỏ nhân tạo, ôm chân, kiểm soát bóng tốt', 'LSP003', 'CL001', 'KD004', 'CG001', 'DG001', 'TH001', 'XS004'),
+('SP084', N'Anta KT BM', N'Giày bóng rổ Anta KT BM — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH017', 'XS003'),
+('SP085', N'Li-Ning BADFIVE 5', N'Giày bóng rổ Li-Ning BADFIVE 5 (mã ABFV025) — cổ giữa nhẹ, nảy tốt với đệm Light Foam Plus, hợp sân ngoài trời', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH018', 'XS003'),
+('SP086', N'361° Zen VIII', N'Giày bóng rổ 361° Zen VIII — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH020', 'XS003'),
+('SP087', N'Rigorer Rebound 1', N'Giày bóng rổ Rigorer Rebound 1 — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH019', 'XS003'),
+('SP088', N'AND1 Attack 4.0 Racer SE', N'Giày bóng rổ AND1 Attack 4.0 Racer SE — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH021', 'XS003'),
+('SP089', N'Anta Shock Wave 8', N'Giày bóng rổ Anta Shock Wave 8 — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH017', 'XS003'),
+('SP090', N'Li-Ning Way of Wade 11', N'Giày bóng rổ Li-Ning Way of Wade 11 — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH018', 'XS003'),
+('SP091', N'361° Joker 2', N'Giày bóng rổ 361° Joker 2 — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH020', 'XS003'),
+('SP092', N'Rigorer BP1', N'Giày bóng rổ Rigorer BP1 — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH019', 'XS003'),
+('SP093', N'AND1 Mad Game Pro', N'Giày bóng rổ AND1 Mad Game Pro — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH021', 'XS003'),
+('SP094', N'Anta Light Cavalry 10', N'Giày bóng rổ Anta Light Cavalry 10 — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH017', 'XS003'),
+('SP095', N'Li-Ning Wade 808 6 Ultra', N'Giày bóng rổ Li-Ning Wade 808 6 Ultra — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH018', 'XS003'),
+('SP096', N'361° AG 6', N'Giày bóng rổ 361° AG 6 — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH020', 'XS003'),
+('SP097', N'Rigorer AR Battle 2', N'Giày bóng rổ Rigorer AR Battle 2 — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH019', 'XS003'),
+('SP098', N'AND1 Attack 4.0', N'Giày bóng rổ AND1 Attack 4.0 — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH021', 'XS003'),
+('SP099', N'Anta Shock Wave 7.0 Pro', N'Giày bóng rổ Anta Shock Wave 7.0 Pro — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH017', 'XS003'),
+('SP100', N'Li-Ning Wade 808 6 Ultra Fear', N'Giày bóng rổ Li-Ning Wade 808 6 Ultra Fear — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH018', 'XS003'),
+('SP101', N'361° Nikola Jokic Joker 1', N'Giày bóng rổ 361° Nikola Jokic Joker 1 — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH020', 'XS003'),
+('SP102', N'Rigorer AR1', N'Giày bóng rổ Rigorer AR1 — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH019', 'XS003'),
+('SP103', N'AND1 Tai Chi', N'Giày bóng rổ AND1 Tai Chi — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH021', 'XS003'),
+('SP104', N'Anta Kai 2 Team', N'Giày bóng rổ Anta Kai 2 Team — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH017', 'XS003'),
+('SP105', N'Li-Ning Wade Shadow 7 Mismatch', N'Giày bóng rổ Li-Ning Wade Shadow 7 Mismatch — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH018', 'XS003'),
+('SP106', N'361° Shuffle 2', N'Giày bóng rổ 361° Shuffle 2 — đệm dày, cổ ôm, bám sân khi đổi hướng', 'LSP004', 'CL003', 'KD004', 'CG003', 'DG001', 'TH020', 'XS003'),
+('SP107', N'Biti''s Eros', N'Giày Biti''s Eros — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
+('SP108', N'Kamito Novastep', N'Giày Kamito Novastep — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH011', 'XS001'),
+('SP109', N'Converse Chuck Taylor All Star Classic Low Top', N'Giày Converse Chuck Taylor All Star Classic Low Top — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL004', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
+('SP110', N'Vans Authentic', N'Giày Vans Authentic — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL004', 'KD001', 'CG001', 'DG001', 'TH024', 'XS004'),
+('SP111', N'K-Swiss Classic Pro', N'Giày K-Swiss Classic Pro — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
+('SP112', N'Biti''s Crewmate', N'Giày Biti''s Crewmate — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
+('SP113', N'Kamito LS01 Lifestyle', N'Giày life style Kamito LS01 — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH011', 'XS001'),
+('SP114', N'Converse Chuck Taylor All Star', N'Giày Converse Chuck Taylor All Star — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL004', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
+('SP115', N'Vans Slip On', N'Giày Vans Slip On — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL004', 'KD003', 'CG001', 'DG004', 'TH024', 'XS004'),
+('SP116', N'K-Swiss Classic VN', N'Giày K-Swiss Classic VN — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
+('SP117', N'Biti''s Soulmate', N'Giày Biti''s Soulmate — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
+('SP118', N'Kamito LS03 Lifestyle', N'Giày thể thao life style Kamito LS03 — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH011', 'XS001'),
+('SP119', N'Converse Chuck Taylor All Star Move', N'Giày Converse Chuck Taylor All Star Move — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL004', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
+('SP120', N'Vans Authentic 44 DX Anaheim Factory', N'Giày Vans Authentic 44 DX Anaheim Factory — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL004', 'KD001', 'CG001', 'DG001', 'TH024', 'XS004'),
+('SP121', N'K-Swiss Ksrc Classic 66 NXT', N'Giày K-Swiss Ksrc Classic 66 NXT — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
+('SP122', N'Biti''s Êmbrace', N'Giày Biti''s Êmbrace — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH010', 'XS001'),
+('SP123', N'Kamito LS04 Lifestyle', N'Giày life style Kamito LS04 — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH011', 'XS001'),
+('SP124', N'Converse Chuck Taylor All Star 1970s Hi Top', N'Giày Converse Chuck Taylor All Star 1970s Hi Top — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL004', 'KD002', 'CG002', 'DG001', 'TH004', 'XS004'),
+('SP125', N'Vans Classic Slip-On', N'Giày Vans Classic Slip-On — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL004', 'KD003', 'CG001', 'DG004', 'TH024', 'XS004'),
+('SP126', N'K-Swiss Classic VN VLC', N'Giày K-Swiss Classic VN VLC — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
+('SP127', N'Converse Chuck Taylor All Star 1970s Low Top', N'Giày Converse Chuck Taylor All Star 1970s Low Top — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL004', 'KD001', 'CG001', 'DG001', 'TH004', 'XS004'),
+('SP128', N'Vans Lx Classic Slip-On 98', N'Giày Vans Lx Classic Slip-On 98 — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL004', 'KD003', 'CG001', 'DG004', 'TH024', 'XS004'),
+('SP129', N'K-Swiss Lozan Klub SDE', N'Giày K-Swiss Lozan Klub SDE — đi hằng ngày, nhẹ, dễ phối đồ', 'LSP005', 'CL001', 'KD001', 'CG001', 'DG001', 'TH022', 'XS003'),
+('SP130', N'Kamito Alpha', N'Giày pickleball Kamito Alpha — đế bám sân, chống lật cổ chân', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
+('SP131', N'K-Swiss Hypercourt Express 2', N'Giày tennis / pickleball K-Swiss Hypercourt Express 2 — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH022', 'XS003'),
+('SP132', N'Wilson Intrigue Pro', N'Giày tennis / pickleball Wilson Intrigue Pro — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH023', 'XS003'),
+('SP133', N'Li-Ning Secure Pro', N'Giày tennis / pickleball Li-Ning Secure Pro — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH018', 'XS003'),
+('SP134', N'Kamito Baseline', N'Giày pickleball Kamito Baseline — đế bám sân, chống lật cổ chân', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
+('SP135', N'K-Swiss Speedex', N'Giày tennis / pickleball K-Swiss Speedex — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH022', 'XS003'),
+('SP136', N'Wilson Intrigue Tour', N'Giày tennis / pickleball Wilson Intrigue Tour — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH023', 'XS003'),
+('SP137', N'Li-Ning Sortie Pro', N'Giày tennis / pickleball Li-Ning Sortie Pro — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH018', 'XS003'),
+('SP138', N'Kamito Ace', N'Giày pickleball Kamito Ace — đế bám sân, chống lật cổ chân', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
+('SP139', N'K-Swiss Ultrashot 4', N'Giày tennis / pickleball K-Swiss Ultrashot 4 — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH022', 'XS003'),
+('SP140', N'Wilson Rush Pro 5', N'Giày tennis / pickleball Wilson Rush Pro 5 — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH023', 'XS003'),
+('SP141', N'Li-Ning Sortie SE', N'Giày tennis / pickleball Li-Ning Sortie SE — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH018', 'XS003'),
+('SP142', N'Kamito Voltage Pro', N'Giày pickleball Kamito Voltage Pro — đế bám sân, chống lật cổ chân', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
+('SP143', N'K-Swiss Ultrashot Light 2', N'Giày tennis / pickleball K-Swiss Ultrashot Light 2 — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH022', 'XS003'),
+('SP144', N'Wilson Rush Tour 5', N'Giày tennis / pickleball Wilson Rush Tour 5 — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH023', 'XS003'),
+('SP145', N'Li-Ning Hard King', N'Giày tennis / pickleball Li-Ning Hard King — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH018', 'XS003'),
+('SP146', N'Kamito All Court V2', N'Giày pickleball Kamito All Court V2 — đế bám sân, chống lật cổ chân', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
+('SP147', N'K-Swiss Ultracourt Club', N'Giày tennis / pickleball K-Swiss Ultracourt Club — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH022', 'XS003'),
+('SP148', N'Wilson Rush Lite 5', N'Giày tennis / pickleball Wilson Rush Lite 5 — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH023', 'XS003'),
+('SP149', N'Li-Ning Secure Pro 2026', N'Giày tennis / pickleball Li-Ning Secure Pro bản 2026 (mã ATAV003) — êm nhẹ, nảy tốt, mũi chống va chạm, đế bền cho sân cứng', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH018', 'XS003'),
+('SP150', N'Kamito Brillant V2', N'Giày pickleball Kamito Brillant V2 — đế bám sân, chống lật cổ chân', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH011', 'XS001'),
+('SP151', N'K-Swiss Ultrashot Light', N'Giày tennis / pickleball K-Swiss Ultrashot Light — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH022', 'XS003'),
+('SP152', N'Wilson Courtglide', N'Giày tennis / pickleball Wilson Courtglide — đế bền cho sân cứng, chuyển hướng nhanh', 'LSP006', 'CL003', 'KD004', 'CG001', 'DG001', 'TH023', 'XS003')
+) AS v(ma, ten, mo_ta, loai, cl, kd, cg, dg, th, xs)
 JOIN loai_san_pham l ON l.ma_loai_san_pham = v.loai
 JOIN chat_lieu cl ON cl.ma_chat_lieu = v.cl
 JOIN kieu_dang kd ON kd.ma_kieu_dang = v.kd
@@ -5538,20 +5517,20 @@ VALUES
     N'NV003'
 ),
 (
-    'BH001',
+    'PT002',
     2,
     2,
-    1,
+    0,
     '2026-06-15 09:00:00',
     4,
     '2026-06-15 10:00:00',
     1,
     1,
-    N'Lỗi đế giày trong thời hạn bảo hành',
+    N'Lỗi đế giày, đủ điều kiện trả hàng',
     2,
     '2026-06-15 13:00:00',
     1,
-    N'Chấp nhận bảo hành đổi sản phẩm',
+    N'Đồng ý đổi sản phẩm mới cho khách',
     1,
     0,
     '2026-06-15 14:00:00',
@@ -5636,7 +5615,7 @@ VALUES
     'DUNK-PANDA-40',
     1,
     4,
-    N'Sản phẩm lỗi, chuyển xử lý bảo hành',
+    N'Sản phẩm lỗi, trả nhà máy',
     2
 );
 GO

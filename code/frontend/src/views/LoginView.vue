@@ -62,7 +62,7 @@ async function login() {
         <h2 class="hero-title">Quản lý cửa hàng giày<br />gọn gàng, nhanh chóng.</h2>
         <ul class="hero-points">
           <li><i class="bi bi-check-circle-fill"></i> Bán hàng tại quầy, quét mã QR</li>
-          <li><i class="bi bi-check-circle-fill"></i> Theo dõi đơn hàng, bảo hành, khuyến mãi</li>
+          <li><i class="bi bi-check-circle-fill"></i> Theo dõi đơn hàng, khuyến mãi</li>
           <li><i class="bi bi-check-circle-fill"></i> Phân quyền theo vai trò nhân viên</li>
         </ul>
       </div>

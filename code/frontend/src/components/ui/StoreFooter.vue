@@ -30,7 +30,7 @@ const link = ma => `/chinh-sach/${ma}`
         <nav class="col-6 col-md-2" aria-label="Hỗ trợ khách hàng">
           <h6>Hỗ trợ</h6>
           <router-link to="/hoi-dap">Hỏi đáp thường gặp</router-link>
-          <router-link to="/doi-tra">Gửi yêu cầu đổi trả / bảo hành</router-link>
+          <router-link to="/doi-tra">Gửi yêu cầu đổi trả</router-link>
           <router-link :to="{ path: '/tai-khoan', query: { tab: 'don-hang' } }">Đơn hàng của tôi</router-link>
           <router-link to="/gio-hang">Giỏ hàng</router-link>
           <router-link :to="link('lien-he')">Liên hệ</router-link>

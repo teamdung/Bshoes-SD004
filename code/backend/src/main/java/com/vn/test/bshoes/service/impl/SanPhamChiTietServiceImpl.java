@@ -317,7 +317,6 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         dto.setTrangThai(v.getTrangThai());
         dto.setNgayDuKienRaMat(toDate(v.getNgayDuKienRaMat()));
         dto.setNgayDuKienCoHang(toDate(v.getNgayDuKienCoHang()));
-        dto.setThoiHanBaoHanh(v.getIdSanPham() != null ? v.getIdSanPham().getThoiHanBaoHanh() : null);
         if (v.getIdSanPham() != null && v.getIdSanPham().getIdThuongHieu() != null) {
             dto.setThuongHieu(v.getIdSanPham().getIdThuongHieu().getTenThuongHieu());
         }

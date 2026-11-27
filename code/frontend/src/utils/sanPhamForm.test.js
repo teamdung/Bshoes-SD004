@@ -30,7 +30,7 @@ describe('#172 form sản phẩm', () => {
   })
 
   it('kiểm tra form', () => {
-    const f = { ten: 'Giày', thoiHanBaoHanh: 12 }
+    const f = { ten: 'Giày' }
     THUOC_TINH_SP.forEach(t => { f[t.truong] = 'x' })
     const ds = [{ mau: 'A', size: '1', ton: 1, gia: 100, moi: true }]
     expect(loiSanPham(f, ds)).toBe('')

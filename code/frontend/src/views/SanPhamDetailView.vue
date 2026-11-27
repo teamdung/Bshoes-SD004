@@ -139,12 +139,6 @@ function nhapQty(e) {
 const conHang = computed(() => choPhepMua(chon.value))
 const duocDatTruoc = computed(() => choPhepDatTruoc(chon.value))
 const ngayCoHang = computed(() => ngayVN(chon.value?.ngayDuKienCoHang))
-// san_pham.thoi_han_bao_hanh (tháng). 0 = không bảo hành; null = dữ liệu cũ chưa có.
-const baoHanh = computed(() => {
-  const t = sp.value?.thoiHanBaoHanh
-  if (t == null) return ''
-  return Number(t) > 0 ? `Bảo hành ${t} tháng` : 'Không bảo hành'
-})
 
 // Xét cùng chiều còn lại đang chọn. Ô chỉ bị gạch khi không mua được VÀ không đặt trước
 // được; ô chỉ nhận đặt trước hiện kiểu riêng để khách vẫn chọn được (UC-AD-33).
@@ -341,8 +335,6 @@ watch(() => route.params.id, moi => {
               <div class="col-6" v-if="sp.chatLieu"><span class="text-muted">Chất liệu:</span> <b>{{ sp.chatLieu }}</b></div>
               <div class="col-6" v-if="sp.kieuDang"><span class="text-muted">Kiểu dáng:</span> <b>{{ sp.kieuDang }}</b></div>
               <div class="col-6" v-if="sp.loaiSP"><span class="text-muted">Danh mục:</span> <router-link :to="duongDanDanhMuc(sp.loaiSP)" class="fw-bold" style="color:#0F52BA">{{ sp.loaiSP }}</router-link></div>
-              <div class="col-6" v-if="sp.thoiHanBaoHanh != null"><span class="text-muted">Bảo hành:</span> <b>{{ Number(sp.thoiHanBaoHanh) > 0 ? `${sp.thoiHanBaoHanh} tháng` : 'Không' }}</b>
-              </div>
               <div class="col-6"><span class="text-muted">Tồn kho:</span> <b :class="conHang ? 'text-success' : 'text-danger'">{{ ton }}</b>
               </div>
             </div>
@@ -413,7 +405,7 @@ watch(() => route.params.id, moi => {
 
             <div class="mt-3 pt-3 border-top small text-muted">
               <div><i class="bi bi-truck" style="color:#0F52BA"></i> <template v-if="mienPhiShip">Freeship đơn từ {{ tien(mienPhiShip) }} · </template>thanh toán khi nhận hàng · <router-link to="/chinh-sach/van-chuyen" class="cs-link">phí vận chuyển</router-link></div>
-              <div><i class="bi bi-shield-check" style="color:#0F52BA"></i> {{ baoHanh || 'Bảo hành theo chính sách cửa hàng' }}<template v-if="chinhSach"> · <router-link to="/chinh-sach/doi-tra" class="cs-link">đổi trả {{ chinhSach.hanTraHangNgay }} ngày</router-link></template></div>
+              <div v-if="chinhSach"><i class="bi bi-arrow-repeat" style="color:#0F52BA"></i> <router-link to="/chinh-sach/doi-tra" class="cs-link">Đổi trả {{ chinhSach.hanTraHangNgay }} ngày</router-link></div>
             </div>
           </div>
         </div>

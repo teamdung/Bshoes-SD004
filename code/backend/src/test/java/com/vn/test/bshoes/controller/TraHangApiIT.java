@@ -58,8 +58,9 @@ class TraHangApiIT {
 
     private String taoPhieu() throws Exception {
         String body = """
-                {"maHoaDon":"%s","soDienThoai":"0911000004","loaiPhieu":1,
-                 "dong":[{"idHoaDonChiTiet":7,"soLuong":1,"lyDo":"Bong keo"}]}""".formatted(hd4);
+                {"maHoaDon":"%s","soDienThoai":"0911000004",
+                 "dong":[{"idHoaDonChiTiet":7,"soLuong":1,"lyDo":"Lỗi sản phẩm"}],
+                 "anh":["/api/uploads/th-123e4567-e89b-12d3-a456-426614174000.jpg"]}""".formatted(hd4);
         String res = mvc.perform(post("/api/tra-hang/khach/phieu").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.trangThai").value(0))
@@ -98,7 +99,7 @@ class TraHangApiIT {
     @DisplayName("UC-AD-52: trả hàng thiếu ảnh → 400; tải bằng chứng cần đúng mã HĐ + SĐT, chỉ nhận ảnh / video thật")
     void bangChung() throws Exception {
         String thieuAnh = """
-                {"maHoaDon":"%s","soDienThoai":"0911000004","loaiPhieu":0,
+                {"maHoaDon":"%s","soDienThoai":"0911000004",
                  "dong":[{"idHoaDonChiTiet":7,"soLuong":1,"lyDo":"Sai size"}]}""".formatted(hd4);
         mvc.perform(post("/api/tra-hang/khach/phieu").contentType(MediaType.APPLICATION_JSON).content(thieuAnh))
                 .andExpect(status().isBadRequest());

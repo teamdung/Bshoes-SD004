@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * Màn quản trị M-21 — phiếu trả hàng / bảo hành. Được bảo vệ bởi screen key
+ * Màn quản trị M-21 — phiếu trả hàng. Được bảo vệ bởi screen key
  * "tra-hang" (ScreenPermissions); người thao tác lấy từ phiên ApiAuthFilter gắn vào request.
  */
 @RestController
@@ -25,9 +25,8 @@ public class TraHangController {
     }
 
     @GetMapping
-    public List<PhieuTraHangDto> danhSach(@RequestParam(required = false) Integer trangThai,
-                                          @RequestParam(required = false) Integer loaiPhieu) {
-        return service.danhSach(trangThai, loaiPhieu);
+    public List<PhieuTraHangDto> danhSach(@RequestParam(required = false) Integer trangThai) {
+        return service.danhSach(trangThai);
     }
 
     @GetMapping("/{id}")

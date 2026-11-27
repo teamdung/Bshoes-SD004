@@ -33,12 +33,10 @@ public class TraHangHoaDonReader {
     }
 
     /**
-     * Một dòng hóa đơn kèm số lượng đã bị giữ bởi các phiếu khác và thời hạn bảo hành
-     * (tháng) của sản phẩm.
+     * Một dòng hóa đơn kèm số lượng đã bị giữ bởi các phiếu khác.
      */
     public record DongHoaDon(Integer idHoaDonChiTiet, Integer idSanPhamChiTiet, String sku,
-                             String tenSanPham, BigDecimal donGia, int soLuong, int daYeuCau,
-                             int thoiHanBaoHanhThang) {
+                             String tenSanPham, BigDecimal donGia, int soLuong, int daYeuCau) {
         public int conLai() {
             return Math.max(0, soLuong - daYeuCau);
         }
@@ -56,7 +54,7 @@ public class TraHangHoaDonReader {
 
     // Số lượng đã nằm trong phiếu khác: bỏ qua phiếu bị từ chối, phiếu đã xóa, và
     // phiếu hoàn tất theo hình thức "trả lại khách" (hàng vẫn ở phía khách nên còn
-    // được yêu cầu lần sau, ví dụ bảo hành lần hai).
+    // được yêu cầu lần sau).
     private static final String DONG_SQL = """
             SELECT hdct.id_hoa_don_chi_tiet, hdct.id_san_pham_chi_tiet, hdct.sku, hdct.ten_san_pham,
                    hdct.don_gia, hdct.so_luong,
@@ -66,11 +64,8 @@ public class TraHangHoaDonReader {
                            WHERE ct.id_hoa_don_chi_tiet = hdct.id_hoa_don_chi_tiet
                              AND p.trang_thai_xoa = 0
                              AND p.trang_thai <> 3
-                             AND NOT (p.trang_thai = 4 AND p.hinh_thuc_xu_ly = 0)), 0) AS da_yeu_cau,
-                   ISNULL(sp.thoi_han_bao_hanh, 0) AS bh
+                             AND NOT (p.trang_thai = 4 AND p.hinh_thuc_xu_ly = 0)), 0) AS da_yeu_cau
             FROM hoa_don_chi_tiet hdct
-            JOIN san_pham_chi_tiet spct ON spct.id_san_pham_chi_tiet = hdct.id_san_pham_chi_tiet
-            JOIN san_pham sp ON sp.id_san_pham = spct.id_san_pham
             WHERE hdct.id_hoa_don = ?
             ORDER BY hdct.id_hoa_don_chi_tiet
             """;
@@ -99,8 +94,7 @@ public class TraHangHoaDonReader {
                 rs.getString("ten_san_pham"),
                 rs.getBigDecimal("don_gia"),
                 rs.getInt("so_luong"),
-                rs.getInt("da_yeu_cau"),
-                rs.getInt("bh")), idHoaDon);
+                rs.getInt("da_yeu_cau")), idHoaDon);
     }
 
     private static HoaDonInfo hoaDon(java.sql.ResultSet rs) throws java.sql.SQLException {

@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { oCamKet, slideTrangChu } from './trangChu'
 
 describe('oCamKet', () => {
-  it('lấy số ngày đổi trả / tháng bảo hành từ chính sách, có mặc định', () => {
-    expect(oCamKet({ hanTraHangNgay: 7, baoHanhMacDinhThang: 6 }).map(o => o.so)).toEqual(['07', '06', '100'])
-    expect(oCamKet(null).map(o => o.so)).toEqual(['30', '12', '100'])
+  it('lấy số ngày đổi trả từ chính sách, có mặc định', () => {
+    expect(oCamKet({ hanTraHangNgay: 7 }).map(o => o.so)).toEqual(['07', '100'])
+    expect(oCamKet(null).map(o => o.so)).toEqual(['30', '100'])
   })
 })
 

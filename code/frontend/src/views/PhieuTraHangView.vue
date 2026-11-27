@@ -1,12 +1,11 @@
 <script setup>
-// M-21 — Nhân viên xử lý phiếu trả hàng / bảo hành.
+// M-21 — Nhân viên xử lý phiếu trả hàng.
 // UC-DT-04 kiểm tra điều kiện, UC-DT-05 duyệt, UC-DT-03 xử lý; tab Sản phẩm trả về là UC-DT-06. Các bước (duyệt, xử lý, sản phẩm trả về) gắn vào
 // cùng modal theo buocTiepTheo(trangThai).
 import { ref, computed, onMounted } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
 import AppButton from '../components/ui/AppButton.vue'
-import AppSelect from '../components/ui/AppSelect.vue'
 import DataTable from '../components/ui/DataTable.vue'
 import PhanTrang from '../components/ui/PhanTrang.vue'
 import { usePhanTrang } from '../composables/usePhanTrang'
@@ -16,7 +15,7 @@ import PhieuTraHangCard from '../components/ui/PhieuTraHangCard.vue'
 import { traHangApi } from '../api/traHang'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
-import { LOAI_PHIEU, HINH_THUC, badgeTrangThai, buocTiepTheo, tienHoanDuKien } from '../utils/traHang'
+import { HINH_THUC, badgeTrangThai, buocTiepTheo, tienHoanDuKien } from '../utils/traHang'
 import { vnd } from '../utils/format'
 
 const { notify } = useToast()
@@ -29,11 +28,9 @@ const TABS = [
   { key: 3, label: 'Từ chối' },
   { key: 4, label: 'Hoàn tất' },
 ]
-const loaiOptions = [{ value: '', label: 'Mọi loại' }, ...LOAI_PHIEU]
 
 const columns = [
   { key: 'ma', label: 'Mã phiếu' },
-  { key: 'loaiPhieuText', label: 'Loại' },
   { key: 'maHoaDon', label: 'Hóa đơn' },
   { key: 'tenKhach', label: 'Khách' },
   { key: 'soDienThoai', label: 'SĐT' },
@@ -42,7 +39,6 @@ const columns = [
 ]
 
 const tab = ref(null)
-const loai = ref('')
 const rows = ref([])
 const { trang, dong, batDau } = usePhanTrang(rows)
 const dangTai = ref(false)
@@ -52,7 +48,6 @@ async function load() {
   try {
     rows.value = await traHangApi.danhSach({
       trangThai: tab.value ?? undefined,
-      loaiPhieu: loai.value === '' ? undefined : loai.value,
     })
   } catch (e) {
     rows.value = []
@@ -160,9 +155,8 @@ onMounted(load)
 
 <template>
   <AppShell>
-    <PageHeader title="Phiếu trả hàng / bảo hành">
+    <PageHeader title="Phiếu trả hàng">
       <template #actions>
-        <div style="width:160px"><AppSelect v-model="loai" :options="loaiOptions" @update:modelValue="load" /></div>
         <AppButton variant="outline-secondary" icon="arrow-clockwise" :disabled="dangTai" @click="moCheDo(cheDo)">Làm mới</AppButton>
       </template>
     </PageHeader>
@@ -236,7 +230,7 @@ onMounted(load)
         </template>
 
         <!-- UC-AD-52: phiếu trả hàng đã duyệt — ghi nhận đã nhận hàng khách gửi trả -->
-        <div v-if="buoc === 'xu-ly' && chon.loaiPhieu === 0" class="d-flex align-items-center gap-2 mb-2 small">
+        <div v-if="buoc === 'xu-ly'" class="d-flex align-items-center gap-2 mb-2 small">
           <template v-if="chon.ngayNhanHangTra"><i class="bi bi-box-seam text-success"></i> Đã nhận hàng trả {{ d(chon.ngayNhanHangTra) }}</template>
           <template v-else>
             <span class="text-muted">Chưa nhận được hàng khách gửi trả.</span>

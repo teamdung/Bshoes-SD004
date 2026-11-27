@@ -32,9 +32,6 @@ import java.util.UUID;
 @Service
 public class SanPhamServiceImpl implements SanPhamService {
 
-    /** Mặc định của CSDL mới (san_pham.thoi_han_bao_hanh DEFAULT 12). */
-    static final int BAO_HANH_MAC_DINH = 12;
-
     private final SanPhamRepository repo;
     private final SanPhamChiTietRepository sanPhamChiTietRepository;
     private final ThuongHieuRepository thuongHieuRepository;
@@ -92,7 +89,6 @@ public class SanPhamServiceImpl implements SanPhamService {
         dto.setCoGiay(s.getIdKieuCoGiay() != null ? s.getIdKieuCoGiay().getTenCoGiay() : null);
         dto.setDayGiay(s.getIdKieuDayGiay() != null ? s.getIdKieuDayGiay().getTenDayGiay() : null);
         dto.setXuatXu(s.getIdXuatSu() != null ? s.getIdXuatSu().getTenXuatSu() : null);
-        dto.setThoiHanBaoHanh(s.getThoiHanBaoHanh());
         List<AnhSanPhamDto> anh = sanPhamAnhRepository.findByProduct(s.getId()).stream()
                 .map(SanPhamServiceImpl::toAnhDto).toList();
         dto.setAnh(anh);
@@ -233,14 +229,6 @@ public class SanPhamServiceImpl implements SanPhamService {
     private void ganThongTin(SanPham s, SanPhamDto dto) {
         s.setTenSanPham(dto.getTen());
         s.setMoTa(dto.getMoTa());
-        if (dto.getThoiHanBaoHanh() != null) {
-            if (dto.getThoiHanBaoHanh() < 0) {
-                throw new IllegalArgumentException("Thời hạn bảo hành không được âm");
-            }
-            s.setThoiHanBaoHanh(dto.getThoiHanBaoHanh());
-        } else if (s.getThoiHanBaoHanh() == null) {
-            s.setThoiHanBaoHanh(BAO_HANH_MAC_DINH);
-        }
         // Ưu tiên tên: form chọn loại theo tên, còn idLoaiSanPham có thể là giá trị cũ
         // của bản ghi đang sửa.
         if (StringUtils.hasText(dto.getLoaiSP())) {

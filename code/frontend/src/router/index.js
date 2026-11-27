@@ -11,7 +11,7 @@ const routes = [
   // chi tiết SP ở storefront (công khai). Không đụng /san-pham của màn quản trị:
   // '/san-pham' và '/san-pham/:id' là 2 path khác nhau nên không che nhau.
   { path: '/san-pham/:id', name: 'san-pham-detail', component: () => import('../views/SanPhamDetailView.vue'), meta: { tuDatMeta: true } },
-  // M-20 đổi trả / bảo hành phía khách (công khai, xác thực bằng mã HĐ + SĐT)
+  // M-20 đổi trả phía khách (công khai, xác thực bằng mã HĐ + SĐT)
   { path: '/doi-tra', name: 'doi-tra', component: () => import('../views/DoiTraView.vue') },
   { path: '/doi-tra/:ma', name: 'doi-tra-chi-tiet', component: () => import('../views/DoiTraChiTietView.vue') },
   { path: '/', name: 'dashboard', component: () => import('../views/DashboardView.vue') },
@@ -40,7 +40,6 @@ const routes = [
   { path: '/lich-su', name: 'lich-su', component: () => import('../views/LichSuView.vue') },
   // #188: chi tiết hóa đơn — trang riêng, theo quyền màn Hóa Đơn
   { path: '/lich-su/:id(\\d+)', name: 'hoa-don-chi-tiet', component: () => import('../views/HoaDonChiTietView.vue'), meta: { quyen: 'lich-su' } },
-  { path: '/bao-hanh', name: 'bao-hanh', component: () => import('../views/BaoHanhView.vue') },
   { path: '/tra-hang', name: 'tra-hang', component: () => import('../views/PhieuTraHangView.vue') },
   { path: '/phieu-giam-gia', name: 'phieu-giam-gia', component: () => import('../views/PhieuGiamGiaView.vue') },
   // #186: thêm / sửa phiếu + chương trình giảm giá — trang riêng, theo quyền màn Khuyến mãi
@@ -54,7 +53,7 @@ const routes = [
   { path: '/tai-khoan', name: 'tai-khoan', component: () => import('../views/TaiKhoanView.vue') },
   // UC-AD-67: tra cứu hóa đơn điện tử mô phỏng theo mã — công khai
   { path: '/hoa-don-dien-tu/:ma?', name: 'hoa-don-dien-tu', component: () => import('../views/HoaDonDienTuView.vue') },
-  // trang chính sách storefront (UC-AD-48): đổi trả, bảo hành, vận chuyển, thanh toán, bảo mật, điều khoản, liên hệ
+  // trang chính sách storefront (UC-AD-48): đổi trả, vận chuyển, thanh toán, bảo mật, điều khoản, liên hệ
   { path: '/chinh-sach/:trang?', name: 'chinh-sach', component: () => import('../views/ChinhSachView.vue'), meta: { tuDatMeta: true } },
   { path: '/hoi-dap', name: 'hoi-dap', component: () => import('../views/HoiDapView.vue') },
   { path: '/dang-nhap/zalo', name: 'dang-nhap-zalo', component: () => import('../views/DangNhapZaloView.vue') },

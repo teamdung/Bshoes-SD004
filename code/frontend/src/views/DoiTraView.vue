@@ -1,5 +1,5 @@
 <script setup>
-// M-20 — Khách gửi yêu cầu trả hàng / bảo hành (UC-DT-01) và xem các yêu cầu
+// M-20 — Khách gửi yêu cầu trả hàng (UC-DT-01) và xem các yêu cầu
 // đã gửi cho hóa đơn đó (UC-DT-02).
 // Trang công khai: khách chưa có đăng nhập (UC-TK-02) nên xác thực bằng mã hóa
 // đơn + SĐT. Không dùng AppShell — tự gắn ToastHost như GioHangView.
@@ -10,7 +10,7 @@ import ToastHost from '../components/ui/ToastHost.vue'
 import PhieuTraHangCard from '../components/ui/PhieuTraHangCard.vue'
 import { useToast } from '../composables/useToast'
 import { traHangKhachApi } from '../api/traHang'
-import { LOAI_PHIEU, loiTraCuu, quaHan, dungYeuCau, LY_DO_TRA, TOI_DA_ANH, VIDEO_TOI_DA_GIAY, loaiTepBangChung } from '../utils/traHang'
+import { loiTraCuu, quaHan, dungYeuCau, LY_DO_TRA, TOI_DA_ANH, VIDEO_TOI_DA_GIAY, loaiTepBangChung } from '../utils/traHang'
 import { thuNhoAnh, thoiLuongVideo } from '../utils/thuNhoAnh'
 import { vnd } from '../utils/format'
 
@@ -20,7 +20,6 @@ const PHONE_KEY = 'bshoes_sdt'   // dùng chung với GioHangView
 const tim = ref({ ma: '', sdt: localStorage.getItem(PHONE_KEY) || '' })
 const dangTim = ref(false)
 const hoaDon = ref(null)
-const loaiPhieu = ref(0)
 const chon = ref({})
 const loi = ref('')
 const dangGui = ref(false)
@@ -89,7 +88,7 @@ async function taiDaGui() {
 
 async function gui() {
   const r = dungYeuCau({
-    maHoaDon: hoaDon.value.ma, soDienThoai: tim.value.sdt, loaiPhieu: loaiPhieu.value,
+    maHoaDon: hoaDon.value.ma, soDienThoai: tim.value.sdt,
     dong: hoaDon.value.dong, chon: chon.value, anh: anh.value, video: video.value,
   })
   if (!r.ok) { loi.value = r.message; return }
@@ -124,13 +123,13 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
     </div></header>
 
     <div class="container py-4" style="max-width:1000px">
-      <h5 class="fw-bold mb-1">Đổi trả &amp; bảo hành</h5>
-      <p class="text-muted small mb-3">Trả hàng trong 30 ngày kể từ ngày mua; bảo hành theo thời hạn của từng sản phẩm.</p>
+      <h5 class="fw-bold mb-1">Đổi trả</h5>
+      <p class="text-muted small mb-3">Trả hàng trong 30 ngày kể từ ngày mua.</p>
 
       <!-- ===== gửi thành công ===== -->
       <div v-if="phieuVuaTao" class="sec p-4 text-center">
         <i class="bi bi-check-circle-fill" style="font-size:44px;color:#0F52BA"></i>
-        <h5 class="fw-bold mt-2 mb-1">Đã gửi yêu cầu {{ phieuVuaTao.loaiPhieuText.toLowerCase() }}</h5>
+        <h5 class="fw-bold mt-2 mb-1">Đã gửi yêu cầu trả hàng</h5>
         <p class="text-muted mb-1">Mã phiếu: <b style="color:#0F52BA">{{ phieuVuaTao.ma }}</b> — {{ phieuVuaTao.trangThaiText }}</p>
         <p class="text-muted small mb-3">Cửa hàng sẽ kiểm tra sản phẩm và liên hệ số {{ tim.sdt }}.</p>
         <router-link class="btn btn-cart px-4 me-2" :to="{ path: `/doi-tra/${phieuVuaTao.ma}` }">Theo dõi yêu cầu</router-link>
@@ -167,15 +166,6 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
           <div v-if="!hoaDon.duocYeuCau" class="alert alert-warning py-2 small mb-0">{{ hoaDon.lyDoKhongDuoc }}</div>
 
           <template v-else>
-            <div class="mb-3">
-              <label class="lbl d-block">Loại yêu cầu</label>
-              <div class="btn-group btn-group-sm">
-                <button v-for="l in LOAI_PHIEU" :key="l.value" type="button" class="btn"
-                        :class="loaiPhieu === l.value ? 'btn-primary' : 'btn-outline-secondary'"
-                        @click="loaiPhieu = l.value">{{ l.label }}</button>
-              </div>
-            </div>
-
             <table class="table align-middle mb-2">
               <thead><tr class="small text-muted">
                 <th style="width:36px"></th><th>Sản phẩm</th><th class="text-end">Đơn giá</th>
@@ -184,15 +174,15 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
               <tbody>
                 <tr v-for="l in hoaDon.dong" :key="l.idHoaDonChiTiet" :class="{ 'text-muted': l.conLai === 0 }">
                   <td><input type="checkbox" class="form-check-input" v-model="chon[l.idHoaDonChiTiet].chon"
-                             :disabled="l.conLai === 0 || (loaiPhieu === 0 && quaHan(l, 0))" :aria-label="`Chọn ${l.tenSanPham}`"></td>
+                             :disabled="l.conLai === 0 || quaHan(l)" :aria-label="`Chọn ${l.tenSanPham}`"></td>
                   <td>
                     <div class="fw-semibold" style="font-size:13.5px">{{ l.tenSanPham }}</div>
                     <div class="small text-muted">{{ l.sku }} · đã mua {{ l.soLuong }}
                       <span v-if="l.conLai === 0"> · đã có yêu cầu</span>
                     </div>
-                    <div class="small" :class="quaHan(l, loaiPhieu) ? 'text-danger' : 'text-muted'">
-                      Hạn {{ loaiPhieu === 1 ? 'bảo hành' : 'trả hàng' }}: {{ d(loaiPhieu === 1 ? l.hanBaoHanh : l.hanTraHang) }}
-                      <span v-if="quaHan(l, loaiPhieu)">{{ loaiPhieu === 0 ? '(đã quá hạn — không gửi được yêu cầu trả hàng)' : '(đã quá hạn — cửa hàng sẽ xem xét)' }}</span>
+                    <div class="small" :class="quaHan(l) ? 'text-danger' : 'text-muted'">
+                      Hạn trả hàng: {{ d(l.hanTraHang) }}
+                      <span v-if="quaHan(l)">(đã quá hạn — không gửi được yêu cầu trả hàng)</span>
                     </div>
                   </td>
                   <td class="text-end">{{ vnd(l.donGia) }}</td>
@@ -201,17 +191,13 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                            v-model.number="chon[l.idHoaDonChiTiet].soLuong" :disabled="!chon[l.idHoaDonChiTiet].chon">
                   </td>
                   <td>
-                    <template v-if="loaiPhieu === 0">
-                      <select class="form-select form-select-sm" v-model="chon[l.idHoaDonChiTiet].lyDo"
-                              :disabled="!chon[l.idHoaDonChiTiet].chon" :aria-label="`Lý do trả ${l.tenSanPham}`">
-                        <option value="">— Chọn lý do —</option>
-                        <option v-for="x in LY_DO_TRA" :key="x" :value="x">{{ x }}</option>
-                      </select>
-                      <input v-if="chon[l.idHoaDonChiTiet].lyDo === 'Khác'" class="form-control form-control-sm mt-1" maxlength="200"
-                             placeholder="Ghi rõ lý do" v-model="chon[l.idHoaDonChiTiet].khac" :aria-label="`Lý do khác cho ${l.tenSanPham}`">
-                    </template>
-                    <input v-else class="form-control form-control-sm" maxlength="255" placeholder="Bong keo, hở đế..."
-                           v-model="chon[l.idHoaDonChiTiet].lyDo" :disabled="!chon[l.idHoaDonChiTiet].chon">
+                    <select class="form-select form-select-sm" v-model="chon[l.idHoaDonChiTiet].lyDo"
+                            :disabled="!chon[l.idHoaDonChiTiet].chon" :aria-label="`Lý do trả ${l.tenSanPham}`">
+                      <option value="">— Chọn lý do —</option>
+                      <option v-for="x in LY_DO_TRA" :key="x" :value="x">{{ x }}</option>
+                    </select>
+                    <input v-if="chon[l.idHoaDonChiTiet].lyDo === 'Khác'" class="form-control form-control-sm mt-1" maxlength="200"
+                           placeholder="Ghi rõ lý do" v-model="chon[l.idHoaDonChiTiet].khac" :aria-label="`Lý do khác cho ${l.tenSanPham}`">
                   </td>
                 </tr>
               </tbody>
@@ -219,9 +205,9 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 
             <!-- UC-AD-52: ảnh / video bằng chứng -->
             <div class="bc mb-3">
-              <label class="lbl d-block">Ảnh / video sản phẩm <span v-if="loaiPhieu === 0" class="text-danger">*</span></label>
+              <label class="lbl d-block">Ảnh / video sản phẩm <span class="text-danger">*</span></label>
               <div class="small text-muted mb-2">
-                {{ loaiPhieu === 0 ? 'Bắt buộc ít nhất 1 ảnh' : 'Không bắt buộc' }} · tối đa {{ TOI_DA_ANH }} ảnh (JPG, PNG, WebP) và 1 video ngắn
+                Bắt buộc ít nhất 1 ảnh · tối đa {{ TOI_DA_ANH }} ảnh (JPG, PNG, WebP) và 1 video ngắn
                 (MP4 / WebM / MOV, ≤ {{ VIDEO_TOI_DA_GIAY }} giây, ≤ 15MB). Chụp rõ lỗi / tem nhãn giúp cửa hàng duyệt nhanh hơn.
               </div>
               <div class="d-flex flex-wrap gap-2">

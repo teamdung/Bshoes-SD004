@@ -18,14 +18,11 @@ import java.util.List;
 @RestController
 public class ChinhSachController {
 
-    /** Bảo hành mặc định của sản phẩm (san_pham.thoi_han_bao_hanh DEFAULT 12). */
-    static final int BAO_HANH_MAC_DINH_THANG = 12;
-
     public record VungShip(String tenVung, String tinhThanh, BigDecimal phiShip, BigDecimal mienPhiTu, Integer soNgayGiao) {
     }
 
     public record ChinhSach(List<VungShip> phiShip, int hanTraHangNgay, int tyLeCocPhanTram,
-                            long soNgayTuHoanThanh, long hanChuyenKhoanPhut, int baoHanhMacDinhThang,
+                            long soNgayTuHoanThanh, long hanChuyenKhoanPhut,
                             List<String> thanhToanOnline, List<String> thanhToanTaiQuay,
                             long giuHangNgay, boolean truPhiShipLoiKhach,     // UC-AD-99: giao thất bại
                             long hanXacNhanCodGio,                            // #174
@@ -65,7 +62,7 @@ public class ChinhSachController {
                 .map(v -> new VungShip(v.getTenVung(), v.getTinhThanh(), v.getPhiShip(), v.getMienPhiTu(), v.getSoNgayGiao()))
                 .toList();
         return new ChinhSach(vung, TraHangCodes.HAN_TRA_HANG_NGAY,
-                DatCocRules.TY_LE.movePointRight(2).intValue(), soNgayTuHoanThanh, hanChuyenKhoanPhut, BAO_HANH_MAC_DINH_THANG,
+                DatCocRules.TY_LE.movePointRight(2).intValue(), soNgayTuHoanThanh, hanChuyenKhoanPhut,
                 List.of("Thanh toán khi nhận hàng (COD)", "Chuyển khoản ngân hàng (quét mã VietQR)", "VNPay"),
                 List.of("Tiền mặt", "Chuyển khoản (quét mã QR)", "Tiền mặt + chuyển khoản"),   // #157: tại quầy không nhận thẻ
                 giuHangNgay, truPhiShipLoiKhach, hanXacNhanCodGio,

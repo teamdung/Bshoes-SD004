@@ -1,5 +1,5 @@
 <script setup>
-// Thẻ một phiếu trả hàng / bảo hành phía khách: trạng thái, tiến trình, các dòng (UC-DT-02).
+// Thẻ một phiếu trả hàng phía khách: trạng thái, tiến trình, các dòng (UC-DT-02).
 import { computed } from 'vue'
 import { tienDoKhach, badgeTrangThai } from '../../utils/traHang'
 import { vnd } from '../../utils/format'
@@ -20,7 +20,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
   <div class="pth">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
       <b style="color:#0F52BA">{{ phieu.ma }}</b>
-      <span class="text-muted small">{{ phieu.loaiPhieuText }} · HĐ {{ phieu.maHoaDon }} · gửi {{ d(phieu.ngayYeuCau) }}</span>
+      <span class="text-muted small">Trả hàng · HĐ {{ phieu.maHoaDon }} · gửi {{ d(phieu.ngayYeuCau) }}</span>
       <span class="badge-soft ms-auto" :class="badgeTrangThai(phieu.trangThai)">{{ khach ? NHAN_KHACH[phieu.trangThai] || phieu.trangThaiText : phieu.trangThaiText }}</span>
     </div>
 
@@ -44,7 +44,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
     <div v-if="phieu.trangThai === 3" class="alert alert-danger py-1 px-2 small mb-2 ly-do-tu-choi">
       <b>Yêu cầu bị từ chối:</b> {{ phieu.ghiChuDuyet || 'Liên hệ cửa hàng để biết thêm.' }}
     </div>
-    <div v-else-if="khach && phieu.trangThai === 2 && phieu.loaiPhieu === 0 && !phieu.ngayNhanHangTra" class="alert alert-info py-1 px-2 small mb-2">
+    <div v-else-if="khach && phieu.trangThai === 2 && !phieu.ngayNhanHangTra" class="alert alert-info py-1 px-2 small mb-2">
       Yêu cầu đã được duyệt — vui lòng gửi sản phẩm về cửa hàng ({{ CUA_HANG.diaChi }}) để được hoàn tiền / đổi hàng.
     </div>
     <div class="small text-muted" v-if="phieu.ghiChuKiemTra">Kiểm tra: {{ phieu.ghiChuKiemTra }}</div>

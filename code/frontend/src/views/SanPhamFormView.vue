@@ -35,7 +35,7 @@ const laSua = computed(() => id.value != null)
 const dangTai = ref(false)
 const dangLuu = ref(false)
 
-const rong = () => ({ id: null, ma: '', ten: '', loaiSP: '', thuongHieu: '', chatLieu: '', kieuDang: '', coGiay: '', dayGiay: '', xuatXu: '', thoiHanBaoHanh: 12, moTa: '', anh: [] })
+const rong = () => ({ id: null, ma: '', ten: '', loaiSP: '', thuongHieu: '', chatLieu: '', kieuDang: '', coGiay: '', dayGiay: '', xuatXu: '', moTa: '', anh: [] })
 const form = ref(rong())
 const goc = ref(null)            // bản đã lưu (chi tiết) — so sánh để biết biến thể nào đổi giá
 const bienThe = ref([])          // dòng: biến thể đã lưu { id, ma, mau, size, ton, gia, trangThai } hoặc mới { moi: true, ... }
@@ -137,7 +137,6 @@ function spDto() {
   return {
     id: f.id, ten: f.ten.trim(), loaiSP: f.loaiSP, thuongHieu: f.thuongHieu, chatLieu: f.chatLieu, kieuDang: f.kieuDang,
     coGiay: f.coGiay, dayGiay: f.dayGiay, xuatXu: f.xuatXu, moTa: f.moTa,
-    thoiHanBaoHanh: f.thoiHanBaoHanh === '' || f.thoiHanBaoHanh == null ? null : Number(f.thoiHanBaoHanh),
     anh: (f.anh || []).filter(a => a.url).map(a => ({ url: a.url, mau: a.mau || null })),
   }
 }
@@ -218,10 +217,6 @@ function xemBienThe() { router.push({ path: '/san-pham', query: { tab: 'chitiet'
                 </select>
                 <button type="button" class="btn btn-outline-secondary spf-cong" :title="`Thêm ${t.nhan.toLowerCase()} mới`" :data-testid="'spf-them-' + t.truong" @click="moThemNhanh(t)"><i class="bi bi-plus-lg"></i></button>
               </div>
-            </div>
-            <div>
-              <label class="form-label" for="spf-bh">Bảo hành (tháng)</label>
-              <input id="spf-bh" type="number" min="0" class="form-control" v-model.number="form.thoiHanBaoHanh">
             </div>
           </div>
           <label class="form-label mt-3" for="spf-mo-ta">Mô tả sản phẩm</label>

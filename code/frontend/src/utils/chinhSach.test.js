@@ -25,8 +25,8 @@ describe('trình bày chính sách (UC-AD-48)', () => {
     expect(camKetNgan({ phiShip: bang, hanTraHangNgay: 30 })).toBe('Freeship đơn từ 3.000.000 ₫ · đổi trả 30 ngày')
     expect(camKetNgan(null)).toBe('')
   })
-  it('đủ 7 trang chính sách, mã không trùng', () => {
-    expect(TRANG_CHINH_SACH).toHaveLength(7)
-    expect(new Set(TRANG_CHINH_SACH.map(t => t.ma)).size).toBe(7)
+  it('đủ 6 trang chính sách, mã không trùng', () => {
+    expect(TRANG_CHINH_SACH).toHaveLength(6)
+    expect(new Set(TRANG_CHINH_SACH.map(t => t.ma)).size).toBe(6)
   })
 })

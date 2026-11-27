@@ -37,7 +37,6 @@ class ChinhSachControllerTest {
         assertThat(r.soNgayTuHoanThanh()).isEqualTo(7);
         assertThat(r.hanChuyenKhoanPhut()).isEqualTo(10);          // #175
         assertThat(r.hanXacNhanCodGio()).isEqualTo(48);            // #174
-        assertThat(r.baoHanhMacDinhThang()).isEqualTo(12);
         assertThat(r.thanhToanOnline()).anyMatch(s -> s.contains("COD")).anyMatch(s -> s.contains("VNPay"));
     }
 

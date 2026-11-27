@@ -28,7 +28,6 @@ export function camKetNgan(cs) {
 /** Các trang chính sách — dùng cho menu trang và footer. */
 export const TRANG_CHINH_SACH = [
   { ma: 'doi-tra', ten: 'Chính sách đổi trả' },
-  { ma: 'bao-hanh', ten: 'Chính sách bảo hành' },
   { ma: 'van-chuyen', ten: 'Chính sách vận chuyển' },
   { ma: 'thanh-toan', ten: 'Chính sách thanh toán' },
   { ma: 'bao-mat', ten: 'Bảo mật thông tin' },

@@ -93,7 +93,7 @@ function blankSP() {
   return {
     id: null, ma: '', ten: '', loaiSP: '', chatLieu: chatLieuList[0] || '',
     kieuDang: '', coGiay: '', dayGiay: '', thuongHieu: thuongHieuList[0] || '',
-    xuatXu: '', moTa: '', imageUrl: '', thoiHanBaoHanh: 12, bienThe: [], anh: [],
+    xuatXu: '', moTa: '', imageUrl: '', bienThe: [], anh: [],
   }
 }
 // #172: Thêm mới / nút mắt mở trang riêng (thay popup cũ)

@@ -11,7 +11,7 @@ import java.util.List;
 
 public interface PhieuTraHangService {
 
-    /** UC-DT-01: khách tra hóa đơn (mã + SĐT) để chọn dòng cần trả / bảo hành. */
+    /** UC-DT-01: khách tra hóa đơn (mã + SĐT) để chọn dòng cần trả. */
     HoaDonTraHangDto traCuuHoaDon(String maHoaDon, String soDienThoai);
 
     /** UC-DT-01: tạo phiếu ở trạng thái Chờ kiểm tra. {@code nguoiTao} ghi vào cột audit. */
@@ -24,7 +24,7 @@ public interface PhieuTraHangService {
     PhieuTraHangDto chiTietCuaKhach(String maPhieu, String soDienThoai);
 
     /** M-21: danh sách phiếu cho nhân viên, lọc theo trạng thái / loại (null = tất cả). */
-    List<PhieuTraHangDto> danhSach(Integer trangThai, Integer loaiPhieu);
+    List<PhieuTraHangDto> danhSach(Integer trangThai);
 
     PhieuTraHangDto chiTiet(int id);
 

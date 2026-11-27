@@ -12,7 +12,7 @@ export const traHangApi = {
   xuLyTraVe: (id, body) => http.put(`/tra-hang/san-pham-tra-ve/${id}`, body).then(r => r.data),
 }
 
-// Đổi trả / bảo hành phía khách — công khai, xác thực bằng mã hóa đơn + SĐT.
+// Đổi trả phía khách — công khai, xác thực bằng mã hóa đơn + SĐT.
 export const traHangKhachApi = {
   traCuuHoaDon: (ma, sdt) => http.get('/tra-hang/khach/hoa-don', { params: { ma, sdt } }).then(r => r.data),
   taoPhieu: (req) => http.post('/tra-hang/khach/phieu', req).then(r => r.data),

@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Phiếu trả hàng / bảo hành (bảng phieu_tra_hang của CSDL mới).
+ * Phiếu trả hàng (bảng phieu_tra_hang của CSDL mới).
  *
  * Khóa ngoại sang hoa_don, khach_hang, nhan_vien giữ dạng Integer thay vì
  * quan hệ entity: các entity đó còn theo schema cũ (đang được đồng bộ ở issue

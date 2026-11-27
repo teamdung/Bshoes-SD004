@@ -37,7 +37,6 @@ export function hoiDap(cs) {
   const mp = mienPhiThapNhat(cs?.phiShip)
   const vung = (cs?.phiShip || []).map(v => `${v.tenVung}: ${moTaVung(v)}`)
   const coc = cs?.tyLeCocPhanTram ?? 15
-  const baoHanh = cs?.baoHanhMacDinhThang ?? 12
   const ck = cs?.hanChuyenKhoanPhut ?? 10
   const tuHt = cs?.soNgayTuHoanThanh ?? 7
   return [
@@ -53,7 +52,7 @@ export function hoiDap(cs) {
     { ma: 'doi-tra', ten: 'Đổi trả', icon: 'bi-arrow-return-left', cau: [
       { hoi: 'Tôi được đổi trả trong bao lâu?', dap: `Trong ${han} ngày kể từ khi đơn hoàn thành. Quá hạn thì không gửi được yêu cầu trả hàng.`, link: { to: '/chinh-sach/doi-tra', nhan: 'Chính sách đổi trả' } },
       { hoi: 'Cần chuẩn bị gì khi gửi yêu cầu trả hàng?', dap: 'Chọn lý do (sai size, lỗi sản phẩm, giao sai mẫu / màu, không giống mô tả, khác), kèm ít nhất 1 ảnh — tối đa 5 ảnh và 1 video ngắn.' },
-      { hoi: 'Theo dõi yêu cầu và hoàn tiền ở đâu?', dap: 'Mở trang Đổi trả bằng mã đơn + số điện thoại: tiến độ đi qua Chờ duyệt → Đã duyệt → Đã nhận hàng trả → Đã hoàn tiền; nếu bị từ chối sẽ ghi rõ lý do.', link: { to: '/doi-tra', nhan: 'Đổi trả & bảo hành' } },
+      { hoi: 'Theo dõi yêu cầu và hoàn tiền ở đâu?', dap: 'Mở trang Đổi trả bằng mã đơn + số điện thoại: tiến độ đi qua Chờ duyệt → Đã duyệt → Đã nhận hàng trả → Đã hoàn tiền; nếu bị từ chối sẽ ghi rõ lý do.', link: { to: '/doi-tra', nhan: 'Đổi trả' } },
     ] },
     { ma: 'thanh-toan', ten: 'Thanh toán', icon: 'bi-credit-card', cau: [
       { hoi: 'Có những cách thanh toán nào?', dap: (cs?.thanhToanOnline?.length ? `Đặt online: ${cs.thanhToanOnline.join(', ')}.` : 'Đặt online: thanh toán khi nhận hàng (COD), chuyển khoản VietQR, VNPay.') + (cs?.thanhToanTaiQuay?.length ? ` Tại cửa hàng: ${cs.thanhToanTaiQuay.join(', ')}.` : ''), link: { to: '/chinh-sach/thanh-toan', nhan: 'Chính sách thanh toán' } },
@@ -62,10 +61,6 @@ export function hoiDap(cs) {
     { ma: 'dat-truoc', ten: 'Đặt trước', icon: 'bi-bookmark-star', cau: [
       { hoi: 'Đặt trước hàng sắp về như thế nào?', dap: `Chọn mẫu ở mục "Hàng đặt trước", đặt cọc tối thiểu ${coc}% giá trị sản phẩm để giữ hàng; phần còn lại thanh toán khi nhận hàng.` },
       { hoi: 'Hết hàng có đặt trước được không?', dap: 'Mẫu cho phép đặt trước sẽ hiện nút "Đặt trước" thay cho "Thêm vào giỏ"; cửa hàng báo khi hàng về.' },
-    ] },
-    { ma: 'bao-hanh', ten: 'Bảo hành', icon: 'bi-shield-check', cau: [
-      { hoi: 'Giày được bảo hành bao lâu?', dap: `Theo thời hạn của từng sản phẩm (mặc định ${baoHanh} tháng), ghi ở trang chi tiết sản phẩm và hóa đơn.`, link: { to: '/chinh-sach/bao-hanh', nhan: 'Chính sách bảo hành' } },
-      { hoi: 'Gửi bảo hành ở đâu?', dap: 'Gửi yêu cầu bảo hành online ở trang Đổi trả & bảo hành (chọn loại "Bảo hành") hoặc mang giày tới cửa hàng.', link: { to: '/doi-tra', nhan: 'Gửi yêu cầu bảo hành' } },
     ] },
   ]
 }

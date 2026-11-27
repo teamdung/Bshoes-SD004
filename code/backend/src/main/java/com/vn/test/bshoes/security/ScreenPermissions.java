@@ -43,7 +43,7 @@ public final class ScreenPermissions {
             // customer cart / orders / pre-order
             "* /api/gio-hang/",
             "POST /api/dat-truoc",
-            // customer return / warranty requests (xác thực bằng mã HĐ + SĐT)
+            // customer return requests (xác thực bằng mã HĐ + SĐT)
             "* /api/tra-hang/khach/",
             // tra cứu hóa đơn điện tử mô phỏng theo mã (UC-AD-67)
             "GET /api/hoa-don-dien-tu/tra-cuu/"
@@ -67,7 +67,6 @@ public final class ScreenPermissions {
             Map.entry("/api/khach-hang", "khach-hang"),
             Map.entry("/api/dia-chi", "khach-hang"),
             Map.entry("/api/lich-su-hoa-don", "lich-su"),
-            Map.entry("/api/bao-hanh", "bao-hanh"),
             Map.entry("/api/phieu-giam-gia", "phieu-giam-gia"),
             Map.entry("/api/chuong-trinh-giam-gia", "phieu-giam-gia"),
             Map.entry("/api/tra-hang", "tra-hang"),

@@ -117,7 +117,7 @@ function xoaLichSu() { lichSu.value = []; ghiLichSu([]) }
   <div class="util"><div class="container d-flex justify-content-center justify-content-md-between py-1">
     <div class="d-none d-md-flex gap-3">
       <span><i class="bi bi-telephone"></i> Hotline: <a :href="`tel:${CUA_HANG.hotlineTel}`"><b>{{ CUA_HANG.hotline }}</b></a> (miễn phí)</span>
-      <router-link to="/bao-hanh">Tra cứu bảo hành</router-link><router-link to="/doi-tra">Đổi trả</router-link>
+      <router-link to="/doi-tra">Đổi trả</router-link>
     </div>
     <div class="d-flex gap-3">
       <ChuongThongBao /><router-link to="/hoi-dap"><i class="bi bi-question-circle"></i> Hỗ trợ</router-link>
@@ -187,7 +187,7 @@ function xoaLichSu() { lichSu.value = []; ghiLichSu([]) }
     <a v-for="c in danhMuc" :key="c.id" :href="hrefDanhMuc(c)" :class="{active:c.id===dangChon}"
        :aria-current="c.id===dangChon ? 'page' : undefined" @click.prevent="emit('chon-danh-muc', c.id)">{{ c.name }}</a>
     <div class="nav-phu ms-auto d-none d-lg-flex">
-      <router-link to="/doi-tra"><i class="bi bi-arrow-repeat"></i> Đổi trả &amp; bảo hành</router-link>
+      <router-link to="/doi-tra"><i class="bi bi-arrow-repeat"></i> Đổi trả</router-link>
       <router-link to="/hoi-dap"><i class="bi bi-question-circle"></i> Hỏi đáp</router-link>
     </div>
   </div></nav>

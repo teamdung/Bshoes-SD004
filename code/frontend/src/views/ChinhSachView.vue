@@ -1,5 +1,5 @@
 <script setup>
-// Trang chính sách (UC-AD-48): đổi trả, bảo hành, vận chuyển, thanh toán, bảo mật, điều khoản,
+// Trang chính sách (UC-AD-48): đổi trả, vận chuyển, thanh toán, bảo mật, điều khoản,
 // liên hệ. Mọi con số (hạn đổi trả, cọc, phí ship, hạn chuyển khoản…) lấy từ
 // /api/gio-hang/chinh-sach nên trang không mâu thuẫn với luật trong code.
 import BrandLogo from '../components/ui/BrandLogo.vue'
@@ -58,27 +58,11 @@ const mienPhi = computed(() => mienPhiThapNhat(cs.value?.phiShip))
               </ul>
               <h2 class="h6 fw-bold">Cách gửi yêu cầu</h2>
               <ol>
-                <li>Vào trang <router-link to="/doi-tra">Gửi yêu cầu đổi trả / bảo hành</router-link>, nhập mã hóa đơn và số điện thoại.</li>
+                <li>Vào trang <router-link to="/doi-tra">Gửi yêu cầu đổi trả</router-link>, nhập mã hóa đơn và số điện thoại.</li>
                 <li>Chọn sản phẩm, lý do; cửa hàng kiểm tra điều kiện rồi duyệt.</li>
                 <li>Hình thức xử lý: <b>trả lại khách</b> (không đạt điều kiện), <b>đổi mới</b> hoặc <b>hoàn tiền</b>.</li>
               </ol>
               <p class="mb-0">Theo dõi tiến độ yêu cầu ngay trên trang đổi trả hoặc trong mục Tài khoản.</p>
-            </template>
-
-            <!-- BẢO HÀNH -->
-            <template v-else-if="trang.ma === 'bao-hanh' && cs">
-              <p>Thời hạn bảo hành <b>ghi trên trang chi tiết của từng sản phẩm</b> (thường {{ cs.baoHanhMacDinhThang }} tháng), tính từ ngày mua.</p>
-              <h2 class="h6 fw-bold">Được bảo hành</h2>
-              <ul>
-                <li>Bong keo, sứt chỉ, gãy đế, hỏng khóa / dây do lỗi sản xuất.</li>
-              </ul>
-              <h2 class="h6 fw-bold">Không bảo hành</h2>
-              <ul>
-                <li>Hao mòn tự nhiên khi sử dụng, bẩn, phai màu do giặt sai cách.</li>
-                <li>Hư hỏng do va đập, cháy, ngâm nước lâu, sửa chữa ở nơi khác.</li>
-                <li>Sản phẩm đã quá thời hạn bảo hành.</li>
-              </ul>
-              <p class="mb-0">Gửi yêu cầu bảo hành tại <router-link to="/doi-tra">trang đổi trả / bảo hành</router-link> (chọn loại "Bảo hành"), hoặc mang sản phẩm tới cửa hàng.</p>
             </template>
 
             <!-- VẬN CHUYỂN -->
@@ -133,7 +117,7 @@ const mienPhi = computed(() => mienPhiThapNhat(cs.value?.phiShip))
             <template v-else-if="trang.ma === 'bao-mat'">
               <p>{{ CUA_HANG.ten }} chỉ thu thập thông tin cần để xử lý đơn hàng: họ tên, số điện thoại, email, địa chỉ nhận hàng và lịch sử mua.</p>
               <ul>
-                <li><b>Mục đích:</b> giao hàng, xác nhận thanh toán, bảo hành / đổi trả, chăm sóc khách hàng.</li>
+                <li><b>Mục đích:</b> giao hàng, xác nhận thanh toán, đổi trả, chăm sóc khách hàng.</li>
                 <li><b>Bảo vệ:</b> mật khẩu được mã hóa một chiều (BCrypt); nhân viên chỉ xem dữ liệu theo quyền của mình.</li>
                 <li><b>Chia sẻ:</b> chỉ cung cấp cho đơn vị vận chuyển / cổng thanh toán ở mức cần để hoàn tất đơn; không bán thông tin cho bên thứ ba.</li>
                 <li><b>Quyền của khách:</b> xem, sửa thông tin trong mục Tài khoản; yêu cầu xóa tài khoản qua kênh liên hệ.</li>
@@ -144,7 +128,7 @@ const mienPhi = computed(() => mienPhiThapNhat(cs.value?.phiShip))
             <!-- ĐIỀU KHOẢN -->
             <template v-else-if="trang.ma === 'dieu-khoan'">
               <ol class="mb-0">
-                <li>Khi đặt hàng, khách đồng ý với các chính sách đổi trả, bảo hành, vận chuyển và thanh toán của {{ CUA_HANG.ten }}.</li>
+                <li>Khi đặt hàng, khách đồng ý với các chính sách đổi trả, vận chuyển và thanh toán của {{ CUA_HANG.ten }}.</li>
                 <li>Giá, khuyến mãi và tồn kho có thể thay đổi; giá áp dụng là giá tại thời điểm đặt hàng thành công.</li>
                 <li>Mã giảm giá có điều kiện riêng (đơn tối thiểu, hạn dùng, số lượt) và không quy đổi thành tiền mặt.</li>
                 <li>Cửa hàng có quyền từ chối / hủy đơn có dấu hiệu gian lận, thông tin liên hệ không chính xác.</li>

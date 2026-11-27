@@ -48,7 +48,6 @@ class TaoSanPhamKemBienTheDbIT {
         d.setCoGiay(m.getCoGiay());
         d.setDayGiay(m.getDayGiay());
         d.setXuatXu(m.getXuatXu());
-        d.setThoiHanBaoHanh(12);
         return d;
     }
 
