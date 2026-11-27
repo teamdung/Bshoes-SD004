@@ -85,3 +85,33 @@ export function csvPhieu(ds, bayGio = Date.now()) {
     p.donToiThieu ? vnd(p.donToiThieu) : '', p.soLuong ?? '', ngayVN(p.batDau), ngayVN(p.ketThuc), trangThaiPhieu(p, bayGio).nhan].map(o).join(','))
   return '﻿' + [dau.map(o).join(',')].concat(dong).join('\r\n')
 }
+
+// ---- #199: chọn khách nhận phiếu cá nhân theo nhóm ----
+// Hạng (hang) do server tính cùng quy tắc trang điểm thưởng; hanCheCod = khách đạt ngưỡng bom hàng.
+export const NHOM_KHACH = [
+  { value: 'VANG', label: 'Hạng Vàng' },
+  { value: 'BAC', label: 'Hạng Bạc' },
+  { value: 'DONG', label: 'Hạng Đồng' },
+  { value: 'KHACH_MOI', label: 'Khách mới (chưa mua)', soNgay: 30 },
+  { value: 'LAU_KHONG_MUA', label: 'Lâu không mua', soNgay: 90 },
+  { value: 'SINH_NHAT', label: 'Sinh nhật trong tháng' },
+]
+
+const soNgayGiua = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000)
+
+/**
+ * Lọc khách theo nhóm, luôn loại khách đang bị hạn chế COD. nhom rỗng = giữ nguyên danh sách.
+ * opt: { homNay: 'yyyy-mm-dd' (giờ VN), soNgay } — soNgay mặc định theo NHOM_KHACH.
+ */
+export function locNhomKhach(ds, nhom, opt = {}) {
+  const n = NHOM_KHACH.find(x => x.value === nhom)
+  if (!n) return ds
+  const homNay = opt.homNay || new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)
+  const soNgay = Number(opt.soNgay) > 0 ? Number(opt.soNgay) : n.soNgay
+  const thuoc = {
+    KHACH_MOI: k => !k.ngayMuaGanNhat && k.ngayDangKy && soNgayGiua(k.ngayDangKy, homNay) <= soNgay,
+    LAU_KHONG_MUA: k => k.ngayMuaGanNhat && soNgayGiua(k.ngayMuaGanNhat, homNay) > soNgay,
+    SINH_NHAT: k => k.ngaySinh && k.ngaySinh.slice(5, 7) === homNay.slice(5, 7),
+  }[nhom] || (k => k.hang === nhom)
+  return ds.filter(k => !k.hanCheCod && thuoc(k))
+}

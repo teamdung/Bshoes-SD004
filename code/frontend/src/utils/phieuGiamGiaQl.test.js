@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { trangThaiPhieu, giaTriPhieu, locPhieu, loiPhieu, xepKhach, khoangKy, csvPhieu, ngayVN } from './phieuGiamGiaQl'
+import { trangThaiPhieu, giaTriPhieu, locPhieu, loiPhieu, xepKhach, khoangKy, csvPhieu, ngayVN, NHOM_KHACH, locNhomKhach } from './phieuGiamGiaQl'
 
 const NOW = Date.parse('2026-11-18T05:00:00Z')
 const p = (o) => ({ id: 1, ma: 'SALE10', ten: 'Giảm 10%', loai: 0, giaTri: 10, loaiPhieu: 0, trangThai: true,
@@ -51,5 +51,46 @@ describe('#186 phiếu giảm giá', () => {
   })
   it('CSV', () => {
     expect(csvPhieu([p()], NOW)).toContain('"1","SALE10","Giảm 10%","Công khai","10%","","5","2026-11-01","2026-12-31","Đang áp dụng"')
+  })
+})
+
+describe('#199 chọn khách theo nhóm', () => {
+  const homNay = '2026-11-27'
+  const k = (o) => ({ id: 1, hang: 'DONG', ngayDangKy: '2025-01-01', ngayMuaGanNhat: '2026-11-01', ngaySinh: '1999-05-10', hanCheCod: false, ...o })
+  const ds = [
+    k({ id: 1, hang: 'VANG' }),
+    k({ id: 2, hang: 'BAC' }),
+    k({ id: 3, hang: 'VANG', hanCheCod: true }),                                   // Vàng nhưng bị hạn chế COD
+    k({ id: 4, ngayDangKy: '2026-11-20', ngayMuaGanNhat: null }),                  // mới, chưa mua
+    k({ id: 5, ngayDangKy: '2026-11-20', ngayMuaGanNhat: '2026-11-25' }),          // mới nhưng đã mua
+    k({ id: 6, ngayDangKy: '2026-09-01', ngayMuaGanNhat: null }),                  // đăng ký quá 30 ngày
+    k({ id: 7, ngayMuaGanNhat: '2026-08-01' }),                                    // lâu không mua (118 ngày)
+    k({ id: 8, ngayMuaGanNhat: '2026-08-29' }),                                    // đúng 90 ngày — chưa tính
+    k({ id: 9, ngaySinh: '2001-11-03' }),                                          // sinh nhật tháng 11
+    k({ id: 10, ngaySinh: null }),
+  ]
+  const ids = (nhom, opt = {}) => locNhomKhach(ds, nhom, { homNay, ...opt }).map(x => x.id)
+
+  it('có đủ 6 nhóm', () => {
+    expect(NHOM_KHACH.map(n => n.value)).toEqual(['VANG', 'BAC', 'DONG', 'KHACH_MOI', 'LAU_KHONG_MUA', 'SINH_NHAT'])
+  })
+  it('không chọn nhóm thì giữ nguyên danh sách (kể cả khách hạn chế COD)', () => {
+    expect(locNhomKhach(ds, '', { homNay })).toHaveLength(ds.length)
+  })
+  it('theo hạng, loại khách hạn chế COD', () => {
+    expect(ids('VANG')).toEqual([1])
+    expect(ids('BAC')).toEqual([2])
+    expect(ids('DONG')).toEqual([4, 5, 6, 7, 8, 9, 10])
+  })
+  it('khách mới: đăng ký trong N ngày và chưa có đơn hoàn thành', () => {
+    expect(ids('KHACH_MOI')).toEqual([4])
+    expect(ids('KHACH_MOI', { soNgay: 90 })).toEqual([4, 6])
+  })
+  it('lâu không mua: đơn hoàn thành gần nhất quá N ngày', () => {
+    expect(ids('LAU_KHONG_MUA')).toEqual([7])
+    expect(ids('LAU_KHONG_MUA', { soNgay: 60 })).toEqual([7, 8])
+  })
+  it('sinh nhật trong tháng hiện tại', () => {
+    expect(ids('SINH_NHAT')).toEqual([9])
   })
 })

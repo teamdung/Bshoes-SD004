@@ -38,6 +38,13 @@ public class PhieuCaNhanService {
         this.frontendUrl = frontendUrl;
     }
 
+    private BoomHangService boomHang;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setBoomHang(BoomHangService boomHang) {
+        this.boomHang = boomHang;
+    }
+
     public static boolean laCaNhan(PhieuGiamGia p) {
         return p != null && Integer.valueOf(CA_NHAN).equals(p.getLoaiPhieu());
     }
@@ -135,8 +142,13 @@ public class PhieuCaNhanService {
     }
 
     /** Một khách trong bảng chọn khách nhận phiếu. */
+    /**
+     * #199: thêm ngày đăng ký, hạng thành viên (cùng quy tắc DiemThuongService: chi tiêu đơn Hoàn thành 365 ngày) và
+     * cờ hạn chế COD (BoomHangService) để form phiếu cá nhân chọn khách theo nhóm.
+     */
     public record KhachNhanPhieu(int id, String ma, String ten, String sdt, String email, String ngaySinh,
-                                 String ngayMuaGanNhat, int soDon, BigDecimal soTien) { }
+                                 String ngayMuaGanNhat, int soDon, BigDecimal soTien,
+                                 String ngayDangKy, String hang, boolean hanCheCod) { }
 
     /**
      * Danh sách khách (chưa xóa) kèm thống kê để chọn tặng phiếu: ngày mua gần nhất (mọi lúc), số đơn + số tiền đã tiêu
@@ -155,12 +167,20 @@ public class PhieuCaNhanService {
                 + "CONVERT(char(10), k.ngay_sinh, 23), "
                 + "(SELECT CONVERT(char(10), " + GioVN.vn("MAX(h2.ngay_tao)") + ", 23) FROM hoa_don h2 WHERE h2.id_khach_hang = k.id_khach_hang AND h2.trang_thai = 3), "
                 + "(SELECT COUNT(*) FROM hoa_don h WHERE h.id_khach_hang = k.id_khach_hang AND h.trang_thai = 3" + ky + "), "
-                + "(SELECT ISNULL(SUM(h.tong_tien_phai_tra), 0) FROM hoa_don h WHERE h.id_khach_hang = k.id_khach_hang AND h.trang_thai = 3" + ky + ") "
+                + "(SELECT ISNULL(SUM(h.tong_tien_phai_tra), 0) FROM hoa_don h WHERE h.id_khach_hang = k.id_khach_hang AND h.trang_thai = 3" + ky + "), "
+                + "CONVERT(char(10), " + GioVN.vn("k.ngay_tao_ma") + ", 23), "
+                + "(SELECT ISNULL(SUM(h3.tong_tien_phai_tra), 0) FROM hoa_don h3 WHERE h3.id_khach_hang = k.id_khach_hang AND h3.trang_thai = 3 "
+                + "AND h3.ngay_tao >= DATEADD(DAY, -365, SYSUTCDATETIME())) "
                 + "FROM khach_hang k WHERE k.trang_thai_xoa = 0 ORDER BY k.id_khach_hang";
         List<Object> thamSo = new ArrayList<>(ts);
         thamSo.addAll(ts);
-        return jdbc.query(sql, (rs, i) -> new KhachNhanPhieu(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
-                trim(rs.getString(6)), trim(rs.getString(7)), rs.getInt(8), rs.getBigDecimal(9)), thamSo.toArray());
+        List<KhachNhanPhieu> ds = jdbc.query(sql, (rs, i) -> new KhachNhanPhieu(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
+                trim(rs.getString(6)), trim(rs.getString(7)), rs.getInt(8), rs.getBigDecimal(9),
+                trim(rs.getString(10)), DiemThuongService.Hang.theoChiTieu(rs.getBigDecimal(11)).name(), false), thamSo.toArray());
+        // hạn chế COD tính sau khi đọc xong danh sách (truy vấn riêng cho từng khách)
+        if (boomHang == null) return ds;
+        return ds.stream().map(k -> !boomHang.chanCod(k.id(), null) ? k : new KhachNhanPhieu(k.id(), k.ma(), k.ten(), k.sdt(), k.email(),
+                k.ngaySinh(), k.ngayMuaGanNhat(), k.soDon(), k.soTien(), k.ngayDangKy(), k.hang(), true)).toList();
     }
 
     private static String trim(String s) {
