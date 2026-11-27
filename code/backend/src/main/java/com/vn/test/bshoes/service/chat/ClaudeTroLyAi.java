@@ -43,7 +43,8 @@ import java.util.Map;
 public class ClaudeTroLyAi implements TroLyAi {
 
     private static final Logger log = LoggerFactory.getLogger(ClaudeTroLyAi.class);
-    static final String CAU_CHUA_BAT = "Trợ lý AI hiện chưa hoạt động. Bạn bấm \"Gặp nhân viên\" để cửa hàng hỗ trợ nhé.";
+    // #207: chưa có key AI — báo khách chờ cửa hàng trả lời (chỉ gửi một lần mỗi cuộc chat)
+    static final String CAU_CHUA_BAT = "Quý khách vui lòng đợi trong giây lát, cửa hàng sẽ trả lời trong thời gian sớm nhất !!!";
     static final String CAU_LOI = "Xin lỗi, trợ lý AI đang gặp sự cố. Bạn bấm \"Gặp nhân viên\" để cửa hàng hỗ trợ nhé.";
     private static final int SO_VONG_CONG_CU_TOI_DA = 4;
 
