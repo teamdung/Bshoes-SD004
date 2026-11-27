@@ -12,7 +12,7 @@ import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
 import { phieuGiamGiaApi } from '../api/phieuGiamGia'
 import { vnd } from '../utils/format'
-import { LOAI_GIAM, loiPhieu, xepKhach, khoangKy, ngayVN } from '../utils/phieuGiamGiaQl'
+import { LOAI_GIAM, loiPhieu, xepKhach, khoangKy, ngayVN, NHOM_KHACH, locNhomKhach } from '../utils/phieuGiamGiaQl'
 
 const route = useRoute()
 const router = useRouter()
@@ -50,6 +50,11 @@ const ky = ref('tat-ca')
 const thang = ref(homNay.slice(0, 7))
 const nam = ref(homNay.slice(0, 4))
 const xep = ref({ cot: null, chieu: 'giam' })
+// #199: chọn theo nhóm khách — bảng chỉ còn khách thuộc nhóm (đã loại khách bị hạn chế COD), rồi "Chọn tất cả" / bỏ bớt
+const nhom = ref('')
+const soNgayNhom = ref('')
+const nhomChon = computed(() => NHOM_KHACH.find(n => n.value === nhom.value))
+watch(nhom, () => { soNgayNhom.value = nhomChon.value?.soNgay || '' })
 async function taiKhach() {
   const k = khoangKy(ky.value, ky.value === 'thang' ? thang.value : nam.value)
   try { dsKhach.value = await phieuGiamGiaApi.khachChon(k?.tu, k?.den) } catch (e) { dsKhach.value = []; notify(crudErrorMessage(e), 'warning') }
@@ -57,7 +62,8 @@ async function taiKhach() {
 watch([caNhan, ky, thang, nam], ([cn]) => { if (cn) taiKhach() }, { immediate: true })
 const khachLoc = computed(() => {
   const k = tim.value.trim().toLowerCase()
-  const ds = dsKhach.value.filter(x => !k || [x.ma, x.ten, x.sdt, x.email].some(v => (v || '').toLowerCase().includes(k)))
+  const ds = locNhomKhach(dsKhach.value, nhom.value, { soNgay: soNgayNhom.value })
+    .filter(x => !k || [x.ma, x.ten, x.sdt, x.email].some(v => (v || '').toLowerCase().includes(k)))
   return xepKhach(ds, xep.value.cot, xep.value.chieu)
 })
 const { trang, dong } = usePhanTrang(khachLoc, 10)
@@ -153,6 +159,15 @@ async function luu() {
             <div class="fw-bold">Danh sách khách hàng nhận phiếu</div>
             <div class="small text-muted" data-testid="pgf-da-chon">Đã chọn: {{ form.idKhachHangs.length }} khách hàng<template v-if="soDaDung"> ({{ soDaDung }} đã dùng)</template></div>
           </div>
+          <select class="form-select form-select-sm" style="width:auto" v-model="nhom" data-testid="pgf-nhom" title="Chọn theo nhóm khách — đã loại khách đang bị hạn chế COD">
+            <option value="">Tất cả khách</option>
+            <option v-for="n in NHOM_KHACH" :key="n.value" :value="n.value">{{ n.label }}</option>
+          </select>
+          <template v-if="nhomChon?.soNgay">
+            <span class="small text-muted">{{ nhom === 'KHACH_MOI' ? 'đăng ký trong' : 'không mua quá' }}</span>
+            <input type="number" min="1" class="form-control form-control-sm" style="width:80px" v-model.number="soNgayNhom" data-testid="pgf-nhom-ngay">
+            <span class="small text-muted">ngày</span>
+          </template>
           <input class="form-control form-control-sm" style="max-width:240px" v-model="tim" placeholder="Tìm theo mã / tên / SĐT / email..." data-testid="pgf-kh-tim">
           <span class="small text-muted">Bộ lọc:</span>
           <select class="form-select form-select-sm" style="width:auto" v-model="ky" data-testid="pgf-ky">

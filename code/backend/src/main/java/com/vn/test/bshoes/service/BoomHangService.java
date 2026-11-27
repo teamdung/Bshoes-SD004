@@ -49,6 +49,90 @@ public class BoomHangService {
         this.nguong = nguong;
     }
 
+    /** #198: COD chỉ cho khách đã đăng nhập + email đã xác thực. Test cũ (không về COD) tắt qua cấu hình. */
+    @Value("${bshoes.cod.bat-buoc-xac-thuc:true}")
+    private boolean batBuocXacThuc = true;
+
+    /** #198: tối đa số đơn COD chưa giao xong cho mỗi tài khoản / SĐT / địa chỉ (0 = không giới hạn). */
+    @Value("${bshoes.cod.toi-da-don-mo:2}")
+    private int toiDaDonMo = 2;
+
+    /** #198: trạng thái coi là "chưa giao xong": Chờ xác nhận, Đã xác nhận, Đang xử lý, Đang giao, Thiếu hàng, Đợi hàng về. */
+    private static final String DON_COD_MO = "SELECT COUNT(*) FROM hoa_don h WHERE h.loai_hoa_don = 1 AND h.trang_thai IN (0, 1, 8, 2, 10, 11) "
+            + "AND (%s) AND (ISNULL(h.tien_coc, 0) > 0 OR NOT EXISTS (SELECT 1 FROM thanh_toan_hoa_don t "
+            + "JOIN phuong_thuc_thanh_toan p ON p.id_phuong_thuc_thanh_toan = t.id_phuong_thuc_thanh_toan "
+            + "WHERE t.id_hoa_don = h.id_hoa_don AND t.trang_thai IN (0, 1) AND p.ma_phuong_thuc IN ('BANK', 'VNPAY')))";
+    /** Địa chỉ so khớp bỏ hoa / thường, dấu cách, dấu phẩy, chấm, gạch (cùng cách với {@link #chuanHoaDiaChi}). */
+    private static final String DIA_CHI_SQL = "LOWER(REPLACE(REPLACE(REPLACE(REPLACE(h.dia_chi, ' ', ''), ',', ''), '.', ''), '-', ''))";
+
+    public record KetQuaCod(boolean duoc, String lyDo, String message) {
+        static final KetQuaCod DUOC = new KetQuaCod(true, null, null);
+    }
+
+    static String chuanHoaDiaChi(String diaChi) {
+        if (diaChi == null) return null;
+        String s = diaChi.toLowerCase().replaceAll("[\\s,.\\-]", "");
+        return s.isEmpty() ? null : s;
+    }
+
+    /** #198: số đơn COD chưa giao xong của tài khoản, SĐT (gồm SĐT tài khoản) hoặc địa chỉ này. */
+    @Transactional(readOnly = true)
+    public int demDonCodMo(Integer idKhachHang, String soDienThoai, String diaChi) {
+        List<String> dk = new ArrayList<>();
+        List<Object> ts = new ArrayList<>();
+        Set<String> sdt = new LinkedHashSet<>();
+        if (soDienThoai != null && !soDienThoai.isBlank()) sdt.add(soDienThoai.trim());
+        KhachHang k = idKhachHang == null ? null : khachHangRepository.findById(idKhachHang).orElse(null);
+        if (k != null) {
+            dk.add("h.id_khach_hang = ?"); ts.add(k.getId());
+            if (k.getSoDienThoai() != null && !k.getSoDienThoai().isBlank()) sdt.add(k.getSoDienThoai().trim());
+        }
+        for (String s : sdt) { dk.add("h.so_dien_thoai = ?"); ts.add(s); }
+        String dc = chuanHoaDiaChi(diaChi);
+        if (dc != null) { dk.add(DIA_CHI_SQL + " = ?"); ts.add(dc); }
+        if (dk.isEmpty()) return 0;
+        Integer n = jdbc.queryForObject(String.format(DON_COD_MO, String.join(" OR ", dk)), Integer.class, ts.toArray());
+        return n == null ? 0 : n;
+    }
+
+    /**
+     * #198: được chọn COD không, nếu không thì vì sao. Thứ tự: boom hàng → chưa đăng nhập → email chưa xác thực →
+     * quá số đơn COD đang mở. {@code diaChi} null thì bỏ qua so khớp địa chỉ (trang giỏ chưa nhập địa chỉ).
+     */
+    @Transactional(readOnly = true)
+    public KetQuaCod kiemTraDuocCod(Integer idKhachHang, String soDienThoai, String diaChi) {
+        int boom = dem(idKhachHang, soDienThoai);
+        if (boom >= nguong) {
+            return new KetQuaCod(false, "BOOM", "Số điện thoại / tài khoản này đã có " + boom + " đơn không nhận hàng nên tạm không dùng được "
+                    + "thanh toán khi nhận hàng (COD). Vui lòng thanh toán trước bằng chuyển khoản hoặc VNPay.");
+        }
+        if (batBuocXacThuc) {
+            KhachHang k = idKhachHang == null ? null : khachHangRepository.findById(idKhachHang).orElse(null);
+            if (k == null) {
+                return new KetQuaCod(false, "DANG_NHAP", "Thanh toán khi nhận hàng (COD) chỉ dành cho khách đã đăng nhập và xác thực email. "
+                        + "Vui lòng đăng nhập, hoặc thanh toán trước bằng chuyển khoản / VNPay.");
+            }
+            if (!k.daXacThucEmail()) {
+                return new KetQuaCod(false, "XAC_THUC", "Vui lòng xác thực email tài khoản để dùng thanh toán khi nhận hàng (COD), "
+                        + "hoặc thanh toán trước bằng chuyển khoản / VNPay.");
+            }
+        }
+        if (toiDaDonMo > 0) {
+            int mo = demDonCodMo(idKhachHang, soDienThoai, diaChi);
+            if (mo >= toiDaDonMo) {
+                return new KetQuaCod(false, "DON_MO", "Bạn đang có " + mo + " đơn thanh toán khi nhận hàng chưa giao xong (tối đa " + toiDaDonMo
+                        + " đơn). Vui lòng chờ các đơn này giao xong, hoặc thanh toán trước bằng chuyển khoản / VNPay.");
+            }
+        }
+        return KetQuaCod.DUOC;
+    }
+
+    /** #198: server kiểm tra lại lúc đặt / đổi sang COD — không tin trình duyệt. */
+    public void kiemTraCodDatOnline(Integer idKhachHang, String soDienThoai, String diaChi) {
+        KetQuaCod kq = kiemTraDuocCod(idKhachHang, soDienThoai, diaChi);
+        if (!kq.duoc()) throw new IllegalStateException(kq.message());
+    }
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setNhatKy(NhatKyThaoTacService nhatKy) {
         this.nhatKy = nhatKy;

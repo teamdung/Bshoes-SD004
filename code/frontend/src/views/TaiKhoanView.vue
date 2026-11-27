@@ -28,6 +28,7 @@ import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
 import PasswordInput from '../components/ui/PasswordInput.vue'
+import XacThucEmail from '../components/ui/XacThucEmail.vue'
 import ChonDiaChi from '../components/ui/ChonDiaChi.vue'
 import { loiHoSo, loiDoiMatKhau, loiDiaChi, dongDiaChi, loiServer, MAT_KHAU_TOI_THIEU } from '../utils/taiKhoan'
 
@@ -54,12 +55,20 @@ function xuLyLoi(e, macDinh) {
 
 // ---------- Thông tin ----------
 const hoSo = ref({ ma: '', ten: '', gioiTinh: '', email: '', sdt: '' })
+const emailDaLuu = ref('')          // #198: email đang lưu trên server + đã xác thực chưa
+const emailDaXacThuc = ref(false)
 const loiForm = ref('')
 const dangLuuHoSo = ref(false)
 
 async function taiHoSo() {
   const p = await authApi.khachMe(getToken())
   hoSo.value = { ma: p.ma, ten: p.ten || '', gioiTinh: p.gioiTinh || '', email: p.email || '', sdt: p.sdt || '' }
+  emailDaLuu.value = p.email || ''
+  emailDaXacThuc.value = p.emailDaXacThuc === true
+}
+async function xongXacThucEmail() {
+  emailDaXacThuc.value = true
+  notify('Đã xác thực email', 'success')
 }
 
 async function luuHoSo() {
@@ -70,6 +79,8 @@ async function luuHoSo() {
     const { ten, gioiTinh, email, sdt } = hoSo.value
     const p = await authApi.khachUpdateProfile(getToken(), { ten, gioiTinh, email, sdt })
     capNhatTen(p.ten)
+    emailDaLuu.value = p.email || ''
+    emailDaXacThuc.value = p.emailDaXacThuc === true
     notify('Đã lưu thông tin cá nhân', 'success')
   } catch (e) {
     xuLyLoi(e, 'Lưu thông tin thất bại')
@@ -317,6 +328,14 @@ onMounted(async () => {
             <div class="mb-2">
               <label class="form-label small mb-1" for="tk-email">Email</label>
               <input id="tk-email" type="email" class="form-control" v-model="hoSo.email" />
+              <!-- #198: chỉ email đã lưu mới xác thực được; đổi email phải xác thực lại -->
+              <div v-if="emailDaLuu && hoSo.email.trim() === emailDaLuu" class="mt-1 small">
+                <span v-if="emailDaXacThuc" class="text-success" data-testid="email-da-xac-thuc"><i class="bi bi-patch-check-fill"></i> Email đã xác thực</span>
+                <div v-else data-testid="email-chua-xac-thuc">
+                  <span class="text-warning"><i class="bi bi-exclamation-circle"></i> Email chưa xác thực — cần xác thực để dùng thanh toán khi nhận hàng (COD).</span>
+                  <XacThucEmail class="mt-1" @xong="xongXacThucEmail" />
+                </div>
+              </div>
             </div>
             <div class="mb-3">
               <label class="form-label small mb-1" for="tk-sdt">Số điện thoại</label>

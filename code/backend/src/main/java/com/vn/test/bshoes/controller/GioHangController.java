@@ -152,12 +152,18 @@ public class GioHangController {
                 req.soDienThoaiMoi(), req.diaChiCuThe(), req.ngayHenGiaoLai());
     }
 
-    /** UC-MH-04: SĐT / tài khoản này còn được chọn COD không (chỉ trả có / không, không lộ số lần). */
+    /**
+     * UC-MH-04 + #198: còn được chọn COD không, nếu không thì lý do (BOOM / DANG_NHAP / XAC_THUC / DON_MO) và câu báo.
+     */
     @GetMapping("/cod-duoc")
     public java.util.Map<String, Object> codDuoc(@RequestParam(required = false) String soDienThoai,
+                                                 @RequestParam(required = false) String diaChi,
                                                  @RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
         SessionRegistry.KhachSession s = sessions.getKhach(token);
-        return java.util.Map.of("codDuoc", boomHangService == null || !boomHangService.chanCod(s == null ? null : s.idKhachHang(), soDienThoai));
+        if (boomHangService == null) return java.util.Map.of("codDuoc", true);
+        var kq = boomHangService.kiemTraDuocCod(s == null ? null : s.idKhachHang(), soDienThoai, diaChi);
+        if (kq.duoc()) return java.util.Map.of("codDuoc", true);
+        return java.util.Map.of("codDuoc", false, "lyDo", kq.lyDo(), "message", kq.message());
     }
 
     @PutMapping("/nhan-hang/{idHoaDon}")

@@ -23,6 +23,9 @@ export const authApi = {
   khachOtpXacNhan: (soDienThoai, otp) => http.post('/auth/khach/otp/xac-nhan', { soDienThoai, otp }).then(r => r.data),
   khachZalo: (code, codeVerifier) => http.post('/auth/khach/zalo', { code, codeVerifier }).then(r => r.data),
   khachZaloGiaLap: (soDienThoai, ten) => http.post('/auth/khach/zalo/gia-lap', { soDienThoai, ten }).then(r => r.data),
+  // #198: xác thực email bằng OTP (điều kiện dùng COD)
+  khachGuiMaXacThuc: (token) => http.post('/auth/khach/xac-thuc-email/gui-ma', null, asKhach(token)).then(r => r.data),
+  khachXacThucEmail: (token, ma) => http.post('/auth/khach/xac-thuc-email', { ma }, asKhach(token)).then(r => r.data),
   khachUpdateProfile: (token, data) => http.put('/khach/profile', data, asKhach(token)).then(r => r.data),
   khachDoiMatKhau: (token, matKhauCu, matKhauMoi) =>
     http.put('/khach/mat-khau', { matKhauCu, matKhauMoi }, asKhach(token)).then(r => r.data),
