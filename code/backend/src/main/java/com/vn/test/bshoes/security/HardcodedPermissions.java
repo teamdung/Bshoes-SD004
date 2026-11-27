@@ -18,15 +18,15 @@ public final class HardcodedPermissions {
     /** Mọi mã màn hình hợp lệ, cùng thứ tự với SCREENS. */
     public static final List<String> SCREENS = List.of(
             "dashboard", "san-pham", "hoa-don", "dat-truoc", "nhan-vien",
-            "khach-hang", "lich-su", "tra-hang", "phieu-giam-gia", "he-thong");
+            "khach-hang", "lich-su", "tra-hang", "phieu-giam-gia", "he-thong", "chat");
 
     private static final Map<String, List<String>> BY_ROLE = Map.of(
             // Quản lý: mọi màn trừ Hệ thống.
             "MANAGER", List.of("dashboard", "san-pham", "hoa-don", "dat-truoc", "nhan-vien",
-                    "khach-hang", "lich-su", "tra-hang", "phieu-giam-gia"),
+                    "khach-hang", "lich-su", "tra-hang", "phieu-giam-gia", "chat"),
             // Nhân viên: bán hàng tại quầy (cần tra/thêm khách), hóa đơn + giao hàng (#188: màn Đơn giao hàng
             // gộp vào Hóa Đơn — "lich-su"), đặt trước, trả hàng (#36, UC-AD-24).
-            "STAFF", List.of("hoa-don", "lich-su", "dat-truoc", "khach-hang", "tra-hang")
+            "STAFF", List.of("hoa-don", "lich-su", "dat-truoc", "khach-hang", "tra-hang", "chat")   // #203: chat với khách
     );
 
     private HardcodedPermissions() {

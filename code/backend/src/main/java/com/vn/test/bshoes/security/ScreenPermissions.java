@@ -42,6 +42,8 @@ public final class ScreenPermissions {
             "GET /api/dvhc",
             // customer cart / orders / pre-order
             "* /api/gio-hang/",
+            // #203: box chat của khách (khách vãng lai xác định bằng khóa trình duyệt giữ)
+            "* /api/chat/khach/",
             "POST /api/dat-truoc",
             // customer return requests (xác thực bằng mã HĐ + SĐT)
             "* /api/tra-hang/khach/",
@@ -73,7 +75,8 @@ public final class ScreenPermissions {
             Map.entry("/api/phi-ship", "he-thong"),
             Map.entry("/api/cau-hinh", "he-thong"),       // kênh hỗ trợ khách (UC-AD-61)
             Map.entry("/api/nhat-ky-thao-tac", "he-thong"),
-            Map.entry("/api/hoa-don-dien-tu", "lich-su")
+            Map.entry("/api/hoa-don-dien-tu", "lich-su"),
+            Map.entry("/api/chat/nv", "chat")              // #203
     );
 
     /** Mọi mã màn hình đang canh API — để test đối chiếu với HardcodedPermissions.SCREENS. */

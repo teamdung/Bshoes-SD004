@@ -47,6 +47,7 @@ const routes = [
   { path: '/phieu-giam-gia/sua/:id(\\d+)', name: 'phieu-giam-gia-sua', component: () => import('../views/PhieuGiamGiaFormView.vue'), meta: { quyen: 'phieu-giam-gia' } },
   { path: '/chuong-trinh-giam-gia', name: 'chuong-trinh-giam-gia', component: () => import('../views/ChuongTrinhGiamGiaView.vue'), meta: { quyen: 'phieu-giam-gia' } },
   { path: '/he-thong', name: 'he-thong', component: () => import('../views/HeThongView.vue') },
+  { path: '/chat', name: 'chat', component: () => import('../views/ChatView.vue') },   // #203
   { path: '/style-guide', name: 'style-guide', component: () => import('../views/StyleGuideView.vue') },
   { path: '/dang-ky', name: 'dang-ky', component: () => import('../views/DangKyView.vue') },
   { path: '/dang-nhap', name: 'dang-nhap', component: () => import('../views/KhachLoginView.vue') },

@@ -15,4 +15,5 @@ export const SCREENS = [
   { key: 'tra-hang', label: 'Trả Hàng', icon: 'bi-arrow-return-left', to: '/tra-hang' },
   { key: 'phieu-giam-gia', label: 'Khuyến Mãi', icon: 'bi-ticket-perforated', to: '/phieu-giam-gia' },
   { key: 'he-thong', label: 'Hệ Thống', icon: 'bi-gear', to: '/he-thong' },
+  { key: 'chat', label: 'Chat', icon: 'bi-chat-dots', to: '/chat' },   // #203: chat với khách
 ]

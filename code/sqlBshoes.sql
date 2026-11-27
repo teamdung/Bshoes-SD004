@@ -5764,6 +5764,53 @@ GO
 
 
 /* ============================================================
+   25c. BOX CHAT KHÁCH ↔ CỬA HÀNG (#203)
+   ============================================================ */
+
+/* #203: box chat khách ↔ cửa hàng. trang_thai: AI (trợ lý AI trả lời) | NHAN_VIEN (nhân viên đã nhận, AI dừng) | DONG.
+   khoa = khóa bí mật trình duyệt khách giữ (khách vãng lai không có tài khoản). */
+IF OBJECT_ID('cuoc_tro_chuyen') IS NULL
+CREATE TABLE cuoc_tro_chuyen
+(
+    id_cuoc_tro_chuyen INT IDENTITY(1,1) NOT NULL,
+    khoa VARCHAR(64) NOT NULL,
+    id_khach_hang INT NULL,
+    ten_khach NVARCHAR(100) NULL,
+    trang_thai VARCHAR(20) NOT NULL CONSTRAINT DF_cuoc_tro_chuyen_tt DEFAULT 'AI',
+    can_nhan_vien BIT NOT NULL CONSTRAINT DF_cuoc_tro_chuyen_cnv DEFAULT 0,
+    id_nhan_vien INT NULL,
+    ngay_tao DATETIME NOT NULL CONSTRAINT DF_cuoc_tro_chuyen_nt DEFAULT GETDATE(),
+    tin_cuoi_luc DATETIME NOT NULL CONSTRAINT DF_cuoc_tro_chuyen_tcl DEFAULT GETDATE(),
+    nv_da_doc_den INT NOT NULL CONSTRAINT DF_cuoc_tro_chuyen_dd DEFAULT 0,
+    CONSTRAINT PK_cuoc_tro_chuyen PRIMARY KEY (id_cuoc_tro_chuyen),
+    CONSTRAINT UQ_cuoc_tro_chuyen_khoa UNIQUE (khoa),
+    CONSTRAINT FK_cuoc_tro_chuyen_kh FOREIGN KEY (id_khach_hang) REFERENCES khach_hang(id_khach_hang),
+    CONSTRAINT FK_cuoc_tro_chuyen_nv FOREIGN KEY (id_nhan_vien) REFERENCES nhan_vien(id_nhan_vien),
+    CONSTRAINT CK_cuoc_tro_chuyen_tt CHECK (trang_thai IN ('AI', 'NHAN_VIEN', 'DONG'))
+);
+GO
+/* nguoi_gui: KHACH | AI | NHAN_VIEN | HE_THONG (thông báo trong khung chat) */
+IF OBJECT_ID('tin_nhan') IS NULL
+CREATE TABLE tin_nhan
+(
+    id_tin_nhan INT IDENTITY(1,1) NOT NULL,
+    id_cuoc_tro_chuyen INT NOT NULL,
+    nguoi_gui VARCHAR(10) NOT NULL,
+    id_nhan_vien INT NULL,
+    noi_dung NVARCHAR(2000) NOT NULL,
+    thoi_gian DATETIME NOT NULL CONSTRAINT DF_tin_nhan_tg DEFAULT GETDATE(),
+    CONSTRAINT PK_tin_nhan PRIMARY KEY (id_tin_nhan),
+    CONSTRAINT FK_tin_nhan_ctc FOREIGN KEY (id_cuoc_tro_chuyen) REFERENCES cuoc_tro_chuyen(id_cuoc_tro_chuyen),
+    CONSTRAINT FK_tin_nhan_nv FOREIGN KEY (id_nhan_vien) REFERENCES nhan_vien(id_nhan_vien),
+    CONSTRAINT CK_tin_nhan_nguoi_gui CHECK (nguoi_gui IN ('KHACH', 'AI', 'NHAN_VIEN', 'HE_THONG'))
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_tin_nhan_ctc')
+    CREATE INDEX IX_tin_nhan_ctc ON tin_nhan (id_cuoc_tro_chuyen, id_tin_nhan);
+GO
+
+
+/* ============================================================
    26. KIỂM TRA DỮ LIỆU
    ============================================================ */
 
