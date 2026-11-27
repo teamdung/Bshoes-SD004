@@ -173,7 +173,7 @@ admin endpoint cannot be reached by curl-ing it directly.
 |---|---|
 | `ADMIN` | all (`*`) |
 | `MANAGER` | all except `he-thong` |
-| `STAFF` | `hoa-don`, `don-hang`, `dat-truoc`, `khach-hang`, `bao-hanh`, `tra-hang` |
+| `STAFF` | `hoa-don`, `don-hang`, `dat-truoc`, `khach-hang`, `tra-hang` |
 
 Passwords (staff and customers) are stored as **BCrypt** hashes (`PasswordHasher`, UC-AD-18 /
 UC-TK-01). Seed staff accounts in `sqlBshoes.sql` (`dung` ADMIN, `hieu` MANAGER, `ngoc` / `truong` STAFF) all use
@@ -203,8 +203,7 @@ Vite proxies `/api` to :8085.
   all changed.
 - POS **"Hoàn trả"** on a cart line only toggles a label; it does not return stock. Real returns
   go through `POST /api/hoa-don/{id}/tra-hang`.
-- Import supports **JSON only** for products / POS lines (CSV/Excel not implemented); Bảo Hành
-  import is CSV.
+- Import supports **JSON only** for products / POS lines (CSV/Excel not implemented).
 - ~126 test cases still need a live database — tracked in `docs/checklist/`.
 
 ## Docs

@@ -58,16 +58,16 @@ class NhanVienQuyenServiceImplTest {
     void managerMoiManTruHeThong() {
         nv(2, "MANAGER");
         List<String> q = List.of(service.quyenCsv(2).split(","));
-        assertThat(q).contains("dashboard", "san-pham", "nhan-vien", "phieu-giam-gia", "bao-hanh")
+        assertThat(q).contains("dashboard", "san-pham", "nhan-vien", "phieu-giam-gia", "tra-hang")
                 .doesNotContain("he-thong");
     }
 
     @Test
-    @DisplayName("STAFF: bán hàng, khách hàng, bảo hành, trả hàng — không vào doanh thu / nhân viên")
+    @DisplayName("STAFF: bán hàng, khách hàng, trả hàng — không vào doanh thu / nhân viên")
     void staffQuyenBanHang() {
         nv(3, "STAFF");
         List<String> q = List.of(service.quyenCsv(3).split(","));
-        assertThat(q).contains("hoa-don", "khach-hang", "bao-hanh", "tra-hang")
+        assertThat(q).contains("hoa-don", "khach-hang", "tra-hang")
                 .doesNotContain("dashboard", "nhan-vien", "he-thong");
     }
 

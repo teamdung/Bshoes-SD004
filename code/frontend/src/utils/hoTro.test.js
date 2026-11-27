@@ -3,7 +3,7 @@ import { kenhHoTro, dinhDangSo, loiCauHinhHoTro, hoiDap, locHoiDap } from './hoT
 
 const CS = {
   phiShip: [{ tenVung: 'Nội thành Hà Nội', phiShip: 20000, mienPhiTu: 3000000, soNgayGiao: 1 }],
-  hanTraHangNgay: 30, tyLeCocPhanTram: 15, soNgayTuHoanThanh: 7, hanChuyenKhoanPhut: 60, baoHanhMacDinhThang: 12,
+  hanTraHangNgay: 30, tyLeCocPhanTram: 15, soNgayTuHoanThanh: 7, hanChuyenKhoanPhut: 60,
   thanhToanOnline: ['COD'], thanhToanTaiQuay: ['Tiền mặt'],
 }
 
@@ -21,22 +21,21 @@ describe('hỗ trợ khách (UC-AD-61)', () => {
     expect(loiCauHinhHoTro({ zalo: 'javascript:alert(1)' })).toMatch(/Zalo/)
     expect(loiCauHinhHoTro({ messenger: 'http://m.me/x' })).toMatch(/Messenger/)
   })
-  it('Hỏi đáp đủ 6 chủ đề và dùng đúng số liệu chính sách', () => {
+  it('Hỏi đáp đủ 5 chủ đề và dùng đúng số liệu chính sách', () => {
     const ds = hoiDap(CS)
-    expect(ds.map(c => c.ma)).toEqual(['size', 'giao-hang', 'doi-tra', 'thanh-toan', 'dat-truoc', 'bao-hanh'])
+    expect(ds.map(c => c.ma)).toEqual(['size', 'giao-hang', 'doi-tra', 'thanh-toan', 'dat-truoc'])
     const chu = JSON.stringify(ds)
     expect(chu).toContain('30 ngày')
     expect(chu).toContain('3.000.000 ₫')
     expect(chu).toContain('cọc tối thiểu 15%')
-    expect(chu).toContain('mặc định 12 tháng')
     expect(chu).toContain('sau 60 phút')
     expect(JSON.stringify(hoiDap({ ...CS, hanTraHangNgay: 15 }))).toContain('15 ngày')
-    expect(hoiDap(null)).toHaveLength(6)
+    expect(hoiDap(null)).toHaveLength(5)
   })
   it('tìm trong Hỏi đáp không cần dấu', () => {
     const kq = locHoiDap(hoiDap(CS), 'dat coc')
     expect(kq.map(c => c.ma)).toEqual(['dat-truoc'])
-    expect(locHoiDap(hoiDap(CS), '')).toHaveLength(6)
+    expect(locHoiDap(hoiDap(CS), '')).toHaveLength(5)
     expect(locHoiDap(hoiDap(CS), 'xyzxyz')).toEqual([])
   })
 })

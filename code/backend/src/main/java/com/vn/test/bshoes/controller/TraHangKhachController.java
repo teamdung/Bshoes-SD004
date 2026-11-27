@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * API đổi trả / bảo hành phía khách (công khai — xem ScreenPermissions.PUBLIC).
+ * API trả hàng phía khách (công khai — xem ScreenPermissions.PUBLIC).
  * Khách xác thực bằng mã hóa đơn + SĐT cho tới khi có đăng nhập khách (UC-TK-02).
  */
 @RestController

@@ -46,18 +46,17 @@ class TraHangDbIT {
         return jdbc.queryForObject("SELECT ma_hoa_don FROM hoa_don WHERE id_hoa_don = ?", String.class, id);
     }
 
-    private TaoPhieuTraRequest req(String ma, String sdt, int loai, int idHdct, int sl) {
+    private TaoPhieuTraRequest req(String ma, String sdt, int idHdct, int sl) {
         TaoPhieuTraRequest r = new TaoPhieuTraRequest();
         r.setMaHoaDon(ma);
         r.setSoDienThoai(sdt);
-        r.setLoaiPhieu(loai);
         TaoPhieuTraRequest.Dong d = new TaoPhieuTraRequest.Dong();
         d.setIdHoaDonChiTiet(idHdct);
         d.setSoLuong(sl);
-        // UC-AD-52: trả hàng cần lý do chọn sẵn + ít nhất 1 ảnh; bảo hành ghi lý do tự do
-        d.setLyDo(loai == TraHangCodes.LOAI_TRA_HANG ? "Lỗi sản phẩm" : "Test tích hợp");
+        // UC-AD-52: trả hàng cần lý do chọn sẵn + ít nhất 1 ảnh
+        d.setLyDo("Lỗi sản phẩm");
         r.setDong(List.of(d));
-        if (loai == TraHangCodes.LOAI_TRA_HANG) r.setAnh(List.of("/api/uploads/th-123e4567-e89b-12d3-a456-426614174000.jpg"));
+        r.setAnh(List.of("/api/uploads/th-123e4567-e89b-12d3-a456-426614174000.jpg"));
         return r;
     }
 
@@ -74,7 +73,7 @@ class TraHangDbIT {
     @Test
     @DisplayName("UC-DT-01: tạo phiếu ghi đủ phiếu + chi tiết, lần hai cùng dòng bị chặn")
     void taoPhieuGhiDb() {
-        PhieuTraHangDto d = service.taoPhieu(req(maHd(4), "0911000004", 0, 5, 1), "KH 0911000004");
+        PhieuTraHangDto d = service.taoPhieu(req(maHd(4), "0911000004", 5, 1), "KH 0911000004");
         assertThat(d.getMa()).startsWith("PT");
         Integer tt = jdbc.queryForObject(
                 "SELECT trang_thai FROM phieu_tra_hang WHERE ma_phieu_tra = ?", Integer.class, d.getMa());
@@ -83,7 +82,7 @@ class TraHangDbIT {
                 "SELECT ct.sku FROM phieu_tra_hang_chi_tiet ct JOIN phieu_tra_hang p ON p.id_phieu_tra_hang = ct.id_phieu_tra_hang WHERE p.ma_phieu_tra = ?",
                 String.class, d.getMa());
         assertThat(sku).isEqualTo("UB-BLK-41");
-        assertThatThrownBy(() -> service.taoPhieu(req(maHd(4), "0911000004", 1, 5, 1), "KH"))
+        assertThatThrownBy(() -> service.taoPhieu(req(maHd(4), "0911000004", 5, 1), "KH"))
                 .hasMessageContaining("chỉ còn 0");
     }
 
@@ -95,7 +94,7 @@ class TraHangDbIT {
         assertThat(seed.getHinhThucXuLyText()).isEqualTo("Hoàn tiền");
         assertThat(seed.getDong()).hasSize(1);
 
-        PhieuTraHangDto moi = service.taoPhieu(req(maHd(4), "0911000004", 1, 6, 1), "KH");
+        PhieuTraHangDto moi = service.taoPhieu(req(maHd(4), "0911000004", 6, 1), "KH");
         assertThat(service.danhSachCuaKhach(maHd(4), "0911000004"))
                 .extracting(PhieuTraHangDto::getMa).contains(moi.getMa());
         assertThatThrownBy(() -> service.chiTietCuaKhach(moi.getMa(), "0911000001"))
@@ -105,7 +104,7 @@ class TraHangDbIT {
     @Test
     @DisplayName("UC-DT-04: kiểm tra phiếu mới → Chờ duyệt, trong hạn, lưu NV kiểm tra")
     void kiemTra() {
-        PhieuTraHangDto moi = service.taoPhieu(req(maHd(4), "0911000004", 1, 7, 1), "KH");
+        PhieuTraHangDto moi = service.taoPhieu(req(maHd(4), "0911000004", 7, 1), "KH");
         CapNhatPhieuTraRequest r = new CapNhatPhieuTraRequest();
         r.setDatDieuKien(true);
         r.setGhiChu("Bong keo");
@@ -115,11 +114,11 @@ class TraHangDbIT {
                 "SELECT id_nv_kiem_tra FROM phieu_tra_hang WHERE id_phieu_tra_hang = ? AND trong_han = 1 AND trang_thai = 1",
                 Integer.class, moi.getId());
         assertThat(nv).isEqualTo(4);
-        assertThat(service.danhSach(TraHangCodes.TT_CHO_DUYET, null)).extracting(PhieuTraHangDto::getMa).contains(moi.getMa());
+        assertThat(service.danhSach(TraHangCodes.TT_CHO_DUYET)).extracting(PhieuTraHangDto::getMa).contains(moi.getMa());
     }
 
     private PhieuTraHangDto taoVaKiemTra(int idHdct, boolean dat) {
-        PhieuTraHangDto moi = service.taoPhieu(req(maHd(4), "0911000004", 0, idHdct, 1), "KH");
+        PhieuTraHangDto moi = service.taoPhieu(req(maHd(4), "0911000004", idHdct, 1), "KH");
         CapNhatPhieuTraRequest r = new CapNhatPhieuTraRequest();
         r.setDatDieuKien(dat);
         return service.kiemTra(moi.getId(), r, 4, "NV004");
@@ -208,7 +207,7 @@ class TraHangDbIT {
     @Test
     @DisplayName("UC-DT-01: đơn đang giao (HD003) không tạo được phiếu")
     void donChuaHoanThanh() {
-        assertThatThrownBy(() -> service.taoPhieu(req(maHd(3), "0911000003", 0, 4, 1), "KH"))
+        assertThatThrownBy(() -> service.taoPhieu(req(maHd(3), "0911000003", 4, 1), "KH"))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -216,7 +215,7 @@ class TraHangDbIT {
     @DisplayName("UC-AD-52: đơn của khách vãng lai (không có id khách) vẫn gửi được yêu cầu, lưu bằng chứng ảnh")
     void donKhachVangLai() {
         jdbc.update("UPDATE hoa_don SET id_khach_hang = NULL WHERE id_hoa_don = 4");
-        PhieuTraHangDto d = service.taoPhieu(req(maHd(4), "0911000004", 0, 6, 1), "KH");
+        PhieuTraHangDto d = service.taoPhieu(req(maHd(4), "0911000004", 6, 1), "KH");
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM phieu_tra_hang WHERE ma_phieu_tra = ? AND id_khach_hang IS NULL",
                 Integer.class, d.getMa())).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM bang_chung_tra_hang b JOIN phieu_tra_hang p ON p.id_phieu_tra_hang = b.id_phieu_tra_hang "

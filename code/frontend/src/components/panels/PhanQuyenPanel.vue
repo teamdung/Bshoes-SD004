@@ -96,7 +96,7 @@ onMounted(load)
     <div class="small text-muted mt-2">
       <i class="bi bi-info-circle"></i>
       Quyền <b>cố định theo vai trò</b>: Quản trị viên vào mọi màn; Quản lý vào mọi màn trừ Hệ thống;
-      Nhân viên vào Bán hàng, Giao hàng, Đặt trước, Khách hàng, Bảo hành, Trả hàng.
+      Nhân viên vào Bán hàng, Giao hàng, Đặt trước, Khách hàng, Trả hàng.
       Muốn đổi quyền của một người, đổi <b>vai trò</b> của họ ở tab Nhân viên.
     </div>
   </div>

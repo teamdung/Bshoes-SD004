@@ -30,7 +30,7 @@ import { tinhGiamGia, tinhGiamShip, moTaPhieu, laFreeship } from '../utils/vouch
 import { phaiTraCoShip, moTaNgayGiao, goiYMienPhi, taoBaoGiaShip } from '../utils/phiShip'
 import { toiDaDung, kepDiem, tienGiamDiem } from '../utils/diemThuong'
 import { ngayGio } from '../utils/format'
-import { dongChoXacNhan, dongChoVnPay, hanConLai, hanTraHangConLai, trangThaiChuyenKhoan } from '../utils/thanhToan'
+import { dongChoXacNhan, dongChoVnPay, hanConLai, hanTraHangConLai, trangThaiChuyenKhoan, thongBaoDatDon } from '../utils/thanhToan'
 import ThanhToanChuyenKhoan from '../components/ui/ThanhToanChuyenKhoan.vue'
 import { tienCocCod } from '../utils/cocCod'
 import { useChinhSach } from '../composables/useChinhSach'
@@ -335,7 +335,8 @@ async function datHang() {
     tuChonShip.value = false
     diemNhap.value = 0
     taiDiem()
-    notify(`Đặt hàng thành công — ${don.ma}`, 'success')
+    const tb = thongBaoDatDon(don)   // #206: đơn còn chờ thanh toán thì nhắc thanh toán, chưa báo thành công
+    notify(tb.text, tb.tone)
     if (dongChoVnPay(don)) await sangVnPay(don)        // UC-AD-49: sang cổng VNPay ngay
   } catch (e) {
     loi.value = e?.response?.data?.message || 'Đặt hàng thất bại, vui lòng thử lại.'

@@ -22,7 +22,6 @@ public class SanPhamDto {
     private String coGiay;           // kiểu cổ giày (kieu_co_giay.ten_co_giay)
     private String dayGiay;          // kiểu dây giày (kieu_day_giay.ten_day_giay)
     private String xuatXu;           // xuất xứ (xuat_su.ten_xuat_su)
-    private Integer thoiHanBaoHanh;  // số THÁNG bảo hành (san_pham.thoi_han_bao_hanh)
     private String moTa;
     private String imageUrl;      // ảnh đại diện = ảnh đầu tiên trong `anh`, không có thì ảnh của biến thể
     /** Thư viện ảnh (UC-AD-47), theo thứ tự hiển thị. Gửi lên khi lưu: null = giữ nguyên, [] = xóa hết. */

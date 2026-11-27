@@ -104,7 +104,7 @@ class ScreenPermissionsTest {
         assertEquals("nhan-vien", ScreenPermissions.screenFor("/api/vai-tro"));
         assertEquals("khach-hang", ScreenPermissions.screenFor("/api/dia-chi/4"));
         assertEquals("lich-su", ScreenPermissions.screenFor("/api/lich-su-hoa-don"));
-        assertEquals("bao-hanh", ScreenPermissions.screenFor("/api/bao-hanh/2/trang-thai"));
+        assertEquals("tra-hang", ScreenPermissions.screenFor("/api/tra-hang/2/duyet"));
         assertEquals("phieu-giam-gia", ScreenPermissions.screenFor("/api/phieu-giam-gia"));
         assertEquals("phieu-giam-gia", ScreenPermissions.screenFor("/api/chuong-trinh-giam-gia/3/bien-the"));
         assertEquals("dat-truoc", ScreenPermissions.screenFor("/api/dat-truoc/1/chuyen-don"));
@@ -186,9 +186,9 @@ class ScreenPermissionsTest {
     }
 
     @Test
-    void staffCanReachTheWarrantyAndPosScreens() {
+    void staffCanReachTheReturnAndPosScreens() {
         String staff = HardcodedPermissions.getPermissionsCsv("STAFF");
-        assertTrue(ScreenPermissions.allows(staff, ScreenPermissions.screenFor("/api/bao-hanh")));
+        assertTrue(ScreenPermissions.allows(staff, ScreenPermissions.screenFor("/api/tra-hang")));
         assertTrue(ScreenPermissions.allows(staff, ScreenPermissions.screenFor("/api/hoa-don/3/thanh-toan")));
         assertTrue(ScreenPermissions.allows(staff, ScreenPermissions.screenFor("/api/khach-hang/search")));
         assertFalse(ScreenPermissions.allows(staff, ScreenPermissions.screenFor("/api/nhan-vien")));
@@ -199,7 +199,7 @@ class ScreenPermissionsTest {
     void managerCanReachPromotionsButNotSystem() {
         String manager = HardcodedPermissions.getPermissionsCsv("MANAGER");
         assertTrue(ScreenPermissions.allows(manager, ScreenPermissions.screenFor("/api/phieu-giam-gia")));
-        assertTrue(ScreenPermissions.allows(manager, ScreenPermissions.screenFor("/api/bao-hanh")));
+        assertTrue(ScreenPermissions.allows(manager, ScreenPermissions.screenFor("/api/tra-hang")));
         assertFalse(ScreenPermissions.allows(manager, "he-thong"));
     }
 

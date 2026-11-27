@@ -12,10 +12,10 @@ describe('M-21 buocTiepTheo', () => {
 })
 
 const dong = [
-  { idHoaDonChiTiet: 5, sku: 'UB-41', conLai: 2, hanTraHang: '2026-10-31T10:00', hanBaoHanh: '2027-10-01T10:00' },
-  { idHoaDonChiTiet: 6, sku: 'UB-42', conLai: 0, hanTraHang: '2026-10-31T10:00', hanBaoHanh: '2027-10-01T10:00' },
+  { idHoaDonChiTiet: 5, sku: 'UB-41', conLai: 2, hanTraHang: '2026-10-31T10:00' },
+  { idHoaDonChiTiet: 6, sku: 'UB-42', conLai: 0, hanTraHang: '2026-10-31T10:00' },
 ]
-const base = { maHoaDon: ' HD004 ', soDienThoai: '0911000004', loaiPhieu: 0, dong }
+const base = { maHoaDon: ' HD004 ', soDienThoai: '0911000004', dong }
 
 describe('UC-DT-01 loiTraCuu', () => {
   it('bắt buộc mã hóa đơn và SĐT hợp lệ', () => {
@@ -26,19 +26,20 @@ describe('UC-DT-01 loiTraCuu', () => {
 })
 
 describe('UC-DT-01 quaHan', () => {
-  it('theo hạn trả hàng hoặc hạn bảo hành tùy loại phiếu', () => {
-    const now = new Date('2026-11-15T00:00')
-    expect(quaHan(dong[0], 0, now)).toBe(true)
-    expect(quaHan(dong[0], 1, now)).toBe(false)
+  it('theo hạn trả hàng', () => {
+    expect(quaHan(dong[0], new Date('2026-11-15T00:00'))).toBe(true)
+    expect(quaHan(dong[0], new Date('2026-10-20T00:00'))).toBe(false)
   })
 })
 
 describe('UC-DT-01 dungYeuCau', () => {
-  it('bảo hành: chỉ lấy dòng được chọn, trim mã và lý do tự do', () => {
-    const r = dungYeuCau({ ...base, loaiPhieu: 1, chon: { 5: { chon: true, soLuong: 2, lyDo: '  Bong đế ' }, 6: { chon: false } } })
+  it('chỉ lấy dòng được chọn, trim mã và lý do', () => {
+    const now = new Date('2026-10-20T00:00')
+    const anh = ['/api/uploads/th-a.jpg']
+    const r = dungYeuCau({ ...base, now, anh, chon: { 5: { chon: true, soLuong: 2, lyDo: ' Sai size ' }, 6: { chon: false } } })
     expect(r).toEqual({
       ok: true,
-      req: { maHoaDon: 'HD004', soDienThoai: '0911000004', loaiPhieu: 1, dong: [{ idHoaDonChiTiet: 5, soLuong: 2, lyDo: 'Bong đế' }], anh: [], video: [] },
+      req: { maHoaDon: 'HD004', soDienThoai: '0911000004', dong: [{ idHoaDonChiTiet: 5, soLuong: 2, lyDo: 'Sai size' }], anh, video: [] },
     })
   })
   it('UC-AD-52 trả hàng: lý do chọn sẵn, "Khác" kèm mô tả, bắt buộc ảnh, chặn dòng quá hạn', () => {
@@ -56,26 +57,23 @@ describe('UC-DT-01 dungYeuCau', () => {
     expect(dungYeuCau({ ...base, chon: {} }).message).toMatch(/ít nhất một/)
   })
   it('chặn số lượng ngoài khoảng 1..còn lại và thiếu lý do', () => {
-    expect(dungYeuCau({ ...base, chon: { 5: { chon: true, soLuong: 3, lyDo: 'x' } } }).message).toMatch(/từ 1 đến 2/)
-    expect(dungYeuCau({ ...base, loaiPhieu: 1, chon: { 5: { chon: true, soLuong: 1, lyDo: ' ' } } }).message).toMatch(/lý do/)
-  })
-  it('chặn loại phiếu không hợp lệ', () => {
-    expect(dungYeuCau({ ...base, loaiPhieu: null, chon: {} }).message).toMatch(/loại yêu cầu/)
+    const now = new Date('2026-10-20T00:00')
+    expect(dungYeuCau({ ...base, now, chon: { 5: { chon: true, soLuong: 3, lyDo: 'x' } } }).message).toMatch(/từ 1 đến 2/)
+    expect(dungYeuCau({ ...base, now, chon: { 5: { chon: true, soLuong: 1, lyDo: ' ' } } }).message).toMatch(/lý do/)
   })
 })
 
 describe('UC-AD-52 tiến độ khách thấy', () => {
   const nhan = p => tienDoKhach(p).map(b => `${b.label}:${b.state}`)
   it('trả hàng: Chờ duyệt → Đã duyệt → Đã nhận hàng trả → Đã hoàn tiền', () => {
-    expect(nhan({ loaiPhieu: 0, trangThai: 1 })).toEqual(['Đã gửi yêu cầu:done', 'Chờ duyệt:current', 'Nhận hàng trả:todo', 'Hoàn tiền / đổi hàng:todo'])
-    expect(nhan({ loaiPhieu: 0, trangThai: 2 })).toEqual(['Đã gửi yêu cầu:done', 'Đã duyệt:done', 'Nhận hàng trả:current', 'Hoàn tiền / đổi hàng:todo'])
-    expect(nhan({ loaiPhieu: 0, trangThai: 2, ngayNhanHangTra: '2026-11-02' })).toEqual(['Đã gửi yêu cầu:done', 'Đã duyệt:done', 'Đã nhận hàng trả:done', 'Hoàn tiền / đổi hàng:current'])
-    expect(nhan({ loaiPhieu: 0, trangThai: 4, hinhThucXuLy: 2, ngayNhanHangTra: 'x' })).toEqual(['Đã gửi yêu cầu:done', 'Đã duyệt:done', 'Đã nhận hàng trả:done', 'Đã hoàn tiền:done'])
+    expect(nhan({ trangThai: 1 })).toEqual(['Đã gửi yêu cầu:done', 'Chờ duyệt:current', 'Nhận hàng trả:todo', 'Hoàn tiền / đổi hàng:todo'])
+    expect(nhan({ trangThai: 2 })).toEqual(['Đã gửi yêu cầu:done', 'Đã duyệt:done', 'Nhận hàng trả:current', 'Hoàn tiền / đổi hàng:todo'])
+    expect(nhan({ trangThai: 2, ngayNhanHangTra: '2026-11-02' })).toEqual(['Đã gửi yêu cầu:done', 'Đã duyệt:done', 'Đã nhận hàng trả:done', 'Hoàn tiền / đổi hàng:current'])
+    expect(nhan({ trangThai: 4, hinhThucXuLy: 2, ngayNhanHangTra: 'x' })).toEqual(['Đã gửi yêu cầu:done', 'Đã duyệt:done', 'Đã nhận hàng trả:done', 'Đã hoàn tiền:done'])
   })
-  it('từ chối: dừng kèm lý do; bảo hành không có bước nhận hàng trả', () => {
-    const t = tienDoKhach({ loaiPhieu: 0, trangThai: 3, ghiChuDuyet: 'Giày đã qua sử dụng' })
+  it('từ chối: dừng kèm lý do', () => {
+    const t = tienDoKhach({ trangThai: 3, ghiChuDuyet: 'Giày đã qua sử dụng' })
     expect(t.at(-1)).toMatchObject({ label: 'Từ chối', state: 'fail', ghiChu: 'Giày đã qua sử dụng' })
-    expect(nhan({ loaiPhieu: 1, trangThai: 4, hinhThucXuLy: 0 })).toEqual(['Đã gửi yêu cầu:done', 'Đã duyệt:done', 'Đã bảo hành xong:done'])
   })
   it('tệp bằng chứng: ảnh / video đúng định dạng và dung lượng', () => {
     expect(loaiTepBangChung({ type: 'image/jpeg', size: 5e6 })).toBe('anh')

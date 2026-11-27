@@ -7,7 +7,7 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-/** Ảnh / video khách gửi kèm yêu cầu trả hàng / bảo hành (UC-AD-52). loai: 0 = ảnh, 1 = video. */
+/** Ảnh / video khách gửi kèm yêu cầu trả hàng (UC-AD-52). loai: 0 = ảnh, 1 = video. */
 @Getter
 @Setter
 @Entity

@@ -56,6 +56,18 @@ export function dongChoVnPay(don) {
 }
 
 /**
+ * #206: thông báo ngay sau khi đặt đơn. Đơn còn khoản chuyển khoản / VNPay (kể cả tiền cọc COD) đang chờ thì
+ * chưa phải "đặt hàng thành công" — nhắc thanh toán; còn lại (COD không cọc, đơn 0đ) thì thành công.
+ * @returns {{text: string, tone: 'success'|'warning'}}
+ */
+export function thongBaoDatDon(don) {
+  const cho = (don?.thanhToans || []).some(t => t.trangThai === 0 && ['BANK', 'VNPAY'].includes(t.maPhuongThuc ?? 'BANK'))
+  return cho
+    ? { text: `Đã tạo đơn ${don.ma} — vui lòng thanh toán trước hạn`, tone: 'warning' }
+    : { text: `Đặt hàng thành công — ${don?.ma ?? ''}`, tone: 'success' }
+}
+
+/**
  * Gộp các dòng thanh_toan_hoa_don THÀNH CÔNG theo hình thức (UC-AD-38) — khách trả
  * 2 lần tiền mặt thì cộng vào một dòng "Tiền mặt". Thứ tự theo lần trả đầu tiên.
  * @returns {{phuongThuc: string, soTien: number}[]}

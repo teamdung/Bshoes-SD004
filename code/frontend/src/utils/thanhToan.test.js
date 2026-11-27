@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan, gopTheoHinhThuc, moTaHinhThuc, tongHoanTien, hanConLai, dongChoVnPay, hanTraHangConLai } from './thanhToan'
+import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan, gopTheoHinhThuc, moTaHinhThuc, tongHoanTien, hanConLai, dongChoVnPay, hanTraHangConLai, thongBaoDatDon } from './thanhToan'
 
 describe('tachThanhToan — dòng thanh_toan_hoa_don gửi lên server', () => {
   it('tiền mặt ghi đúng số phải trả, không ghi tiền khách đưa (tiền thừa trả lại)', () => {
@@ -150,5 +150,21 @@ describe('UC-AD-68 chuyển khoản: trạng thái + đếm ngược 60 phút', 
     expect(demNguoc({ hanThanhToan: '2026-11-03T10:00:05.200Z' }, now).text).toBe('00:06')
     expect(demNguoc({ hanThanhToan: '2026-11-03T09:59:00Z' }, now)).toMatchObject({ text: '00:00', quaHan: true })
     expect(demNguoc({}, now)).toBeNull()
+  })
+})
+
+describe('#206 thongBaoDatDon', () => {
+  it('COD không cọc / đơn 0đ: thành công', () => {
+    expect(thongBaoDatDon({ ma: 'HD1', thanhToans: [] })).toEqual({ text: 'Đặt hàng thành công — HD1', tone: 'success' })
+  })
+  it('chuyển khoản / VNPay / cọc COD còn chờ: nhắc thanh toán', () => {
+    for (const ma of ['BANK', 'VNPAY', undefined]) {
+      const r = thongBaoDatDon({ ma: 'HD2', thanhToans: [{ trangThai: 0, maPhuongThuc: ma }] })
+      expect(r.tone).toBe('warning')
+      expect(r.text).toContain('vui lòng thanh toán')
+    }
+  })
+  it('đã nhận tiền: thành công', () => {
+    expect(thongBaoDatDon({ ma: 'HD3', thanhToans: [{ trangThai: 1, maPhuongThuc: 'BANK' }] }).tone).toBe('success')
   })
 })

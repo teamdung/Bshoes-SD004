@@ -95,7 +95,7 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         d.setNgayMua(ds(hd.ngayTao()));
         d.setDuocYeuCau(hd.trangThai() == HOA_DON_HOAN_THANH);
         if (!d.isDuocYeuCau()) {
-            d.setLyDoKhongDuoc("Chỉ gửi yêu cầu đổi trả / bảo hành cho đơn đã hoàn thành.");
+            d.setLyDoKhongDuoc("Chỉ gửi yêu cầu trả hàng cho đơn đã hoàn thành.");
         }
         for (DongHoaDon l : hoaDonReader.findDong(hd.id())) {
             HoaDonTraHangDto.Dong x = new HoaDonTraHangDto.Dong();
@@ -105,9 +105,7 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
             x.setDonGia(l.donGia());
             x.setSoLuong(l.soLuong());
             x.setConLai(l.conLai());
-            x.setThoiHanBaoHanhThang(l.thoiHanBaoHanhThang());
             if (hd.ngayTao() != null) {
-                x.setHanBaoHanh(ds(hd.ngayTao().plusMonths(l.thoiHanBaoHanhThang())));
                 x.setHanTraHang(ds(hd.mocTraHang().plusDays(HAN_TRA_HANG_NGAY)));
             }
             d.getDong().add(x);
@@ -119,16 +117,12 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
     @Transactional
     public PhieuTraHangDto taoPhieu(TaoPhieuTraRequest req, String nguoiTao) {
         if (req == null) throw new IllegalArgumentException("Thiếu dữ liệu yêu cầu.");
-        Integer loai = req.getLoaiPhieu();
-        if (loai == null || !LOAI_PHIEU.containsKey(loai)) {
-            throw new IllegalArgumentException("Loại yêu cầu phải là Trả hàng hoặc Bảo hành.");
-        }
         if (req.getDong() == null || req.getDong().isEmpty()) {
-            throw new IllegalArgumentException("Chọn ít nhất một sản phẩm cần trả / bảo hành.");
+            throw new IllegalArgumentException("Chọn ít nhất một sản phẩm cần trả.");
         }
         HoaDonInfo hd = xacThucKhach(req.getMaHoaDon(), req.getSoDienThoai());
         if (hd.trangThai() != HOA_DON_HOAN_THANH) {
-            throw new IllegalStateException("Chỉ gửi yêu cầu đổi trả / bảo hành cho đơn đã hoàn thành.");
+            throw new IllegalStateException("Chỉ gửi yêu cầu trả hàng cho đơn đã hoàn thành.");
         }
 
         Map<Integer, DongHoaDon> dongHd = hoaDonReader.findDong(hd.id()).stream()
@@ -141,7 +135,7 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         p.setMaPhieuTra("TMP" + Long.toString(System.nanoTime(), 36));
         p.setIdHoaDon(hd.id());
         p.setIdKhachHang(hd.idKhachHang());
-        p.setLoaiPhieu(loai);
+        p.setLoaiPhieu(LOAI_TRA_HANG);
         p.setNgayYeuCau(now);
         p.setSoTienHoan(BigDecimal.ZERO);
         p.setTrangThai(TT_CHO_KIEM_TRA);
@@ -182,26 +176,24 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         }
 
         // UC-AD-52: trả hàng — lý do chọn sẵn, còn trong hạn đổi trả, có ảnh bằng chứng.
-        if (loai == LOAI_TRA_HANG) {
-            for (PhieuTraHangChiTiet ct : p.getChiTiet()) {
-                if (!TraHangRules.lyDoHopLe(ct.getLyDo())) {
-                    throw new IllegalArgumentException("Chọn lý do trả hàng cho " + ct.getSku() + ": "
-                            + String.join(", ", TraHangRules.LY_DO_TRA).toLowerCase() + ".");
-                }
-            }
-            LocalDateTime han = hd.mocTraHang().plusDays(HAN_TRA_HANG_NGAY);
-            if (now.isAfter(han)) {
-                throw new IllegalStateException("Đơn " + hd.ma() + " đã quá hạn đổi trả (hạn đến "
-                        + han.toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
+        for (PhieuTraHangChiTiet ct : p.getChiTiet()) {
+            if (!TraHangRules.lyDoHopLe(ct.getLyDo())) {
+                throw new IllegalArgumentException("Chọn lý do trả hàng cho " + ct.getSku() + ": "
+                        + String.join(", ", TraHangRules.LY_DO_TRA).toLowerCase() + ".");
             }
         }
-        String loiBc = TraHangRules.loiBangChung(req.getAnh(), req.getVideo(), loai == LOAI_TRA_HANG);
+        LocalDateTime han = hd.mocTraHang().plusDays(HAN_TRA_HANG_NGAY);
+        if (now.isAfter(han)) {
+            throw new IllegalStateException("Đơn " + hd.ma() + " đã quá hạn đổi trả (hạn đến "
+                    + han.toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
+        }
+        String loiBc = TraHangRules.loiBangChung(req.getAnh(), req.getVideo(), true);
         if (loiBc != null) throw new IllegalArgumentException(loiBc);
         themBangChung(p, req.getAnh(), TraHangRules.LOAI_ANH, now);
         themBangChung(p, req.getVideo(), TraHangRules.LOAI_VIDEO, now);
 
         p = phieuRepository.save(p);
-        p.setMaPhieuTra(maPhieu(loai, p.getId()));
+        p.setMaPhieuTra(maPhieu(p.getId()));
         return toDto(luu(p), hd);
     }
 
@@ -231,9 +223,9 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<PhieuTraHangDto> danhSach(Integer trangThai, Integer loaiPhieu) {
+    public List<PhieuTraHangDto> danhSach(Integer trangThai) {
         Map<Integer, HoaDonInfo> hoaDon = new HashMap<>();
-        return phieuRepository.search(trangThai, loaiPhieu).stream()
+        return phieuRepository.search(trangThai).stream()
                 .map(p -> toDto(p, hoaDon.computeIfAbsent(p.getIdHoaDon(),
                         id -> hoaDonReader.findHoaDonById(id).orElse(null))))
                 .toList();
@@ -342,7 +334,7 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         if (hinhThuc == XL_HOAN_TIEN && tongHoan.signum() > 0) {
             khoWriter.ghiHoanTien(p.getIdHoaDon(), tongHoan, "Hoàn tiền phiếu " + p.getMaPhieuTra(), cat(nguoiCapNhat, 50));
         }
-        if (p.getLoaiPhieu() == LOAI_TRA_HANG && p.getNgayNhanHangTra() == null) {
+        if (p.getNgayNhanHangTra() == null) {
             p.setNgayNhanHangTra(now);      // xử lý xong nghĩa là hàng trả đã về cửa hàng
         }
         p.setHinhThucXuLy(hinhThuc);
@@ -408,24 +400,12 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
 
     /**
      * Trong hạn tính tại ngày khách gửi yêu cầu (không phải ngày nhân viên kiểm tra):
-     * trả hàng — HAN_TRA_HANG_NGAY ngày từ ngày hoàn thành đơn (chưa hoàn thành: ngày mua — UC-AD-51); bảo hành — mọi dòng còn trong
-     * thời hạn bảo hành (tháng) của sản phẩm.
+     * HAN_TRA_HANG_NGAY ngày từ ngày hoàn thành đơn (chưa hoàn thành: ngày mua — UC-AD-51).
      */
     boolean trongHan(PhieuTraHang p, HoaDonInfo hd) {
         if (hd.ngayTao() == null) return false;
         LocalDateTime moc = p.getNgayYeuCau() != null ? p.getNgayYeuCau() : LocalDateTime.now();
-        if (p.getLoaiPhieu() == LOAI_TRA_HANG) {
-            return !moc.isAfter(hd.mocTraHang().plusDays(HAN_TRA_HANG_NGAY));
-        }
-        Map<Integer, Integer> baoHanh = new HashMap<>();
-        for (DongHoaDon l : hoaDonReader.findDong(hd.id())) {
-            baoHanh.put(l.idHoaDonChiTiet(), l.thoiHanBaoHanhThang());
-        }
-        for (PhieuTraHangChiTiet ct : p.getChiTiet()) {
-            int thang = baoHanh.getOrDefault(ct.getIdHoaDonChiTiet(), 0);
-            if (moc.isAfter(hd.ngayTao().plusMonths(thang))) return false;
-        }
-        return true;
+        return !moc.isAfter(hd.mocTraHang().plusDays(HAN_TRA_HANG_NGAY));
     }
 
     // ---------- UC-AD-52: nhận hàng trả ----------
@@ -435,7 +415,6 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
     public PhieuTraHangDto nhanHangTra(int id, String nguoiCapNhat) {
         PhieuTraHang p = timPhieu(id);
         yeuCauTrangThai(p, TT_HOP_LE, "xác nhận đã nhận hàng trả");
-        if (p.getLoaiPhieu() != LOAI_TRA_HANG) throw new IllegalStateException("Chỉ phiếu trả hàng mới có bước nhận hàng trả.");
         if (p.getNgayNhanHangTra() != null) throw new IllegalStateException("Phiếu " + p.getMaPhieuTra() + " đã ghi nhận hàng trả rồi.");
         LocalDateTime now = LocalDateTime.now();
         p.setNgayNhanHangTra(now);
@@ -510,8 +489,6 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
             d.setTenKhach(hd.tenKhach());
             d.setSoDienThoai(hd.soDienThoai());
         }
-        d.setLoaiPhieu(p.getLoaiPhieu());
-        d.setLoaiPhieuText(LOAI_PHIEU.get(p.getLoaiPhieu()));
         d.setTrangThai(p.getTrangThai());
         d.setTrangThaiText(TRANG_THAI.get(p.getTrangThai()));
         d.setNgayYeuCau(ds(p.getNgayYeuCau()));

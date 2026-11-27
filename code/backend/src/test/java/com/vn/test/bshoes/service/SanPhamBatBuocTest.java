@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/** CSDL mới: san_pham có 7 khóa ngoại NOT NULL, ma_san_pham NOT NULL, thoi_han_bao_hanh >= 0. */
+/** CSDL mới: san_pham có 7 khóa ngoại NOT NULL, ma_san_pham NOT NULL. */
 @ExtendWith(MockitoExtension.class)
 class SanPhamBatBuocTest {
 
@@ -61,7 +61,7 @@ class SanPhamBatBuocTest {
     }
 
     @Test
-    void taoMoiDuThuocTinhThiCoMaVaBaoHanhMacDinh() {
+    void taoMoiDuThuocTinhThiCoMa() {
         moPhongThuocTinh();
         when(repo.save(any(SanPham.class))).thenAnswer(inv -> {
             SanPham s = inv.getArgument(0);
@@ -75,7 +75,6 @@ class SanPhamBatBuocTest {
         SanPhamDto kq = service.create(dto);
 
         assertEquals("SP7", kq.getMa());
-        assertEquals(12, kq.getThoiHanBaoHanh());
         assertEquals("Cổ thấp", dto.getCoGiay());
     }
 
@@ -100,12 +99,5 @@ class SanPhamBatBuocTest {
         when(loaiRepo.findByTen("Thể thao")).thenReturn(null);
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> service.create(dto));
         assertTrue(e.getMessage().contains("Loại sản phẩm"));
-    }
-
-    @Test
-    void baoHanhAmThiBaoLoi() {
-        dto.setThoiHanBaoHanh(-1);
-        assertThrows(IllegalArgumentException.class, () -> service.create(dto));
-        verify(repo, never()).save(any());
     }
 }

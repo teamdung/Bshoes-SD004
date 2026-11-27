@@ -58,7 +58,6 @@ export function loiSanPham(f, ds) {
   if (!(f.ten || '').trim()) return 'Nhập tên sản phẩm'
   const thieu = THUOC_TINH_SP.find(t => !f[t.truong])
   if (thieu) return `Chọn ${thieu.nhan.toLowerCase()}`
-  if (f.thoiHanBaoHanh !== '' && f.thoiHanBaoHanh != null && Number(f.thoiHanBaoHanh) < 0) return 'Thời hạn bảo hành không được âm'
   if (!(ds || []).length) return 'Chưa có biến thể — chọn màu, kích cỡ rồi bấm Tạo biến thể tự động'
   const r = ds.find(x => !(Number(x.gia) > 0))
   if (r) return `Đơn giá của ${r.mau} / ${r.size} phải lớn hơn 0`

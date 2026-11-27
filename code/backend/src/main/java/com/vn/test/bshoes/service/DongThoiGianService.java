@@ -120,13 +120,12 @@ public class DongThoiGianService {
         }
 
         for (PhieuTraHang p : phieuTra) {
-            String loai = Integer.valueOf(1).equals(p.getLoaiPhieu()) ? "bảo hành" : "trả hàng";
             if (p.getNgayYeuCau() != null) {
-                moc.add(new Moc(inst(p.getNgayYeuCau(), vungPhieu), 3, "doi-tra", "Gửi yêu cầu " + loai, p.getMaPhieuTra()));
+                moc.add(new Moc(inst(p.getNgayYeuCau(), vungPhieu), 3, "doi-tra", "Gửi yêu cầu trả hàng", p.getMaPhieuTra()));
             }
             if (p.getNgayDuyet() != null && p.getKetQuaDuyet() != null) {
                 moc.add(new Moc(inst(p.getNgayDuyet(), vungPhieu), 3, "doi-tra",
-                        Boolean.TRUE.equals(p.getKetQuaDuyet()) ? "Yêu cầu " + loai + " được chấp nhận" : "Yêu cầu " + loai + " bị từ chối", p.getMaPhieuTra()));
+                        Boolean.TRUE.equals(p.getKetQuaDuyet()) ? "Yêu cầu trả hàng được chấp nhận" : "Yêu cầu trả hàng bị từ chối", p.getMaPhieuTra()));
             }
             if (p.getNgayXuLy() != null && Integer.valueOf(4).equals(p.getTrangThai())) {
                 String cach = p.getHinhThucXuLy() == null ? "" : switch (p.getHinhThucXuLy()) {
@@ -135,7 +134,7 @@ public class DongThoiGianService {
                     case 2 -> " — hoàn " + tien(p.getSoTienHoan());
                     default -> "";
                 };
-                moc.add(new Moc(inst(p.getNgayXuLy(), vungPhieu), 3, "doi-tra", "Đã xử lý yêu cầu " + loai + cach, p.getMaPhieuTra()));
+                moc.add(new Moc(inst(p.getNgayXuLy(), vungPhieu), 3, "doi-tra", "Đã xử lý yêu cầu trả hàng" + cach, p.getMaPhieuTra()));
             }
         }
 

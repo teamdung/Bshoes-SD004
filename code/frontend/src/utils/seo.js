@@ -5,7 +5,7 @@ import { duongDanSanPham } from './slug.js'
 
 export const TEN_CUA_HANG = 'BShoes'
 const ANH_MAC_DINH = '/images/shoes/img_shoe_10001.png'
-export const MO_TA_MAC_DINH = 'BShoes — giày chính hãng Nike, Adidas, Biti\'s, Kamito, Li-Ning, Anta… Đổi trả 30 ngày, bảo hành 12 tháng, đặt trước mẫu mới chỉ cọc 15%.'
+export const MO_TA_MAC_DINH = 'BShoes — giày chính hãng Nike, Adidas, Biti\'s, Kamito, Li-Ning, Anta… Đổi trả 30 ngày, đặt trước mẫu mới chỉ cọc 15%.'
 
 /**
  * Tiêu đề (và mô tả cho trang công khai) theo tên route (UC-AD-82). Trang chủ, chi tiết sản phẩm và
@@ -16,7 +16,7 @@ export const TRANG = {
   'gio-hang': { tieuDe: 'Giỏ hàng', rieng: true },
   'thanh-toan-vnpay': { tieuDe: 'Kết quả thanh toán', rieng: true },
   'thanh-toan-gia-lap': { tieuDe: 'Thanh toán chuyển khoản', rieng: true },
-  'doi-tra': { tieuDe: 'Đổi trả & bảo hành', moTa: 'Gửi yêu cầu đổi trả, bảo hành giày đã mua tại BShoes và theo dõi đến khi hoàn tiền.' },
+  'doi-tra': { tieuDe: 'Đổi trả', moTa: 'Gửi yêu cầu đổi trả giày đã mua tại BShoes và theo dõi đến khi hoàn tiền.' },
   'doi-tra-chi-tiet': { tieuDe: 'Theo dõi yêu cầu đổi trả', rieng: true },
   'dang-ky': { tieuDe: 'Đăng ký tài khoản', moTa: 'Tạo tài khoản BShoes để tích điểm, lưu địa chỉ và theo dõi đơn hàng.' },
   'dang-nhap': { tieuDe: 'Đăng nhập', moTa: 'Đăng nhập BShoes bằng số điện thoại, Google hoặc Zalo.' },
@@ -47,7 +47,6 @@ export const TRANG = {
   'dat-truoc': { tieuDe: 'Đơn đặt trước' },
   'lich-su': { tieuDe: 'Quản lý hoá đơn' },
   'hoa-don-chi-tiet': { tieuDe: 'Chi tiết hóa đơn' },
-  'bao-hanh': { tieuDe: 'Bảo hành' },
   'tra-hang': { tieuDe: 'Phiếu trả hàng' },
   'phieu-giam-gia': { tieuDe: 'Phiếu giảm giá' },
   'he-thong': { tieuDe: 'Hệ thống' },

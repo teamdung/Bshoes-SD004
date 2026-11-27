@@ -37,7 +37,7 @@ class PhieuTraHangTheoDoiTest {
         HoaDonInfo hd = new HoaDonInfo(10, "HD010", 4, "0911000004", "Phạm D", 3, LocalDateTime.now());
         when(reader.findHoaDonByMa("HD010")).thenReturn(Optional.of(hd));
         when(reader.findHoaDonById(10)).thenReturn(Optional.of(hd));
-        when(repo.findByHoaDon(10)).thenReturn(List.of(phieu(9, "BH00009", TraHangCodes.TT_TU_CHOI), phieu(8, "PT00008", TraHangCodes.TT_HOP_LE)));
+        when(repo.findByHoaDon(10)).thenReturn(List.of(phieu(9, "PT00009", TraHangCodes.TT_TU_CHOI), phieu(8, "PT00008", TraHangCodes.TT_HOP_LE)));
         when(repo.findByMa("PT00008")).thenReturn(Optional.of(phieu(8, "PT00008", TraHangCodes.TT_HOP_LE)));
     }
 
@@ -46,7 +46,7 @@ class PhieuTraHangTheoDoiTest {
         p.setId(id);
         p.setMaPhieuTra(ma);
         p.setIdHoaDon(10);
-        p.setLoaiPhieu(ma.startsWith("BH") ? 1 : 0);
+        p.setLoaiPhieu(TraHangCodes.LOAI_TRA_HANG);
         p.setTrangThai(trangThai);
         p.setSoTienHoan(BigDecimal.ZERO);
         p.setGhiChuDuyet("Sản phẩm đã qua sử dụng");
@@ -57,7 +57,7 @@ class PhieuTraHangTheoDoiTest {
     @DisplayName("danh sách: trả các phiếu của hóa đơn kèm nhãn trạng thái")
     void danhSach() {
         List<PhieuTraHangDto> ds = service.danhSachCuaKhach("HD010", "0911000004");
-        assertThat(ds).extracting(PhieuTraHangDto::getMa).containsExactly("BH00009", "PT00008");
+        assertThat(ds).extracting(PhieuTraHangDto::getMa).containsExactly("PT00009", "PT00008");
         assertThat(ds).extracting(PhieuTraHangDto::getTrangThaiText).containsExactly("Từ chối", "Hợp lệ");
         assertThat(ds.get(0).getGhiChuDuyet()).isEqualTo("Sản phẩm đã qua sử dụng");
     }

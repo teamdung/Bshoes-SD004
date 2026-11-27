@@ -6,6 +6,8 @@ import { useLayout } from '../../composables/useLayout'
 import { useAuth } from '../../composables/useAuth'
 import { SCREENS } from '../../config/screens'
 import { LOAI_THUOC_TINH } from '../../utils/thuocTinh'
+import { chatApi } from '../../api/chat'
+import { onMounted, onBeforeUnmount } from 'vue'
 
 const { sidebarCollapsed } = useLayout()
 const { allowed, logout } = useAuth()
@@ -22,6 +24,17 @@ async function doLogout() { await logout(); router.push('/login') }
 const { ds: doiSoat, taiLai } = useDoiSoat()
 const route = useRoute()
 watch(() => route.path, () => { if (allowed.value.includes('lich-su')) taiLai() }, { immediate: true })
+
+// #203: số cuộc chat cần nhân viên / có tin khách chưa đọc, cạnh mục "Chat" (hỏi lại mỗi 20 giây)
+const demChat = ref(0)
+let henChat = null
+async function taiDemChat() {
+  if (!allowed.value.includes('chat')) return
+  try { demChat.value = (await chatApi.dem()).canXuLy || 0 } catch { /* bỏ qua */ }
+}
+onMounted(() => { taiDemChat(); henChat = setInterval(taiDemChat, 20000) })
+onBeforeUnmount(() => clearInterval(henChat))
+watch(() => route.path, taiDemChat)
 
 // #168: nhóm "Thuộc tính" (Danh mục + thuộc tính sản phẩm) ngay sau Sản Phẩm, cùng quyền 'san-pham'.
 // Đang ở một trang con thì tự xổ ra; thu gọn sidebar thì bấm nhóm → trang con đầu tiên.
@@ -139,6 +152,8 @@ function bamTaiKhoan() {
         <span class="nav-label">{{ item.label }}</span>
         <span v-if="item.to === '/lich-su' && doiSoat.length" class="nav-dem" data-testid="dem-doi-soat"
               :title="`${doiSoat.length} đơn cần đối soát`">{{ doiSoat.length }}</span>
+        <span v-if="item.to === '/chat' && demChat" class="nav-dem" data-testid="dem-chat"
+              :title="`${demChat} cuộc chat cần xử lý`">{{ demChat }}</span>
       </router-link>
       <template v-if="item.to === '/san-pham' && coThuocTinh">
         <a href="#" class="nav-link-item" :class="{ 'nhom-dang-o': trongThuocTinh }" data-testid="nhom-thuoc-tinh"

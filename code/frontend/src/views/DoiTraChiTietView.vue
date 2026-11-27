@@ -1,5 +1,5 @@
 <script setup>
-// M-20 /doi-tra/:ma — khách theo dõi một yêu cầu trả hàng / bảo hành (UC-DT-02).
+// M-20 /doi-tra/:ma — khách theo dõi một yêu cầu trả hàng (UC-DT-02).
 // Xác thực bằng mã phiếu + SĐT trên hóa đơn; SĐT lấy sẵn từ lần tra cứu trước.
 import BrandLogo from '../components/ui/BrandLogo.vue'
 import StoreFooter from '../components/ui/StoreFooter.vue'
@@ -40,7 +40,7 @@ onMounted(() => { if (sdt.value) tai() })
     <header class="shop-head py-3"><div class="container d-flex align-items-center gap-4">
       <router-link to="/home" class="brand text-nowrap"><BrandLogo :size="36" /></router-link>
       <div class="flex-grow-1"></div>
-      <router-link to="/doi-tra" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-left"></i> Đổi trả &amp; bảo hành</router-link>
+      <router-link to="/doi-tra" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-left"></i> Đổi trả</router-link>
     </div></header>
 
     <div class="container py-4" style="max-width:760px">

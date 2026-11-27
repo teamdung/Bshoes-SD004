@@ -138,11 +138,8 @@ class PhieuTraHangXuLyTest {
     }
 
     @Test
-    @DisplayName("nhận hàng trả: phiếu bảo hành hoặc chưa duyệt thì không có bước này")
+    @DisplayName("nhận hàng trả: phiếu chưa duyệt thì không có bước này")
     void nhanHangTraSaiPhieu() {
-        phieu.setLoaiPhieu(TraHangCodes.LOAI_BAO_HANH);
-        assertThatThrownBy(() -> service.nhanHangTra(3, "NV002")).hasMessageContaining("Chỉ phiếu trả hàng");
-        phieu.setLoaiPhieu(TraHangCodes.LOAI_TRA_HANG);
         phieu.setTrangThai(TraHangCodes.TT_CHO_DUYET);
         assertThatThrownBy(() -> service.nhanHangTra(3, "NV002")).isInstanceOf(IllegalStateException.class);
     }

@@ -1,11 +1,10 @@
 // Dữ liệu cho phần chiến dịch trang chủ (UC-AD-72): ô cam kết trên header, các slide banner trượt —
 // suy ra từ chính sách và dữ liệu đã tải. Lưới / xu hướng / thẻ khuyến mãi do server xếp (UC-AD-78).
 
-/** 3 ô cam kết trên header — số lấy từ chính sách (UC-AD-48), thiếu thì dùng mặc định cửa hàng. */
+/** Ô cam kết trên header — số lấy từ chính sách (UC-AD-48), thiếu thì dùng mặc định cửa hàng. */
 export function oCamKet(cs) {
   return [
     { so: String(cs?.hanTraHangNgay || 30).padStart(2, '0'), don: 'NGÀY', nhan: 'đổi trả dễ dàng' },
-    { so: String(cs?.baoHanhMacDinhThang || 12).padStart(2, '0'), don: 'THÁNG', nhan: 'bảo hành' },
     { so: '100', don: '%', nhan: 'chính hãng' },
   ]
 }
@@ -32,8 +31,8 @@ export function slideTrangChu({ flash, danhMuc = [], soMau = () => 0, anhDanhMuc
       moTa: `${soDatTruoc} mẫu sắp về — giữ hàng trước khi mở bán`, nut: 'Đặt trước', den: { hash: 'dat-truoc' }, img: datTruoc[0]?.img || anhMacDinh,
       tab: { ten: 'Đặt trước', phu: `Cọc ${cs?.tyLeCocPhanTram || 15}%` } })
   }
-  const ngay = cs?.hanTraHangNgay || 30, thang = cs?.baoHanhMacDinhThang || 12
-  s.push({ ma: 'cam-ket', mau: 'dem', nhan: 'CAM KẾT BSHOES', dong1: `Đổi trả ${ngay} ngày`, dong2: 'bảo hành', nhanManh: `${thang} tháng`,
+  const ngay = cs?.hanTraHangNgay || 30
+  s.push({ ma: 'cam-ket', mau: 'dem', nhan: 'CAM KẾT BSHOES', dong1: `Đổi trả ${ngay} ngày`, dong2: 'hàng', nhanManh: 'chính hãng',
     moTa: 'Hàng chính hãng, hoàn tiền nếu phát hiện hàng giả', nut: 'Xem chính sách', den: { path: '/chinh-sach/doi-tra' }, img: anhMacDinh,
     tab: { ten: 'Cam kết', phu: `Đổi trả ${ngay} ngày` } })
   return s
