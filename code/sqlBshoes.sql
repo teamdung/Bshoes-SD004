@@ -5197,14 +5197,14 @@ VALUES
 GO
 
 /*
-    Mã hóa đơn: HD + ngày tháng năm - giờ phút theo ngay_tao (giống MaHoaDon ở backend),
+    Mã hóa đơn: HD + ngày tháng năm - giờ phút theo ngay_tao đổi sang giờ VN (ngay_tao lưu UTC; giống MaHoaDon ở backend),
     trùng phút thêm -2, -3… theo thứ tự id. Hóa đơn mẫu ở trên chỉ ghi mã tạm HD001…HD005.
     Câu này giống code/tools/doi-ma-hoa-don.sql.
 */
 WITH m AS (
     SELECT id_hoa_don,
-           'HD' + FORMAT(ngay_tao, 'ddMMyyyy-HHmm') AS goc,
-           ROW_NUMBER() OVER (PARTITION BY FORMAT(ngay_tao, 'ddMMyyyy-HHmm') ORDER BY id_hoa_don) AS n
+           'HD' + FORMAT(DATEADD(HOUR, 7, ngay_tao), 'ddMMyyyy-HHmm') AS goc,
+           ROW_NUMBER() OVER (PARTITION BY FORMAT(DATEADD(HOUR, 7, ngay_tao), 'ddMMyyyy-HHmm') ORDER BY id_hoa_don) AS n
     FROM hoa_don
 )
 UPDATE h
