@@ -86,13 +86,27 @@ public class ThongBaoService {
                            : "Cảm ơn bạn đã mua hàng tại cửa hàng BShoes. Tổng tiền: " + vnd(h.getTongTienPhaiTra()) + ".");
             }
             case DA_HUY -> {
-                if (ghiChu != null && ghiChu.startsWith(com.vn.test.bshoes.service.impl.HoaDonServiceImpl.TU_HUY_QUA_HAN)) {
+                if (ghiChu != null && ghiChu.startsWith(com.vn.test.bshoes.service.impl.HoaDonServiceImpl.TU_HUY_THIEU_HANG)) {
+                    ghi(h, "Đơn hàng " + ma + " đã hủy", "Đơn " + ma + " đã tự hủy vì quá 48 giờ bạn chưa chọn Hủy đơn / Đợi hàng về khi đơn thiếu hàng.");
+                } else if (ghiChu != null && ghiChu.startsWith(com.vn.test.bshoes.service.impl.HoaDonServiceImpl.TU_HUY_QUA_HAN)) {
                     ghi(h, "Đơn hàng " + ma + " đã hủy",
                             "Đơn " + ma + " đã tự hủy vì quá thời hạn thanh toán mà cửa hàng chưa nhận được tiền chuyển khoản. "
                                     + "Nếu bạn đã chuyển khoản, cửa hàng sẽ liên hệ hoàn tiền; bạn có thể đặt lại đơn mới.");
                 } else {
                     ghi(h, "Đơn " + ma + " đã bị hủy",
                             "Đơn " + ma + " đã bị hủy. Nếu bạn đã chuyển khoản, cửa hàng sẽ liên hệ hoàn tiền.");
+                }
+            }
+            // #196: thiếu hàng lúc xác nhận — mời khách chọn; hàng về đủ — báo khách
+            case CHO_KHACH_CHON -> ghi(h, "Đơn " + ma + " tạm thiếu hàng — bạn chọn Hủy đơn hoặc Đợi hàng về",
+                    "Khi cửa hàng xác nhận đơn " + ma + " thì kho không còn đủ hàng" + (ghiChu != null && ghiChu.startsWith("Không đủ tồn kho: ")
+                            ? " (" + ghiChu.substring("Không đủ tồn kho: ".length()).split(" — ")[0] + ")" : "")
+                            + ". Trong 48 giờ, bạn vào Đơn hàng của tôi chọn Hủy đơn hoặc Đợi hàng về. Quá hạn chưa chọn, đơn sẽ tự hủy.");
+            case DOI_HANG_VE -> ghi(h, "Đơn " + ma + " đang đợi hàng về",
+                    "Bạn đã chọn đợi hàng về cho đơn " + ma + ". Khi hàng về đủ, cửa hàng sẽ xác nhận lại và báo cho bạn.");
+            case CHO_XAC_NHAN -> {
+                if (Integer.valueOf(DOI_HANG_VE).equals(trangThaiCu)) {
+                    ghi(h, "Hàng của đơn " + ma + " đã về", "Hàng của đơn " + ma + " đã về đủ, cửa hàng sẽ xác nhận lại đơn sớm.");
                 }
             }
             // Đơn mới (Chờ xác nhận) báo riêng bằng datDon() lúc đặt, không qua lịch sử.

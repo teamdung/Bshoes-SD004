@@ -43,6 +43,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -112,6 +113,11 @@ public class HoaDonServiceImpl implements HoaDonService {
     /** Ghi chú lịch sử khi job tự hủy đơn quá hạn — ThongBaoService dựa vào để báo đúng lý do cho khách. */
     public static final String TU_HUY_QUA_HAN = "Tự hủy: quá hạn chuyển khoản - ";
     /** #174: ghi chú lịch sử khi hệ thống hủy đơn COD quá hạn xác nhận (khách nhận thông báo kèm câu này). */
+    /** #196: ghi chú lịch sử khi khách không chọn Hủy / Đợi hàng về trong hạn. */
+    public static final String TU_HUY_THIEU_HANG = "Tự hủy: khách không chọn Hủy đơn / Đợi hàng về trong thời hạn - ";
+    /** #196: hạn khách chọn khi thiếu hàng (giờ). */
+    @org.springframework.beans.factory.annotation.Value("${bshoes.don.han-chon-thieu-hang-gio:48}")
+    private long hanChonThieuHangGio = 48;
     public static final String TU_HUY_COD_QUA_HAN = "Tự hủy: cửa hàng chưa xác nhận đơn trong thời hạn - ";
     /** #161: ghi chú lịch sử khi job bỏ qua đơn COD quá hạn chưa thu tiền. */
     public static final String CAN_DOI_SOAT = "Cần đối soát: ";
@@ -259,6 +265,11 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setChiPhiHoanHang(h.getChiPhiHoanHang());
         dto.setTienHoan(h.getTienHoan());
         dto.setTienCoc(h.getTienCoc());
+        dto.setChuaTruKho(Boolean.TRUE.equals(h.getChuaTruKho()));
+        if (Integer.valueOf(CHO_KHACH_CHON).equals(h.getTrangThai()) && h.getId() != null) {
+            Instant vao = hoaDonRepository.lanVaoTrangThai(h.getId(), CHO_KHACH_CHON);
+            if (vao != null) dto.setHanChonThieuHang(vao.plus(java.time.Duration.ofHours(hanChonThieuHangGio)).toString());
+        }
         dto.setNgayHoanTien(h.getNgayHoanTien() != null ? h.getNgayHoanTien().toString() : null);
         dto.setHanLayHang(h.getHanLayHang() != null ? h.getHanLayHang().toString() : null);
         if (boomHangService != null && Boolean.TRUE.equals(h.getLoaiHoaDon())
@@ -657,7 +668,45 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (!Boolean.TRUE.equals(h.getLoaiHoaDon()) || !Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai())) {
             throw new IllegalStateException("Chỉ đơn online 'Chờ xác nhận' mới xác nhận được.");
         }
+        // #196: đơn COD chưa trừ kho — trừ bây giờ; thiếu thì trả lại phần đã trừ và chờ khách chọn.
+        if (Boolean.TRUE.equals(h.getChuaTruKho())) {
+            List<String> thieu = truKhoKhiXacNhan(h.getId());
+            if (!thieu.isEmpty()) {
+                return chuyenTrangThai(h, CHO_KHACH_CHON, idNhanVien, "Không đủ tồn kho: " + String.join("; ", thieu)
+                        + " — chờ khách chọn Hủy đơn / Đợi hàng về - " + h.getMaHoaDon());
+            }
+            h.setChuaTruKho(false);
+        }
         return chuyenTrangThai(h, DA_XAC_NHAN, idNhanVien, moTa(ghiChu, "Xác nhận đơn - " + h.getMaHoaDon()));
+    }
+
+    /**
+     * #196: trừ tồn các dòng của đơn (atomic từng dòng). Có dòng thiếu thì cộng trả các dòng đã trừ và trả về
+     * danh sách "tên (màu, size): cần N, còn M"; rỗng = đã trừ đủ.
+     */
+    private List<String> truKhoKhiXacNhan(int idHoaDon) {
+        List<HoaDonChiTiet> lines = activeLines(idHoaDon);
+        List<String> thieu = new java.util.ArrayList<>();
+        for (HoaDonChiTiet l : lines) {
+            SanPhamChiTiet v = sanPhamChiTietRepository.findById(l.getIdSanPhamChiTiet().getId()).orElse(null);
+            int ton = v == null || v.getSoLuongTon() == null ? 0 : v.getSoLuongTon();
+            if (v == null || ton < l.getSoLuong()) {
+                thieu.add((v != null ? moTaBienThe(v) : "Sản phẩm") + ": cần " + l.getSoLuong() + ", còn " + ton);
+            }
+        }
+        if (!thieu.isEmpty()) return thieu;
+        List<HoaDonChiTiet> daTru = new java.util.ArrayList<>();
+        for (HoaDonChiTiet l : lines) {
+            if (sanPhamChiTietRepository.decrementStock(l.getIdSanPhamChiTiet().getId(), l.getSoLuong()) == 0) {
+                // có đơn khác vừa lấy mất hàng giữa lúc kiểm tra và trừ
+                daTru.forEach(d -> sanPhamChiTietRepository.incrementStock(d.getIdSanPhamChiTiet().getId(), d.getSoLuong()));
+                SanPhamChiTiet v = sanPhamChiTietRepository.findById(l.getIdSanPhamChiTiet().getId()).orElse(null);
+                return List.of((v != null ? moTaBienThe(v) : "Sản phẩm") + ": cần " + l.getSoLuong() + ", còn "
+                        + (v == null || v.getSoLuongTon() == null ? 0 : v.getSoLuongTon()));
+            }
+            daTru.add(l);
+        }
+        return List.of();
     }
 
     /** #188: ghi chú nhân viên nhập ở hộp xác nhận (tối đa 255 ký tự); trống thì dùng mô tả mặc định. */
@@ -1112,8 +1161,8 @@ public class HoaDonServiceImpl implements HoaDonService {
             int qty = (item.getSoLuong() == null || item.getSoLuong() < 1) ? 1 : item.getSoLuong();
             SanPhamChiTiet spct = sanPhamChiTietRepository.findById(spctId)
                     .orElseThrow(() -> new IllegalArgumentException("Sản phẩm chi tiết không tồn tại."));
-            // Cùng cách trừ kho atomic như POS: hết hàng thì rollback cả đơn.
-            if (sanPhamChiTietRepository.decrementStock(spctId, qty) == 0) {
+            // #196: lúc đặt chỉ KIỂM TRA đủ tồn; trừ kho sau khi biết hình thức (COD không cọc trừ lúc xác nhận).
+            if (spct.getSoLuongTon() == null || spct.getSoLuongTon() < qty) {
                 // Nói rõ sản phẩm nào (tên, màu, size) thay vì chỉ SKU (UC-AD-43).
                 throw new IllegalStateException("Không đủ tồn kho cho " + moTaBienThe(spct)
                         + " (còn " + (spct.getSoLuongTon() == null ? 0 : spct.getSoLuongTon())
@@ -1197,6 +1246,19 @@ public class HoaDonServiceImpl implements HoaDonService {
         // UC-AD-68: đơn trả trước (chuyển khoản / VNPay) chưa thanh toán thì báo "chờ thanh toán", chưa
         // phải "đặt hàng thành công" — báo thành công khi tiền về (daNhanChuyenKhoan).
         boolean choTraTruoc = (!ht.equals("COD") && h.getTongTienPhaiTra().signum() > 0) || coc.signum() > 0;
+        // #196: COD không cọc chưa trừ kho — nhân viên xác nhận mới trừ. Còn lại trừ ngay (atomic, thiếu thì rollback cả đơn).
+        if (ht.equals("COD") && coc.signum() == 0) {
+            h.setChuaTruKho(true);
+            hoaDonRepository.save(h);
+        } else {
+            for (HoaDonChiTiet line : activeLines(h.getId())) {
+                SanPhamChiTiet spct = line.getIdSanPhamChiTiet();
+                if (sanPhamChiTietRepository.decrementStock(spct.getId(), line.getSoLuong()) == 0) {
+                    throw new IllegalStateException("Không đủ tồn kho cho " + moTaBienThe(spct)
+                            + " — vui lòng giảm số lượng, xóa khỏi giỏ hoặc đặt trước.");
+                }
+            }
+        }
         thongBao(tb -> tb.datDon(don, choTraTruoc ? hanChuyenKhoanPhut : null));
         return toDto(h);
     }
@@ -1513,8 +1575,8 @@ public class HoaDonServiceImpl implements HoaDonService {
     private HoaDonDto huy(int idHoaDon, Integer idNhanVien, String ghiChuLichSu) {
         HoaDon h = requireHoaDon(idHoaDon);
         Integer tt = h.getTrangThai();
-        if (tt == null || !(tt == CHO_XAC_NHAN || tt == DA_XAC_NHAN || tt == DANG_XU_LY)) {
-            throw new IllegalStateException("Chỉ hủy được hóa đơn 'Chờ xác nhận', 'Đã xác nhận' hoặc 'Đang xử lý'.");
+        if (tt == null || !(tt == CHO_XAC_NHAN || tt == DA_XAC_NHAN || tt == DANG_XU_LY || tt == CHO_KHACH_CHON || tt == DOI_HANG_VE)) {
+            throw new IllegalStateException("Chỉ hủy được hóa đơn 'Chờ xác nhận', 'Đã xác nhận', 'Đang xử lý', 'Chờ khách chọn' hoặc 'Đợi hàng về'.");
         }
         // UC-AD-87: hóa đơn chờ ở quầy chưa có khoản thanh toán nào chỉ là giỏ tạm của thu ngân —
         // hủy tại quầy thì hoàn kho rồi xóa hẳn, không thành hóa đơn "Đã hủy" trong lịch sử.
@@ -1555,11 +1617,87 @@ public class HoaDonServiceImpl implements HoaDonService {
                 ? h.getIdKhachHang() != null && idKhachHang.equals(h.getIdKhachHang().getId())
                 : soDienThoai != null && h.getSoDienThoai() != null && h.getSoDienThoai().equals(soDienThoai.trim()));
         if (!laChu) throw new IllegalArgumentException("Không tìm thấy đơn hàng của bạn.");
-        if (!Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai())) {
+        Integer ttKhach = h.getTrangThai();
+        if (ttKhach == null || !(ttKhach == CHO_XAC_NHAN || ttKhach == CHO_KHACH_CHON || ttKhach == DOI_HANG_VE)) {
             throw new IllegalStateException("Đơn đã được cửa hàng xác nhận, không tự hủy được — vui lòng liên hệ cửa hàng.");
         }
         String ld = HuyDonRules.chuanHoa(lyDo, chiTiet);
         return huy(idHoaDon, null, "Khách hủy đơn " + h.getMaHoaDon() + " — lý do: " + ld);
+    }
+
+    @Override
+    @Transactional
+    public HoaDonDto khachDoiHang(int idHoaDon, Integer idKhachHang, String soDienThoai) {
+        HoaDon h = hoaDonRepository.findById(idHoaDon).orElse(null);
+        boolean laChu = h != null && Boolean.TRUE.equals(h.getLoaiHoaDon()) && (idKhachHang != null
+                ? h.getIdKhachHang() != null && idKhachHang.equals(h.getIdKhachHang().getId())
+                : soDienThoai != null && h.getSoDienThoai() != null && h.getSoDienThoai().equals(soDienThoai.trim()));
+        if (!laChu) throw new IllegalArgumentException("Không tìm thấy đơn hàng của bạn.");
+        if (!Integer.valueOf(CHO_KHACH_CHON).equals(h.getTrangThai())) {
+            throw new IllegalStateException("Đơn không ở trạng thái chờ bạn chọn.");
+        }
+        int cu = h.getTrangThai();
+        h.setTrangThai(DOI_HANG_VE);
+        h.setNgayCapNhat(Instant.now());
+        h.setNguoiCapNhat(KHACH_HANG);
+        h = hoaDonRepository.save(h);
+        ghiLichSu(h, cu, null, "Khách chọn đợi hàng về - " + h.getMaHoaDon(), KHACH_HANG);
+        return toDto(h);
+    }
+
+    @Override
+    @Transactional
+    public int tuHuyChoKhachChonQuaHan(Instant bayGio) {
+        int n = 0;
+        Instant moc = bayGio.minus(java.time.Duration.ofHours(hanChonThieuHangGio));
+        for (HoaDon h : hoaDonRepository.findChoKhachChonQuaHan(moc)) {
+            hoanKho(h.getId());                                   // đơn chưa trừ kho → bỏ qua
+            traSuatKhuyenMai(activeLines(h.getId()));
+            traLuotPhieu(h);
+            h = hoaDonRepository.save(h);
+            int cu = h.getTrangThai();
+            h.setTrangThai(DA_HUY);
+            h.setNgayCapNhat(Instant.now());
+            h.setNguoiCapNhat(HE_THONG);
+            hoaDonRepository.save(h);
+            ghiLichSu(h, cu, null, TU_HUY_THIEU_HANG + h.getMaHoaDon(), HE_THONG);
+            log.info("Tự hủy đơn {} vì khách không chọn trong {} giờ (thiếu hàng)", h.getMaHoaDon(), hanChonThieuHangGio);
+            if (nhatKyThaoTacService != null) {
+                nhatKyThaoTacService.ghiLog("Hệ thống", "HUY_DON", "HOA_DON", h.getMaHoaDon(), label(cu), "Đã hủy",
+                        "Tự hủy đơn thiếu hàng, khách không chọn trong " + hanChonThieuHangGio + " giờ: " + h.getMaHoaDon());
+            }
+            n++;
+        }
+        return n;
+    }
+
+    @Override
+    @Transactional
+    public int donDoiHangDaVe() {
+        // Chia tồn hiện có cho các đơn đợi, đơn đợi lâu trước: đơn nào đủ hết các dòng thì quay về Chờ xác nhận.
+        Map<Integer, Integer> con = new HashMap<>();
+        int n = 0;
+        for (HoaDon h : hoaDonRepository.findDoiHangVe()) {
+            List<HoaDonChiTiet> lines = activeLines(h.getId());
+            Map<Integer, Integer> can = new HashMap<>();
+            for (HoaDonChiTiet l : lines) can.merge(l.getIdSanPhamChiTiet().getId(), l.getSoLuong(), Integer::sum);
+            boolean du = !can.isEmpty();
+            for (Map.Entry<Integer, Integer> e : can.entrySet()) {
+                int ton = con.computeIfAbsent(e.getKey(), id -> sanPhamChiTietRepository.findById(id)
+                        .map(v -> v.getSoLuongTon() == null ? 0 : v.getSoLuongTon()).orElse(0));
+                if (ton < e.getValue()) { du = false; break; }
+            }
+            if (!du) continue;
+            can.forEach((id, sl) -> con.merge(id, -sl, Integer::sum));
+            int cu = h.getTrangThai();
+            h.setTrangThai(CHO_XAC_NHAN);
+            h.setNgayCapNhat(Instant.now());
+            h.setNguoiCapNhat(HE_THONG);
+            h = hoaDonRepository.save(h);
+            ghiLichSu(h, cu, null, "Hàng đã về đủ, chờ cửa hàng xác nhận lại - " + h.getMaHoaDon(), HE_THONG);
+            n++;
+        }
+        return n;
     }
 
     // ------------------------------------------------------------------ helpers
@@ -1744,6 +1882,8 @@ public class HoaDonServiceImpl implements HoaDonService {
     }
 
     private void hoanKho(int idHoaDon) {
+        // #196: đơn COD chưa trừ kho (chưa xác nhận / thiếu hàng / đợi hàng) — không có gì để cộng trả
+        if (hoaDonRepository.findById(idHoaDon).map(h -> Boolean.TRUE.equals(h.getChuaTruKho())).orElse(false)) return;
         for (HoaDonChiTiet line : activeLines(idHoaDon)) {
             int qty = line.getSoLuong() == null ? 0 : line.getSoLuong();
             sanPhamChiTietRepository.incrementStock(line.getIdSanPhamChiTiet().getId(), qty);

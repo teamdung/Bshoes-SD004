@@ -30,7 +30,7 @@ describe('#187 quản lý hóa đơn', () => {
     expect(t[0]).toEqual({ value: '', label: 'Tất cả', so: 3 })
     expect(t.find(x => x.value === 3).so).toBe(2)
     expect(t.find(x => x.value === 4)).toEqual({ value: 4, label: 'Đã hủy', so: 0 })
-    expect(t).toHaveLength(11)
+    expect(t).toHaveLength(13)   // #196: + Thiếu hàng - chờ khách chọn, Đợi hàng về
     // #188: theo luồng — Đang xử lý sau Đã xác nhận, Đã giao sau Đang giao
     expect(t.map(x => x.label).slice(1, 7)).toEqual(['Chờ xác nhận', 'Đã xác nhận', 'Đang xử lý', 'Đang giao', 'Đã giao', 'Hoàn thành'])
   })

@@ -8,9 +8,9 @@ export const LY_DO_HUY = [
   'Khác',
 ]
 
-/** Khách chỉ tự hủy được đơn online còn Chờ xác nhận. */
+/** Khách tự hủy được đơn online còn Chờ xác nhận, hoặc đơn thiếu hàng (chờ chọn / đợi hàng về — #196). */
 export function khachHuyDuoc(don) {
-  return don?.online === true && Number(don?.trangThaiCode) === 0
+  return don?.online === true && [0, 10, 11].includes(Number(don?.trangThaiCode))
 }
 
 /** Lỗi đầu tiên của form hủy, rỗng nếu hợp lệ. */

@@ -48,6 +48,9 @@ export const gioHangApi = {
   codDuoc: (soDienThoai, token) => http.get('/gio-hang/cod-duoc', { params: soDienThoai ? { soDienThoai } : {}, ...(asKhach(token) || {}) }).then(r => r.data),
   nhanHang: (idHoaDon, soDienThoai) => http.put(`/gio-hang/nhan-hang/${idHoaDon}`, null, { params: { soDienThoai } }).then(r => r.data),
   // Khách tự hủy đơn còn Chờ xác nhận (UC-AD-41): đã đăng nhập gửi token, chưa đăng nhập gửi SĐT đặt hàng.
+  // #196: đơn thiếu hàng — khách chọn đợi hàng về
+  doiHang: (idHoaDon, soDienThoai, token) => http.put(`/gio-hang/doi-hang/${idHoaDon}`, null,
+    { params: soDienThoai ? { soDienThoai } : {}, ...(asKhach(token) || {}) }).then(r => r.data),
   huyDon: (idHoaDon, body, soDienThoai, token) => http.put(`/gio-hang/huy-don/${idHoaDon}`, body,
     { params: soDienThoai ? { soDienThoai } : {}, ...(asKhach(token) || {}) }).then(r => r.data),
 }

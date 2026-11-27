@@ -5,6 +5,7 @@ import BrandLogo from '../components/ui/BrandLogo.vue'
 import { doiChieu } from '../utils/doiChieuGio'
 import { duongDanSanPham } from '../utils/slug'
 import HuyDonModal from '../components/ui/HuyDonModal.vue'
+import ThieuHangKhach from '../components/ui/ThieuHangKhach.vue'
 import { khachHuyDuoc } from '../utils/huyDon'
 import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed, watch, onMounted } from 'vue'
@@ -704,7 +705,8 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
                       <div v-if="dongChoVnPay(o)" class="mt-1">
                         <button class="btn btn-sm btn-cart py-0 me-1" :disabled="dangVnPay" @click="sangVnPay(o)">Thanh toán VNPay</button>
                         <button class="btn btn-sm btn-outline-secondary py-0" @click="doiCod(o)">Đổi sang COD</button>
-                      </div></td>
+                      </div>
+                      <ThieuHangKhach :don="o" :so-dien-thoai="tra.sdt.trim()" @cap-nhat="traCuu" /></td>
                     <td class="text-end">
                       <button class="btn btn-sm btn-outline-primary py-0 px-2 text-nowrap" :aria-expanded="donMo === o.id" @click="donMo = donMo === o.id ? null : o.id">
                         <i class="bi" :class="donMo === o.id ? 'bi-eye-slash' : 'bi-eye'"></i> Chi tiết

@@ -170,6 +170,15 @@ public interface HoaDonService {
     /** #174: tự hủy đơn COD còn Chờ xác nhận đặt trước {@code moc}; trả về số đơn đã hủy. */
     int tuHuyCodQuaHanXacNhan(java.time.Instant moc);
 
+    /** #196: tự hủy đơn Chờ khách chọn (thiếu hàng) đã quá hạn chọn tính tới {@code bayGio}; trả về số đơn đã hủy. */
+    int tuHuyChoKhachChonQuaHan(java.time.Instant bayGio);
+
+    /** #196: đơn Đợi hàng về đã đủ tồn → quay về Chờ xác nhận; trả về số đơn. */
+    int donDoiHangDaVe();
+
+    /** #196: khách chọn đợi hàng về cho đơn Chờ khách chọn. Chủ đơn: id khách trong phiên hoặc SĐT đặt hàng. */
+    HoaDonDto khachDoiHang(int idHoaDon, Integer idKhachHang, String soDienThoai);
+
     /** UC-AD-49: khách bỏ VNPay, trả khi nhận hàng — dòng VNPay đang chờ → Thất bại; phải đúng SĐT chủ đơn. */
     HoaDonDto doiSangCod(int idHoaDon, String soDienThoai);
 

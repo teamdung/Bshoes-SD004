@@ -85,3 +85,13 @@ describe('hoaDonTrangThai — bộ mã CSDL mới 0–7', () => {
     expect(choHoanTien({ trangThaiCode: 4, tienHoan: 500000, ngayHoanTien: null })).toBe(false)
   })
 })
+
+describe('#196 thiếu hàng', () => {
+  it('nhãn + nhân viên hủy được, không có bước tiếp', () => {
+    expect(TT_LABEL[10]).toBe('Thiếu hàng - chờ khách chọn')
+    expect(TT_LABEL[11]).toBe('Đợi hàng về')
+    expect(thaoTac(10, true).huy).toBe(true)
+    expect(thaoTac(11, true).huy).toBe(true)
+    expect(thaoTac(10, true).xacNhan).toBe(false)
+  })
+})

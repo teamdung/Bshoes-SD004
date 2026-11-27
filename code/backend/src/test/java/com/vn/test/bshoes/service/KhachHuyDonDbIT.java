@@ -56,7 +56,7 @@ class KhachHuyDonDbIT {
     void huyDonCuaMinh() {
         int tonTruoc = ton(1);
         HoaDonDto d = datDon(5, "0911000005", "COD", 1, 2);
-        assertThat(ton(1)).isEqualTo(tonTruoc - 2);
+        assertThat(ton(1)).as("#196: COD không cọc chưa trừ kho lúc đặt").isEqualTo(tonTruoc);
         HoaDonDto r = hoaDon.khachHuyDon(d.getId(), 5, null, LY_DO, null);
         assertThat(r.getTrangThaiCode()).isEqualTo(HoaDonTrangThai.DA_HUY);
         assertThat(ton(1)).isEqualTo(tonTruoc);

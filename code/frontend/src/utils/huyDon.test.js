@@ -5,6 +5,9 @@ describe('khách tự hủy đơn (UC-AD-41)', () => {
   it('chỉ đơn online Chờ xác nhận', () => {
     expect(khachHuyDuoc({ online: true, trangThaiCode: 0 })).toBe(true)
     expect(khachHuyDuoc({ online: true, trangThaiCode: 1 })).toBe(false)
+    // #196: đơn thiếu hàng — chờ khách chọn / đợi hàng về vẫn tự hủy được
+    expect(khachHuyDuoc({ online: true, trangThaiCode: 10 })).toBe(true)
+    expect(khachHuyDuoc({ online: true, trangThaiCode: 11 })).toBe(true)
     expect(khachHuyDuoc({ online: true, trangThaiCode: 2 })).toBe(false)
     expect(khachHuyDuoc({ online: false, trangThaiCode: 0 })).toBe(false)
     expect(khachHuyDuoc(null)).toBe(false)

@@ -54,7 +54,12 @@ public class DonQuaHanJob {
             if (n > 0) log.info("Đã tự hủy {} đơn chuyển khoản quá hạn {} phút", n, hanPhut);
             int c = hoaDonService.tuHuyCodQuaHanXacNhan(mocQuaHanCod());
             if (c > 0) log.info("Đã tự hủy {} đơn COD quá hạn xác nhận {} giờ", c, hanCodGio);
-            return n + c;
+            // #196: thiếu hàng — khách không chọn trong hạn thì hủy; đơn đợi hàng đã đủ tồn thì quay về Chờ xác nhận
+            int t = hoaDonService.tuHuyChoKhachChonQuaHan(Instant.now(clock));
+            if (t > 0) log.info("Đã tự hủy {} đơn thiếu hàng khách không chọn trong hạn", t);
+            int v = hoaDonService.donDoiHangDaVe();
+            if (v > 0) log.info("{} đơn đợi hàng đã đủ tồn, quay về Chờ xác nhận", v);
+            return n + c + t;
         } catch (RuntimeException e) {
             // Lỗi một lần quét (vd. mất kết nối CSDL) không được làm chết lịch chạy.
             log.warn("Quét đơn chuyển khoản quá hạn thất bại: {}", e.getMessage());
