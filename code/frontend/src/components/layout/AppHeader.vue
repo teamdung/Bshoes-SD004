@@ -1,5 +1,6 @@
 <script setup>
 import BrandLogo from '../ui/BrandLogo.vue'
+import ChuongNhanVien from '../ca/ChuongNhanVien.vue'
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useLayout } from '../../composables/useLayout'
@@ -26,6 +27,7 @@ const trongHeThong = computed(() => route.path.startsWith('/he-thong'))
       <RouterLink to="/home" class="store-link d-none d-sm-inline-flex align-items-center gap-1" title="Xem cửa hàng">
         <i class="bi bi-shop"></i> <span>Xem cửa hàng</span>
       </RouterLink>
+      <ChuongNhanVien v-if="user" />   <!-- #226 -->
       <component :is="coHeThong ? RouterLink : 'div'" :to="coHeThong ? '/he-thong' : undefined"
                  class="user-chip d-flex align-items-center gap-2 text-decoration-none" :class="{ 'co-menu': coHeThong, 'dang-o': trongHeThong }"
                  :title="coHeThong ? 'Hệ thống' : undefined" data-testid="user-chip">

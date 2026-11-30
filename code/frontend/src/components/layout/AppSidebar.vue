@@ -86,6 +86,20 @@ function bamKm() {
   if (sidebarCollapsed.value) router.push('/phieu-giam-gia')
   else moKm.value = !moKm.value
 }
+// #226: nhóm "Lịch làm việc" — mọi nhân viên: Lịch của tôi + Doanh thu ca làm; quản lý thêm Ca làm việc + Lịch nhân viên
+const LV_CON = computed(() => [
+  allowed.value.includes('lich-lam-viec') && { to: '/lich-lam-viec/ca', label: 'Ca làm việc', icon: 'bi-clock' },
+  allowed.value.includes('lich-lam-viec') && { to: '/lich-lam-viec/lich-nhan-vien', label: 'Lịch nhân viên', icon: 'bi-calendar-check' },
+  { to: '/lich-lam-viec/cua-toi', label: 'Lịch của tôi', icon: 'bi-person-badge' },
+  { to: '/lich-lam-viec/doanh-thu', label: 'Doanh thu ca làm', icon: 'bi-cash-coin' },
+].filter(Boolean))
+const trongLv = computed(() => route.path.startsWith('/lich-lam-viec'))
+const moLv = ref(false)
+watch(trongLv, (v) => { if (v) moLv.value = true }, { immediate: true })
+function bamLv() {
+  if (sidebarCollapsed.value) router.push(LV_CON.value[0].to)
+  else moLv.value = !moLv.value
+}
 function bamTaiKhoan() {
   if (sidebarCollapsed.value) router.push(TK_CON.value[0]?.to || '/')
   else moTaiKhoan.value = !moTaiKhoan.value
@@ -170,6 +184,17 @@ function bamTaiKhoan() {
         </div>
       </template>
       </template>
+      <a href="#" class="nav-link-item" :class="{ 'nhom-dang-o': trongLv }" data-testid="nhom-lich-lam-viec"
+         :aria-expanded="moLv" :title="sidebarCollapsed ? 'Lịch làm việc' : undefined" @click.prevent="bamLv">
+        <i class="bi bi-calendar-week"></i>
+        <span class="nav-label">Lịch làm việc</span>
+        <i class="bi nav-mui nav-label" :class="moLv ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+      </a>
+      <div v-if="moLv && !sidebarCollapsed" class="nav-con">
+        <router-link v-for="c in LV_CON" :key="c.to" :to="c.to" class="nav-con-item" active-class="active">
+          <i :class="['bi', c.icon]"></i><span>{{ c.label }}</span>
+        </router-link>
+      </div>
     </nav>
 
     <a href="#" class="nav-link-item logout-link" @click.prevent="doLogout" :title="sidebarCollapsed ? 'Đăng xuất' : undefined">

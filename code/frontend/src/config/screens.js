@@ -17,4 +17,7 @@ export const SCREENS = [
   // #224: Hệ thống không nằm ở menu trái — vào từ ô tên người dùng trên header (AppHeader); quyền màn giữ nguyên
   { key: 'he-thong', label: 'Hệ Thống', icon: 'bi-gear', to: '/he-thong', anKhoiMenu: true },
   { key: 'chat', label: 'Chat', icon: 'bi-chat-dots', to: '/chat' },   // #203: chat với khách
+  // #226: quản lý ca (Ca làm việc, Lịch nhân viên, Doanh thu mọi ca). Nhóm "Lịch làm việc" trên menu trái do AppSidebar vẽ riêng
+  // vì mọi nhân viên đều có "Lịch của tôi" + "Doanh thu ca làm" (của mình).
+  { key: 'lich-lam-viec', label: 'Lịch làm việc', icon: 'bi-calendar-week', to: '/lich-lam-viec/lich-nhan-vien', anKhoiMenu: true },
 ]
