@@ -45,7 +45,13 @@ public class ChatService {
     public static final int DO_DAI_TOI_DA = 1000;
     private static final Pattern KHOA = Pattern.compile("^[A-Za-z0-9-]{16,64}$");
 
-    public record TinNhan(int id, String nguoiGui, String tenNhanVien, String noiDung, LocalDateTime thoiGian) {
+    /** {@code anh}: đường dẫn ảnh đính kèm (#211), tin chỉ có ảnh thì noiDung rỗng. */
+    public record TinNhan(int id, String nguoiGui, String tenNhanVien, String noiDung, String anh, LocalDateTime thoiGian) {
+    }
+
+    /** #211: thông tin khách cho cột bên phải màn Chat (vãng lai thì chỉ có tên hiển thị). */
+    public record ThongTinKhach(String ten, boolean coTaiKhoan, String maKhachHang, String soDienThoai, String email,
+                                LocalDateTime batDauLuc) {
     }
 
     public record CuocChat(int id, String khoa, Integer idKhachHang, String tenKhach, String trangThai, boolean canNhanVien,
@@ -103,9 +109,9 @@ public class ChatService {
             rs.getTimestamp("tin_cuoi_luc").toLocalDateTime());
 
     private static final RowMapper<TinNhan> TIN = (rs, i) -> new TinNhan(rs.getInt("id_tin_nhan"), rs.getString("nguoi_gui"),
-            rs.getString("ten_nhan_vien"), rs.getString("noi_dung"), rs.getTimestamp("thoi_gian").toLocalDateTime());
+            rs.getString("ten_nhan_vien"), rs.getString("noi_dung"), rs.getString("anh"), rs.getTimestamp("thoi_gian").toLocalDateTime());
 
-    CuocChat cuoc(int id) {
+    public CuocChat cuoc(int id) {
         List<CuocChat> l = jdbc.query(SELECT_CUOC + "WHERE c.id_cuoc_tro_chuyen = ?", CUOC, id);
         if (l.isEmpty()) throw new IllegalArgumentException("Không tìm thấy cuộc trò chuyện.");
         return l.get(0);
@@ -149,17 +155,22 @@ public class ChatService {
     // ------------------------------------------------------------------ ghi
 
     int ghiTin(int idCuoc, String nguoiGui, Integer idNv, String noiDung) {
+        return ghiTin(idCuoc, nguoiGui, idNv, noiDung, null);
+    }
+
+    int ghiTin(int idCuoc, String nguoiGui, Integer idNv, String noiDung, String anh) {
         GeneratedKeyHolder k = new GeneratedKeyHolder();
         Timestamp bayGio = Timestamp.from(clock.instant());
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO tin_nhan (id_cuoc_tro_chuyen, nguoi_gui, id_nhan_vien, noi_dung, thoi_gian) VALUES (?, ?, ?, ?, ?)",
+                    "INSERT INTO tin_nhan (id_cuoc_tro_chuyen, nguoi_gui, id_nhan_vien, noi_dung, anh, thoi_gian) VALUES (?, ?, ?, ?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS);
             ps.setInt(1, idCuoc);
             ps.setString(2, nguoiGui);
             ps.setObject(3, idNv);
-            ps.setString(4, noiDung);
-            ps.setTimestamp(5, bayGio);
+            ps.setString(4, noiDung == null ? "" : noiDung);
+            ps.setString(5, anh);
+            ps.setTimestamp(6, bayGio);
             return ps;
         }, k);
         jdbc.update("UPDATE cuoc_tro_chuyen SET tin_cuoi_luc = ? WHERE id_cuoc_tro_chuyen = ?", bayGio, idCuoc);
@@ -226,21 +237,40 @@ public class ChatService {
         return choKhach(cuocTheoKhoa(khoa), Math.max(0, sauId));
     }
 
-    @Transactional
-    public TinNhan khachGui(String khoa, String noiDung) {
-        CuocChat c = cuocTheoKhoa(khoa);
-        String s = sachNoiDung(noiDung);
+    /** Giới hạn số tin (kể cả ảnh) khách gửi mỗi phút trong một cuộc chat. */
+    private void kiemTraTocDo(int idCuoc) {
         Instant bayGio = clock.instant();
-        Deque<Instant> q = tinGanDay.computeIfAbsent(c.id(), x -> new ArrayDeque<>());
+        Deque<Instant> q = tinGanDay.computeIfAbsent(idCuoc, x -> new ArrayDeque<>());
         synchronized (q) {
             while (!q.isEmpty() && q.peekFirst().isBefore(bayGio.minusSeconds(60))) q.pollFirst();
             if (q.size() >= tinMoiPhut) throw new IllegalStateException("Bạn gửi tin quá nhanh — vui lòng đợi một chút.");
             q.addLast(bayGio);
         }
+    }
+
+    @Transactional
+    public TinNhan khachGui(String khoa, String noiDung) {
+        return khachGui(khoa, sachNoiDung(noiDung), null);
+    }
+
+    /** #211: khách gửi ảnh (đường dẫn đã lưu bởi ChatAnhService). */
+    @Transactional
+    public TinNhan khachGuiAnh(String khoa, String anh) {
+        return khachGui(khoa, "", anh);
+    }
+
+    private TinNhan khachGui(String khoa, String s, String anh) {
+        CuocChat c = cuocTheoKhoa(khoa);
+        kiemTraTocDo(c.id());
         if (DONG.equals(c.trangThai())) doiTrangThai(c.id(), AI, null);
-        int id = ghiTin(c.id(), "KHACH", null, s);
+        int id = ghiTin(c.id(), "KHACH", null, s, anh);
         if (!NHAN_VIEN.equals(c.trangThai())) ai.henTraLoi(c.id());
         return tin(c.id(), id - 1).get(0);
+    }
+
+    /** Kiểm tra khóa trước khi lưu ảnh (khóa sai thì không ghi file nào). */
+    public void kiemTraKhoa(String khoa) {
+        cuocTheoKhoa(khoa);
     }
 
     /** Khách bấm Gặp nhân viên: đánh dấu cần nhân viên; AI vẫn hỗ trợ tới khi có người nhận. */
@@ -267,7 +297,8 @@ public class ChatService {
     public List<DongCuocChat> danhSach(int idNv, boolean caDaDong) {
         nvCoMat(idNv);
         String sql = "SELECT TOP 100 c.*, nv.ten_nhan_vien, "
-                + "(SELECT TOP 1 t.noi_dung FROM tin_nhan t WHERE t.id_cuoc_tro_chuyen = c.id_cuoc_tro_chuyen ORDER BY t.id_tin_nhan DESC) tin_cuoi, "
+                + "(SELECT TOP 1 CASE WHEN t.noi_dung = '' AND t.anh IS NOT NULL THEN N'[Ảnh]' ELSE t.noi_dung END FROM tin_nhan t "
+                + "WHERE t.id_cuoc_tro_chuyen = c.id_cuoc_tro_chuyen ORDER BY t.id_tin_nhan DESC) tin_cuoi, "
                 + "(SELECT TOP 1 t.nguoi_gui FROM tin_nhan t WHERE t.id_cuoc_tro_chuyen = c.id_cuoc_tro_chuyen ORDER BY t.id_tin_nhan DESC) nguoi_gui_cuoi, "
                 + "(SELECT COUNT(*) FROM tin_nhan t WHERE t.id_cuoc_tro_chuyen = c.id_cuoc_tro_chuyen AND t.nguoi_gui = 'KHACH' "
                 + "AND t.id_tin_nhan > c.nv_da_doc_den) chua_doc "
@@ -294,7 +325,20 @@ public class ChatService {
         return n == null ? 0 : n;
     }
 
-    public record ChoNhanVien(CuocChat cuoc, boolean aiDangTraLoi, List<TinNhan> tin) {
+    public record ChoNhanVien(CuocChat cuoc, boolean aiDangTraLoi, List<TinNhan> tin, ThongTinKhach khach) {
+    }
+
+    /** #211: thông tin khách của cuộc chat (có tài khoản thì lấy SĐT / email / mã từ hồ sơ). */
+    ThongTinKhach thongTinKhach(CuocChat c) {
+        LocalDateTime batDau = jdbc.queryForObject("SELECT ngay_tao FROM cuoc_tro_chuyen WHERE id_cuoc_tro_chuyen = ?",
+                java.sql.Timestamp.class, c.id()).toLocalDateTime();
+        if (c.idKhachHang() != null) {
+            List<ThongTinKhach> l = jdbc.query("SELECT ten_khach_hang, ma_khach_hang, so_dien_thoai, email FROM khach_hang WHERE id_khach_hang = ?",
+                    (rs, i) -> new ThongTinKhach(rs.getString(1), true, rs.getString(2), rs.getString(3), rs.getString(4), batDau),
+                    c.idKhachHang());
+            if (!l.isEmpty()) return l.get(0);
+        }
+        return new ThongTinKhach(tenHienThi(c.tenKhach(), c.id()), false, null, null, null, batDau);
     }
 
     /** Tin của một cuộc chat cho nhân viên; đánh dấu đã đọc. */
@@ -307,7 +351,7 @@ public class ChatService {
             jdbc.update("UPDATE cuoc_tro_chuyen SET nv_da_doc_den = CASE WHEN nv_da_doc_den > ? THEN nv_da_doc_den ELSE ? END "
                     + "WHERE id_cuoc_tro_chuyen = ?", l.get(l.size() - 1).id(), l.get(l.size() - 1).id(), idCuoc);
         }
-        return new ChoNhanVien(c, ai.dangTraLoi(idCuoc), l);
+        return new ChoNhanVien(c, ai.dangTraLoi(idCuoc), l, sauId <= 0 ? thongTinKhach(c) : null);
     }
 
     private String tenNv(int idNv) {
@@ -332,9 +376,18 @@ public class ChatService {
     /** Nhân viên gửi tin — chưa nhận thì tự nhận. */
     @Transactional
     public TinNhan nvGui(int idCuoc, int idNv, String noiDung) {
-        String s = sachNoiDung(noiDung);
+        return nvGui(idCuoc, idNv, sachNoiDung(noiDung), null);
+    }
+
+    /** #211: nhân viên gửi ảnh — chưa nhận thì tự nhận như gửi chữ. */
+    @Transactional
+    public TinNhan nvGuiAnh(int idCuoc, int idNv, String anh) {
+        return nvGui(idCuoc, idNv, "", anh);
+    }
+
+    private TinNhan nvGui(int idCuoc, int idNv, String s, String anh) {
         nhan(idCuoc, idNv);
-        int id = ghiTin(idCuoc, "NHAN_VIEN", idNv, s);
+        int id = ghiTin(idCuoc, "NHAN_VIEN", idNv, s, anh);
         jdbc.update("UPDATE cuoc_tro_chuyen SET nv_da_doc_den = ? WHERE id_cuoc_tro_chuyen = ?", id, idCuoc);
         return tin(idCuoc, id - 1).get(0);
     }
