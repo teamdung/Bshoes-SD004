@@ -25,7 +25,7 @@ export const TRANG = {
   'hoa-don-dien-tu': { tieuDe: 'Tra cứu hóa đơn điện tử', moTa: 'Tra cứu hóa đơn điện tử của đơn hàng BShoes theo mã hóa đơn.' },
   'hoi-dap': { tieuDe: 'Hỏi đáp', moTa: 'Câu hỏi thường gặp khi mua giày tại BShoes: chọn size, giao hàng, đổi trả, đặt trước.' },
   login: { tieuDe: 'Đăng nhập quản trị', rieng: true },
-  dashboard: { tieuDe: 'Tổng quan' },
+  dashboard: { tieuDe: 'Thống kê' },
   'san-pham': { tieuDe: 'Quản lý sản phẩm' },
   'thuoc-tinh': { tieuDe: 'Thuộc tính sản phẩm' },
   'san-pham-them': { tieuDe: 'Thêm sản phẩm' },

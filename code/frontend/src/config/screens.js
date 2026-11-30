@@ -5,7 +5,7 @@
 // Đơn giao hàng gộp vào Hóa Đơn (#188): /don-hang chuyển sang /lich-su, chi tiết /lich-su/:id.
 // Phân quyền là tab trong Nhân Viên → kế thừa quyền của màn cha, không có key riêng.
 export const SCREENS = [
-  { key: 'dashboard', label: 'Doanh Thu', icon: 'bi-graph-up', to: '/' },
+  { key: 'dashboard', label: 'Thống kê', icon: 'bi-graph-up', to: '/' },
   { key: 'san-pham', label: 'Sản Phẩm', icon: 'bi-box-seam', to: '/san-pham' },
   { key: 'hoa-don', label: 'Bán tại quầy', icon: 'bi-cart', to: '/hoa-don' },
   { key: 'dat-truoc', label: 'Đặt Trước', icon: 'bi-bookmark-star', to: '/dat-truoc' },
