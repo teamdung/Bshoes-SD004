@@ -38,7 +38,7 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
      */
     @Query("select distinct h from HoaDon h, ThanhToanHoaDon t where t.idHoaDon = h "
             + "and h.loaiHoaDon = true and h.trangThai = 0 "
-            + "and t.trangThai = 0 and t.idPhuongThucThanhToan.maPhuongThuc in ('BANK', 'VNPAY') and t.ngayTao < ?1 "
+            + "and t.trangThai = 0 and t.idPhuongThucThanhToan.maPhuongThuc in ('BANK', 'VNPAY', 'CARD') and t.ngayTao < ?1 "
             + "and not exists (select t2 from ThanhToanHoaDon t2 where t2.idHoaDon = h and t2.trangThai = 1)")
     List<HoaDon> findChuyenKhoanQuaHan(java.time.Instant moc);
 
@@ -50,7 +50,7 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
     @Query("select h from HoaDon h where h.loaiHoaDon = true and h.trangThai = 0 "
             + "and coalesce((select max(l.thoiGianThayDoi) from LichSuHoaDon l where l.idHoaDon = h and l.trangThaiMoi = 0), h.ngayTao) < ?1 "
             + "and not exists (select t from ThanhToanHoaDon t where t.idHoaDon = h and t.trangThai in (0, 1) "
-            + "and t.idPhuongThucThanhToan.maPhuongThuc in ('BANK', 'VNPAY'))")
+            + "and t.idPhuongThucThanhToan.maPhuongThuc in ('BANK', 'VNPAY', 'CARD'))")
     List<HoaDon> findCodQuaHanXacNhan(java.time.Instant moc);
 
     /** #196: đơn Chờ khách chọn (thiếu hàng) từ trước {@code moc} — quá hạn chọn thì tự hủy. */

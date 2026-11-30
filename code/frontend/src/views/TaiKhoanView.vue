@@ -29,6 +29,7 @@ import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
 import PasswordInput from '../components/ui/PasswordInput.vue'
 import XacThucEmail from '../components/ui/XacThucEmail.vue'
+import NganHangTheKhach from '../components/ui/NganHangTheKhach.vue'
 import ChonDiaChi from '../components/ui/ChonDiaChi.vue'
 import { loiHoSo, loiDoiMatKhau, loiDiaChi, dongDiaChi, loiServer, MAT_KHAU_TOI_THIEU } from '../utils/taiKhoan'
 
@@ -37,7 +38,7 @@ const { customer, isAuthed, getToken, logout, capNhatTen, hetPhien } = useCustom
 const { notify } = useToast()
 
 const route = useRoute()
-const TABS = ['thong-tin', 'dia-chi', 'don-hang', 'yeu-thich', 'vi-voucher', 'diem']
+const TABS = ['thong-tin', 'dia-chi', 'don-hang', 'yeu-thich', 'vi-voucher', 'diem', 'ngan-hang']   // #215: + Ngân hàng / Thẻ
 const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'thong-tin')
 // Link "Đơn hàng của tôi" / "Địa chỉ của tôi" ở header đổi ?tab= khi đang đứng ở /tai-khoan (UC-AD-36).
 watch(() => route.query.tab, (t) => { if (TABS.includes(t)) tab.value = t })
@@ -305,6 +306,9 @@ onMounted(async () => {
         <button class="tk-tab" role="tab" :aria-selected="tab === 'diem'" :class="{ active: tab === 'diem' }" @click="tab = 'diem'">
           <i class="bi bi-coin"></i> Điểm thưởng ({{ diem ? diem.diem : 0 }})
         </button>
+        <button class="tk-tab" role="tab" :aria-selected="tab === 'ngan-hang'" :class="{ active: tab === 'ngan-hang' }" data-testid="tab-ngan-hang" @click="tab = 'ngan-hang'">
+          <i class="bi bi-credit-card"></i> Ngân hàng / Thẻ
+        </button>
       </div>
 
       <div v-if="dangTai" class="text-muted py-5 text-center">Đang tải...</div>
@@ -375,6 +379,9 @@ onMounted(async () => {
       </div>
 
       <!-- ===== Điểm thưởng (UC-AD-60) ===== -->
+      <!-- ===== #215 Ngân hàng / Thẻ ===== -->
+      <NganHangTheKhach v-else-if="tab === 'ngan-hang'" />
+
       <div v-else-if="tab === 'diem'">
         <div v-if="!diem" class="text-center text-muted py-5 card">Không tải được điểm thưởng.</div>
         <template v-else>

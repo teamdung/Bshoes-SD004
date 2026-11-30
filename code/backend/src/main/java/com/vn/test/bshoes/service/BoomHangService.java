@@ -61,7 +61,7 @@ public class BoomHangService {
     private static final String DON_COD_MO = "SELECT COUNT(*) FROM hoa_don h WHERE h.loai_hoa_don = 1 AND h.trang_thai IN (0, 1, 8, 2, 10, 11) "
             + "AND (%s) AND (ISNULL(h.tien_coc, 0) > 0 OR NOT EXISTS (SELECT 1 FROM thanh_toan_hoa_don t "
             + "JOIN phuong_thuc_thanh_toan p ON p.id_phuong_thuc_thanh_toan = t.id_phuong_thuc_thanh_toan "
-            + "WHERE t.id_hoa_don = h.id_hoa_don AND t.trang_thai IN (0, 1) AND p.ma_phuong_thuc IN ('BANK', 'VNPAY')))";
+            + "WHERE t.id_hoa_don = h.id_hoa_don AND t.trang_thai IN (0, 1) AND p.ma_phuong_thuc IN ('BANK', 'VNPAY', 'CARD')))";
     /** Địa chỉ so khớp bỏ hoa / thường, dấu cách, dấu phẩy, chấm, gạch (cùng cách với {@link #chuanHoaDiaChi}). */
     private static final String DIA_CHI_SQL = "LOWER(REPLACE(REPLACE(REPLACE(REPLACE(h.dia_chi, ' ', ''), ',', ''), '.', ''), '-', ''))";
 

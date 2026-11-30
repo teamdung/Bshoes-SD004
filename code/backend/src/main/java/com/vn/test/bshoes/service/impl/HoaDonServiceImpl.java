@@ -62,7 +62,7 @@ public class HoaDonServiceImpl implements HoaDonService {
     public static final String HE_THONG = "Hệ thống";
     public static final String KHACH_HANG = "Khách hàng";
     /** Hình thức khách phải trả trước khi giao (quá hạn thì đơn tự hủy — UC-AD-42). */
-    private static final java.util.Set<String> THANH_TOAN_TRUOC = java.util.Set.of("BANK", "VNPAY");
+    private static final java.util.Set<String> THANH_TOAN_TRUOC = java.util.Set.of("BANK", "VNPAY", "CARD");   // #215: + ngân hàng / thẻ liên kết
 
     /** UC-AD-42 / UC-AD-68: số phút khách có để chuyển khoản trước khi đơn tự hủy (bshoes.don.han-chuyen-khoan-phut). */
     @org.springframework.beans.factory.annotation.Value("${bshoes.don.han-chuyen-khoan-phut:10}")
@@ -96,6 +96,14 @@ public class HoaDonServiceImpl implements HoaDonService {
 
     /** UC-MH-04: khách boom hàng — chặn COD (setter như trên). */
     private com.vn.test.bshoes.service.BoomHangService boomHangService;
+
+    /** #215: ngân hàng / thẻ khách liên kết (thanh toán OTP mô phỏng). */
+    private com.vn.test.bshoes.service.LienKetThanhToanService lienKetService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setLienKetService(@org.springframework.context.annotation.Lazy com.vn.test.bshoes.service.LienKetThanhToanService lienKetService) {
+        this.lienKetService = lienKetService;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setBoomHangService(com.vn.test.bshoes.service.BoomHangService boomHangService) {
@@ -269,7 +277,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         // #212: còn khoản CK / VNPay đang chờ mà kho vừa hết → báo, giao diện ẩn QR / nút VNPay
         if (Boolean.TRUE.equals(h.getChuaTruKho()) && h.getId() != null && dongTT.stream().anyMatch(x ->
                 Integer.valueOf(ThanhToanHoaDon.CHO_THANH_TOAN).equals(x.getTrangThai()) && x.getIdPhuongThucThanhToan() != null
-                        && ("BANK".equals(x.getIdPhuongThucThanhToan().getMaPhuongThuc()) || "VNPAY".equals(x.getIdPhuongThucThanhToan().getMaPhuongThuc())))) {
+                        && THANH_TOAN_TRUOC.contains(x.getIdPhuongThucThanhToan().getMaPhuongThuc()))) {
             dto.setHetHangThanhToan(thieuHangDeThanhToan(h));
         }
         if (Integer.valueOf(CHO_KHACH_CHON).equals(h.getTrangThai()) && h.getId() != null) {
@@ -1243,8 +1251,18 @@ public class HoaDonServiceImpl implements HoaDonService {
         // Chuyển khoản: ghi dòng CHỜ thanh toán, nội dung CK = mã đơn. Chưa cộng vào
         // tong_tien_da_thanh_toan cho tới khi nhân viên xác nhận đã nhận tiền.
         String ht = req.getHinhThucThanhToan() == null ? "COD" : req.getHinhThucThanhToan().trim().toUpperCase();
-        if (!ht.equals("COD") && !ht.equals("BANK") && !ht.equals("VNPAY")) {
+        if (!ht.equals("COD") && !ht.equals("BANK") && !ht.equals("VNPAY") && !ht.equals("CARD")) {
             throw new IllegalArgumentException("Hình thức thanh toán không hợp lệ: " + req.getHinhThucThanhToan());
+        }
+        // #215: ngân hàng / thẻ liên kết — chỉ khách đăng nhập, đúng thẻ của mình; ghi khoản CHỜ, khách nhập OTP thì xong
+        if (ht.equals("CARD") && h.getTongTienPhaiTra().signum() > 0) {
+            if (h.getIdKhachHang() == null || lienKetService == null) {
+                throw new IllegalStateException("Thanh toán bằng ngân hàng / thẻ liên kết chỉ dành cho khách đã đăng nhập.");
+            }
+            if (req.getIdLienKet() == null) throw new IllegalArgumentException("Chọn ngân hàng / thẻ để thanh toán.");
+            var lk = lienKetService.lay(h.getIdKhachHang().getId(), req.getIdLienKet());
+            ghiThanhToan(h, new ThanhToanDong("CARD", h.getTongTienPhaiTra(), null), ThanhToanHoaDon.CHO_THANH_TOAN,
+                    h.getTenNguoiNhan(), "Chờ xác thực OTP — " + com.vn.test.bshoes.service.LienKetThanhToanService.moTa(lk));
         }
         if (ht.equals("BANK") && h.getTongTienPhaiTra().signum() > 0) {
             ghiThanhToan(h, new ThanhToanDong("BANK", h.getTongTienPhaiTra(), null), ThanhToanHoaDon.CHO_THANH_TOAN,
@@ -1276,7 +1294,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         // #212: chuyển khoản / VNPay (có tiền phải trả) cũng chưa trừ — tiền về (xacNhanThanhToan) mới trừ.
         // #214: COD có cọc cũng chưa trừ — cọc thành công (xacNhanThanhToan) mới trừ.
         // Còn lại (đơn trả trước 0đ) trừ ngay (atomic, thiếu thì rollback cả đơn).
-        boolean traTruoc = (ht.equals("BANK") || ht.equals("VNPAY")) && h.getTongTienPhaiTra().signum() > 0;
+        boolean traTruoc = (ht.equals("BANK") || ht.equals("VNPAY") || ht.equals("CARD")) && h.getTongTienPhaiTra().signum() > 0;
         if (ht.equals("COD") || traTruoc) {
             h.setChuaTruKho(true);
             hoaDonRepository.save(h);
@@ -1318,7 +1336,10 @@ public class HoaDonServiceImpl implements HoaDonService {
         t.setTrangThai(ThanhToanHoaDon.THANH_CONG);
         if (maGiaoDich != null && !maGiaoDich.isBlank()) t.setMaGiaoDich(maGiaoDich.trim());
         t.setThoiGianThanhToan(Instant.now());
-        t.setGhiChu("Đã xác nhận chuyển khoản");
+        // #215: ngân hàng / thẻ liên kết — giữ tên thẻ trong ghi chú
+        boolean laThe = t.getIdPhuongThucThanhToan() != null && "CARD".equals(t.getIdPhuongThucThanhToan().getMaPhuongThuc());
+        t.setGhiChu(laThe && t.getGhiChu() != null && t.getGhiChu().startsWith("Chờ xác thực OTP — ")
+                ? "Đã thanh toán — " + t.getGhiChu().substring("Chờ xác thực OTP — ".length()) : "Đã xác nhận chuyển khoản");
         thanhToanHoaDonRepository.save(t);
         h.setTongTienDaThanhToan(nz(h.getTongTienDaThanhToan()).add(t.getSoTien()));
         h.setTienConThieu(thieu.subtract(t.getSoTien()));
