@@ -74,4 +74,15 @@ const trongHeThong = computed(() => route.path.startsWith('/he-thong'))
 }
 .user-chip.co-menu { border: 0; cursor: pointer; transition: background-color var(--transition); }
 .user-chip.co-menu:hover, .user-chip.dang-o { background: rgba(255, 255, 255, 0.22); }
+
+.store-link {
+  color: #fff;
+  text-decoration: none;
+  font-size: 0.82rem;
+  background: rgba(255, 255, 255, 0.12);
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  transition: background-color var(--transition);
+}
+.store-link:hover { background: rgba(255, 255, 255, 0.22); }
 </style>
