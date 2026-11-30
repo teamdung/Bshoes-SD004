@@ -25,6 +25,8 @@ public class CheckoutRequest {
     private String hinhThucThanhToan;
     /** #190: đơn COD phải cọc — cọc bằng "BANK" (mặc định) hoặc "VNPAY". */
     private String hinhThucCoc;
+    /** #215: hinhThucThanhToan = CARD — id ngân hàng / thẻ khách đã liên kết (chỉ khách đăng nhập). */
+    private Integer idLienKet;
     /** Dùng lại AddItemRequest của POS — cùng shape (idSanPhamChiTiet + soLuong). */
     private List<AddItemRequest> items;
 }

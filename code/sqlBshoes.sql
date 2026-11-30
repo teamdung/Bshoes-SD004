@@ -5816,6 +5816,33 @@ GO
 
 
 /* ============================================================
+   25d. NGÂN HÀNG / THẺ LIÊN KẾT CỦA KHÁCH (#215)
+   ============================================================ */
+
+/* #215: ngân hàng / thẻ khách liên kết để thanh toán (mô phỏng). Chỉ lưu thông tin hiển thị — KHÔNG lưu số thẻ /
+   số tài khoản đầy đủ, KHÔNG lưu CVV. loai: NGAN_HANG (tài khoản / thẻ ATM nội địa) | THE (Visa / Mastercard / JCB). */
+IF OBJECT_ID('phuong_thuc_lien_ket') IS NULL
+CREATE TABLE phuong_thuc_lien_ket
+(
+    id_lien_ket INT IDENTITY(1,1) NOT NULL,
+    id_khach_hang INT NOT NULL,
+    loai VARCHAR(10) NOT NULL,
+    ma_ngan_hang VARCHAR(20) NOT NULL,          -- VCB, TCB… hoặc VISA / MASTERCARD / JCB
+    ten_ngan_hang NVARCHAR(100) NOT NULL,
+    chu_tai_khoan NVARCHAR(100) NOT NULL,
+    so_cuoi CHAR(4) NOT NULL,
+    het_han VARCHAR(5) NULL,                     -- MM/YY (thẻ)
+    mac_dinh BIT NOT NULL CONSTRAINT DF_ptlk_mac_dinh DEFAULT 0,
+    trang_thai_xoa BIT NOT NULL CONSTRAINT DF_ptlk_xoa DEFAULT 0,
+    ngay_tao DATETIME NOT NULL CONSTRAINT DF_ptlk_ngay_tao DEFAULT GETDATE(),
+    CONSTRAINT PK_phuong_thuc_lien_ket PRIMARY KEY (id_lien_ket),
+    CONSTRAINT FK_ptlk_khach_hang FOREIGN KEY (id_khach_hang) REFERENCES khach_hang(id_khach_hang),
+    CONSTRAINT CK_ptlk_loai CHECK (loai IN ('NGAN_HANG', 'THE'))
+);
+GO
+
+
+/* ============================================================
    26. KIỂM TRA DỮ LIỆU
    ============================================================ */
 

@@ -5,6 +5,10 @@ import { vnd, ngayGio } from '../../utils/format'
 import { moTaNgayGiao } from '../../utils/phiShip'
 import ThanhToanChuyenKhoan from './ThanhToanChuyenKhoan.vue'
 import GiaoLaiKhach from './GiaoLaiKhach.vue'
+import OtpThanhToanModal from './OtpThanhToanModal.vue'
+import { ref } from 'vue'
+import { dongChoThe } from '../../utils/lienKet'
+import { useCustomerAuth } from '../../composables/useCustomerAuth'
 
 defineProps({
   don: { type: Object, required: true },
@@ -13,6 +17,9 @@ defineProps({
 const emit = defineEmits(['cap-nhat'])
 
 const TT_THANH_TOAN = { 0: 'Chờ xác nhận', 1: 'Thành công', 2: 'Thất bại', 3: 'Hoàn tiền' }
+// #215: đơn trả bằng ngân hàng / thẻ liên kết còn chờ OTP — thanh toán lại ngay trong chi tiết đơn
+const { isAuthed } = useCustomerAuth()
+const donOtp = ref(null)
 </script>
 
 <template>
@@ -20,6 +27,14 @@ const TT_THANH_TOAN = { 0: 'Chờ xác nhận', 1: 'Thành công', 2: 'Thất b�
     <div class="fw-semibold small mb-1">Chi tiết đơn hàng {{ don.ma }}</div>
     <!-- UC-AD-68: mã QR chuyển khoản lưu trong chi tiết đơn tới khi khách thanh toán / đơn hết hạn -->
     <ThanhToanChuyenKhoan :don="don" :tai-lai="taiLai" class="mb-2" @cap-nhat="d => emit('cap-nhat', d)" />
+    <div v-if="dongChoThe(don) && don.trangThaiCode === 0" class="alert alert-warning py-2 px-3 small d-flex align-items-center gap-2 flex-wrap mb-2" data-testid="cho-otp">
+      <span class="flex-grow-1"><i class="bi bi-credit-card"></i> Chưa thanh toán {{ vnd(dongChoThe(don).soTien) }} —
+        {{ (dongChoThe(don).ghiChu || '').replace('Chờ xác thực OTP — ', '') }}</span>
+      <span v-if="don.hetHangThanhToan" class="text-danger w-100">{{ don.hetHangThanhToan }}</span>
+      <button v-else-if="isAuthed" type="button" class="btn btn-sm btn-primary" data-testid="thanh-toan-the" @click="donOtp = don">Thanh toán ngay</button>
+      <span v-else class="text-muted">Đăng nhập để thanh toán.</span>
+    </div>
+    <OtpThanhToanModal :don="donOtp" @close="donOtp = null" @xong="d => { donOtp = null; emit('cap-nhat', d) }" />
     <!-- #163 UC-AD-97: giao không thành công — khách tự cập nhật SĐT / địa chỉ / ngày hẹn -->
     <GiaoLaiKhach :don="don" @cap-nhat="d => emit('cap-nhat', d)" />
     <table class="table table-sm align-middle mb-2">

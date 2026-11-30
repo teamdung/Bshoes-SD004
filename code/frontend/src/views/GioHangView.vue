@@ -7,6 +7,9 @@ import { duongDanSanPham } from '../utils/slug'
 import HuyDonModal from '../components/ui/HuyDonModal.vue'
 import ThieuHangKhach from '../components/ui/ThieuHangKhach.vue'
 import XacThucEmail from '../components/ui/XacThucEmail.vue'
+import ChonPhuongThuc from '../components/ui/ChonPhuongThuc.vue'
+import OtpThanhToanModal from '../components/ui/OtpThanhToanModal.vue'
+import { dongChoThe } from '../utils/lienKet'
 import { khachHuyDuoc } from '../utils/huyDon'
 import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed, watch, onMounted } from 'vue'
@@ -106,6 +109,7 @@ const form = ref({
   tenNguoiNhan: '', soDienThoai: localStorage.getItem(PHONE_KEY) || '', diaChi: '', ghiChu: '',
   hinhThucThanhToan: 'COD',   // 'COD' | 'BANK' (chuyển khoản VietQR, nhân viên xác nhận) | 'VNPAY' (UC-AD-49)
   hinhThucCoc: 'BANK',        // #190: đơn COD vượt ngưỡng cọc bằng 'BANK' | 'VNPAY'
+  idLienKet: null,            // #215: hinhThucThanhToan 'CARD' — ngân hàng / thẻ đã liên kết
 })
 // ---- khách đã đăng nhập (UC-MH-01): điền sẵn từ hồ sơ + chọn địa chỉ đã lưu ----
 const { isAuthed, getToken, hetPhien } = useCustomerAuth()
@@ -315,6 +319,7 @@ async function datHang() {
     if (!nhapDc.value.duong.trim()) { loi.value = 'Nhập số nhà, tên đường.'; return }
   }
   if (!form.value.diaChi.trim()) { loi.value = 'Nhập địa chỉ nhận hàng.'; return }
+  if (form.value.hinhThucThanhToan === 'CARD' && !form.value.idLienKet) { loi.value = 'Chọn ngân hàng / thẻ để thanh toán.'; return }
   dangGui.value = true
   try {
     const don = await gioHangApi.checkout({
@@ -338,11 +343,22 @@ async function datHang() {
     const tb = thongBaoDatDon(don)   // #206: đơn còn chờ thanh toán thì nhắc thanh toán, chưa báo thành công
     notify(tb.text, tb.tone)
     if (dongChoVnPay(don)) await sangVnPay(don)        // UC-AD-49: sang cổng VNPay ngay
+    if (dongChoThe(don)) donOtp.value = don             // #215: ngân hàng / thẻ liên kết — nhập OTP ngay
   } catch (e) {
     loi.value = e?.response?.data?.message || 'Đặt hàng thất bại, vui lòng thử lại.'
   } finally {
     dangGui.value = false
   }
+}
+
+// #215: hộp nhập OTP thanh toán bằng ngân hàng / thẻ liên kết
+const donOtp = ref(null)
+function daThanhToanThe(kq) {
+  donOtp.value = null
+  if (donVuaTao.value?.id === kq.id) donVuaTao.value = kq
+  const i = tra.value.dons.findIndex(x => x.id === kq.id)
+  if (i >= 0) tra.value.dons[i] = kq
+  notify(`Thanh toán thành công — ${kq.ma}`, 'success')
 }
 
 // ---- đơn của tôi ----
@@ -633,12 +649,9 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <div class="d-flex justify-content-between fw-bold mb-3" style="font-size:16px">
               <span>Tổng cộng</span><span style="color:#0F52BA">{{ vnd(tongCong) }}</span>
             </div>
-            <label class="lbl">Thanh toán</label>
-            <div class="d-flex gap-3 mb-3 small">
-              <label class="form-check-label d-flex align-items-center gap-1" :class="{ 'text-muted': !codDuoc }"><input type="radio" class="form-check-input" value="COD" v-model="form.hinhThucThanhToan" :disabled="!codDuoc" data-testid="ht-cod"> Khi nhận hàng (COD)</label>
-              <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="BANK" v-model="form.hinhThucThanhToan"> Chuyển khoản (VietQR)</label>
-              <label class="form-check-label d-flex align-items-center gap-1"><input type="radio" class="form-check-input" value="VNPAY" v-model="form.hinhThucThanhToan"> VNPay</label>
-            </div>
+            <label class="lbl">Phương thức thanh toán</label>
+            <!-- #215: kiểu Shopee — COD / chuyển khoản / VNPay / ngân hàng liên kết / thẻ (2 mục cuối cho khách đăng nhập) -->
+            <ChonPhuongThuc v-model="form.hinhThucThanhToan" v-model:id-lien-ket="form.idLienKet" :cod-duoc="codDuoc" class="mb-3" />
             <div v-if="codLyDo" class="alert alert-light border py-2 px-3 small mb-3" data-testid="cod-bi-chan">
               <div><i class="bi bi-info-circle"></i> {{ codLyDo.message }}</div>
               <router-link v-if="codLyDo.lyDo === 'DANG_NHAP'" class="btn btn-sm btn-outline-primary mt-2" data-testid="cod-dang-nhap"
@@ -666,11 +679,12 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             </div>
             <div v-if="!itemsMua.length" class="small text-muted text-center mb-2" data-testid="gh-chua-chon">Tích chọn sản phẩm ở giỏ hàng để thanh toán.</div>
             <button class="btn btn-cart w-100" data-cta :disabled="dangGui || !itemsMua.length" @click="datHang">
-              <i class="bi bi-bag-check"></i> {{ dangGui ? 'Đang gửi...' : tienCoc > 0 ? `Đặt hàng & cọc ${vnd(tienCoc)}` : ({ BANK: 'Đặt hàng & chuyển khoản', VNPAY: 'Đặt hàng & thanh toán VNPay' }[form.hinhThucThanhToan] || 'Đặt hàng (COD)') }}
+              <i class="bi bi-bag-check"></i> {{ dangGui ? 'Đang gửi...' : tienCoc > 0 ? `Đặt hàng & cọc ${vnd(tienCoc)}` : ({ BANK: 'Đặt hàng & chuyển khoản', VNPAY: 'Đặt hàng & thanh toán VNPay', CARD: 'Đặt hàng & thanh toán' }[form.hinhThucThanhToan] || 'Đặt hàng (COD)') }}
             </button>
             <div class="text-muted small mt-2 text-center">{{ {
               BANK: 'Mã QR hiện sau khi đặt; cửa hàng xác nhận khi nhận được tiền.',
               VNPAY: 'Chuyển sang cổng VNPay sau khi đặt; thanh toán xong đơn tự xác nhận.',
+              CARD: 'Nhập mã OTP ngân hàng sau khi đặt — thanh toán xong ngay (mô phỏng).',
             }[form.hinhThucThanhToan] || (tienCoc > 0 ? 'Cọc trước, phần còn lại trả khi nhận hàng.' : 'Thanh toán khi nhận hàng — chưa cần trả trước.') }}</div>
           </div>
         </div>
@@ -761,6 +775,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
       </div>
     </div>
     <HuyDonModal :don="donHuy" :so-dien-thoai="tra.sdt.trim()" @close="donHuy = null" @done="daHuy" />
+    <OtpThanhToanModal :don="donOtp" @close="donOtp = null" @xong="daThanhToanThe" />
     <StoreFooter />
   </div>
 </template>
