@@ -25,6 +25,7 @@ import { TT, TT_LABEL, THU_TU_TT, trangThaiTone } from '../utils/hoaDonTrangThai
 import { locDonTheoTrangThai, demTheoTrangThai } from '../utils/gioHang'
 import { dongChoXacNhan, hanConLai, hanTraHangConLai, trangThaiChuyenKhoan } from '../utils/thanhToan'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
+import { useCart } from '../composables/useCart'
 import { useToast } from '../composables/useToast'
 import ToastHost from '../components/ui/ToastHost.vue'
 import PasswordInput from '../components/ui/PasswordInput.vue'
@@ -36,6 +37,7 @@ import { loiHoSo, loiDoiMatKhau, loiDiaChi, dongDiaChi, loiServer, MAT_KHAU_TOI_
 const router = useRouter()
 const { customer, isAuthed, getToken, logout, capNhatTen, hetPhien } = useCustomerAuth()
 const { notify } = useToast()
+const { soLuong: soLuongGio } = useCart()   // #217: số sản phẩm trên nút Giỏ hàng
 
 const route = useRoute()
 const TABS = ['thong-tin', 'dia-chi', 'don-hang', 'yeu-thich', 'vi-voucher', 'diem', 'ngan-hang']   // #215: + Ngân hàng / Thẻ
@@ -282,6 +284,11 @@ onMounted(async () => {
     <header class="tk-head"><div class="container d-flex align-items-center gap-3 py-3">
       <router-link to="/home" class="brand"><BrandLogo :size="36" /></router-link>
       <span class="ms-auto small text-muted d-none d-sm-inline"><i class="bi bi-person-circle"></i> {{ customer?.ten }}</span>
+      <!-- #217: lối tắt về giỏ hàng -->
+      <router-link to="/gio-hang" class="btn btn-sm btn-outline-primary position-relative text-nowrap" data-testid="tk-gio-hang">
+        <i class="bi bi-cart3"></i> Giỏ hàng
+        <span v-if="soLuongGio" class="badge rounded-pill text-bg-danger ms-1" data-testid="tk-gio-hang-dem">{{ soLuongGio }}</span>
+      </router-link>
       <button class="btn btn-sm btn-outline-secondary" @click="dangXuat"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>
     </div></header>
 

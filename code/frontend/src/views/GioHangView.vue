@@ -434,6 +434,8 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
       <template v-if="isAuthed">
         <router-link :to="{ path: '/tai-khoan', query: { tab: 'don-hang' } }" class="small text-nowrap text-success d-none d-md-inline"><i class="bi bi-receipt"></i> Đơn hàng của tôi</router-link>
         <router-link :to="{ path: '/tai-khoan', query: { tab: 'dia-chi' } }" class="small text-nowrap text-success d-none d-md-inline"><i class="bi bi-geo-alt"></i> Địa chỉ của tôi</router-link>
+        <!-- #217: lối tắt sang trang tài khoản -->
+        <router-link to="/tai-khoan" class="btn btn-sm btn-outline-secondary text-nowrap" data-testid="gh-tai-khoan"><i class="bi bi-person-circle"></i> Tài khoản của tôi</router-link>
       </template>
       <router-link to="/home" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-left"></i> Tiếp tục mua sắm</router-link>
     </div></header>
