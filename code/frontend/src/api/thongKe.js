@@ -9,5 +9,9 @@ export const thongKeApi = {
   retention: () => http.get('/thong-ke/retention').then(r => r.data),
   trending: (nam) => http.get('/thong-ke/trending', { params: { nam } }).then(r => r.data),
   tonKho: (nguong) => http.get('/thong-ke/ton-kho', { params: { nguong } }).then(r => r.data),
+  // #229: thống kê theo kỳ
+  bonKy: () => http.get('/thong-ke/bon-ky').then(r => r.data),
+  bieuDo: (params) => http.get('/thong-ke/bieu-do', { params }).then(r => r.data),
+  khoang: (tuNgay, denNgay) => http.get('/thong-ke/khoang', { params: { tuNgay, denNgay } }).then(r => r.data),
   baoCao: (tuNgay, denNgay, nhom) => http.get('/thong-ke/bao-cao', { params: { tuNgay, denNgay, nhom } }).then(r => r.data),
 }
