@@ -39,7 +39,7 @@ async function doLogout() { await logout(); router.push('/login') }
 const laMui = (e) => !!e?.target?.closest?.('.nav-mui')
 function bamNhom(e, mo, dauTien) {
   if (!sidebarCollapsed.value && laMui(e)) { mo.value = !mo.value; return }
-  if (dauTien) { mo.value = true; router.push(dauTien) }
+  if (dauTien) router.push(dauTien)   // chỉ chuyển trang, không xổ nhóm
 }
 
 // #161: số đơn COD cần đối soát hiện cạnh "Hóa Đơn" (#188); tải lại mỗi lần đổi màn
@@ -63,7 +63,6 @@ watch(() => route.path, taiDemChat)
 const coThuocTinh = computed(() => allowed.value.includes('san-pham'))
 const trongThuocTinh = computed(() => route.path.startsWith('/thuoc-tinh'))
 const moThuocTinh = ref(false)
-watch(trongThuocTinh, (v) => { if (v) moThuocTinh.value = true }, { immediate: true })
 function bamThuocTinh(e) { bamNhom(e, moThuocTinh, '/thuoc-tinh/' + LOAI_THUOC_TINH[0].slug) }
 
 // #170: "Sản Phẩm" cũng là nhóm: Danh sách sản phẩm (/san-pham) + Danh sách biến thể (/san-pham?tab=chitiet).
@@ -75,7 +74,6 @@ const SP_CON = [
 const trongSanPham = computed(() => route.path === '/san-pham')
 const tabSanPham = computed(() => route.query.tab || 'sanpham')
 const moSanPham = ref(false)
-watch(trongSanPham, (v) => { if (v) moSanPham.value = true }, { immediate: true })
 function bamSanPham(e) { bamNhom(e, moSanPham, '/san-pham') }
 
 // #182: nhóm "Tài khoản" thay cho 2 mục Nhân Viên + Khách Hàng: Nhân viên, Khách hàng, Phân quyền (theo quyền từng màn).
@@ -88,7 +86,6 @@ const TK_CON = computed(() => [
 const dauNhomTk = computed(() => (allowed.value.includes('nhan-vien') ? '/nhan-vien' : '/khach-hang'))
 const trongTaiKhoan = computed(() => TK_CON.value.some(c => c.khop(route.path)))
 const moTaiKhoan = ref(false)
-watch(trongTaiKhoan, (v) => { if (v) moTaiKhoan.value = true }, { immediate: true })
 // #186: nhóm "Khuyến mãi": Phiếu giảm giá + Chương trình giảm giá (cùng quyền phieu-giam-gia)
 const KM_CON = [
   { to: '/phieu-giam-gia', label: 'Phiếu giảm giá', icon: 'bi-ticket-perforated', khop: p => p.startsWith('/phieu-giam-gia') },
@@ -97,7 +94,6 @@ const KM_CON = [
 ]
 const trongKm = computed(() => KM_CON.some(c => c.khop(route.path)))
 const moKm = ref(false)
-watch(trongKm, (v) => { if (v) moKm.value = true }, { immediate: true })
 function bamKm(e) { bamNhom(e, moKm, KM_CON[0].to) }
 // #226: nhóm "Lịch làm việc" — mọi nhân viên: Lịch của tôi + Doanh thu ca làm; quản lý thêm Ca làm việc + Lịch nhân viên
 const LV_CON = computed(() => [
@@ -108,11 +104,9 @@ const LV_CON = computed(() => [
 ].filter(Boolean))
 const trongBh = computed(() => BH_CON.value.some(c => route.path.startsWith(c.to)))
 const moBh = ref(false)
-watch(trongBh, (v) => { if (v) moBh.value = true }, { immediate: true })
 function bamBh(e) { bamNhom(e, moBh, BH_CON.value[0]?.to) }
 const trongLv = computed(() => route.path.startsWith('/lich-lam-viec'))
 const moLv = ref(false)
-watch(trongLv, (v) => { if (v) moLv.value = true }, { immediate: true })
 function bamLv(e) { bamNhom(e, moLv, LV_CON.value[0]?.to) }
 function bamTaiKhoan(e) { bamNhom(e, moTaiKhoan, TK_CON.value[0]?.to) }
 </script>
