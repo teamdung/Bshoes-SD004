@@ -1,7 +1,7 @@
 <script setup>
 // #184: Danh sách khách hàng theo mẫu (cùng kiểu màn Nhân viên #182) — bộ lọc thu gọn, bảng có ảnh, xem / sửa mở trang
 // riêng (KhachHangFormView, địa chỉ quản lý ngay trong trang đó), công tắc Hoạt động ⇄ Không hoạt động thay cho xóa.
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
 import PhanTrang from '../components/ui/PhanTrang.vue'
@@ -11,6 +11,8 @@ import { useKhachHang } from '../composables/useKhachHang'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
 import { khachHangApi } from '../api/khachHang'
+import { diemThuongQlApi } from '../api/diemThuongQl'
+import { MAU_HANG } from '../utils/diemThuong'
 import { stamp } from '../utils/csv'
 import { viTat } from '../utils/nhanVienQl'
 import { locKhachHang, csvKhachHang } from '../utils/khachHangQl'
@@ -18,6 +20,12 @@ import { locKhachHang, csvKhachHang } from '../utils/khachHangQl'
 const router = useRouter()
 const { rows, load, isDemo } = useKhachHang()
 const { notify } = useToast()
+
+// #221: hạng thành viên + điểm thưởng của từng khách
+const hangDiem = ref({})
+onMounted(async () => {
+  try { hangDiem.value = Object.fromEntries((await diemThuongQlApi.hangDiemKhach()).map(h => [h.id, h])) } catch { /* không có quyền / lỗi → ẩn cột */ }
+})
 
 const boLocMo = ref(true)
 const locRong = () => ({ tuKhoa: '', gioiTinh: '', trangThai: '' })
@@ -89,7 +97,7 @@ async function batTat(k, o) {
       <div class="table-responsive">
         <table class="table align-middle mb-0 kh-table" data-testid="kh-bang">
           <thead><tr>
-            <th>#</th><th>Ảnh</th><th>Mã KH</th><th>Họ tên</th><th>Giới tính</th><th>SĐT</th><th>Email</th><th>Địa chỉ</th>
+            <th>#</th><th>Ảnh</th><th>Mã KH</th><th>Họ tên</th><th>Giới tính</th><th>SĐT</th><th>Email</th><th>Địa chỉ</th><th>Hạng / Điểm</th>
             <th>Trạng thái</th><th>Hành động</th>
           </tr></thead>
           <tbody>
@@ -102,6 +110,11 @@ async function batTat(k, o) {
               <td>{{ k.sdt || '—' }}</td>
               <td>{{ k.email || '—' }}</td>
               <td class="kh-dc" :title="k.diaChi">{{ k.diaChi || '—' }}</td>
+              <td class="text-nowrap" data-testid="kh-hang-diem">
+                <template v-if="hangDiem[k.id]"><span class="kh-hang" :style="{ background: MAU_HANG[hangDiem[k.id].maHang] }">{{ hangDiem[k.id].tenHang }}</span>
+                  <span class="small ms-1">{{ hangDiem[k.id].diem.toLocaleString('vi-VN') }} điểm</span></template>
+                <span v-else class="text-muted">—</span>
+              </td>
               <td><span class="kh-tt" :class="k.trangThai === false ? 'khd' : 'hd'">{{ k.trangThai === false ? 'Không hoạt động' : 'Hoạt động' }}</span></td>
               <td>
                 <div class="d-inline-flex align-items-center gap-2">
@@ -114,7 +127,7 @@ async function batTat(k, o) {
                 </div>
               </td>
             </tr>
-            <tr v-if="!ds.length"><td colspan="10" class="text-center text-muted py-4">Không có khách hàng</td></tr>
+            <tr v-if="!ds.length"><td colspan="11" class="text-center text-muted py-4">Không có khách hàng</td></tr>
           </tbody>
         </table>
       </div>
@@ -151,4 +164,5 @@ async function batTat(k, o) {
 .kh-switch { width: 2.6em; height: 1.35em; cursor: pointer; }
 .kh-so-dong { width: auto; margin-top: 18px; }
 @media (max-width: 992px) { .kh-loc-grid { grid-template-columns: 1fr; } }
+.kh-hang { display:inline-block; color:#fff; font-size:11px; font-weight:600; padding:1px 7px; border-radius:9px; }
 </style>

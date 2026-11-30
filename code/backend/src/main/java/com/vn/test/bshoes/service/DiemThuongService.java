@@ -47,13 +47,21 @@ public class DiemThuongService {
         VANG("Vàng", 15_000_000, 2.0);
 
         public final String ten;
-        public final long tuChiTieu;
-        public final double heSo;
+        /** #221: mốc / hệ số lấy từ cấu hình điểm (cau_hinh_diem), giá trị ở trên là mặc định. */
+        public volatile long tuChiTieu;
+        public volatile double heSo;
 
         Hang(String ten, long tuChiTieu, double heSo) {
             this.ten = ten;
             this.tuChiTieu = tuChiTieu;
             this.heSo = heSo;
+        }
+
+        /** #221: áp mốc chi tiêu + hệ số từ cấu hình. */
+        public static void apDung(long nguongBac, long nguongVang, double heSoDong, double heSoBac, double heSoVang) {
+            DONG.tuChiTieu = 0; DONG.heSo = heSoDong;
+            BAC.tuChiTieu = nguongBac; BAC.heSo = heSoBac;
+            VANG.tuChiTieu = nguongVang; VANG.heSo = heSoVang;
         }
 
         public static Hang theoChiTieu(BigDecimal chiTieu) {
@@ -63,7 +71,7 @@ public class DiemThuongService {
             return kq;
         }
 
-        Hang ke() {
+        public Hang ke() {
             return ordinal() + 1 < values().length ? values()[ordinal() + 1] : null;
         }
     }
@@ -75,6 +83,24 @@ public class DiemThuongService {
     private final int phanTramTich;
     private final int giaTriDiem;
     private final int toiDaPhanTram;
+    private CauHinhDiemService cauHinh;
+    private NhatKyThaoTacService nhatKy;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCauHinh(CauHinhDiemService cauHinh) {
+        this.cauHinh = cauHinh;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setNhatKy(NhatKyThaoTacService nhatKy) {
+        this.nhatKy = nhatKy;
+    }
+
+    /** #221: các số của chương trình lấy từ cấu hình (CSDL); không có thì dùng giá trị khởi tạo (test). */
+    private int phanTramTich() { return cauHinh != null ? cauHinh.lay().phanTramTich() : phanTramTich; }
+    private int giaTriDiem() { return cauHinh != null ? cauHinh.lay().giaTriDiem() : giaTriDiem; }
+    private int toiDaPhanTram() { return cauHinh != null ? cauHinh.lay().toiDaPhanTramDon() : toiDaPhanTram; }
+    public int thangHetHan() { return cauHinh != null ? cauHinh.lay().thangHetHan() : 12; }
 
     public DiemThuongService(KhachHangRepository khachHangRepository, LichSuDiemRepository lichSuRepo,
                              HoaDonRepository hoaDonRepository, Clock clock,
@@ -95,8 +121,8 @@ public class DiemThuongService {
     /** Số điểm tối đa được dùng cho đơn có tiền hàng (sau voucher) là {@code tienHang}. */
     public int toiDaDung(BigDecimal tienHang) {
         if (tienHang == null || tienHang.signum() <= 0) return 0;
-        return tienHang.multiply(BigDecimal.valueOf(toiDaPhanTram))
-                .divide(BigDecimal.valueOf(100L * giaTriDiem), 0, RoundingMode.FLOOR).intValue();
+        return tienHang.multiply(BigDecimal.valueOf(toiDaPhanTram()))
+                .divide(BigDecimal.valueOf(100L * giaTriDiem()), 0, RoundingMode.FLOOR).intValue();
     }
 
     /**
@@ -111,14 +137,14 @@ public class DiemThuongService {
         if (k == null) throw new IllegalArgumentException("Cần tài khoản khách hàng để dùng điểm.");
         int toiDa = toiDaDung(tienHang);
         if (soDiem > toiDa) {
-            throw new IllegalArgumentException("Đơn này dùng tối đa " + toiDa + " điểm (" + toiDaPhanTram + "% tiền hàng).");
+            throw new IllegalArgumentException("Đơn này dùng tối đa " + toiDa + " điểm (" + toiDaPhanTram() + "% tiền hàng).");
         }
         if (khachHangRepository.congDiem(k.getId(), -soDiem) == 0) {
             Integer co = khachHangRepository.diemHienCo(k.getId());
             throw new IllegalArgumentException("Không đủ điểm: bạn đang có " + (co == null ? 0 : co) + " điểm.");
         }
         luuLichSu(k, h, -soDiem, DUNG, "Dùng điểm cho đơn " + h.getMaHoaDon());
-        BigDecimal tien = BigDecimal.valueOf((long) soDiem * giaTriDiem);
+        BigDecimal tien = BigDecimal.valueOf((long) soDiem * giaTriDiem());
         h.setDiemSuDung(soDiem);
         h.setTienGiamDiem(tien);
         return tien;
@@ -158,8 +184,8 @@ public class DiemThuongService {
         if (lichSuRepo.tongTheoDon(h.getId(), TICH) > 0) return;   // mỗi đơn chỉ cộng một lần
         // Hạng theo chi tiêu TRƯỚC đơn này: đơn đầu tiên lớn không tự đẩy mình lên hạng cao.
         Hang hang = Hang.theoChiTieu(chiTieu12Thang(k.getId(), h.getId()));
-        int diem = BigDecimal.valueOf(phanTramTich * hang.heSo).multiply(tienHangDaTra(h))
-                .divide(BigDecimal.valueOf(100L * giaTriDiem), 0, RoundingMode.FLOOR).intValue();
+        int diem = BigDecimal.valueOf(phanTramTich() * hang.heSo).multiply(tienHangDaTra(h))
+                .divide(BigDecimal.valueOf(100L * giaTriDiem()), 0, RoundingMode.FLOOR).intValue();
         if (diem <= 0) return;
         khachHangRepository.congDiem(k.getId(), diem);
         luuLichSu(k, h, diem, TICH, "Đơn " + h.getMaHoaDon() + " hoàn thành (hạng " + hang.ten + " ×" + hang.heSo + ")");
@@ -219,9 +245,68 @@ public class DiemThuongService {
                 .toList();
         var cacHang = Arrays.stream(Hang.values())
                 .map(x -> new DiemThuongDto.MucHang(x.name(), x.ten, x.tuChiTieu, x.heSo)).toList();
-        return new DiemThuongDto(diem == null ? 0 : diem, hang.name(), hang.ten, hang.heSo, ct,
+        int d = diem == null ? 0 : diem;
+        return new DiemThuongDto(d, hang.name(), hang.ten, hang.heSo, ct,
                 ke == null ? null : ke.ten,
                 ke == null ? BigDecimal.ZERO : BigDecimal.valueOf(ke.tuChiTieu).subtract(ct).max(BigDecimal.ZERO),
-                giaTriDiem, phanTramTich, toiDaPhanTram, cacHang, lichSu);
+                giaTriDiem(), phanTramTich(), toiDaPhanTram(), cacHang, lichSu, d > 0 ? hanDiem(idKhachHang) : null, thangHetHan());
+    }
+
+    /** Hạng hiện tại của khách (chi tiêu đơn Hoàn thành 12 tháng). */
+    public Hang hangHienTai(int idKhachHang) {
+        return Hang.theoChiTieu(chiTieu12Thang(idKhachHang, -1));
+    }
+
+    // ---------------------------------------------------------------- #221 hết hạn, sinh nhật, điều chỉnh
+
+    /**
+     * Mốc hoạt động của ví điểm: đơn Hoàn thành gần nhất, hoặc lần được cộng điểm đầu tiên sau lần hết hạn gần nhất
+     * (khách chưa mua / vừa hết hạn) — lấy cái muộn hơn. Điểm tặng (sinh nhật / thủ công) không gia hạn ví.
+     */
+    public Instant mocHoatDong(int idKhachHang) {
+        Instant donCuoi = hoaDonRepository.lanHoanThanhCuoi(idKhachHang);
+        Instant hetHanCuoi = lichSuRepo.lanCuoiTheoLoai(idKhachHang, HET_HAN);
+        Instant congDau = lichSuRepo.lanCongDauSau(idKhachHang, hetHanCuoi == null ? Instant.EPOCH : hetHanCuoi);
+        if (donCuoi == null) return congDau;
+        if (congDau == null) return donCuoi;
+        return donCuoi.isAfter(congDau) ? donCuoi : congDau;
+    }
+
+    /** Lúc ví điểm hết hạn nếu không có đơn Hoàn thành mới. */
+    public Instant hanDiem(int idKhachHang) {
+        Instant moc = mocHoatDong(idKhachHang);
+        return moc == null ? null : moc.atZone(VN).plusMonths(thangHetHan()).toInstant();
+    }
+
+    static final java.time.ZoneId VN = java.time.ZoneId.of("Asia/Ho_Chi_Minh");
+
+    /** Cộng / trừ điểm không gắn đơn (điều chỉnh, sinh nhật, hết hạn). Trừ quá số đang có thì báo lỗi. */
+    @Transactional
+    public void ghiKhongDon(int idKhachHang, int soDiem, String loai, String ghiChu) {
+        if (soDiem == 0) return;
+        KhachHang k = khachHangRepository.findById(idKhachHang).orElseThrow(() -> new IllegalArgumentException("Không tìm thấy khách hàng."));
+        if (khachHangRepository.congDiem(idKhachHang, soDiem) == 0) {
+            Integer co = khachHangRepository.diemHienCo(idKhachHang);
+            throw new IllegalArgumentException("Khách chỉ còn " + (co == null ? 0 : co) + " điểm.");
+        }
+        luuLichSu(k, null, soDiem, loai, ghiChu);
+    }
+
+    /** Quản lý cộng (+) / trừ (−) điểm thủ công, bắt buộc lý do; ghi nhật ký thao tác. */
+    @Transactional
+    public DiemThuongDto dieuChinh(int idKhachHang, Integer soDiem, String lyDo, String nguoi) {
+        if (soDiem == null || soDiem == 0) throw new IllegalArgumentException("Nhập số điểm cộng (+) hoặc trừ (−), khác 0.");
+        if (Math.abs((long) soDiem) > 1_000_000) throw new IllegalArgumentException("Mỗi lần điều chỉnh tối đa 1.000.000 điểm.");
+        String ld = lyDo == null ? "" : lyDo.trim();
+        if (ld.isEmpty()) throw new IllegalArgumentException("Nhập lý do điều chỉnh.");
+        if (ld.length() > 200) throw new IllegalArgumentException("Lý do tối đa 200 ký tự.");
+        ghiKhongDon(idKhachHang, soDiem, DIEU_CHINH, (soDiem > 0 ? "Cộng " : "Trừ ") + Math.abs(soDiem) + " điểm: " + ld
+                + (nguoi != null ? " (" + nguoi + ")" : ""));
+        if (nhatKy != null) {
+            String ma = khachHangRepository.findById(idKhachHang).map(KhachHang::getMaKhachHang).orElse(String.valueOf(idKhachHang));
+            nhatKy.ghiLog(nguoi, "DIEU_CHINH_DIEM", "KHACH_HANG", ma, null, (soDiem > 0 ? "+" : "") + soDiem + " điểm",
+                    "Điều chỉnh điểm khách " + ma + ": " + ld);
+        }
+        return tongQuan(idKhachHang);
     }
 }

@@ -77,6 +77,7 @@ watch(trongTaiKhoan, (v) => { if (v) moTaiKhoan.value = true }, { immediate: tru
 const KM_CON = [
   { to: '/phieu-giam-gia', label: 'Phiếu giảm giá', icon: 'bi-ticket-perforated', khop: p => p.startsWith('/phieu-giam-gia') },
   { to: '/chuong-trinh-giam-gia', label: 'Chương trình giảm giá', icon: 'bi-lightning-charge', khop: p => p.startsWith('/chuong-trinh-giam-gia') },
+  { to: '/diem-thuong', label: 'Điểm thưởng', icon: 'bi-award', khop: p => p.startsWith('/diem-thuong') },   // #221
 ]
 const trongKm = computed(() => KM_CON.some(c => c.khop(route.path)))
 const moKm = ref(false)
