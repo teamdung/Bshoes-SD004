@@ -71,21 +71,56 @@ async function taiLichSu(trang = 1) {
 const soTrangLs = computed(() => Math.max(1, Math.ceil(ls.value.tong / ls.value.moiTrang)))
 
 // ---------------- điều chỉnh & cấu hình
-const dc = ref({ idKhachHang: '', huong: '+', soDiem: '', lyDo: '' })
+const dc = ref({ huong: '+', soDiem: '', lyDo: '' })
 const dangDc = ref(false)
-const khachDc = computed(() => tv.value.find(t => String(t.id) === String(dc.value.idKhachHang)) || null)
+// #222: tìm khách phía server (hàng vạn khách vẫn nhanh) — gõ tên / mã / SĐT / email, tối đa 10 gợi ý
+const khachDc = ref(null)        // { id, ma, ten, soDienThoai, diem, maHang, tenHang }
+const timDc = ref('')
+const goiY = ref([])
+const moGoiY = ref(false)
+const viTriGoiY = ref(0)
+const dangTimDc = ref(false)
+let henTimDc = null
+let luotTim = 0
+watch(timDc, (v) => {
+  clearTimeout(henTimDc)
+  const q = v.trim()
+  if (!q) { goiY.value = []; dangTimDc.value = false; return }
+  dangTimDc.value = true
+  henTimDc = setTimeout(async () => {
+    const luot = ++luotTim
+    try {
+      const kq = await diemThuongQlApi.timKhach(q)
+      if (luot !== luotTim) return   // đã gõ tiếp — bỏ kết quả cũ
+      goiY.value = kq; viTriGoiY.value = 0; moGoiY.value = true
+    } catch (e) { if (luot === luotTim) notify(e?.response?.data?.message || 'Không tìm được khách', 'warning') }
+    finally { if (luot === luotTim) dangTimDc.value = false }
+  }, 250)
+})
+function chonKhachDc(k) {
+  khachDc.value = k; timDc.value = ''; goiY.value = []; moGoiY.value = false
+}
+function doiKhachDc() { khachDc.value = null }
+function phimGoiY(e) {
+  if (!goiY.value.length) return
+  if (e.key === 'ArrowDown') { e.preventDefault(); moGoiY.value = true; viTriGoiY.value = (viTriGoiY.value + 1) % goiY.value.length }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); viTriGoiY.value = (viTriGoiY.value - 1 + goiY.value.length) % goiY.value.length }
+  else if (e.key === 'Enter') { e.preventDefault(); chonKhachDc(goiY.value[viTriGoiY.value]) }
+  else if (e.key === 'Escape') moGoiY.value = false
+}
 async function dieuChinh() {
   const n = Math.floor(Number(dc.value.soDiem))
-  if (!dc.value.idKhachHang) { notify('Chọn khách hàng', 'warning'); return }
+  if (!khachDc.value) { notify('Tìm và chọn khách hàng', 'warning'); return }
   if (!(n > 0)) { notify('Nhập số điểm lớn hơn 0', 'warning'); return }
   if (!dc.value.lyDo.trim()) { notify('Nhập lý do điều chỉnh', 'warning'); return }
   const soDiem = dc.value.huong === '-' ? -n : n
   if (!confirm(`${soDiem > 0 ? 'Cộng' : 'Trừ'} ${n} điểm cho ${khachDc.value?.ten || 'khách'}?`)) return
   dangDc.value = true
   try {
-    const r = await diemThuongQlApi.dieuChinh({ idKhachHang: Number(dc.value.idKhachHang), soDiem, lyDo: dc.value.lyDo.trim() })
+    const r = await diemThuongQlApi.dieuChinh({ idKhachHang: khachDc.value.id, soDiem, lyDo: dc.value.lyDo.trim() })
     notify(`Đã ${soDiem > 0 ? 'cộng' : 'trừ'} ${n} điểm — ${khachDc.value?.ten} còn ${r.diem} điểm`, 'success')
-    dc.value = { idKhachHang: dc.value.idKhachHang, huong: '+', soDiem: '', lyDo: '' }
+    khachDc.value = { ...khachDc.value, diem: r.diem, maHang: r.maHang, tenHang: r.tenHang }
+    dc.value = { huong: '+', soDiem: '', lyDo: '' }
     await Promise.all([taiThanhVien(), taiTongQuan()])
   } catch (e) { notify(e?.response?.data?.message || 'Không điều chỉnh được', 'warning') } finally { dangDc.value = false }
 }
@@ -262,10 +297,31 @@ onMounted(() => {
         <div class="col-lg-5"><div class="card h-100"><div class="card-body">
           <h6 class="fw-bold mb-3"><i class="bi bi-plus-slash-minus"></i> Cộng / trừ điểm thủ công</h6>
           <label class="form-label small mb-1">Khách hàng</label>
-          <select v-model="dc.idKhachHang" class="form-select form-select-sm mb-2" :disabled="!laQuanLy" data-testid="dc-khach">
-            <option value="">— Chọn khách —</option>
-            <option v-for="t in tv" :key="t.id" :value="t.id">{{ t.ma }} · {{ t.ten }} ({{ so(t.diem) }} điểm)</option>
-          </select>
+          <div v-if="khachDc" class="dc-khach-chon mb-2" data-testid="dc-khach-chon">
+            <div class="flex-grow-1 min-w-0">
+              <div class="fw-semibold text-truncate">{{ khachDc.ten }} <span class="text-muted small fw-normal">{{ khachDc.ma }}</span></div>
+              <div class="small text-muted">{{ khachDc.soDienThoai || '—' }} ·
+                <span class="dt-hang" :style="{ background: MAU_HANG[khachDc.maHang] }">{{ khachDc.tenHang }}</span>
+                · <b class="text-body">{{ so(khachDc.diem) }}</b> điểm</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="!laQuanLy" data-testid="dc-doi-khach" @click="doiKhachDc">Đổi khách</button>
+          </div>
+          <div v-else class="position-relative mb-2">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text"><i class="bi" :class="dangTimDc ? 'bi-hourglass-split' : 'bi-search'"></i></span>
+              <input v-model="timDc" class="form-control" placeholder="Tìm theo tên, mã KH, SĐT, email…" autocomplete="off"
+                     :disabled="!laQuanLy" data-testid="dc-tim-khach" @keydown="phimGoiY" @focus="moGoiY = true" @blur="moGoiY = false">
+            </div>
+            <div v-if="moGoiY && timDc.trim() && !dangTimDc" class="dc-goi-y shadow-sm" data-testid="dc-goi-y">
+              <button v-for="(k, i) in goiY" :key="k.id" type="button" class="dc-goi-y-dong" :class="{ active: i === viTriGoiY }"
+                      :data-testid="'dc-goi-y-' + k.id" @mousedown.prevent="chonKhachDc(k)" @mouseenter="viTriGoiY = i">
+                <span class="text-truncate"><b>{{ k.ten }}</b> <span class="text-muted small">{{ k.ma }} · {{ k.soDienThoai || '—' }}</span></span>
+                <span class="small text-nowrap"><span class="dt-hang" :style="{ background: MAU_HANG[k.maHang] }">{{ k.tenHang }}</span> {{ so(k.diem) }} điểm</span>
+              </button>
+              <div v-if="!goiY.length" class="small text-muted px-3 py-2">Không tìm thấy khách nào</div>
+              <div v-else-if="goiY.length >= 10" class="small text-muted px-3 py-1 border-top">Chỉ hiện 10 khách đầu — gõ thêm để thu hẹp</div>
+            </div>
+          </div>
           <div class="d-flex gap-2 mb-2">
             <div class="btn-group btn-group-sm" role="group">
               <button type="button" class="btn" :class="dc.huong === '+' ? 'btn-success' : 'btn-outline-success'" :disabled="!laQuanLy" data-testid="dc-cong" @click="dc.huong = '+'">Cộng</button>
@@ -334,7 +390,7 @@ onMounted(() => {
         </table>
       </div>
       <template #footer>
-        <button v-if="laQuanLy && ctKhach" class="btn btn-outline-primary btn-sm" @click="dc.idKhachHang = ctKhach.tv.id; ctKhach = null; tab = 'cau-hinh'">Cộng / trừ điểm</button>
+        <button v-if="laQuanLy && ctKhach" class="btn btn-outline-primary btn-sm" @click="khachDc = { ...ctKhach.tv }; ctKhach = null; tab = 'cau-hinh'">Cộng / trừ điểm</button>
         <button class="btn btn-secondary btn-sm" @click="ctKhach = null">Đóng</button>
       </template>
     </AppModal>
@@ -347,4 +403,8 @@ onMounted(() => {
 .dt-hang { display:inline-block; color:#fff; font-size:12px; font-weight:600; padding:2px 8px; border-radius:10px; }
 .dt-dong { cursor:pointer; }
 .dt-ch { border:0; padding:0; margin:0; }
+.dc-khach-chon { display:flex; align-items:center; gap:8px; border:1px solid var(--bs-border-color); border-radius:8px; padding:8px 10px; background:var(--bs-tertiary-bg); }
+.dc-goi-y { position:absolute; z-index:20; left:0; right:0; top:100%; margin-top:2px; background:#fff; border:1px solid var(--bs-border-color); border-radius:8px; max-height:340px; overflow:auto; }
+.dc-goi-y-dong { display:flex; width:100%; justify-content:space-between; align-items:center; gap:8px; border:0; background:none; padding:7px 12px; text-align:left; }
+.dc-goi-y-dong.active { background:var(--bs-primary-bg-subtle); }
 </style>

@@ -168,4 +168,25 @@ class DiemThuongQlDbIT {
                 .hasMessageContaining("Chỉ Quản lý");
         assertThat(controller.dieuChinh(new com.vn.test.bshoes.controller.DiemThuongQlController.DieuChinhRequest(id, 10, "x"), sAdmin).diem()).isEqualTo(10);
     }
+
+    @Test
+    @DisplayName("#222 Tìm khách khi cộng / trừ điểm: không dấu, theo tên / mã / SĐT / email, tối đa N, có hạng + điểm")
+    void timKhach() {
+        jdbc.update("INSERT INTO khach_hang (ma_khach_hang, ten_khach_hang, so_dien_thoai, email) VALUES ('T222A', N'Đặng Thị Hường Zq', '0912220001', 'zq222@example.invalid')");
+        int id = jdbc.queryForObject("SELECT id_khach_hang FROM khach_hang WHERE ma_khach_hang = 'T222A'", Integer.class);
+        diem.dieuChinh(id, 70, "Test", "QL");
+        em.flush();
+        var kq = ql.timKhach("dang thi huong zq", 10);
+        assertThat(kq).singleElement().satisfies(k -> {
+            assertThat(k.id()).isEqualTo(id);
+            assertThat(k.diem()).isEqualTo(70);
+            assertThat(k.maHang()).isEqualTo("DONG");
+        });
+        assertThat(ql.timKhach("0912220001", 10)).extracting(DiemThuongQlService.GoiYKhach::id).containsExactly(id);
+        assertThat(ql.timKhach("t222a", 10)).extracting(DiemThuongQlService.GoiYKhach::id).containsExactly(id);
+        assertThat(ql.timKhach("ZQ222@EXAMPLE", 10)).extracting(DiemThuongQlService.GoiYKhach::id).containsExactly(id);
+        assertThat(ql.timKhach("   ", 10)).isEmpty();
+        assertThat(ql.timKhach("%", 10)).noneMatch(k -> k.id() == id);   // ký tự đại diện LIKE được thoát
+        assertThat(ql.timKhach("a", 3)).hasSizeLessThanOrEqualTo(3);
+    }
 }
