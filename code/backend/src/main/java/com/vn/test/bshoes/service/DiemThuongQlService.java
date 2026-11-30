@@ -50,6 +50,28 @@ public class DiemThuongQlService {
     }
 
     /** Toàn bộ thành viên (khách chưa xóa): chi tiêu 12 tháng, điểm, hạng, hạn điểm. */
+    /** #222: gợi ý khách khi cộng / trừ điểm — lọc ngay trong SQL (không dấu: tên / mã / SĐT / email), tối đa {@code toiDa} khách. */
+    public record GoiYKhach(int id, String ma, String ten, String soDienThoai, String email, int diem, String maHang, String tenHang) {
+    }
+
+    @Transactional(readOnly = true)
+    public List<GoiYKhach> timKhach(String tuKhoa, int toiDa) {
+        String q = boDau(tuKhoa).trim();
+        if (q.isEmpty()) return List.of();
+        String mau = "%" + q.replace("[", "[[]").replace("%", "[%]").replace("_", "[_]") + "%";
+        String khongDau = "REPLACE(REPLACE(ISNULL(%s, ''), N'đ', 'd'), N'Đ', 'D') COLLATE Latin1_General_CI_AI LIKE ?";
+        List<Object[]> hang = jdbc.query("SELECT TOP (?) id_khach_hang, ma_khach_hang, ten_khach_hang, so_dien_thoai, email, diem_tich_luy "
+                        + "FROM khach_hang WHERE trang_thai_xoa = 0 AND (" + khongDau.formatted("ten_khach_hang") + " OR "
+                        + khongDau.formatted("ma_khach_hang") + " OR " + khongDau.formatted("so_dien_thoai") + " OR "
+                        + khongDau.formatted("email") + ") ORDER BY CASE WHEN so_dien_thoai = ? OR ma_khach_hang = ? THEN 0 ELSE 1 END, ten_khach_hang",
+                (rs, i) -> new Object[]{rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getInt(6)},
+                Math.max(1, Math.min(toiDa, 50)), mau, mau, mau, mau, q, q);
+        return hang.stream().map(r -> {
+            DiemThuongService.Hang h = diem.hangHienTai((Integer) r[0]);
+            return new GoiYKhach((Integer) r[0], (String) r[1], (String) r[2], (String) r[3], (String) r[4], (Integer) r[5], h.name(), h.ten);
+        }).toList();
+    }
+
     @Transactional(readOnly = true)
     public List<ThanhVien> thanhVien(String hangLoc, String tuKhoa) {
         cauHinh.lay();   // áp mốc hạng hiện hành
@@ -101,7 +123,6 @@ public class DiemThuongQlService {
                 .replaceAll("\\p{M}", "").replace('đ', 'd');
     }
 
-    @Transactional(readOnly = true)
     /** Nhân viên có mã vai trò ADMIN / MANAGER (session chỉ giữ tên hiển thị vai trò). */
     public boolean laQuanLy(Integer idNhanVien) {
         if (idNhanVien == null) return false;
@@ -110,6 +131,7 @@ public class DiemThuongQlService {
         return n != null && n > 0;
     }
 
+    @Transactional(readOnly = true)
     public TongQuan tongQuan(Instant bayGio) {
         var c = cauHinh.lay();
         List<ThanhVien> ds = thanhVien(null, null);

@@ -60,6 +60,12 @@ public class DiemThuongQlController {
         return ql.thanhVien(hang, q);
     }
 
+    /** #222: ô tìm khách ở phần cộng / trừ điểm (tối đa 10 gợi ý). */
+    @GetMapping("/api/diem-thuong-ql/tim-khach")
+    public List<DiemThuongQlService.GoiYKhach> timKhach(@RequestParam(required = false) String q) {
+        return ql.timKhach(q, 10);
+    }
+
     @GetMapping("/api/diem-thuong-ql/khach/{idKhachHang}")
     public DiemThuongDto khach(@PathVariable int idKhachHang) {
         return diem.tongQuan(idKhachHang);

@@ -4,6 +4,7 @@ import { http } from './http'
 export const diemThuongQlApi = {
   tongQuan: () => http.get('/diem-thuong-ql/tong-quan').then(r => r.data),
   thanhVien: (params) => http.get('/diem-thuong-ql/thanh-vien', { params }).then(r => r.data),
+  timKhach: (q) => http.get('/diem-thuong-ql/tim-khach', { params: { q } }).then(r => r.data),   // #222
   khach: (idKhachHang) => http.get(`/diem-thuong-ql/khach/${idKhachHang}`).then(r => r.data),
   lichSu: (params) => http.get('/diem-thuong-ql/lich-su', { params }).then(r => r.data),
   dieuChinh: (body) => http.post('/diem-thuong-ql/dieu-chinh', body).then(r => r.data),
