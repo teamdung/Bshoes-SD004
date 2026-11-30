@@ -35,6 +35,13 @@ const BH_CON = computed(() => [
 ].filter(Boolean))
 async function doLogout() { await logout(); router.push('/login') }
 
+// #228: nhóm có mục con — bấm chữ / biểu tượng → vào mục con đầu tiên; bấm mũi tên → chỉ mở / đóng danh sách.
+const laMui = (e) => !!e?.target?.closest?.('.nav-mui')
+function bamNhom(e, mo, dauTien) {
+  if (!sidebarCollapsed.value && laMui(e)) { mo.value = !mo.value; return }
+  if (dauTien) { mo.value = true; router.push(dauTien) }
+}
+
 // #161: số đơn COD cần đối soát hiện cạnh "Hóa Đơn" (#188); tải lại mỗi lần đổi màn
 const { ds: doiSoat, taiLai } = useDoiSoat()
 const route = useRoute()
@@ -57,10 +64,7 @@ const coThuocTinh = computed(() => allowed.value.includes('san-pham'))
 const trongThuocTinh = computed(() => route.path.startsWith('/thuoc-tinh'))
 const moThuocTinh = ref(false)
 watch(trongThuocTinh, (v) => { if (v) moThuocTinh.value = true }, { immediate: true })
-function bamThuocTinh() {
-  if (sidebarCollapsed.value) router.push('/thuoc-tinh/' + LOAI_THUOC_TINH[0].slug)
-  else moThuocTinh.value = !moThuocTinh.value
-}
+function bamThuocTinh(e) { bamNhom(e, moThuocTinh, '/thuoc-tinh/' + LOAI_THUOC_TINH[0].slug) }
 
 // #170: "Sản Phẩm" cũng là nhóm: Danh sách sản phẩm (/san-pham) + Danh sách biến thể (/san-pham?tab=chitiet).
 // Nhập kho / Đánh giá (?tab=nhapkho / danhgia) không có trên menu — khi đó chỉ tô nhóm, không tô mục con.
@@ -72,10 +76,7 @@ const trongSanPham = computed(() => route.path === '/san-pham')
 const tabSanPham = computed(() => route.query.tab || 'sanpham')
 const moSanPham = ref(false)
 watch(trongSanPham, (v) => { if (v) moSanPham.value = true }, { immediate: true })
-function bamSanPham() {
-  if (sidebarCollapsed.value) router.push('/san-pham')
-  else moSanPham.value = !moSanPham.value
-}
+function bamSanPham(e) { bamNhom(e, moSanPham, '/san-pham') }
 
 // #182: nhóm "Tài khoản" thay cho 2 mục Nhân Viên + Khách Hàng: Nhân viên, Khách hàng, Phân quyền (theo quyền từng màn).
 const TK_CON = computed(() => [
@@ -97,10 +98,7 @@ const KM_CON = [
 const trongKm = computed(() => KM_CON.some(c => c.khop(route.path)))
 const moKm = ref(false)
 watch(trongKm, (v) => { if (v) moKm.value = true }, { immediate: true })
-function bamKm() {
-  if (sidebarCollapsed.value) router.push('/phieu-giam-gia')
-  else moKm.value = !moKm.value
-}
+function bamKm(e) { bamNhom(e, moKm, KM_CON[0].to) }
 // #226: nhóm "Lịch làm việc" — mọi nhân viên: Lịch của tôi + Doanh thu ca làm; quản lý thêm Ca làm việc + Lịch nhân viên
 const LV_CON = computed(() => [
   allowed.value.includes('lich-lam-viec') && { to: '/lich-lam-viec/ca', label: 'Ca làm việc', icon: 'bi-clock' },
@@ -111,21 +109,12 @@ const LV_CON = computed(() => [
 const trongBh = computed(() => BH_CON.value.some(c => route.path.startsWith(c.to)))
 const moBh = ref(false)
 watch(trongBh, (v) => { if (v) moBh.value = true }, { immediate: true })
-function bamBh() {
-  if (sidebarCollapsed.value) router.push(BH_CON.value[0].to)
-  else moBh.value = !moBh.value
-}
+function bamBh(e) { bamNhom(e, moBh, BH_CON.value[0]?.to) }
 const trongLv = computed(() => route.path.startsWith('/lich-lam-viec'))
 const moLv = ref(false)
 watch(trongLv, (v) => { if (v) moLv.value = true }, { immediate: true })
-function bamLv() {
-  if (sidebarCollapsed.value) router.push(LV_CON.value[0].to)
-  else moLv.value = !moLv.value
-}
-function bamTaiKhoan() {
-  if (sidebarCollapsed.value) router.push(TK_CON.value[0]?.to || '/')
-  else moTaiKhoan.value = !moTaiKhoan.value
-}
+function bamLv(e) { bamNhom(e, moLv, LV_CON.value[0]?.to) }
+function bamTaiKhoan(e) { bamNhom(e, moTaiKhoan, TK_CON.value[0]?.to) }
 </script>
 
 <template>
@@ -134,10 +123,10 @@ function bamTaiKhoan() {
       <template v-for="item in navItems" :key="item.to">
       <template v-if="item.to === '/san-pham'">
         <a href="#" class="nav-link-item" :class="{ 'nhom-dang-o': trongSanPham }" data-testid="nhom-san-pham"
-           :aria-expanded="moSanPham" :title="sidebarCollapsed ? item.label : undefined" @click.prevent="bamSanPham">
+           :aria-expanded="moSanPham" :title="sidebarCollapsed ? item.label : undefined" @click.prevent="bamSanPham($event)">
           <i :class="['bi', item.icon]"></i>
           <span class="nav-label">{{ item.label }}</span>
-          <i class="bi nav-mui nav-label" :class="moSanPham ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+          <i class="bi nav-mui nav-label" title="Mở / đóng danh sách" :class="moSanPham ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
         </a>
         <div v-if="moSanPham && !sidebarCollapsed" class="nav-con">
           <router-link v-for="c in SP_CON" :key="c.tab" :to="c.to" class="nav-con-item"
@@ -148,10 +137,10 @@ function bamTaiKhoan() {
       </template>
       <template v-else-if="item.nhomBanHang">
         <a href="#" class="nav-link-item" :class="{ 'nhom-dang-o': trongBh }" data-testid="nhom-ban-hang"
-           :aria-expanded="moBh" :title="sidebarCollapsed ? item.label : undefined" @click.prevent="bamBh">
+           :aria-expanded="moBh" :title="sidebarCollapsed ? item.label : undefined" @click.prevent="bamBh($event)">
           <i :class="['bi', item.icon]"></i>
           <span class="nav-label">{{ item.label }}</span>
-          <i class="bi nav-mui nav-label" :class="moBh ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+          <i class="bi nav-mui nav-label" title="Mở / đóng danh sách" :class="moBh ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
         </a>
         <div v-if="moBh && !sidebarCollapsed" class="nav-con">
           <router-link v-for="c in BH_CON" :key="c.to" :to="c.to" class="nav-con-item" active-class="active">
@@ -161,10 +150,10 @@ function bamTaiKhoan() {
       </template>
       <template v-else-if="item.nhomLv">
         <a href="#" class="nav-link-item" :class="{ 'nhom-dang-o': trongLv }" data-testid="nhom-lich-lam-viec"
-           :aria-expanded="moLv" :title="sidebarCollapsed ? 'Lịch làm việc' : undefined" @click.prevent="bamLv">
+           :aria-expanded="moLv" :title="sidebarCollapsed ? 'Lịch làm việc' : undefined" @click.prevent="bamLv($event)">
           <i class="bi bi-calendar-week"></i>
           <span class="nav-label">Lịch làm việc</span>
-          <i class="bi nav-mui nav-label" :class="moLv ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+          <i class="bi nav-mui nav-label" title="Mở / đóng danh sách" :class="moLv ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
         </a>
         <div v-if="moLv && !sidebarCollapsed" class="nav-con">
           <router-link v-for="c in LV_CON" :key="c.to" :to="c.to" class="nav-con-item" active-class="active">
@@ -175,10 +164,10 @@ function bamTaiKhoan() {
       <template v-else-if="item.to === '/nhan-vien' || item.to === '/khach-hang'">
         <template v-if="item.to === dauNhomTk">
           <a href="#" class="nav-link-item" :class="{ 'nhom-dang-o': trongTaiKhoan }" data-testid="nhom-tai-khoan"
-             :aria-expanded="moTaiKhoan" :title="sidebarCollapsed ? 'Tài khoản' : undefined" @click.prevent="bamTaiKhoan">
+             :aria-expanded="moTaiKhoan" :title="sidebarCollapsed ? 'Tài khoản' : undefined" @click.prevent="bamTaiKhoan($event)">
             <i class="bi bi-person-gear"></i>
             <span class="nav-label">Tài khoản</span>
-            <i class="bi nav-mui nav-label" :class="moTaiKhoan ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+            <i class="bi nav-mui nav-label" title="Mở / đóng danh sách" :class="moTaiKhoan ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
           </a>
           <div v-if="moTaiKhoan && !sidebarCollapsed" class="nav-con">
             <router-link v-for="c in TK_CON" :key="c.to" :to="c.to" class="nav-con-item"
@@ -190,10 +179,10 @@ function bamTaiKhoan() {
       </template>
       <template v-else-if="item.to === '/phieu-giam-gia'">
         <a href="#" class="nav-link-item" :class="{ 'nhom-dang-o': trongKm }" data-testid="nhom-khuyen-mai"
-           :aria-expanded="moKm" :title="sidebarCollapsed ? item.label : undefined" @click.prevent="bamKm">
+           :aria-expanded="moKm" :title="sidebarCollapsed ? item.label : undefined" @click.prevent="bamKm($event)">
           <i :class="['bi', item.icon]"></i>
           <span class="nav-label">{{ item.label }}</span>
-          <i class="bi nav-mui nav-label" :class="moKm ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+          <i class="bi nav-mui nav-label" title="Mở / đóng danh sách" :class="moKm ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
         </a>
         <div v-if="moKm && !sidebarCollapsed" class="nav-con">
           <router-link v-for="c in KM_CON" :key="c.to" :to="c.to" class="nav-con-item"
@@ -220,10 +209,10 @@ function bamTaiKhoan() {
       </router-link>
       <template v-if="item.to === '/san-pham' && coThuocTinh">
         <a href="#" class="nav-link-item" :class="{ 'nhom-dang-o': trongThuocTinh }" data-testid="nhom-thuoc-tinh"
-           :aria-expanded="moThuocTinh" :title="sidebarCollapsed ? 'Thuộc tính' : undefined" @click.prevent="bamThuocTinh">
+           :aria-expanded="moThuocTinh" :title="sidebarCollapsed ? 'Thuộc tính' : undefined" @click.prevent="bamThuocTinh($event)">
           <i class="bi bi-grid-3x3-gap"></i>
           <span class="nav-label">Thuộc tính</span>
-          <i class="bi nav-mui nav-label" :class="moThuocTinh ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+          <i class="bi nav-mui nav-label" title="Mở / đóng danh sách" :class="moThuocTinh ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
         </a>
         <div v-if="moThuocTinh && !sidebarCollapsed" class="nav-con">
           <router-link v-for="l in LOAI_THUOC_TINH" :key="l.slug" :to="'/thuoc-tinh/' + l.slug" class="nav-con-item" active-class="active">
@@ -234,10 +223,10 @@ function bamTaiKhoan() {
       </template>
       <!-- vai trò Nhân viên: nhóm Lịch làm việc ở cuối menu (menu cũ giữ nguyên) -->
       <a v-if="!menuQuanLy" href="#" class="nav-link-item" :class="{ 'nhom-dang-o': trongLv }" data-testid="nhom-lich-lam-viec"
-         :aria-expanded="moLv" :title="sidebarCollapsed ? 'Lịch làm việc' : undefined" @click.prevent="bamLv">
+         :aria-expanded="moLv" :title="sidebarCollapsed ? 'Lịch làm việc' : undefined" @click.prevent="bamLv($event)">
         <i class="bi bi-calendar-week"></i>
         <span class="nav-label">Lịch làm việc</span>
-        <i class="bi nav-mui nav-label" :class="moLv ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+        <i class="bi nav-mui nav-label" title="Mở / đóng danh sách" :class="moLv ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
       </a>
       <div v-if="!menuQuanLy && moLv && !sidebarCollapsed" class="nav-con">
         <router-link v-for="c in LV_CON" :key="c.to" :to="c.to" class="nav-con-item" active-class="active">
@@ -313,7 +302,10 @@ function bamTaiKhoan() {
 }
 
 .nav-link-item.nhom-dang-o { background: rgba(255, 255, 255, 0.16); color: #fff; }
-.nav-mui { margin-left: auto; font-size: .8rem !important; width: auto !important; }
+.nav-mui { margin-left: auto; font-size: .8rem !important; width: 26px !important; height: 26px; display: inline-flex !important;
+  align-items: center; justify-content: center; border-radius: 6px; cursor: pointer; transition: background-color .15s, transform .15s; }
+/* #228: rê chuột vào mũi tên → nền sáng + phóng nhẹ để biết bấm được (bấm = mở / đóng mục con) */
+.nav-mui:hover { background: rgba(255, 255, 255, 0.28); transform: scale(1.15); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
 .nav-con { margin: 0 0 6px 18px; padding-left: 10px; border-left: 1px solid rgba(255, 255, 255, 0.25); }
 .nav-con-item { display: flex; align-items: center; gap: 10px; padding: 6px 12px; margin-bottom: 2px; border-radius: var(--radius-sm, 6px);
   color: rgba(255, 255, 255, 0.85); text-decoration: none; font-size: 13px; white-space: nowrap; }
