@@ -457,6 +457,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
           </template>
           <template v-else-if="dongChoVnPay(donVuaTao)">
             <p class="small mb-2">Chưa thanh toán VNPay <b>{{ vnd(dongChoVnPay(donVuaTao).soTien) }}</b>.</p>
+            <p v-if="donVuaTao.hetHangThanhToan" class="small text-danger mb-2" data-testid="het-hang-vnpay"><i class="bi bi-exclamation-octagon"></i> {{ donVuaTao.hetHangThanhToan }}</p>
             <p v-if="hanConLai(donVuaTao)" class="small text-warning mb-2"><i class="bi bi-clock"></i> {{ hanConLai(donVuaTao).text.replace('chuyển khoản', 'thanh toán') }}</p>
             <div class="mb-3">
               <button class="btn btn-sm btn-cart me-2" :disabled="dangVnPay" @click="sangVnPay(donVuaTao)">Thanh toán VNPay</button>

@@ -62,6 +62,7 @@ public class HoaDonDto {
     private BigDecimal tienCoc;         // #190: cọc bắt buộc của đơn COD vượt ngưỡng
     private Boolean chuaTruKho;         // #196: đơn COD chưa trừ tồn kho (trừ khi nhân viên xác nhận)
     private String hanChonThieuHang;    // #196: hạn khách chọn Hủy / Đợi hàng về (ISO), chỉ khi Chờ khách chọn
+    private String hetHangThanhToan;    // #212: đơn chờ chuyển khoản / VNPay mà kho vừa hết → câu báo, ẩn QR
     private String ngayHoanTien;
     private String hanLayHang;
     /** UC-MH-04: số đơn khách này / SĐT này đã boom (chỉ tính cho đơn online đang chờ xác nhận / đã xác nhận). */

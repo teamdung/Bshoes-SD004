@@ -179,6 +179,12 @@ public interface HoaDonService {
     /** #196: khách chọn đợi hàng về cho đơn Chờ khách chọn. Chủ đơn: id khách trong phiên hoặc SĐT đặt hàng. */
     HoaDonDto khachDoiHang(int idHoaDon, Integer idKhachHang, String soDienThoai);
 
+    /**
+     * #212: đơn trả trước chưa trừ kho — kho còn đủ để thanh toán không. Đủ (hoặc đơn đã trừ kho) → null;
+     * thiếu → câu báo "… vừa hết hàng" để chặn mở QR / VNPay.
+     */
+    String thieuHangDeThanhToan(int idHoaDon);
+
     /** UC-AD-49: khách bỏ VNPay, trả khi nhận hàng — dòng VNPay đang chờ → Thất bại; phải đúng SĐT chủ đơn. */
     HoaDonDto doiSangCod(int idHoaDon, String soDienThoai);
 

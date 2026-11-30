@@ -120,7 +120,7 @@ class TuHuyDonQuaHanTest {
         assertThat(n).isEqualTo(1);
         assertThat(don.getTrangThai()).isEqualTo(DA_HUY);
         assertThat(don.getNguoiCapNhat()).isEqualTo(HoaDonServiceImpl.HE_THONG);
-        verify(spctRepo).incrementStock(7, 2);
+        verify(spctRepo, never()).incrementStock(anyInt(), anyInt());   // #212: chưa trừ kho lúc đặt → hủy không cộng trả
         assertThat(tt).singleElement().satisfies(t -> assertThat(t.getTrangThai()).isEqualTo(ThanhToanHoaDon.THAT_BAI));
         ArgumentCaptor<LichSuHoaDon> ls = ArgumentCaptor.forClass(LichSuHoaDon.class);
         verify(lichSuRepo, atLeastOnce()).save(ls.capture());

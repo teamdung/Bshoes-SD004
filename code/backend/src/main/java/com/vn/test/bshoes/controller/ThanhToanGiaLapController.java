@@ -57,6 +57,9 @@ public class ThanhToanGiaLapController {
         ThanhToanHoaDon t = kiemTra(idThanhToan, k);
         Map<String, Object> m = thongTin(t);
         if ("cho".equals(m.get("trangThai"))) {
+            // #212: kho vừa hết → không cho thanh toán
+            String het = hoaDonService.thieuHangDeThanhToan(t.getIdHoaDon().getId());
+            if (het != null) throw new IllegalStateException(het);
             hoaDonService.xacNhanThanhToan(idThanhToan, "QR-MO-PHONG-" + idThanhToan, null);
             m.put("trangThai", "da-tra");
         } else if ("da-huy".equals(m.get("trangThai"))) {

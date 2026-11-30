@@ -77,8 +77,8 @@ class TuHuyCodQuaHanDbIT {
         luiNgay(codCu.getId());
         luiNgay(codDaXn.getId());
         luiNgay(ck.getId());
-        // #196: COD không cọc chỉ trừ kho khi xác nhận — trừ: codDaXn + ck
-        assertThat(ton()).isEqualTo(tonDau - 2);
+        // #196: COD không cọc chỉ trừ kho khi xác nhận; #212: chuyển khoản chỉ trừ khi tiền về — trừ: codDaXn
+        assertThat(ton()).isEqualTo(tonDau - 1);
 
         int n = hoaDon.tuHuyCodQuaHanXacNhan(Instant.now().minus(Duration.ofHours(48)));
         em.flush();
@@ -88,7 +88,7 @@ class TuHuyCodQuaHanDbIT {
         assertThat(trangThai(codMoi.getId())).isZero();
         assertThat(trangThai(codDaXn.getId())).isEqualTo(1);
         assertThat(trangThai(ck.getId())).isZero();   // chuyển khoản do job hạn thanh toán xử lý
-        assertThat(ton()).as("codCu chưa trừ kho → hủy không cộng trả").isEqualTo(tonDau - 2);
+        assertThat(ton()).as("codCu chưa trừ kho → hủy không cộng trả").isEqualTo(tonDau - 1);
         assertThat(jdbc.queryForObject("SELECT TOP 1 ghi_chu FROM lich_su_hoa_don WHERE id_hoa_don = ? ORDER BY id_lich_su DESC",
                 String.class, codCu.getId())).startsWith("Tự hủy: cửa hàng chưa xác nhận");
         assertThat(hoaDon.findById(codMoi.getId()).getHanXacNhan()).isNotNull();

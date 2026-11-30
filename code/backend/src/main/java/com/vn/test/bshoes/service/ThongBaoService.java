@@ -98,10 +98,16 @@ public class ThongBaoService {
                 }
             }
             // #196: thiếu hàng lúc xác nhận — mời khách chọn; hàng về đủ — báo khách
-            case CHO_KHACH_CHON -> ghi(h, "Đơn " + ma + " tạm thiếu hàng — bạn chọn Hủy đơn hoặc Đợi hàng về",
-                    "Khi cửa hàng xác nhận đơn " + ma + " thì kho không còn đủ hàng" + (ghiChu != null && ghiChu.startsWith("Không đủ tồn kho: ")
-                            ? " (" + ghiChu.substring("Không đủ tồn kho: ".length()).split(" — ")[0] + ")" : "")
-                            + ". Trong 48 giờ, bạn vào Đơn hàng của tôi chọn Hủy đơn hoặc Đợi hàng về. Quá hạn chưa chọn, đơn sẽ tự hủy.");
+            case CHO_KHACH_CHON -> {
+                // #212: đơn đã thanh toán mà kho vừa hết → hủy thì hoàn tiền
+                boolean daTra = h.getTongTienDaThanhToan() != null && h.getTongTienDaThanhToan().signum() > 0;
+                ghi(h, "Đơn " + ma + " tạm thiếu hàng — bạn chọn Hủy đơn hoặc Đợi hàng về",
+                        (daTra ? "Cửa hàng đã nhận tiền đơn " + ma + " nhưng kho vừa hết hàng" : "Khi cửa hàng xác nhận đơn " + ma + " thì kho không còn đủ hàng")
+                                + (ghiChu != null && ghiChu.startsWith("Không đủ tồn kho: ")
+                                ? " (" + ghiChu.substring("Không đủ tồn kho: ".length()).split(" — ")[0] + ")" : "")
+                                + ". Trong 48 giờ, bạn vào Đơn hàng của tôi chọn Hủy đơn hoặc Đợi hàng về. Quá hạn chưa chọn, đơn sẽ tự hủy."
+                                + (daTra ? " Hủy đơn (kể cả tự hủy) thì cửa hàng hoàn lại tiền bạn đã thanh toán." : ""));
+            }
             case DOI_HANG_VE -> ghi(h, "Đơn " + ma + " đang đợi hàng về",
                     "Bạn đã chọn đợi hàng về cho đơn " + ma + ". Khi hàng về đủ, cửa hàng sẽ xác nhận lại và báo cho bạn.");
             case CHO_XAC_NHAN -> {

@@ -125,6 +125,9 @@ public class VnPayService {
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("Đơn không có khoản VNPay nào đang chờ thanh toán."));
         HoaDon h = t.getIdHoaDon();
+        // #212: chưa trừ kho lúc đặt — kho vừa hết thì không mở VNPay
+        String het = hoaDonService.thieuHangDeThanhToan(h.getId());
+        if (het != null) throw new IllegalStateException(het);
         ZonedDateTime bayGio = ZonedDateTime.now(clock.withZone(VN));
         Map<String, String> p = new LinkedHashMap<>();
         p.put("vnp_Version", "2.1.0");
