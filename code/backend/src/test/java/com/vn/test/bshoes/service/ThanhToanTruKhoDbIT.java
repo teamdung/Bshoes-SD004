@@ -158,12 +158,34 @@ class ThanhToanTruKhoDbIT {
     }
 
     @Test
-    @DisplayName("COD có cọc (trên 8 triệu) vẫn trừ kho lúc đặt")
-    void codCocVanTru() {
+    @DisplayName("#214 COD có cọc: đặt chưa trừ kho; cọc thành công thì trừ; nhân viên xác nhận sau không trừ lần nữa")
+    void codCocTraCocMoiTru() {
         datTon(10);
         HoaDonDto d = dat(4, "COD");          // 4 × 2.890.000đ (kể cả có giảm giá) > 8 triệu → cọc
         assertThat(d.getTienCoc()).isPositive();
-        assertThat(d.getChuaTruKho()).isFalse();
+        assertThat(d.getChuaTruKho()).isTrue();
+        assertThat(ton()).isEqualTo(10);
+        HoaDonDto x = hoaDon.xacNhanThanhToan(dongCho(d.getId()), "COC-TEST", NV);
+        assertThat(x.getTienConThieu()).isPositive();   // phần còn lại thu khi giao
+        assertThat(x.getChuaTruKho()).isFalse();
         assertThat(ton()).isEqualTo(6);
+        hoaDon.xacNhan(d.getId(), NV);
+        assertThat(ton()).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("#214 COD có cọc: hết hàng trước khi cọc → báo; cọc về lúc hết hàng → chờ khách chọn, hủy thì hoàn cọc")
+    void codCocHetHang() {
+        datTon(10);
+        HoaDonDto d = dat(4, "COD");
+        int dong = dongCho(d.getId());
+        datTon(2);
+        assertThat(hoaDon.findById(d.getId()).getHetHangThanhToan()).contains("vừa hết hàng");
+        HoaDonDto x = hoaDon.xacNhanThanhToan(dong, "COC-TEST", NV);
+        assertThat(x.getTrangThaiCode()).isEqualTo(CHO_KHACH_CHON);
+        assertThat(ton()).isEqualTo(2);
+        hoaDon.khachHuyDon(d.getId(), null, SDT, "Đổi ý, không muốn mua nữa", null);
+        assertThat(trangThaiTT(d.getId())).isEqualTo(3);
+        assertThat(ton()).isEqualTo(2);
     }
 }

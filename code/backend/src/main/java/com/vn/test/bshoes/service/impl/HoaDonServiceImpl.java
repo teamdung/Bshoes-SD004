@@ -1274,9 +1274,10 @@ public class HoaDonServiceImpl implements HoaDonService {
         boolean choTraTruoc = (!ht.equals("COD") && h.getTongTienPhaiTra().signum() > 0) || coc.signum() > 0;
         // #196: COD không cọc chưa trừ kho — nhân viên xác nhận mới trừ.
         // #212: chuyển khoản / VNPay (có tiền phải trả) cũng chưa trừ — tiền về (xacNhanThanhToan) mới trừ.
-        // Còn lại (COD có cọc, đơn 0đ) trừ ngay (atomic, thiếu thì rollback cả đơn).
+        // #214: COD có cọc cũng chưa trừ — cọc thành công (xacNhanThanhToan) mới trừ.
+        // Còn lại (đơn trả trước 0đ) trừ ngay (atomic, thiếu thì rollback cả đơn).
         boolean traTruoc = (ht.equals("BANK") || ht.equals("VNPAY")) && h.getTongTienPhaiTra().signum() > 0;
-        if ((ht.equals("COD") && coc.signum() == 0) || traTruoc) {
+        if (ht.equals("COD") || traTruoc) {
             h.setChuaTruKho(true);
             hoaDonRepository.save(h);
         } else {
@@ -1329,10 +1330,11 @@ public class HoaDonServiceImpl implements HoaDonService {
         if (nhatKyThaoTacService != null) {
             nhatKyThaoTacService.ghiLog(staffName(nv != null ? nv : h.getIdNhanVien()), "XAC_NHAN_THANH_TOAN", "HOA_DON", h.getMaHoaDon(), "Chờ xác nhận CK", "Đã thanh toán " + t.getSoTien() + " đ", "Xác nhận chuyển khoản cho hóa đơn " + h.getMaHoaDon());
         }
-        // #212: đơn trả trước chưa trừ kho — trả đủ thì trừ bây giờ; kho vừa hết thì không trừ, chờ khách chọn
-        // Hủy đơn (hoàn tiền) / Đợi hàng về như #196.
+        // #212: đơn trả trước chưa trừ kho — trả đủ thì trừ bây giờ; #214: đơn COD cọc — đủ tiền cọc thì trừ.
+        // Kho vừa hết thì không trừ, chờ khách chọn Hủy đơn (hoàn tiền) / Đợi hàng về như #196.
+        boolean daCocDu = nz(h.getTienCoc()).signum() > 0 && nz(h.getTongTienDaThanhToan()).compareTo(h.getTienCoc()) >= 0;
         if (Boolean.TRUE.equals(h.getChuaTruKho()) && Boolean.TRUE.equals(h.getLoaiHoaDon())
-                && Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai()) && nz(h.getTienConThieu()).signum() <= 0) {
+                && Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai()) && (nz(h.getTienConThieu()).signum() <= 0 || daCocDu)) {
             List<String> thieuHang = truKhoKhiXacNhan(h.getId());
             if (!thieuHang.isEmpty()) {
                 return chuyenTrangThai(h, CHO_KHACH_CHON, idNhanVien, "Không đủ tồn kho: " + String.join("; ", thieuHang)
