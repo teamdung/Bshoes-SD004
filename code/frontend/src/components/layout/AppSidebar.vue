@@ -15,7 +15,7 @@ const router = useRouter()
 
 // only the screens this role is permitted to see (vai_tro.quyen)
 const navItems = computed(() =>
-  SCREENS.filter(s => allowed.value.includes(s.key))
+  SCREENS.filter(s => allowed.value.includes(s.key) && !s.anKhoiMenu)
     .map(s => ({ to: s.to, icon: s.icon, label: s.label, exact: s.to === '/' }))
 )
 async function doLogout() { await logout(); router.push('/login') }

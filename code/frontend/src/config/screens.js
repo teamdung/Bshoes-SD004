@@ -14,6 +14,7 @@ export const SCREENS = [
   { key: 'lich-su', label: 'Hóa Đơn', icon: 'bi-receipt', to: '/lich-su' },
   { key: 'tra-hang', label: 'Trả Hàng', icon: 'bi-arrow-return-left', to: '/tra-hang' },
   { key: 'phieu-giam-gia', label: 'Khuyến Mãi', icon: 'bi-ticket-perforated', to: '/phieu-giam-gia' },
-  { key: 'he-thong', label: 'Hệ Thống', icon: 'bi-gear', to: '/he-thong' },
+  // #224: Hệ thống không nằm ở menu trái — vào từ ô tên người dùng trên header (AppHeader); quyền màn giữ nguyên
+  { key: 'he-thong', label: 'Hệ Thống', icon: 'bi-gear', to: '/he-thong', anKhoiMenu: true },
   { key: 'chat', label: 'Chat', icon: 'bi-chat-dots', to: '/chat' },   // #203: chat với khách
 ]
