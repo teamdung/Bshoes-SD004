@@ -59,7 +59,11 @@ watch(tt, batDau)
           <i class="bi bi-stopwatch"></i> {{ dem.text }}
         </div>
       </div>
-      <div class="d-flex gap-3 flex-wrap align-items-center">
+      <!-- #212: đơn chưa trừ kho mà kho vừa hết → không cho thanh toán, ẩn QR -->
+      <div v-if="don.hetHangThanhToan" class="alert alert-danger py-2 px-3 small mb-0" data-testid="het-hang-tt">
+        <i class="bi bi-exclamation-octagon"></i> {{ don.hetHangThanhToan }}
+      </div>
+      <div v-else class="d-flex gap-3 flex-wrap align-items-center">
         <div v-if="linkGiaLap" class="tt-qr tt-qr-gl" role="img" aria-label="Mã QR thanh toán" data-testid="qr-gia-lap" v-html="svgGiaLap"></div>
         <img v-else :src="vietQrUrl(dong?.soTien ?? don.tongTien, don.ma)" alt="Mã VietQR chuyển khoản" class="tt-qr">
         <div class="small flex-grow-1">

@@ -37,6 +37,9 @@ async function doiHang() {
   <div v-if="choChon" class="alert alert-warning py-2 px-3 mt-2 mb-0 small" data-testid="thieu-hang">
     <div class="fw-semibold"><i class="bi bi-exclamation-triangle"></i> Kho tạm không đủ hàng cho đơn {{ don.ma }}</div>
     <div>Bạn chọn <b>Đợi hàng về</b> hoặc <b>Hủy đơn</b><span v-if="han"> trước {{ han }}</span>. Quá hạn chưa chọn, đơn sẽ tự hủy.</div>
+    <!-- #212: đơn đã thanh toán mà kho vừa hết -->
+    <div v-if="Number(don.tongTienDaThanhToan) > 0" class="mt-1" data-testid="thieu-hang-hoan-tien">
+      Cửa hàng đã nhận tiền của bạn — nếu hủy (kể cả tự hủy), cửa hàng sẽ hoàn lại tiền.</div>
     <button class="btn btn-sm btn-primary mt-2" :disabled="dangGui" data-testid="doi-hang" @click="doiHang">
       <i class="bi bi-hourglass-split"></i> {{ dangGui ? 'Đang gửi...' : 'Đợi hàng về' }}
     </button>

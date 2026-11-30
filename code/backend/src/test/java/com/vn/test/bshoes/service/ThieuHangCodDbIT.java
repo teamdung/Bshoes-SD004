@@ -90,8 +90,8 @@ class ThieuHangCodDbIT {
         assertThatThrownBy(() -> dat(2, "COD")).hasMessageContaining("Không đủ tồn kho");
         datTon(5);
         HoaDonDto ck = dat(2, "BANK");
-        assertThat(ck.getChuaTruKho()).isFalse();
-        assertThat(ton()).isEqualTo(3);
+        assertThat(ck.getChuaTruKho()).isTrue();    // #212: chuyển khoản cũng chỉ trừ khi tiền về
+        assertThat(ton()).isEqualTo(5);
     }
 
     @Test

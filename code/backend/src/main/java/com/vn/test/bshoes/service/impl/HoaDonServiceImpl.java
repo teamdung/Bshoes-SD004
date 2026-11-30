@@ -266,6 +266,12 @@ public class HoaDonServiceImpl implements HoaDonService {
         dto.setTienHoan(h.getTienHoan());
         dto.setTienCoc(h.getTienCoc());
         dto.setChuaTruKho(Boolean.TRUE.equals(h.getChuaTruKho()));
+        // #212: còn khoản CK / VNPay đang chờ mà kho vừa hết → báo, giao diện ẩn QR / nút VNPay
+        if (Boolean.TRUE.equals(h.getChuaTruKho()) && h.getId() != null && dongTT.stream().anyMatch(x ->
+                Integer.valueOf(ThanhToanHoaDon.CHO_THANH_TOAN).equals(x.getTrangThai()) && x.getIdPhuongThucThanhToan() != null
+                        && ("BANK".equals(x.getIdPhuongThucThanhToan().getMaPhuongThuc()) || "VNPAY".equals(x.getIdPhuongThucThanhToan().getMaPhuongThuc())))) {
+            dto.setHetHangThanhToan(thieuHangDeThanhToan(h));
+        }
         if (Integer.valueOf(CHO_KHACH_CHON).equals(h.getTrangThai()) && h.getId() != null) {
             Instant vao = hoaDonRepository.lanVaoTrangThai(h.getId(), CHO_KHACH_CHON);
             if (vao != null) dto.setHanChonThieuHang(vao.plus(java.time.Duration.ofHours(hanChonThieuHangGio)).toString());
@@ -686,14 +692,7 @@ public class HoaDonServiceImpl implements HoaDonService {
      */
     private List<String> truKhoKhiXacNhan(int idHoaDon) {
         List<HoaDonChiTiet> lines = activeLines(idHoaDon);
-        List<String> thieu = new java.util.ArrayList<>();
-        for (HoaDonChiTiet l : lines) {
-            SanPhamChiTiet v = sanPhamChiTietRepository.findById(l.getIdSanPhamChiTiet().getId()).orElse(null);
-            int ton = v == null || v.getSoLuongTon() == null ? 0 : v.getSoLuongTon();
-            if (v == null || ton < l.getSoLuong()) {
-                thieu.add((v != null ? moTaBienThe(v) : "Sản phẩm") + ": cần " + l.getSoLuong() + ", còn " + ton);
-            }
-        }
+        List<String> thieu = dongThieu(lines);
         if (!thieu.isEmpty()) return thieu;
         List<HoaDonChiTiet> daTru = new java.util.ArrayList<>();
         for (HoaDonChiTiet l : lines) {
@@ -707,6 +706,33 @@ public class HoaDonServiceImpl implements HoaDonService {
             daTru.add(l);
         }
         return List.of();
+    }
+
+    /** Các dòng không đủ tồn: "tên (màu, size): cần N, còn M"; rỗng = đủ. */
+    private List<String> dongThieu(List<HoaDonChiTiet> lines) {
+        List<String> thieu = new java.util.ArrayList<>();
+        for (HoaDonChiTiet l : lines) {
+            SanPhamChiTiet v = sanPhamChiTietRepository.findById(l.getIdSanPhamChiTiet().getId()).orElse(null);
+            int ton = v == null || v.getSoLuongTon() == null ? 0 : v.getSoLuongTon();
+            if (v == null || ton < l.getSoLuong()) {
+                thieu.add((v != null ? moTaBienThe(v) : "Sản phẩm") + ": cần " + l.getSoLuong() + ", còn " + ton);
+            }
+        }
+        return thieu;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String thieuHangDeThanhToan(int idHoaDon) {
+        HoaDon h = requireHoaDon(idHoaDon);
+        return thieuHangDeThanhToan(h);
+    }
+
+    private String thieuHangDeThanhToan(HoaDon h) {
+        if (!Boolean.TRUE.equals(h.getChuaTruKho()) || !Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai())) return null;
+        List<String> thieu = dongThieu(activeLines(h.getId()));
+        return thieu.isEmpty() ? null : "Rất tiếc, sản phẩm vừa hết hàng (" + String.join("; ", thieu)
+                + ") nên đơn " + h.getMaHoaDon() + " chưa thanh toán được. Bạn có thể hủy đơn và đặt lại khi có hàng.";
     }
 
     /** #188: ghi chú nhân viên nhập ở hộp xác nhận (tối đa 255 ký tự); trống thì dùng mô tả mặc định. */
@@ -1246,8 +1272,11 @@ public class HoaDonServiceImpl implements HoaDonService {
         // UC-AD-68: đơn trả trước (chuyển khoản / VNPay) chưa thanh toán thì báo "chờ thanh toán", chưa
         // phải "đặt hàng thành công" — báo thành công khi tiền về (daNhanChuyenKhoan).
         boolean choTraTruoc = (!ht.equals("COD") && h.getTongTienPhaiTra().signum() > 0) || coc.signum() > 0;
-        // #196: COD không cọc chưa trừ kho — nhân viên xác nhận mới trừ. Còn lại trừ ngay (atomic, thiếu thì rollback cả đơn).
-        if (ht.equals("COD") && coc.signum() == 0) {
+        // #196: COD không cọc chưa trừ kho — nhân viên xác nhận mới trừ.
+        // #212: chuyển khoản / VNPay (có tiền phải trả) cũng chưa trừ — tiền về (xacNhanThanhToan) mới trừ.
+        // Còn lại (COD có cọc, đơn 0đ) trừ ngay (atomic, thiếu thì rollback cả đơn).
+        boolean traTruoc = (ht.equals("BANK") || ht.equals("VNPAY")) && h.getTongTienPhaiTra().signum() > 0;
+        if ((ht.equals("COD") && coc.signum() == 0) || traTruoc) {
             h.setChuaTruKho(true);
             hoaDonRepository.save(h);
         } else {
@@ -1299,6 +1328,18 @@ public class HoaDonServiceImpl implements HoaDonService {
         thongBao(tb -> tb.daNhanChuyenKhoan(h, t.getSoTien()));
         if (nhatKyThaoTacService != null) {
             nhatKyThaoTacService.ghiLog(staffName(nv != null ? nv : h.getIdNhanVien()), "XAC_NHAN_THANH_TOAN", "HOA_DON", h.getMaHoaDon(), "Chờ xác nhận CK", "Đã thanh toán " + t.getSoTien() + " đ", "Xác nhận chuyển khoản cho hóa đơn " + h.getMaHoaDon());
+        }
+        // #212: đơn trả trước chưa trừ kho — trả đủ thì trừ bây giờ; kho vừa hết thì không trừ, chờ khách chọn
+        // Hủy đơn (hoàn tiền) / Đợi hàng về như #196.
+        if (Boolean.TRUE.equals(h.getChuaTruKho()) && Boolean.TRUE.equals(h.getLoaiHoaDon())
+                && Integer.valueOf(CHO_XAC_NHAN).equals(h.getTrangThai()) && nz(h.getTienConThieu()).signum() <= 0) {
+            List<String> thieuHang = truKhoKhiXacNhan(h.getId());
+            if (!thieuHang.isEmpty()) {
+                return chuyenTrangThai(h, CHO_KHACH_CHON, idNhanVien, "Không đủ tồn kho: " + String.join("; ", thieuHang)
+                        + " — đã nhận tiền, chờ khách chọn Hủy đơn (hoàn tiền) / Đợi hàng về - " + h.getMaHoaDon());
+            }
+            h.setChuaTruKho(false);
+            hoaDonRepository.save(h);
         }
         return toDto(h);
     }
@@ -1652,6 +1693,7 @@ public class HoaDonServiceImpl implements HoaDonService {
         Instant moc = bayGio.minus(java.time.Duration.ofHours(hanChonThieuHangGio));
         for (HoaDon h : hoaDonRepository.findChoKhachChonQuaHan(moc)) {
             hoanKho(h.getId());                                   // đơn chưa trừ kho → bỏ qua
+            hoanTien(h);                                          // #212: đơn đã nhận tiền → hoàn
             traSuatKhuyenMai(activeLines(h.getId()));
             traLuotPhieu(h);
             h = hoaDonRepository.save(h);
