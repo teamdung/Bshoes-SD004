@@ -183,9 +183,10 @@ const NHAN_NGUOI_GUI_CUOI = { KHACH: 'Khách: ', AI: 'AI: ', NHAN_VIEN: 'NV: ', 
 .cnv-muc { display:block; width:100%; text-align:left; border:none; background:none; padding:10px 12px; border-bottom:1px solid #f0f1f3; }
 .cnv-muc:hover { background:#f6f7f9; }
 .cnv-muc.active { background:#e7f0ff; }
-.cnv-noi { flex:1; display:flex; flex-direction:column; min-width:0; }
+/* #209: min-height:0 để khung tin nhắn tự cuộn — không thì nhiều tin sẽ đẩy ô nhập ra ngoài khung (bị che) */
+.cnv-noi { flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; }
 .cnv-dau { display:flex; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid #e5e7eb; }
-.cnv-than { flex:1; overflow-y:auto; padding:14px; background:#f6f7f9; display:flex; flex-direction:column; gap:8px; }
+.cnv-than { flex:1; min-height:0; overflow-y:auto; padding:14px; background:#f6f7f9; display:flex; flex-direction:column; gap:8px; }
 .cnv-dong { display:flex; flex-direction:column; max-width:75%; }
 .cnv-dong.trai { align-self:flex-start; align-items:flex-start; }
 .cnv-dong.phai { align-self:flex-end; align-items:flex-end; }
@@ -195,7 +196,7 @@ const NHAN_NGUOI_GUI_CUOI = { KHACH: 'Khách: ', AI: 'AI: ', NHAN_VIEN: 'NV: ', 
 .cnv-bong.ai { background:#eef2f7; color:#374151; }
 .cnv-bong.nhan_vien { background:#0F52BA; color:#fff; }
 .cnv-ht { align-self:center; font-size:12px; color:#6b7280; text-align:center; }
-.cnv-chan { padding:10px 14px; border-top:1px solid #e5e7eb; }
+.cnv-chan { flex-shrink:0; padding:10px 14px; border-top:1px solid #e5e7eb; }
 .cnv-chan textarea { resize:none; }
 @media (max-width: 767.98px) {
   .chat-nv { flex-direction:column; height:auto; }

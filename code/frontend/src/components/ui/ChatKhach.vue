@@ -142,7 +142,8 @@ function phim(e) {
   background:#fff; border-radius:14px; box-shadow:0 12px 36px rgba(16,24,40,.25); display:flex; flex-direction:column; overflow:hidden; }
 .ck-dau { background:#0F52BA; color:#fff; padding:10px 8px 10px 14px; display:flex; align-items:center; gap:8px; }
 .ck-tt { font-size:12px; opacity:.85; }
-.ck-than { flex:1; overflow-y:auto; padding:12px; background:#f6f7f9; display:flex; flex-direction:column; gap:8px; }
+/* #209: min-height:0 để khung tin tự cuộn, ô nhập luôn ở đáy */
+.ck-than { flex:1; min-height:0; overflow-y:auto; padding:12px; background:#f6f7f9; display:flex; flex-direction:column; gap:8px; }
 .ck-dong { display:flex; flex-direction:column; max-width:85%; }
 .ck-dong.phai { align-self:flex-end; align-items:flex-end; }
 .ck-dong.trai { align-self:flex-start; align-items:flex-start; }
@@ -152,7 +153,7 @@ function phim(e) {
 .ck-bong.ai { background:#fff; border:1px solid #e5e7eb; border-bottom-left-radius:4px; }
 .ck-bong.nhan_vien { background:#e7f0ff; border:1px solid #c9dcff; border-bottom-left-radius:4px; }
 .ck-ht { align-self:center; font-size:12px; color:#6b7280; text-align:center; max-width:90%; }
-.ck-chan { padding:10px; border-top:1px solid #e5e7eb; }
+.ck-chan { flex-shrink:0; padding:10px; border-top:1px solid #e5e7eb; }
 .ck-chan textarea { resize:none; }
 .ck-go { display:flex; gap:4px; padding:12px; }
 .ck-go span { width:6px; height:6px; border-radius:50%; background:#9ca3af; animation:ck-nhay 1s infinite; }
