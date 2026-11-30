@@ -20,6 +20,9 @@ public class LichSuDiem {
     public static final String DUNG = "DUNG";             // dùng điểm trừ tiền đơn
     public static final String HOAN_DUNG = "HOAN_DUNG";   // đơn hủy, trả lại điểm đã dùng
     public static final String TRU_TICH = "TRU_TICH";     // hủy / trả hàng, thu lại điểm đã cộng
+    public static final String DIEU_CHINH = "DIEU_CHINH"; // #221: quản lý cộng / trừ thủ công (có lý do)
+    public static final String SINH_NHAT = "SINH_NHAT";   // #221: tặng điểm sinh nhật theo hạng
+    public static final String HET_HAN = "HET_HAN";       // #221: ví điểm hết hạn (lâu không có đơn Hoàn thành)
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

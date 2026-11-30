@@ -217,6 +217,28 @@ public class ThongBaoService {
         }
     }
 
+    /**
+     * #221: thông báo cho khách không gắn đơn (điểm thưởng: tặng sinh nhật, sắp hết hạn, đã hết hạn).
+     * Chuông luôn ghi; email chỉ khi {@code guiEmail} và khách có email.
+     */
+    public void ghiKhach(int idKhachHang, String tieuDe, String noiDung, boolean guiEmail) {
+        KhachHang k = khachHangRepository.findById(idKhachHang).orElse(null);
+        if (k == null) return;
+        ThongBao t = new ThongBao();
+        t.setIdKhachHang(k);
+        t.setTieuDe(cat(tieuDe, 200));
+        t.setNoiDung(cat(noiDung, 500));
+        t.setDaDoc(false);
+        t.setNgayTao(Instant.now());
+        repo.save(t);
+        String email = k.getEmail();
+        if (guiEmail && StringUtils.hasText(email)) {
+            String thu = "Xin chào " + (k.getTenKhachHang() != null ? k.getTenKhachHang() : "bạn") + ",\n\n"
+                    + noiDung + "\n\nXem điểm thưởng của bạn: " + frontendUrl + "/tai-khoan?tab=diem\n\nBShoes";
+            sauKhiCommit(() -> emailService.gui(email, "[BShoes] " + tieuDe, thu));
+        }
+    }
+
     /** Chạy sau khi giao dịch hiện tại commit; không có giao dịch thì chạy luôn. */
     static void sauKhiCommit(Runnable viec) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {

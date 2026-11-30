@@ -17,7 +17,9 @@ public record DiemThuongDto(
         int phanTramTich,           // % giá trị đơn được quy ra điểm (trước hệ số hạng)
         int toiDaPhanTramDon,       // dùng điểm tối đa ?% tiền hàng
         List<MucHang> cacHang,
-        List<Dong> lichSu) {
+        List<Dong> lichSu,
+        Instant hanDiem,            // #221: ví điểm hết hạn lúc này nếu không có đơn Hoàn thành mới (null: không có điểm)
+        int thangHetHan) {
 
     public record MucHang(String ma, String ten, long tuChiTieu, double heSoTich) {}
 

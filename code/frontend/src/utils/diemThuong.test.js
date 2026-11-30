@@ -39,3 +39,39 @@ describe('tenLoaiDiem / phanTramLenHang (UC-AD-60)', () => {
     expect(phanTramLenHang({ ...dt, hangKe: null })).toBe(100)
   })
 })
+
+import { tenLoaiDiem as tenLoai221, soNgayConLai, phanTramDoi, csvThanhVien, loiCauHinhDiem, LOAI_DIEM } from './diemThuong'
+
+describe('#221 quản lý điểm thưởng', () => {
+  it('tên loại mới + danh sách loại', () => {
+    expect(tenLoai221('DIEU_CHINH')).toBe('Điều chỉnh')
+    expect(tenLoai221('SINH_NHAT')).toBe('Quà sinh nhật')
+    expect(tenLoai221('HET_HAN')).toBe('Hết hạn')
+    expect(LOAI_DIEM).toContain('HET_HAN')
+  })
+
+  it('soNgayConLai + phanTramDoi', () => {
+    const now = new Date('2026-11-30T00:00:00Z')
+    expect(soNgayConLai(null, now)).toBeNull()
+    expect(soNgayConLai('2026-12-15T00:00:00Z', now)).toBe(15)
+    expect(soNgayConLai('2026-11-29T00:00:00Z', now)).toBe(-1)
+    expect(phanTramDoi(150, 100)).toBe(50)
+    expect(phanTramDoi(50, 100)).toBe(-50)
+    expect(phanTramDoi(10, 0)).toBeNull()
+  })
+
+  it('csvThanhVien có BOM, tiêu đề và dòng', () => {
+    const csv = csvThanhVien([{ ma: 'KH1', ten: 'A "B"', soDienThoai: '09', email: 'a@x', tenHang: 'Vàng', chiTieu12Thang: 1.5e7, diem: 10, hangKe: null, conThieuLenHang: 0, hanDiem: null }])
+    expect(csv.startsWith('﻿"STT"')).toBe(true)
+    expect(csv).toContain('"A ""B"""')
+    expect(csv.split('\r\n')).toHaveLength(2)
+  })
+
+  it('loiCauHinhDiem', () => {
+    const c = { phanTramTich: 1, giaTriDiem: 1000, toiDaPhanTramDon: 50, nguongBac: 5e6, nguongVang: 1.5e7, heSoDong: 1, heSoBac: 1.5, heSoVang: 2, thangHetHan: 12, ngayBaoTruoc: 30 }
+    expect(loiCauHinhDiem(c)).toBeNull()
+    expect(loiCauHinhDiem({ ...c, nguongVang: 5e6 })).toContain('Vàng')
+    expect(loiCauHinhDiem({ ...c, heSoBac: 0.5 })).toContain('Hệ số')
+    expect(loiCauHinhDiem({ ...c, thangHetHan: 0 })).toContain('Thời hạn')
+  })
+})

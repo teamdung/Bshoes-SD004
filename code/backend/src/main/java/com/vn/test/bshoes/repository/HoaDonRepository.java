@@ -96,4 +96,8 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Integer> {
     @Query("select coalesce(sum(h.tongTienPhaiTra), 0) from HoaDon h where h.idKhachHang.id = ?1 "
             + "and h.trangThai = 3 and h.ngayTao >= ?2 and h.id <> ?3")
     java.math.BigDecimal tongChiTieuTu(Integer idKhachHang, java.time.Instant tu, Integer boQua);
+
+    /** #221: lần có đơn Hoàn thành gần nhất của khách (mốc gia hạn ví điểm). */
+    @Query("select max(h.ngayTao) from HoaDon h where h.idKhachHang.id = ?1 and h.trangThai = 3")
+    java.time.Instant lanHoanThanhCuoi(Integer idKhachHang);
 }

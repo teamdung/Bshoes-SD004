@@ -18,7 +18,7 @@ import SaoDiem from '../components/ui/SaoDiem.vue'
 import { danhGiaApi } from '../api/danhGia'
 import { moTaPhieu, dieuKienPhieu, laFreeship } from '../utils/voucher'
 import { duongDanSanPham } from '../utils/slug'
-import { tenLoaiDiem, phanTramLenHang } from '../utils/diemThuong'
+import { tenLoaiDiem, phanTramLenHang, soNgayConLai } from '../utils/diemThuong'
 import DonHangChiTiet from '../components/ui/DonHangChiTiet.vue'
 import DongThoiGian from '../components/DongThoiGian.vue'
 import { TT, TT_LABEL, THU_TU_TT, trangThaiTone } from '../utils/hoaDonTrangThai'
@@ -397,6 +397,10 @@ onMounted(async () => {
               <div class="small text-muted">Điểm hiện có</div>
               <div class="diem-so">{{ diem.diem }} <span class="fs-6 fw-normal text-muted">điểm ≈ {{ vnd(diem.diem * diem.giaTriDiem) }}</span></div>
               <div class="small text-muted mt-1">1 điểm = {{ vnd(diem.giaTriDiem) }} khi đặt hàng, dùng tối đa {{ diem.toiDaPhanTramDon }}% tiền hàng mỗi đơn.</div>
+              <!-- #221: cả ví hết hạn nếu lâu không có đơn hoàn thành -->
+              <div v-if="diem.hanDiem" class="small mt-2" :class="soNgayConLai(diem.hanDiem) <= 30 ? 'text-danger fw-semibold' : 'text-muted'" data-testid="han-diem">
+                <i class="bi bi-hourglass-split"></i> Điểm hết hạn ngày {{ ngay(diem.hanDiem) }} nếu không có đơn hàng hoàn thành mới
+                (ví điểm hết hạn sau {{ diem.thangHetHan }} tháng không mua).</div>
             </div></div></div>
             <div class="col-md-7"><div class="card h-100"><div class="card-body">
               <div class="d-flex align-items-center gap-2 mb-1">
