@@ -156,7 +156,7 @@ public class ClaudeTroLyAi implements TroLyAi {
         List<String[]> luot = new ArrayList<>();   // {vai, nội dung}
         for (ChatService.TinNhan t : lichSu) {
             String vai;
-            String nd = t.noiDung();
+            String nd = t.anh() == null ? t.noiDung() : (t.noiDung().isBlank() ? "" : t.noiDung() + " ") + "[gửi kèm một ảnh — bạn không xem được ảnh]";   // #211
             switch (t.nguoiGui()) {
                 case "KHACH" -> vai = "user";
                 case "AI" -> vai = "assistant";

@@ -19,10 +19,22 @@ public class ChatController {
 
     private final ChatService chat;
     private final SessionRegistry sessions;
+    private final com.vn.test.bshoes.service.chat.ChatAnhService anh;
 
-    public ChatController(ChatService chat, SessionRegistry sessions) {
+    public ChatController(ChatService chat, SessionRegistry sessions, com.vn.test.bshoes.service.chat.ChatAnhService anh) {
         this.chat = chat;
         this.sessions = sessions;
+        this.anh = anh;
+    }
+
+    private static byte[] docFile(org.springframework.web.multipart.MultipartFile f) {
+        if (f == null || f.isEmpty()) throw new IllegalArgumentException("Chưa chọn ảnh.");
+        if (f.getSize() > com.vn.test.bshoes.service.chat.ChatAnhService.TOI_DA_BYTE) throw new IllegalArgumentException("Ảnh tối đa 5 MB.");
+        try {
+            return f.getBytes();
+        } catch (java.io.IOException e) {
+            throw new IllegalArgumentException("Không đọc được ảnh.");
+        }
     }
 
     public record MoRequest(String khoa) {
@@ -48,6 +60,13 @@ public class ChatController {
     @PostMapping("/khach/gui")
     public ChatService.TinNhan khachGui(@RequestBody GuiRequest req) {
         return chat.khachGui(req.khoa(), req.noiDung());
+    }
+
+    /** #211: khách gửi ảnh (multipart: khoa, file). */
+    @PostMapping(value = "/khach/anh", consumes = "multipart/form-data")
+    public ChatService.TinNhan khachGuiAnh(@RequestParam String khoa, @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        chat.kiemTraKhoa(khoa);
+        return chat.khachGuiAnh(khoa, anh.luu(docFile(file)));
     }
 
     @PostMapping("/khach/goi-nhan-vien")
@@ -90,6 +109,15 @@ public class ChatController {
     public ChatService.TinNhan nvGui(@PathVariable int id, @RequestBody GuiRequest req,
                                      @RequestAttribute(name = "bshoes.session", required = false) SessionRegistry.Session s) {
         return chat.nvGui(id, nv(s), req.noiDung());
+    }
+
+    /** #211: nhân viên gửi ảnh. */
+    @PostMapping(value = "/nv/cuoc/{id}/anh", consumes = "multipart/form-data")
+    public ChatService.TinNhan nvGuiAnh(@PathVariable int id, @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+                                        @RequestAttribute(name = "bshoes.session", required = false) SessionRegistry.Session s) {
+        int idNv = nv(s);
+        chat.cuoc(id);
+        return chat.nvGuiAnh(id, idNv, anh.luu(docFile(file)));
     }
 
     @PostMapping("/nv/cuoc/{id}/tra-ai")

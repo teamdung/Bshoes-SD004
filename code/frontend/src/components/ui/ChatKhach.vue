@@ -1,18 +1,20 @@
 <script setup>
-// #203: khung chat của khách với cửa hàng. Trợ lý AI trả lời tới khi nhân viên nhận cuộc chat.
-// Tin nhắn cập nhật bằng hỏi lại server: 2,5 giây khi đang mở khung, 15 giây khi đóng (để báo tin mới).
+// #203 + #211: khung chat của khách với cửa hàng, kiểu Messenger. Trợ lý AI trả lời tới khi nhân viên nhận cuộc chat.
+// Gửi chữ, emoji, ảnh (JPG / PNG / WEBP ≤ 5 MB). Tin nhắn cập nhật bằng hỏi lại server: 2,5 giây khi đang mở khung,
+// 15 giây khi đóng (để báo tin mới).
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { chatApi } from '../../api/chat'
 import { useCustomerAuth } from '../../composables/useCustomerAuth'
 import { useChatKhach } from '../../composables/useChatKhach'
-import { khoaChat, luuKhoaChat, gopTin, idCuoi, moTaTrangThai, tenNguoiGui, gioPhut } from '../../utils/chat'
+import ChatLuongTin from '../chat/ChatLuongTin.vue'
+import ChatNhap from '../chat/ChatNhap.vue'
+import { khoaChat, luuKhoaChat, gopTin, idCuoi, moTaTrangThai } from '../../utils/chat'
 
 const { mo, coTinMoi } = useChatKhach()
 const { isAuthed, getToken } = useCustomerAuth()
 
 const cuoc = ref(null)        // { id, khoa, trangThai, canNhanVien, tenNhanVien, nhanVienOnline, aiDangTraLoi }
 const tin = ref([])
-const nhap = ref('')
 const loi = ref('')
 const dangGui = ref(false)
 const khung = ref(null)
@@ -23,6 +25,11 @@ const hienGapNv = computed(() => cuoc.value && cuoc.value.trangThai !== 'NHAN_VI
 
 function cuonXuong() {
   nextTick(() => { if (khung.value) khung.value.scrollTop = khung.value.scrollHeight })
+}
+// ảnh vừa tải xong: đang ở gần cuối thì cuộn tiếp xuống cuối (đang kéo lên đọc tin cũ thì để yên)
+function anhTai() {
+  const el = khung.value
+  if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 400) el.scrollTop = el.scrollHeight
 }
 
 function nhanKetQua(r) {
@@ -72,20 +79,33 @@ watch(mo, async (v) => {
 watch(isAuthed, () => { if (cuoc.value) khoiDong() })
 onBeforeUnmount(() => clearTimeout(hen))
 
-async function gui() {
-  const s = nhap.value.trim()
-  if (!s || dangGui.value || !cuoc.value) return
+function sauKhiGui(t) {
+  tin.value = gopTin(tin.value, [t])
+  if (cuoc.value.trangThai !== 'NHAN_VIEN') cuoc.value = { ...cuoc.value, aiDangTraLoi: true }
+  cuonXuong()
+  setTimeout(hoiTin, 1200)
+}
+
+async function gui(noiDung, xong) {
+  if (!cuoc.value) return
   dangGui.value = true
   loi.value = ''
   try {
-    const t = await chatApi.khachGui(cuoc.value.khoa, s)
-    nhap.value = ''
-    tin.value = gopTin(tin.value, [t])
-    if (cuoc.value.trangThai !== 'NHAN_VIEN') cuoc.value = { ...cuoc.value, aiDangTraLoi: true }
-    cuonXuong()
-    setTimeout(hoiTin, 1200)
+    sauKhiGui(await chatApi.khachGui(cuoc.value.khoa, noiDung))
+    xong()
   } catch (e) {
     loi.value = e?.response?.data?.message || 'Gửi không được — vui lòng thử lại'
+  } finally { dangGui.value = false }
+}
+
+async function guiAnh(file) {
+  if (!cuoc.value) return
+  dangGui.value = true
+  loi.value = ''
+  try {
+    sauKhiGui(await chatApi.khachGuiAnh(cuoc.value.khoa, file))
+  } catch (e) {
+    loi.value = e?.response?.data?.message || 'Gửi ảnh không được — vui lòng thử lại'
   } finally { dangGui.value = false }
 }
 
@@ -94,70 +114,58 @@ async function gapNhanVien() {
     loi.value = e?.response?.data?.message || 'Không gửi được yêu cầu — vui lòng thử lại'
   }
 }
-
-function phim(e) {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); gui() }
-}
 </script>
 
 <template>
   <div v-if="mo" class="ck" role="dialog" aria-label="Chat với cửa hàng" data-testid="chat-khach">
     <div class="ck-dau">
-      <div class="flex-grow-1 min-w-0">
-        <div class="fw-semibold"><i class="bi bi-chat-dots-fill"></i> Chat với BShoes</div>
+      <span class="ck-logo"><img src="/favicon.svg" alt=""><i class="ck-online" :class="{ bat: cuoc?.nhanVienOnline || cuoc?.trangThai === 'NHAN_VIEN' }"></i></span>
+      <div class="flex-grow-1" style="min-width:0">
+        <div class="fw-bold">BShoes</div>
         <div class="ck-tt text-truncate" data-testid="chat-trang-thai">{{ trangThai }}</div>
       </div>
-      <button type="button" class="btn btn-sm btn-link text-white" aria-label="Đóng chat" @click="mo = false"><i class="bi bi-x-lg"></i></button>
+      <button type="button" class="ck-x" aria-label="Thu nhỏ chat" @click="mo = false"><i class="bi bi-dash-lg"></i></button>
+      <button type="button" class="ck-x" aria-label="Đóng chat" @click="mo = false"><i class="bi bi-x-lg"></i></button>
     </div>
     <div ref="khung" class="ck-than">
-      <template v-for="t in tin" :key="t.id">
-        <div v-if="t.nguoiGui === 'HE_THONG'" class="ck-ht" data-testid="chat-he-thong">{{ t.noiDung }}</div>
-        <div v-else class="ck-dong" :class="t.nguoiGui === 'KHACH' ? 'phai' : 'trai'">
-          <div class="ck-ten">{{ tenNguoiGui(t) }} · {{ gioPhut(t.thoiGian) }}</div>
-          <div class="ck-bong" :class="t.nguoiGui.toLowerCase()" :data-testid="'tin-' + t.nguoiGui.toLowerCase()">{{ t.noiDung }}</div>
-        </div>
-      </template>
-      <div v-if="cuoc?.aiDangTraLoi" class="ck-dong trai" data-testid="ai-dang-tra-loi">
-        <div class="ck-bong ai ck-go"><span></span><span></span><span></span></div>
+      <div class="ck-gioi-thieu">
+        <span class="ck-logo lon"><img src="/favicon.svg" alt=""></span>
+        <div class="fw-bold mt-2">BShoes</div>
+        <div class="small text-muted">Giày chính hãng · Thường trả lời trong vài phút</div>
       </div>
+      <ChatLuongTin :tin="tin" phia="khach" :ai-dang-tra-loi="!!cuoc?.aiDangTraLoi" @anh-tai="anhTai" />
     </div>
     <div class="ck-chan">
-      <div v-if="loi" class="small text-danger mb-1" data-testid="chat-loi">{{ loi }}</div>
-      <button v-if="hienGapNv" type="button" class="btn btn-sm btn-outline-primary mb-2 w-100" data-testid="gap-nhan-vien" @click="gapNhanVien">
+      <div v-if="loi" class="small text-danger mb-1 px-1" data-testid="chat-loi">{{ loi }}</div>
+      <button v-if="hienGapNv" type="button" class="ck-gap" data-testid="gap-nhan-vien" @click="gapNhanVien">
         <i class="bi bi-person-raised-hand"></i> Gặp nhân viên
       </button>
-      <div class="d-flex gap-2">
-        <textarea v-model="nhap" class="form-control form-control-sm" rows="1" maxlength="1000" placeholder="Nhập tin nhắn..."
-                  data-testid="chat-nhap" @keydown="phim"></textarea>
-        <button type="button" class="btn btn-sm btn-primary" :disabled="dangGui || !nhap.trim()" aria-label="Gửi" data-testid="chat-gui" @click="gui">
-          <i class="bi bi-send-fill"></i>
-        </button>
-      </div>
+      <ChatNhap :dang-gui="dangGui" testid="chat" @gui="gui" @gui-anh="guiAnh" @loi="m => (loi = m)" />
     </div>
   </div>
 </template>
 
 <style scoped>
-.ck { position:fixed; right:16px; bottom:76px; z-index:1045; width:360px; height:520px; max-height:calc(100vh - 100px);
-  background:#fff; border-radius:14px; box-shadow:0 12px 36px rgba(16,24,40,.25); display:flex; flex-direction:column; overflow:hidden; }
-.ck-dau { background:#0F52BA; color:#fff; padding:10px 8px 10px 14px; display:flex; align-items:center; gap:8px; }
-.ck-tt { font-size:12px; opacity:.85; }
-.ck-than { flex:1; overflow-y:auto; padding:12px; background:#f6f7f9; display:flex; flex-direction:column; gap:8px; }
-.ck-dong { display:flex; flex-direction:column; max-width:85%; }
-.ck-dong.phai { align-self:flex-end; align-items:flex-end; }
-.ck-dong.trai { align-self:flex-start; align-items:flex-start; }
-.ck-ten { font-size:11px; color:#6b7280; margin:0 4px 2px; }
-.ck-bong { padding:8px 12px; border-radius:14px; font-size:14px; white-space:pre-wrap; word-break:break-word; }
-.ck-bong.khach { background:#0F52BA; color:#fff; border-bottom-right-radius:4px; }
-.ck-bong.ai { background:#fff; border:1px solid #e5e7eb; border-bottom-left-radius:4px; }
-.ck-bong.nhan_vien { background:#e7f0ff; border:1px solid #c9dcff; border-bottom-left-radius:4px; }
-.ck-ht { align-self:center; font-size:12px; color:#6b7280; text-align:center; max-width:90%; }
-.ck-chan { padding:10px; border-top:1px solid #e5e7eb; }
-.ck-chan textarea { resize:none; }
-.ck-go { display:flex; gap:4px; padding:12px; }
-.ck-go span { width:6px; height:6px; border-radius:50%; background:#9ca3af; animation:ck-nhay 1s infinite; }
-.ck-go span:nth-child(2) { animation-delay:.15s; } .ck-go span:nth-child(3) { animation-delay:.3s; }
-@keyframes ck-nhay { 0%, 60%, 100% { opacity:.3 } 30% { opacity:1 } }
+.ck { position:fixed; right:16px; bottom:76px; z-index:1045; width:360px; height:540px; max-height:calc(100vh - 100px);
+  background:#fff; border-radius:12px; box-shadow:0 12px 36px rgba(16,24,40,.25); display:flex; flex-direction:column; overflow:hidden; }
+.ck-dau { display:flex; align-items:center; gap:10px; padding:8px 6px 8px 12px; border-bottom:1px solid #e4e6eb; box-shadow:0 1px 2px rgba(0,0,0,.05); }
+.ck-logo { position:relative; width:36px; height:36px; flex-shrink:0; border-radius:50%; background:#fff; border:1px solid #e4e6eb;
+  display:inline-flex; align-items:center; justify-content:center; }
+.ck-logo img { width:24px; height:24px; }
+.ck-logo.lon { width:60px; height:60px; }
+.ck-logo.lon img { width:40px; height:40px; }
+.ck-online { position:absolute; right:-1px; bottom:-1px; width:11px; height:11px; border-radius:50%; border:2px solid #fff; background:#adb5bd; }
+.ck-online.bat { background:#31a24c; }
+.ck-tt { font-size:12px; color:#65676b; }
+.ck-x { width:32px; height:32px; border:none; border-radius:50%; background:none; color:#0F52BA; font-size:16px; }
+.ck-x:hover { background:#f0f2f5; }
+/* #209: min-height:0 để khung tin tự cuộn, ô nhập luôn ở đáy */
+.ck-than { flex:1; min-height:0; overflow-y:auto; padding:12px; }
+.ck-gioi-thieu { text-align:center; padding:8px 0 16px; }
+.ck-chan { flex-shrink:0; padding:8px 8px 10px; }
+.ck-gap { display:block; width:100%; margin-bottom:8px; border:1px solid #c9dcff; background:#e7f0ff; color:#0F52BA; border-radius:18px;
+  padding:6px; font-size:14px; font-weight:600; }
+.ck-gap:hover { background:#d6e5ff; }
 @media (max-width: 575.98px) {
   .ck { right:0; bottom:0; width:100%; height:100%; max-height:none; border-radius:0; }
 }

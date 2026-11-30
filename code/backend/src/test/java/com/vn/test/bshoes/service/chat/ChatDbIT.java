@@ -207,20 +207,20 @@ class ChatDbIT {
     void troLyKhongKey() {
         ClaudeTroLyAi tl = new ClaudeTroLyAi("", "claude-haiku-5-5", null, null, null, null, null, null);
         LocalDateTime t = LocalDateTime.now();
-        List<ChatService.TinNhan> l = new ArrayList<>(List.of(new ChatService.TinNhan(1, "AI", null, "Chào bạn", t),
-                new ChatService.TinNhan(2, "KHACH", null, "hi", t)));
+        List<ChatService.TinNhan> l = new ArrayList<>(List.of(new ChatService.TinNhan(1, "AI", null, "Chào bạn", null, t),
+                new ChatService.TinNhan(2, "KHACH", null, "hi", null, t)));
         assertThat(tl.traLoi(l)).isEqualTo(ClaudeTroLyAi.CAU_CHUA_BAT);
-        l.add(new ChatService.TinNhan(3, "AI", null, ClaudeTroLyAi.CAU_CHUA_BAT, t));
-        l.add(new ChatService.TinNhan(4, "KHACH", null, "alo", t));
+        l.add(new ChatService.TinNhan(3, "AI", null, ClaudeTroLyAi.CAU_CHUA_BAT, null, t));
+        l.add(new ChatService.TinNhan(4, "KHACH", null, "alo", null, t));
         assertThat(tl.traLoi(l)).isNull();
 
         List<MessageParam> h = ClaudeTroLyAi.hoiThoai(List.of(
-                new ChatService.TinNhan(1, "AI", null, "Chào bạn", t),
-                new ChatService.TinNhan(2, "KHACH", null, "a", t),
-                new ChatService.TinNhan(3, "KHACH", null, "b", t),
-                new ChatService.TinNhan(4, "HE_THONG", null, "Nhân viên X đã tham gia", t),
-                new ChatService.TinNhan(5, "NHAN_VIEN", 'X' + "", "dạ", t),
-                new ChatService.TinNhan(6, "KHACH", null, "c", t)));
+                new ChatService.TinNhan(1, "AI", null, "Chào bạn", null, t),
+                new ChatService.TinNhan(2, "KHACH", null, "a", null, t),
+                new ChatService.TinNhan(3, "KHACH", null, "b", null, t),
+                new ChatService.TinNhan(4, "HE_THONG", null, "Nhân viên X đã tham gia", null, t),
+                new ChatService.TinNhan(5, "NHAN_VIEN", 'X' + "", "dạ", null, t),
+                new ChatService.TinNhan(6, "KHACH", null, "c", null, t)));
         assertThat(h).hasSize(3);
         assertThat(h.get(0).isUser()).isTrue();
         assertThat(h.get(0).asUser().content().string().orElse("")).isEqualTo("a\nb");
@@ -239,5 +239,58 @@ class ChatDbIT {
         assertThat(claude.chayCongCu("chinh_sach", JsonValue.from(Map.of()))).contains("phiShip");
         assertThat(claude.chayCongCu("khuyen_mai", JsonValue.from(Map.of()))).startsWith("[");
         assertThat(ClaudeTroLyAi.congCu()).extracting(x -> x.name()).containsExactly("tim_san_pham", "chinh_sach", "khuyen_mai");
+    }
+
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 'I', 'H', 'D', 'R'};
+
+    @Test
+    @DisplayName("#211 Ảnh: chỉ nhận JPG / PNG / WEBP ≤ 5 MB theo chữ ký file; lưu vào thư mục chat")
+    void luuAnh(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
+        ChatAnhService a = new ChatAnhService(tmp.toString());
+        String url = a.luu(PNG);
+        assertThat(url).startsWith("/api/uploads/chat/").endsWith(".png");
+        assertThat(java.nio.file.Files.exists(tmp.resolve("chat").resolve(url.substring(url.lastIndexOf('/') + 1)))).isTrue();
+        byte[] jpg = new byte[20]; jpg[0] = (byte) 0xFF; jpg[1] = (byte) 0xD8; jpg[2] = (byte) 0xFF;
+        assertThat(a.luu(jpg)).endsWith(".jpg");
+        byte[] webp = "RIFF0000WEBPVP8 ".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        assertThat(a.luu(webp)).endsWith(".webp");
+        assertThatThrownBy(() -> a.luu("<script>alert(1)</script>".getBytes())).hasMessageContaining("JPG, PNG hoặc WEBP");
+        byte[] to = new byte[(int) ChatAnhService.TOI_DA_BYTE + 1]; System.arraycopy(PNG, 0, to, 0, PNG.length);
+        assertThatThrownBy(() -> a.luu(to)).hasMessageContaining("5 MB");
+    }
+
+    @Test
+    @DisplayName("#211 Khách / nhân viên gửi ảnh: tin có ảnh, danh sách hiện [Ảnh]; thông tin khách cho cột bên phải")
+    void guiAnh() {
+        String k = khoa();
+        int id = chat.mo(k, null, null).id();
+        ChatService.TinNhan t = chat.khachGuiAnh(k, "/api/uploads/chat/a.png");
+        assertThat(t.anh()).isEqualTo("/api/uploads/chat/a.png");
+        assertThat(t.noiDung()).isEmpty();
+        assertThat(aiHen.hen).containsExactly(id);
+        assertThat(chat.danhSach(NV1, false).stream().filter(x -> x.id() == id).findFirst().orElseThrow().tinCuoi()).isEqualTo("[Ảnh]");
+        ChatService.TinNhan n = chat.nvGuiAnh(id, NV1, "/api/uploads/chat/b.jpg");
+        assertThat(n.nguoiGui()).isEqualTo("NHAN_VIEN");
+        assertThat(chat.cuoc(id).trangThai()).isEqualTo("NHAN_VIEN");   // gửi ảnh = tự nhận
+
+        ChatService.ChoNhanVien v = chat.tinChoNhanVien(id, 0, NV1);
+        assertThat(v.khach().coTaiKhoan()).isFalse();
+        assertThat(v.khach().ten()).isEqualTo("Khách #" + id);
+        assertThat(chat.tinChoNhanVien(id, v.tin().get(v.tin().size() - 1).id(), NV1).khach()).isNull();   // hỏi tin mới thì không gửi lại
+
+        int idKh = jdbc.queryForObject("SELECT TOP 1 id_khach_hang FROM khach_hang WHERE trang_thai_xoa = 0 AND so_dien_thoai IS NOT NULL ORDER BY id_khach_hang", Integer.class);
+        int id2 = chat.mo(khoa(), idKh, "Tên phiên").id();
+        ChatService.ThongTinKhach tk = chat.tinChoNhanVien(id2, 0, NV1).khach();
+        assertThat(tk.coTaiKhoan()).isTrue();
+        assertThat(tk.soDienThoai()).isNotBlank();
+        assertThat(tk.maKhachHang()).startsWith("KH");
+    }
+
+    @Test
+    @DisplayName("#211 Trợ lý AI biết khách gửi ảnh (không xem được ảnh)")
+    void aiBietAnh() {
+        LocalDateTime t = LocalDateTime.now();
+        List<MessageParam> h = ClaudeTroLyAi.hoiThoai(List.of(new ChatService.TinNhan(1, "KHACH", null, "", "/api/uploads/chat/a.png", t)));
+        assertThat(h.get(0).asUser().content().string().orElse("")).contains("gửi kèm một ảnh");
     }
 }

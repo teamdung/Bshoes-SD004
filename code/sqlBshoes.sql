@@ -5798,12 +5798,17 @@ CREATE TABLE tin_nhan
     nguoi_gui VARCHAR(10) NOT NULL,
     id_nhan_vien INT NULL,
     noi_dung NVARCHAR(2000) NOT NULL,
+    anh VARCHAR(300) NULL,                 /* #211: ảnh đính kèm (/api/uploads/chat/...) — tin chỉ có ảnh thì noi_dung = '' */
     thoi_gian DATETIME NOT NULL CONSTRAINT DF_tin_nhan_tg DEFAULT GETDATE(),
     CONSTRAINT PK_tin_nhan PRIMARY KEY (id_tin_nhan),
     CONSTRAINT FK_tin_nhan_ctc FOREIGN KEY (id_cuoc_tro_chuyen) REFERENCES cuoc_tro_chuyen(id_cuoc_tro_chuyen),
     CONSTRAINT FK_tin_nhan_nv FOREIGN KEY (id_nhan_vien) REFERENCES nhan_vien(id_nhan_vien),
     CONSTRAINT CK_tin_nhan_nguoi_gui CHECK (nguoi_gui IN ('KHACH', 'AI', 'NHAN_VIEN', 'HE_THONG'))
 );
+GO
+-- #211: DB tạo trước khi có cột ảnh
+IF COL_LENGTH('tin_nhan', 'anh') IS NULL
+    ALTER TABLE tin_nhan ADD anh VARCHAR(300) NULL;
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_tin_nhan_ctc')
     CREATE INDEX IX_tin_nhan_ctc ON tin_nhan (id_cuoc_tro_chuyen, id_tin_nhan);
