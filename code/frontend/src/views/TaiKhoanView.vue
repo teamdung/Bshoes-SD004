@@ -31,17 +31,24 @@ import ToastHost from '../components/ui/ToastHost.vue'
 import PasswordInput from '../components/ui/PasswordInput.vue'
 import XacThucEmail from '../components/ui/XacThucEmail.vue'
 import NganHangTheKhach from '../components/ui/NganHangTheKhach.vue'
+import TheQua from '../components/vong-quay/TheQua.vue'
+import { vongQuayKhachApi } from '../api/vongQuay'
 import ChonDiaChi from '../components/ui/ChonDiaChi.vue'
 import { loiHoSo, loiDoiMatKhau, loiDiaChi, dongDiaChi, loiServer, MAT_KHAU_TOI_THIEU } from '../utils/taiKhoan'
 
 const router = useRouter()
 const { customer, isAuthed, getToken, logout, capNhatTen, hetPhien } = useCustomerAuth()
+// #230: quà vòng quay may mắn của tôi
+const quaVq = ref([])
+async function taiQuaVq() { try { quaVq.value = await vongQuayKhachApi.qua(null, getToken()) } catch { quaVq.value = [] } }
+function capNhatQuaVq(l) { quaVq.value = quaVq.value.map(x => (x.id === l.id ? { ...x, ...l } : x)) }
 const { notify } = useToast()
 const { soLuong: soLuongGio } = useCart()   // #217: số sản phẩm trên nút Giỏ hàng
 
 const route = useRoute()
-const TABS = ['thong-tin', 'dia-chi', 'don-hang', 'yeu-thich', 'vi-voucher', 'diem', 'ngan-hang']   // #215: + Ngân hàng / Thẻ
+const TABS = ['thong-tin', 'dia-chi', 'don-hang', 'yeu-thich', 'vi-voucher', 'diem', 'qua', 'ngan-hang']   // #230: + Quà của tôi   // #215: + Ngân hàng / Thẻ
 const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'thong-tin')
+watch(() => tab.value, (t) => { if (t === 'qua') taiQuaVq() }, { immediate: true })
 // Link "Đơn hàng của tôi" / "Địa chỉ của tôi" ở header đổi ?tab= khi đang đứng ở /tai-khoan (UC-AD-36).
 watch(() => route.query.tab, (t) => { if (TABS.includes(t)) tab.value = t })
 const dangTai = ref(true)
@@ -313,6 +320,9 @@ onMounted(async () => {
         <button class="tk-tab" role="tab" :aria-selected="tab === 'diem'" :class="{ active: tab === 'diem' }" @click="tab = 'diem'">
           <i class="bi bi-coin"></i> Điểm thưởng ({{ diem ? diem.diem : 0 }})
         </button>
+ <button class="tk-tab" role="tab" :aria-selected="tab === 'qua'" :class="{ active: tab === 'qua' }" data-testid="tab-qua" @click="tab = 'qua'">
+          <i class="bi bi-gift"></i> Quà của tôi
+        </button>
         <button class="tk-tab" role="tab" :aria-selected="tab === 'ngan-hang'" :class="{ active: tab === 'ngan-hang' }" data-testid="tab-ngan-hang" @click="tab = 'ngan-hang'">
           <i class="bi bi-credit-card"></i> Ngân hàng / Thẻ
         </button>
@@ -388,6 +398,14 @@ onMounted(async () => {
       <!-- ===== Điểm thưởng (UC-AD-60) ===== -->
       <!-- ===== #215 Ngân hàng / Thẻ ===== -->
       <NganHangTheKhach v-else-if="tab === 'ngan-hang'" />
+      <div v-else-if="tab === 'qua'" data-testid="tk-qua">
+        <h6 class="fw-bold mb-1"><i class="bi bi-gift text-danger"></i> Quà vòng quay may mắn</h6>
+        <div class="small text-muted mb-3">Quà gắn với số điện thoại của tài khoản. Quà hiện vật: chọn đến cửa hàng lấy, gửi kèm đơn tiếp theo hoặc shop gửi ship.</div>
+        <div v-if="!quaVq.length" class="text-muted small py-4 text-center">Bạn chưa trúng quà nào — mua sắm để nhận lượt quay ở bong bóng "Quay thưởng Tết".</div>
+        <div v-else class="d-flex flex-column gap-2">
+          <TheQua v-for="l in quaVq" :key="l.id" :luot="l" :token="getToken() || ''" @doi="capNhatQuaVq" />
+        </div>
+      </div>
 
       <div v-else-if="tab === 'diem'">
         <div v-if="!diem" class="text-center text-muted py-5 card">Không tải được điểm thưởng.</div>

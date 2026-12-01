@@ -27,6 +27,14 @@ public class GioHangController {
     /** UC-MH-04 (setter: test dựng controller bằng constructor không phải đổi). */
     private com.vn.test.bshoes.service.BoomHangService boomHangService;
 
+    /** #230: quà vòng quay khách chọn "gửi kèm đơn tiếp theo" được gắn vào đơn online mới. */
+    private com.vn.test.bshoes.service.VongQuayService vongQuay;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setVongQuay(com.vn.test.bshoes.service.VongQuayService vongQuay) {
+        this.vongQuay = vongQuay;
+    }
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setBoomHangService(com.vn.test.bshoes.service.BoomHangService boomHangService) {
         this.boomHangService = boomHangService;
@@ -51,7 +59,12 @@ public class GioHangController {
                               @RequestBody CheckoutRequest req) {
         SessionRegistry.KhachSession s = sessions.getKhach(token);
         req.setIdKhachHang(s == null ? null : s.idKhachHang());
-        return hoaDonService.datHangOnline(req);
+        HoaDonDto don = hoaDonService.datHangOnline(req);
+        if (vongQuay != null && s != null && don != null && don.getId() != null) {
+            try { vongQuay.ganDonTiepTheo(s.idKhachHang(), don.getId()); }
+            catch (RuntimeException e) { org.slf4j.LoggerFactory.getLogger(getClass()).warn("Gắn quà vòng quay vào đơn {} lỗi: {}", don.getId(), e.toString()); }
+        }
+        return don;
     }
 
     /** Đơn của khách đang đăng nhập (tab Đơn hàng ở /tai-khoan, UC-MH-02); id khách lấy từ phiên. */

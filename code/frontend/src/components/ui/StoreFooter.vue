@@ -7,6 +7,7 @@ import { useChinhSach } from '../../composables/useChinhSach'
 import { camKetNgan, TRANG_CHINH_SACH } from '../../utils/chinhSach'
 import { CUA_HANG } from '../../config/cuaHang'
 import NutHoTro from './NutHoTro.vue'
+import BongBongSuKien from '../vong-quay/BongBongSuKien.vue'
 
 const { chinhSach } = useChinhSach()
 const camKet = computed(() => camKetNgan(chinhSach.value))
@@ -50,6 +51,7 @@ const link = ma => `/chinh-sach/${ma}`
     </div>
     <!-- UC-AD-61: nút hỗ trợ nổi — footer có ở mọi trang cửa hàng nên gắn ở đây -->
     <NutHoTro />
+    <BongBongSuKien />   <!-- #230: vòng quay may mắn, nổi trên nút Hỗ trợ -->
   </footer>
 </template>
 

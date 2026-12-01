@@ -49,7 +49,7 @@ onMounted(() => { if (sdt.value) tai() })
       <div v-if="!phieu" class="sec p-3 mb-3">
         <label class="lbl">Số điện thoại mua hàng</label>
         <div class="input-group input-group-sm" style="max-width:360px">
-          <input class="form-control" v-model="sdt" placeholder="09xxxxxxxx" @keyup.enter="tai">
+          <input class="form-control" v-model="sdt" placeholder="09xxxxxxxx" data-enter-rieng @keyup.enter="tai">
           <button class="btn btn-primary" :disabled="dangTai" @click="tai">
             <i class="bi bi-search"></i> {{ dangTai ? 'Đang tải...' : 'Xem' }}
           </button>

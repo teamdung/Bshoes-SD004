@@ -78,6 +78,8 @@ public final class ScreenPermissions {
             Map.entry("/api/nhat-ky-thao-tac", "he-thong"),
             Map.entry("/api/hoa-don-dien-tu", "lich-su"),
             Map.entry("/api/chat/nv", "chat"),             // #203
+            Map.entry("/api/vong-quay-ql", "phieu-giam-gia"),   // #230: quản lý vòng quay (nhóm Khuyến Mãi)
+            Map.entry("/api/vong-quay-quay", "hoa-don"),        // #230: quay / trao quà tại quầy
             Map.entry("/api/ca-lam", "lich-lam-viec")      // #226: ca mẫu, xếp lịch, doanh thu mọi ca (QL + Admin)
     );
 

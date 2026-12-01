@@ -64,7 +64,7 @@ onBeforeUnmount(() => clearInterval(dem))
       <div class="small text-success mb-1">{{ thongBao }} Mã có hiệu lực 10 phút.</div>
       <div class="d-flex gap-2 align-items-center flex-wrap">
         <input v-model="ma" class="form-control form-control-sm" style="max-width:140px" inputmode="numeric" maxlength="6"
-               placeholder="Mã 6 số" data-testid="xt-ma" @keyup.enter="xacNhan">
+               placeholder="Mã 6 số" data-testid="xt-ma" data-enter-rieng @keyup.enter="xacNhan">
         <button type="button" class="btn btn-sm btn-primary" :disabled="dangGui" data-testid="xt-xac-nhan" @click="xacNhan">Xác nhận</button>
         <button type="button" class="btn btn-sm btn-link p-0" :disabled="dangGui || choGuiLai > 0" @click="guiMa">
           {{ choGuiLai > 0 ? `Gửi lại sau ${choGuiLai}s` : 'Gửi lại mã' }}

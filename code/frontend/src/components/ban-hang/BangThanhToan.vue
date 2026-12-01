@@ -62,7 +62,7 @@ const showMenu = ref(false)
         </div>
         <template v-else>
           <div class="input-group input-group-sm mb-1">
-            <input class="form-control" v-model="pos.active.memberCode" placeholder="SĐT khách (để trống = khách lẻ)" @keyup.enter="emit('tim-hoi-vien')" />
+            <input class="form-control" v-model="pos.active.memberCode" placeholder="SĐT khách (để trống = khách lẻ)" data-enter-rieng @keyup.enter="emit('tim-hoi-vien')" />
             <button class="btn btn-white" @click="emit('tim-hoi-vien')">Tra cứu</button>
             <button class="btn btn-white" @click="emit('them-khach')" title="Thêm khách hàng mới"><i class="bi bi-person-plus"></i></button>
           </div>
