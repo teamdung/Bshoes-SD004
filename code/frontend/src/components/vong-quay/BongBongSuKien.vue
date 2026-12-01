@@ -88,7 +88,7 @@ function capNhat(l) {
     <div class="bb-the" :class="{ mo }">
       <button type="button" class="bb" data-testid="bong-bong-su-kien" :aria-expanded="mo" aria-label="Tết rộn ràng, quà ngập tràn — vòng quay may mắn" @click="batMo">
         <!-- hoa mai -->
-        <svg v-for="(h, k) in [{ x: 2, y: 6, s: 1 }, { x: 80, y: 62, s: .7 }]" :key="k" class="bb-mai" viewBox="-12 -12 24 24"
+        <svg v-for="(h, k) in [{ x: 2, y: 4, s: 1 }, { x: 80, y: 44, s: .7 }]" :key="k" class="bb-mai" viewBox="-12 -12 24 24"
              :style="{ left: h.x + '%', top: h.y + 'px', transform: `scale(${h.s})` }" aria-hidden="true">
           <ellipse v-for="g in 5" :key="g" rx="4.2" ry="6.5" cy="-6" fill="#FFD54F" stroke="#F9A825" stroke-width=".6" :transform="`rotate(${g * 72})`" />
           <circle r="3" fill="#FB8C00" /><circle r="1.2" fill="#B71C1C" />
@@ -161,30 +161,32 @@ function capNhat(l) {
 
 <style scoped>
 /* #232: thẻ nổi Tết — vòng quay nhỏ tự xoay, hoa mai, tên sự kiện */
-.bb-the { position:fixed; right:16px; bottom:84px; z-index:1040; }
-.bb { position:relative; width:128px; padding:10px 6px 8px; border:2px solid #FFD54F; border-radius:16px; overflow:hidden; cursor:pointer;
+.bb-the { position:fixed; right:16px; bottom:76px; z-index:1040; opacity:.55; transition:opacity .25s; }
+/* bình thường mờ để không che cửa hàng; rê chuột / bấm phím Tab / đang mở khung → hiện rõ */
+.bb-the:hover, .bb-the:focus-within, .bb-the.mo { opacity:1; }
+.bb { position:relative; width:100px; padding:6px 4px 6px; border:2px solid #FFD54F; border-radius:14px; overflow:hidden; cursor:pointer;
   background:radial-gradient(circle at 50% 30%, #EF5350 0%, #C62828 55%, #7F0000 100%); box-shadow:0 8px 22px rgba(127,0,0,.45);
   display:flex; flex-direction:column; align-items:center; gap:2px; transition:transform .2s; }
 .bb:hover { transform:translateY(-3px) scale(1.03); }
-.bb-banh { width:84px; height:84px; filter:drop-shadow(0 3px 6px rgba(0,0,0,.35)); position:relative; z-index:1; }
+.bb-banh { width:58px; height:58px; filter:drop-shadow(0 3px 6px rgba(0,0,0,.35)); position:relative; z-index:1; }
 .bb-xoay { animation:bb-quay 9s linear infinite; transform-origin:0 0; }
 .bb-the.mo .bb-xoay { animation-duration:3s; }
 @keyframes bb-quay { to { transform:rotate(360deg) } }
-.bb-ten1 { position:relative; z-index:1; font-weight:900; font-size:14px; letter-spacing:.5px; line-height:1.1; margin-top:2px;
+.bb-ten1 { position:relative; z-index:1; font-weight:900; font-size:10.5px; letter-spacing:.2px; line-height:1.1; margin-top:1px;
   background:linear-gradient(180deg, #FFF8E1, #FFD54F 55%, #FFA000); -webkit-background-clip:text; background-clip:text; color:transparent;
   filter:drop-shadow(0 1px 1px rgba(80,0,0,.6)); white-space:nowrap; }
-.bb-ten2 { position:relative; z-index:1; font-weight:800; font-size:11px; color:#7F0000; background:linear-gradient(90deg, #FFB300, #FFE082, #FFB300);
-  padding:2px 8px; border-radius:6px; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,.25); }
-.bb-mai { position:absolute; width:22px; height:22px; z-index:0; opacity:.95; animation:bb-lung 3.5s ease-in-out infinite; }
+.bb-ten2 { position:relative; z-index:1; font-weight:800; font-size:8.5px; color:#7F0000; background:linear-gradient(90deg, #FFB300, #FFE082, #FFB300);
+  padding:1px 5px; border-radius:6px; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,.25); }
+.bb-mai { position:absolute; width:16px; height:16px; z-index:0; opacity:.95; animation:bb-lung 3.5s ease-in-out infinite; }
 @keyframes bb-lung { 0%, 100% { rotate:-8deg } 50% { rotate:8deg } }
 .bb-lap { position:absolute; color:#FFF59D; font-size:10px; z-index:2; animation:bb-lap 1.8s ease-in-out infinite; }
-.bb-lap.lap1 { left:20px; top:34px; } .bb-lap.lap2 { right:14px; top:14px; animation-delay:.9s; }
+.bb-lap.lap1 { left:12px; top:26px; } .bb-lap.lap2 { right:10px; top:8px; animation-delay:.9s; }
 @keyframes bb-lap { 0%, 100% { opacity:.2; transform:scale(.6) } 50% { opacity:1; transform:scale(1.2) } }
-.bb-tat { position:absolute; top:-8px; right:-8px; z-index:3; width:24px; height:24px; border-radius:50%; border:2px solid #fff; background:#1F2A44; color:#fff;
-  font-size:11px; display:flex; align-items:center; justify-content:center; padding:0; box-shadow:0 2px 6px rgba(0,0,0,.35); }
+.bb-tat { position:absolute; top:-7px; right:-7px; z-index:3; width:20px; height:20px; border-radius:50%; border:2px solid #fff; background:#1F2A44; color:#fff;
+  font-size:9px; display:flex; align-items:center; justify-content:center; padding:0; box-shadow:0 2px 6px rgba(0,0,0,.35); }
 .bb-tat:hover { background:#000; }
 .bb-dau-ten { font-weight:900; font-size:16px; color:#FFE082; letter-spacing:.3px; }
-.bb-khung { position:fixed; right:160px; bottom:84px; z-index:1060; width:min(380px, calc(100vw - 32px)); max-height:calc(100vh - 160px); overflow:auto;
+.bb-khung { position:fixed; right:128px; bottom:76px; z-index:1060; width:min(380px, calc(100vw - 32px)); max-height:calc(100vh - 160px); overflow:auto;
   background:#fff; border-radius:16px; border:2px solid #FFD54F; }
 .bb-dau { position:sticky; top:0; z-index:1; background:linear-gradient(135deg, #C62828, #8E0000); color:#FFE082; padding:12px 40px 10px 14px; }
 .bb-dong { position:absolute; right:8px; top:8px; border:0; background:transparent; color:#FFE082; font-size:16px; }
@@ -193,8 +195,11 @@ function capNhat(l) {
 .bb-tien-do { height:8px; border-radius:999px; background:#FFECB3; overflow:hidden; }
 .bb-tien-do > span { display:block; height:100%; background:linear-gradient(90deg, #E53935, #FB8C00); }
 @media (max-width: 575.98px) {
-  .bb-the { right:12px; bottom:76px; } .bb { width:100px; } .bb-banh { width:64px; height:64px; }
-  .bb-ten1 { font-size:11px; } .bb-ten2 { font-size:9px; padding:1px 5px; }
+  /* điện thoại: chỉ còn vòng quay tròn 48px, bằng nút Hỗ trợ */
+  .bb-the { right:12px; bottom:72px; }
+  .bb { width:48px; height:48px; padding:0; border-radius:50%; justify-content:center; }
+  .bb-banh { width:44px; height:44px; }
+  .bb-ten1, .bb-ten2, .bb-mai, .bb-lap { display:none; }
   .bb-khung { right:16px; bottom:16px; max-height:calc(100vh - 32px); }
 }
 </style>
