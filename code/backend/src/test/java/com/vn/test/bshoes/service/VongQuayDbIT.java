@@ -145,4 +145,18 @@ class VongQuayDbIT {
         assertThat(vq.capNhatGui(giay.id(), VongQuayService.DA_GUI, null, "NV").trangThaiNhan()).isEqualTo(VongQuayService.DA_GUI);
         assertThat(vq.capNhatGui(giay.id(), VongQuayService.DA_NHAN, null, "NV").trangThaiNhan()).isEqualTo(VongQuayService.DA_NHAN);
     }
+
+    @Test
+    @DisplayName("#233 Xác suất theo %: lưu cả bảng phải tổng đúng 100%; sửa quà không gửi xác suất thì giữ nguyên; quà mới 0%")
+    void tiLePhanTram() {
+        assertThatThrownBy(() -> vq.luuTiLe(java.util.Map.of(quaVoucher, 5000))).hasMessageContaining("50,5%").hasMessageContaining("đúng 100%");
+        assertThatThrownBy(() -> vq.luuTiLe(java.util.Map.of(quaVoucher, 12000))).hasMessageContaining("từ 0% đến 100%");
+        var ds = vq.luuTiLe(java.util.Map.of(quaVoucher, 6050, quaGiay, 3900, quaKhong, 50));
+        assertThat(ds).extracting(VongQuayService.Qua::tiLe).containsExactly(6050, 3900, 50);
+        var sua = vq.luuQua(quaGiay, "Giày mới", "HIEN_VAT", null, null, null, null, 1, "#123456", 2, true);
+        assertThat(sua.tiLe()).isEqualTo(3900);
+        assertThat(sua.ten()).isEqualTo("Giày mới");
+        var moi = vq.luuQua(null, "Mũ", "HIEN_VAT", null, null, null, null, 10, null, 9, true);
+        assertThat(moi.tiLe()).isZero();
+    }
 }

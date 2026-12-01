@@ -18,6 +18,7 @@ export const vongQuayQlApi = {
   luuChuongTrinh: (body) => http.put('/vong-quay-ql/chuong-trinh', body).then(d),
   themQua: (body) => http.post('/vong-quay-ql/qua', body).then(d),
   suaQua: (id, body) => http.put(`/vong-quay-ql/qua/${id}`, body).then(d),
+  luuTiLe: (tiLe) => http.put('/vong-quay-ql/ti-le', { tiLe }).then(d),   // #233: { idQua: phần vạn }
   luot: (params) => http.get('/vong-quay-ql/luot', { params }).then(d),
   gui: (id, trangThai, maVanDon) => http.post(`/vong-quay-ql/luot/${id}/gui`, { trangThai, maVanDon }).then(d),
   trao: (maNhan, soDienThoai) => http.post('/vong-quay-ql/trao', { maNhan, soDienThoai }).then(d),

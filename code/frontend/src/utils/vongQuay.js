@@ -61,3 +61,17 @@ export function sdtSach(s) {
   return d
 }
 export const sdtHopLe = (s) => /^0\d{9}$/.test(sdtSach(s))
+
+// #233: xác suất ô quà lưu theo phần vạn (30% = 3000; tổng các ô đang bật = 10000).
+/** Phần vạn → % (số). */
+export const phanTramTuPhanVan = (pv) => (Number(pv) || 0) / 100
+/** Ô nhập % ('0,5' / '12.25' / 30) → phần vạn (làm tròn 0,01%); không hợp lệ → null. */
+export function phanVanTuPhanTram(v) {
+  const s = String(v ?? '').trim().replace(',', '.')
+  if (s === '') return 0
+  const n = Number(s)
+  if (!Number.isFinite(n) || n < 0 || n > 100) return null
+  return Math.round(n * 100)
+}
+/** Hiển thị %: 35.71 → '35,71', 30 → '30'. */
+export const hienPhanTram = (pt) => (Math.round((Number(pt) || 0) * 100) / 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 })

@@ -166,14 +166,16 @@ public class VongQuayService {
         String t = ten == null ? "" : ten.trim();
         if (t.isEmpty() || t.length() > 100) throw new IllegalArgumentException("Tên quà 1–100 ký tự.");
         if (!List.of(VOUCHER_TIEN, VOUCHER_PHAN_TRAM, HIEN_VAT, KHONG_TRUNG).contains(loai)) throw new IllegalArgumentException("Loại quà không hợp lệ.");
-        if (tiLe == null || tiLe < 0 || tiLe > 1000) throw new IllegalArgumentException("Tỉ lệ từ 0 đến 1000.");
+        // #233: tiLe = xác suất theo phần vạn (30% = 3000). Sửa quà không gửi tiLe → giữ nguyên; quà mới mặc định 0%
+        // (đặt xác suất cả bảng bằng luuTiLe, tổng phải đúng 100%).
+        if (tiLe != null && (tiLe < 0 || tiLe > 10000)) throw new IllegalArgumentException("Xác suất từ 0% đến 100%.");
         if (VOUCHER_TIEN.equals(loai) && (giaTri == null || giaTri.compareTo(BigDecimal.valueOf(1000)) < 0)) throw new IllegalArgumentException("Voucher tiền: nhập số tiền giảm (≥ 1.000đ).");
         if (VOUCHER_PHAN_TRAM.equals(loai) && (giaTri == null || giaTri.signum() <= 0 || giaTri.compareTo(BigDecimal.valueOf(100)) > 0)) throw new IllegalArgumentException("Voucher %: nhập % giảm từ 1 đến 100.");
         if (soLuong != null && soLuong < 0) throw new IllegalArgumentException("Số lượng không âm.");
         if (mau != null && !mau.isBlank() && !mau.matches("#[0-9A-Fa-f]{6}")) throw new IllegalArgumentException("Màu dạng #RRGGBB.");
         boolean laVoucher = loai.startsWith("VOUCHER");
         Object[] ts = {t, loai, laVoucher ? giaTri : null, VOUCHER_PHAN_TRAM.equals(loai) ? giamToiDa : null, laVoucher ? donToiThieu : null,
-                tiLe, soLuong, mau == null || mau.isBlank() ? null : mau, thuTu == null ? 0 : thuTu, trangThai == null || trangThai};
+                tiLe == null ? 0 : tiLe, soLuong, mau == null || mau.isBlank() ? null : mau, thuTu == null ? 0 : thuTu, trangThai == null || trangThai};
         if (id == null) {
             jdbc.update("INSERT INTO vong_quay_qua (ten, loai, gia_tri, giam_toi_da, don_toi_thieu, ti_le, so_luong, mau, thu_tu, trang_thai, id_vong_quay) "
                     + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", append(ts, ct.id()));
@@ -181,11 +183,36 @@ public class VongQuayService {
         } else {
             Integer daTrung = jdbc.queryForObject("SELECT da_trung FROM vong_quay_qua WHERE id_qua = ?", Integer.class, id);
             if (soLuong != null && daTrung != null && soLuong < daTrung) throw new IllegalArgumentException("Số lượng không nhỏ hơn số đã trúng (" + daTrung + ").");
+            if (tiLe == null) ts[5] = jdbc.queryForObject("SELECT ti_le FROM vong_quay_qua WHERE id_qua = ?", Integer.class, id);
             if (jdbc.update("UPDATE vong_quay_qua SET ten = ?, loai = ?, gia_tri = ?, giam_toi_da = ?, don_toi_thieu = ?, ti_le = ?, so_luong = ?, mau = ?, "
                     + "thu_tu = ?, trang_thai = ? WHERE id_qua = ?", append(ts, id)) == 0) throw new IllegalArgumentException("Quà không tồn tại.");
         }
         int idQua = id;
         return danhSachQua(ct.id()).stream().filter(q -> q.id() == idQua).findFirst().orElseThrow();
+    }
+
+    /** #233: lưu xác suất (phần vạn) cho nhiều ô cùng lúc; tổng các ô đang bật sau khi lưu phải đúng 10000 (100%). */
+    @Transactional
+    public List<Qua> luuTiLe(Map<Integer, Integer> tiLe) {
+        ChuongTrinh ct = chuongTrinh(homNay());
+        if (tiLe == null || tiLe.isEmpty()) throw new IllegalArgumentException("Chưa có xác suất nào.");
+        Map<Integer, Qua> theoId = new LinkedHashMap<>();
+        for (Qua q : danhSachQua(ct.id())) theoId.put(q.id(), q);
+        int tong = 0;
+        for (Qua q : theoId.values()) {
+            Integer moi = tiLe.get(q.id());
+            int v = moi == null ? q.tiLe() : moi;
+            if (v < 0 || v > 10000) throw new IllegalArgumentException("Xác suất " + q.ten() + " phải từ 0% đến 100%.");
+            if (q.trangThai()) tong += v;
+        }
+        for (Integer id : tiLe.keySet()) if (!theoId.containsKey(id)) throw new IllegalArgumentException("Quà " + id + " không thuộc chương trình.");
+        if (tong != 10000) {
+            BigDecimal pt = BigDecimal.valueOf(tong).divide(BigDecimal.valueOf(100));
+            throw new IllegalArgumentException("Tổng xác suất các ô đang bật là " + pt.stripTrailingZeros().toPlainString().replace('.', ',')
+                    + "% — phải đúng 100%.");
+        }
+        tiLe.forEach((id, v) -> jdbc.update("UPDATE vong_quay_qua SET ti_le = ? WHERE id_qua = ?", v, id));
+        return danhSachQua(ct.id());
     }
 
     private static Object[] append(Object[] a, Object x) {

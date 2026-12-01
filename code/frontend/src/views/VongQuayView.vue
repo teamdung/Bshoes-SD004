@@ -11,7 +11,7 @@ import { usePhanTrang } from '../composables/usePhanTrang'
 import { useToast } from '../composables/useToast'
 import { vongQuayQlApi } from '../api/vongQuay'
 import { vnd } from '../utils/format'
-import { LOAI_QUA, TRANG_THAI_NHAN, mauO } from '../utils/vongQuay'
+import { LOAI_QUA, TRANG_THAI_NHAN, mauO, phanTramTuPhanVan, phanVanTuPhanTram, hienPhanTram } from '../utils/vongQuay'
 
 const { notify } = useToast()
 const tab = ref('luot')
@@ -19,11 +19,25 @@ const ct = ref(null)
 const dsQua = ref([])
 const tongKet = ref({})
 async function taiCt() {
-  try { const r = await vongQuayQlApi.chuongTrinh(); ct.value = { ...r.chuongTrinh }; dsQua.value = r.qua; tongKet.value = r.tongKet }
+  try { const r = await vongQuayQlApi.chuongTrinh(); ct.value = { ...r.chuongTrinh }; dsQua.value = r.qua; tongKet.value = r.tongKet; datLaiTiLe() }
   catch (e) { notify(e?.response?.data?.message || 'Không tải được chương trình', 'warning') }
 }
-const tongTiLe = computed(() => dsQua.value.filter(q => q.trangThai).reduce((t, q) => t + q.tiLe, 0))
-const phanTram = (q) => (q.trangThai && tongTiLe.value ? Math.round(q.tiLe / tongTiLe.value * 1000) / 10 : 0)
+// #233: xác suất nhập thẳng % (lưu phần vạn); tổng các ô đang bật phải đúng 100% mới lưu được
+const tiLeNhap = ref({})
+function datLaiTiLe() { tiLeNhap.value = Object.fromEntries(dsQua.value.map(q => [q.id, hienPhanTram(phanTramTuPhanVan(q.tiLe))])) }
+const tiLeLoi = computed(() => dsQua.value.some(q => phanVanTuPhanTram(tiLeNhap.value[q.id]) == null))
+const tongPhanVan = computed(() => dsQua.value.filter(q => q.trangThai).reduce((t, q) => t + (phanVanTuPhanTram(tiLeNhap.value[q.id]) || 0), 0))
+const daDoiTiLe = computed(() => dsQua.value.some(q => phanVanTuPhanTram(tiLeNhap.value[q.id]) !== q.tiLe))
+const dangLuuTiLe = ref(false)
+async function luuTiLe() {
+  if (tiLeLoi.value) { notify('Xác suất mỗi ô từ 0 đến 100%', 'warning'); return }
+  if (tongPhanVan.value !== 10000) { notify(`Tổng xác suất đang là ${hienPhanTram(tongPhanVan.value / 100)}% — phải đúng 100%`, 'warning'); return }
+  dangLuuTiLe.value = true
+  try {
+    dsQua.value = await vongQuayQlApi.luuTiLe(Object.fromEntries(dsQua.value.map(q => [q.id, phanVanTuPhanTram(tiLeNhap.value[q.id])])))
+    datLaiTiLe(); notify('Đã lưu xác suất', 'success')
+  } catch (e) { notify(e?.response?.data?.message || 'Không lưu được xác suất', 'warning') } finally { dangLuuTiLe.value = false }
+}
 const oXemThu = computed(() => dsQua.value.filter(q => q.trangThai).map(q => ({ id: q.id, ten: q.ten, loai: q.loai, mau: q.mau })))
 const ngay = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '')
 const gio = (iso) => (iso ? new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '')
@@ -74,12 +88,13 @@ async function luuCt() {
 const fQua = ref(null)
 function moQua(q) {
   fQua.value = q ? { ...q, giaTri: q.giaTri == null ? '' : Number(q.giaTri), giamToiDa: q.giamToiDa == null ? '' : Number(q.giamToiDa), donToiThieu: q.donToiThieu == null ? '' : Number(q.donToiThieu), soLuong: q.soLuong ?? '' }
-    : { id: null, ten: '', loai: 'VOUCHER_TIEN', giaTri: '', giamToiDa: '', donToiThieu: '', tiLe: 10, soLuong: '', mau: '#E53935', thuTu: dsQua.value.length + 1, trangThai: true }
+    : { id: null, ten: '', loai: 'VOUCHER_TIEN', giaTri: '', giamToiDa: '', donToiThieu: '', soLuong: '', mau: '#E53935', thuTu: dsQua.value.length + 1, trangThai: true }
 }
 async function luuQua() {
   const f = fQua.value
   const so = (v) => (v === '' || v == null ? null : Number(v))
-  const body = { ten: f.ten, loai: f.loai, giaTri: so(f.giaTri), giamToiDa: so(f.giamToiDa), donToiThieu: so(f.donToiThieu), tiLe: Number(f.tiLe),
+  // #233: không gửi xác suất — quà mới 0%, quà cũ giữ nguyên; đặt xác suất ở bảng
+  const body = { ten: f.ten, loai: f.loai, giaTri: so(f.giaTri), giamToiDa: so(f.giamToiDa), donToiThieu: so(f.donToiThieu),
     soLuong: so(f.soLuong), mau: f.mau, thuTu: Number(f.thuTu) || 0, trangThai: f.trangThai }
   try {
     if (f.id) await vongQuayQlApi.suaQua(f.id, body); else await vongQuayQlApi.themQua(body)
@@ -177,7 +192,7 @@ onMounted(() => { taiCt(); taiLuot() })
       </div>
       <div class="col-lg-7"><div class="card"><div class="card-body">
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <h6 class="fw-bold mb-0">Ô quà <span class="small text-muted fw-normal">(tổng tỉ lệ {{ tongTiLe }} = 100%)</span></h6>
+          <h6 class="fw-bold mb-0">Ô quà <span class="small text-muted fw-normal">(xác suất các ô đang bật cộng lại phải đúng 100%)</span></h6>
           <button class="btn btn-sm btn-outline-primary" data-testid="vq-them-qua" @click="moQua(null)"><i class="bi bi-plus-lg"></i> Thêm quà</button>
         </div>
         <table class="table table-sm align-middle mb-0" data-testid="vq-bang-qua">
@@ -187,13 +202,23 @@ onMounted(() => { taiCt(); taiLuot() })
               <td><span class="vq-mau" :style="{ background: mauO(q, i) }"></span></td>
               <td><div class="fw-semibold">{{ q.ten }}</div><div class="text-muted">{{ LOAI_QUA[q.loai] }}{{ q.trangThai ? '' : ' · tắt' }}</div></td>
               <td>{{ giaTriQua(q) }}<div v-if="q.donToiThieu" class="text-muted">đơn từ {{ vnd(q.donToiThieu) }}</div></td>
-              <td class="text-end fw-semibold">{{ phanTram(q) }}%</td>
+              <td class="text-end">
+                <div class="input-group input-group-sm vq-pt ms-auto"><input v-model="tiLeNhap[q.id]" class="form-control text-end" inputmode="decimal"
+                  :class="{ 'is-invalid': phanVanTuPhanTram(tiLeNhap[q.id]) == null }" :data-testid="'vq-pt-' + q.id"><span class="input-group-text">%</span></div>
+              </td>
               <td class="text-end">{{ q.daTrung }} / {{ q.soLuong ?? '∞' }}</td>
               <td class="text-end"><button class="btn btn-sm btn-outline-secondary" @click="moQua(q)"><i class="bi bi-pencil"></i></button></td>
             </tr>
           </tbody>
         </table>
-        <div class="small text-muted mt-2">Xác suất = tỉ lệ ô / tổng tỉ lệ các ô đang bật. Ô hết số lượng không ra nữa (xác suất chia lại cho các ô còn quà).</div>
+        <div class="d-flex align-items-center gap-2 flex-wrap mt-2" data-testid="vq-tong-pt">
+          <span class="fw-semibold">Tổng (ô đang bật):</span>
+          <span class="badge fs-6" :class="tongPhanVan === 10000 ? 'text-bg-success' : 'text-bg-danger'">{{ hienPhanTram(tongPhanVan / 100) }}%</span>
+          <span v-if="tongPhanVan !== 10000" class="small text-danger">{{ tongPhanVan < 10000 ? 'còn thiếu' : 'thừa' }} {{ hienPhanTram(Math.abs(10000 - tongPhanVan) / 100) }}%</span>
+          <button class="btn btn-sm btn-primary ms-auto" :disabled="!daDoiTiLe || tongPhanVan !== 10000 || tiLeLoi || dangLuuTiLe" data-testid="vq-luu-pt" @click="luuTiLe">Lưu xác suất</button>
+          <button v-if="daDoiTiLe" class="btn btn-sm btn-outline-secondary" @click="datLaiTiLe">Hoàn tác</button>
+        </div>
+        <div class="small text-muted mt-2">Nhập % cho từng ô (được dùng số lẻ, vd 0,5). Ô đang tắt không tính vào tổng. Ô hết số lượng thì không ra nữa — xác suất của nó chia đều theo tỉ lệ cho các ô còn quà.</div>
       </div></div></div>
     </div>
 
@@ -203,8 +228,7 @@ onMounted(() => { taiCt(); taiLuot() })
         <div class="col-4"><label class="form-label small mb-1">Màu ô</label><input v-model="fQua.mau" type="color" class="form-control form-control-sm form-control-color w-100"></div>
         <div class="col-6"><label class="form-label small mb-1">Loại</label>
           <select v-model="fQua.loai" class="form-select form-select-sm"><option v-for="(t, k) in LOAI_QUA" :key="k" :value="k">{{ t }}</option></select></div>
-        <div class="col-3"><label class="form-label small mb-1">Tỉ lệ</label><input v-model.number="fQua.tiLe" type="number" min="0" class="form-control form-control-sm"></div>
-        <div class="col-3"><label class="form-label small mb-1">Số lượng</label><input v-model="fQua.soLuong" type="number" min="0" class="form-control form-control-sm" placeholder="∞"></div>
+        <div class="col-6"><label class="form-label small mb-1">Số lượng</label><input v-model="fQua.soLuong" type="number" min="0" class="form-control form-control-sm" placeholder="∞"></div>
         <template v-if="fQua.loai.startsWith('VOUCHER')">
           <div class="col-4"><label class="form-label small mb-1">{{ fQua.loai === 'VOUCHER_TIEN' ? 'Giảm (₫)' : 'Giảm (%)' }}</label><input v-model="fQua.giaTri" type="number" min="0" class="form-control form-control-sm"></div>
           <div v-if="fQua.loai === 'VOUCHER_PHAN_TRAM'" class="col-4"><label class="form-label small mb-1">Giảm tối đa (₫)</label><input v-model="fQua.giamToiDa" type="number" min="0" class="form-control form-control-sm"></div>
@@ -212,6 +236,7 @@ onMounted(() => { taiCt(); taiLuot() })
         </template>
         <div class="col-6"><label class="form-label small mb-1">Thứ tự trên vòng</label><input v-model.number="fQua.thuTu" type="number" class="form-control form-control-sm"></div>
         <div class="col-6 d-flex align-items-end"><div class="form-check form-switch"><input id="vq-q-bat" v-model="fQua.trangThai" class="form-check-input" type="checkbox"><label for="vq-q-bat" class="form-check-label small">Hiện trên vòng quay</label></div></div>
+        <div class="col-12 small text-muted">Xác suất trúng đặt ở cột % trong bảng ô quà{{ fQua.id ? '' : ' — quà mới bắt đầu 0%, nhớ chỉnh lại để tổng đúng 100%' }}.</div>
       </div>
       <template #footer>
         <button class="btn btn-secondary btn-sm" @click="fQua = null">Hủy</button>
@@ -224,4 +249,5 @@ onMounted(() => { taiCt(); taiLuot() })
 <style scoped>
 .vq-so { font-size:24px; font-weight:800; }
 .vq-mau { display:inline-block; width:16px; height:16px; border-radius:4px; }
+.vq-pt { width:110px; }
 </style>

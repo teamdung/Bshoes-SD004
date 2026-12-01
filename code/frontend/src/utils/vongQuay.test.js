@@ -29,3 +29,18 @@ describe('#230 vòng quay', () => {
     expect(sdtHopLe('12345')).toBe(false)
   })
 })
+
+import { phanTramTuPhanVan, phanVanTuPhanTram, hienPhanTram } from './vongQuay'
+describe('#233 xác suất %', () => {
+  it('quy đổi % ⇄ phần vạn', () => {
+    expect(phanTramTuPhanVan(3571)).toBe(35.71)
+    expect(phanVanTuPhanTram('0,5')).toBe(50)
+    expect(phanVanTuPhanTram('12.25')).toBe(1225)
+    expect(phanVanTuPhanTram(30)).toBe(3000)
+    expect(phanVanTuPhanTram('')).toBe(0)
+    expect(phanVanTuPhanTram('101')).toBeNull()
+    expect(phanVanTuPhanTram('abc')).toBeNull()
+    expect(hienPhanTram(35.71)).toBe('35,71')
+    expect(hienPhanTram(30)).toBe('30')
+  })
+})

@@ -157,6 +157,15 @@ public class VongQuayController {
         return vq.luuQua(id, r.ten(), r.loai(), r.giaTri(), r.giamToiDa(), r.donToiThieu(), r.tiLe(), r.soLuong(), r.mau(), r.thuTu(), r.trangThai());
     }
 
+    /** #233: xác suất cả bảng (phần vạn), tổng các ô đang bật phải đúng 100%. */
+    public record TiLeRequest(Map<Integer, Integer> tiLe) {
+    }
+
+    @PutMapping("/api/vong-quay-ql/ti-le")
+    public List<VongQuayService.Qua> luuTiLe(@RequestBody TiLeRequest r) {
+        return vq.luuTiLe(r.tiLe());
+    }
+
     @GetMapping("/api/vong-quay-ql/luot")
     public List<VongQuayService.Luot> luot(@RequestParam(required = false) String q, @RequestParam(required = false) String loai,
                                            @RequestParam(required = false) Integer trangThaiNhan) {

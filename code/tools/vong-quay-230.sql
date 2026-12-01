@@ -37,7 +37,7 @@ CREATE TABLE vong_quay_qua
     gia_tri DECIMAL(19,2) NULL,             -- voucher: số tiền / số %
     giam_toi_da DECIMAL(19,2) NULL,         -- voucher %: giảm tối đa
     don_toi_thieu DECIMAL(19,2) NULL,       -- voucher: đơn tối thiểu
-    ti_le INT NOT NULL,                     -- trọng số (tổng các ô = 100% xác suất)
+    ti_le INT NOT NULL,                     -- #233: xác suất theo phần vạn (30% = 3000), tổng các ô đang bật = 10000
     so_luong INT NULL,                      -- NULL = không giới hạn
     da_trung INT NOT NULL CONSTRAINT DF_vqq_da_trung DEFAULT 0,
     mau VARCHAR(10) NULL,                   -- màu ô trên vòng quay
@@ -99,17 +99,32 @@ BEGIN
             '2026-12-01', '2027-02-20', 3000000, '2027-03-31', N'Hệ thống');
     DECLARE @vq INT = SCOPE_IDENTITY();
     INSERT INTO vong_quay_qua (id_vong_quay, ten, loai, gia_tri, giam_toi_da, don_toi_thieu, ti_le, so_luong, mau, thu_tu) VALUES
-    (@vq, N'Voucher 50.000đ', 'VOUCHER_TIEN', 50000, NULL, 300000, 30, NULL, '#E53935', 1),
-    (@vq, N'Tất / vớ BShoes', 'HIEN_VAT', NULL, NULL, NULL, 12, 100, '#FB8C00', 2),
-    (@vq, N'Voucher 100.000đ', 'VOUCHER_TIEN', 100000, NULL, 500000, 15, NULL, '#FDD835', 3),
-    (@vq, N'Chúc may mắn lần sau', 'KHONG_TRUNG', NULL, NULL, NULL, 17, NULL, '#90A4AE', 4),
-    (@vq, N'Voucher giảm 10%', 'VOUCHER_PHAN_TRAM', 10, 200000, NULL, 15, NULL, '#43A047', 5),
-    (@vq, N'Móc khóa giày', 'HIEN_VAT', NULL, NULL, NULL, 10, 100, '#1E88E5', 6),
-    (@vq, N'Đôi giày bất kỳ ≤ 2 triệu', 'HIEN_VAT', NULL, NULL, NULL, 1, 5, '#8E24AA', 7);
+    (@vq, N'Voucher 50.000đ', 'VOUCHER_TIEN', 50000, NULL, 300000, 3000, NULL, '#E53935', 1),
+    (@vq, N'Tất / vớ BShoes', 'HIEN_VAT', NULL, NULL, NULL, 1200, 100, '#FB8C00', 2),
+    (@vq, N'Voucher 100.000đ', 'VOUCHER_TIEN', 100000, NULL, 500000, 1500, NULL, '#FDD835', 3),
+    (@vq, N'Chúc may mắn lần sau', 'KHONG_TRUNG', NULL, NULL, NULL, 1700, NULL, '#90A4AE', 4),
+    (@vq, N'Voucher giảm 10%', 'VOUCHER_PHAN_TRAM', 10, 200000, NULL, 1500, NULL, '#43A047', 5),
+    (@vq, N'Móc khóa giày', 'HIEN_VAT', NULL, NULL, NULL, 1000, 100, '#1E88E5', 6),
+    (@vq, N'Đôi giày bất kỳ ≤ 2 triệu', 'HIEN_VAT', NULL, NULL, NULL, 100, 5, '#8E24AA', 7);
 END
 GO
 /* #232: tên sự kiện "Tết rộn ràng, quà ngập tràn" (CSDL đã chạy bản cũ) */
 UPDATE vong_quay SET ten = N'Tết rộn ràng, quà ngập tràn',
     mo_ta = N'Vòng quay may mắn Tết Đinh Mùi — mua sắm từ 01/12, mỗi 3.000.000đ được 1 lượt quay nhận voucher, giày và quà tặng.'
 WHERE ten = N'Vòng quay may mắn Tết Đinh Mùi';
+GO
+/* #233: tỉ lệ quà = xác suất theo PHẦN VẠN (30% = 3000; tổng các ô đang bật = 10000). CSDL đã chạy bản cũ (trọng số, tổng ≤ 1000)
+   → quy đổi sang phần vạn giữ nguyên xác suất; phần dư làm tròn cộng vào ô lớn nhất. */
+DECLARE @vq INT, @s INT;
+DECLARE c_vq CURSOR LOCAL FOR
+    SELECT id_vong_quay, SUM(ti_le) FROM vong_quay_qua WHERE trang_thai = 1 GROUP BY id_vong_quay HAVING SUM(ti_le) BETWEEN 1 AND 1000;
+OPEN c_vq; FETCH NEXT FROM c_vq INTO @vq, @s;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    UPDATE vong_quay_qua SET ti_le = ROUND(ti_le * 10000.0 / @s, 0) WHERE id_vong_quay = @vq;
+    UPDATE vong_quay_qua SET ti_le = ti_le + (10000 - (SELECT SUM(ti_le) FROM vong_quay_qua WHERE id_vong_quay = @vq AND trang_thai = 1))
+    WHERE id_qua = (SELECT TOP 1 id_qua FROM vong_quay_qua WHERE id_vong_quay = @vq AND trang_thai = 1 ORDER BY ti_le DESC, id_qua);
+    FETCH NEXT FROM c_vq INTO @vq, @s;
+END
+CLOSE c_vq; DEALLOCATE c_vq;
 GO
