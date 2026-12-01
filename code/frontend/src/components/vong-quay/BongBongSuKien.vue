@@ -31,7 +31,15 @@ onMounted(async () => {
     if (r.sdtCuaToi) sdt.value = r.sdtCuaToi
   } catch { ct.value = null }
 })
-const hien = computed(() => !!ct.value?.dangDienRa)
+// #232: nút ✕ tắt thẻ nổi trong phiên duyệt web (sessionStorage; lỗi lưu trữ thì chỉ ẩn tạm)
+const KHOA_TAT = 'bshoes_vq_tat'
+const daTat = ref((() => { try { return sessionStorage.getItem(KHOA_TAT) === '1' } catch { return false } })())
+function tatThe() {
+  daTat.value = true; mo.value = false
+  try { sessionStorage.setItem(KHOA_TAT, '1') } catch { /* chỉ ẩn trong lần xem này */ }
+}
+const hien = computed(() => !!ct.value?.dangDienRa && !daTat.value)
+const MAU_LAT = ['#E53935', '#FFD54F', '#C62828', '#FFB300', '#E53935', '#FFD54F', '#C62828', '#FFB300']
 const tienDo = computed(() => {
   if (!tt.value) return 0
   const n = Number(ct.value.nguong), m = Number(tt.value.daMua)
@@ -77,14 +85,37 @@ function capNhat(l) {
 
 <template>
   <template v-if="hien">
-    <button type="button" class="bb" :class="{ mo }" data-testid="bong-bong-su-kien" :aria-expanded="mo" aria-label="Vòng quay may mắn Tết" @click="batMo">
-      <span class="bb-ic"><i class="bi" :class="mo ? 'bi-x-lg' : 'bi-gift-fill'"></i></span>
-      <span class="bb-chu">Quay thưởng Tết</span>
-    </button>
+    <div class="bb-the" :class="{ mo }">
+      <button type="button" class="bb" data-testid="bong-bong-su-kien" :aria-expanded="mo" aria-label="Tết rộn ràng, quà ngập tràn — vòng quay may mắn" @click="batMo">
+        <!-- hoa mai -->
+        <svg v-for="(h, k) in [{ x: 2, y: 6, s: 1 }, { x: 80, y: 62, s: .7 }]" :key="k" class="bb-mai" viewBox="-12 -12 24 24"
+             :style="{ left: h.x + '%', top: h.y + 'px', transform: `scale(${h.s})` }" aria-hidden="true">
+          <ellipse v-for="g in 5" :key="g" rx="4.2" ry="6.5" cy="-6" fill="#FFD54F" stroke="#F9A825" stroke-width=".6" :transform="`rotate(${g * 72})`" />
+          <circle r="3" fill="#FB8C00" /><circle r="1.2" fill="#B71C1C" />
+        </svg>
+        <span class="bb-lap lap1" aria-hidden="true">✦</span><span class="bb-lap lap2" aria-hidden="true">✦</span>
+        <!-- vòng quay nhỏ tự xoay -->
+        <svg class="bb-banh" viewBox="-52 -52 104 104" aria-hidden="true">
+          <circle r="51" fill="#FFD54F" /><circle r="47" fill="#B71C1C" />
+          <g class="bb-xoay">
+            <path v-for="(m, i) in MAU_LAT" :key="i" :fill="m" stroke="#fff" stroke-width="1.2"
+                  :d="`M0 0 L ${(44 * Math.sin(i * Math.PI / 4)).toFixed(2)} ${(-44 * Math.cos(i * Math.PI / 4)).toFixed(2)} A 44 44 0 0 1 ${(44 * Math.sin((i + 1) * Math.PI / 4)).toFixed(2)} ${(-44 * Math.cos((i + 1) * Math.PI / 4)).toFixed(2)} Z`" />
+            <text v-for="i in 8" :key="'q' + i" :transform="`rotate(${(i - .5) * 45}) translate(0 -29)`" text-anchor="middle" font-size="9" dominant-baseline="middle">{{ ['🎁', '🧧', '👟', '🎫'][i % 4] }}</text>
+          </g>
+          <circle v-for="i in 12" :key="'d' + i" r="1.6" :fill="i % 2 ? '#fff' : '#FFF59D'" :cx="(49 * Math.sin(i * Math.PI / 6)).toFixed(2)" :cy="(-49 * Math.cos(i * Math.PI / 6)).toFixed(2)" />
+          <circle r="11" fill="#FFD54F" stroke="#B71C1C" stroke-width="2" />
+          <text text-anchor="middle" dominant-baseline="middle" font-size="7" font-weight="800" fill="#B71C1C">QUAY</text>
+          <path d="M -6 -55 L 6 -55 L 0 -43 Z" fill="#FFD54F" stroke="#B71C1C" stroke-width="1.5" />
+        </svg>
+        <span class="bb-ten1">TẾT RỘN RÀNG</span>
+        <span class="bb-ten2">QUÀ NGẬP TRÀN</span>
+      </button>
+      <button type="button" class="bb-tat" data-testid="tat-su-kien" aria-label="Tắt thẻ sự kiện" @click="tatThe"><i class="bi bi-x-lg"></i></button>
+    </div>
     <Teleport to="body">
       <div v-if="mo" class="bb-khung shadow-lg" role="dialog" aria-label="Vòng quay may mắn" data-testid="khung-su-kien">
         <div class="bb-dau">
-          <div class="fw-bold"><i class="bi bi-stars"></i> {{ ct.ten }}</div>
+          <div class="bb-dau-ten">🧧 {{ ct.ten }}</div>
           <div class="small">{{ ngay(ct.tuNgay) }} – {{ ngay(ct.denNgay) }} · mỗi {{ vnd(ct.nguong) }} = 1 lượt quay</div>
           <button type="button" class="bb-dong" aria-label="Đóng" @click="mo = false"><i class="bi bi-x-lg"></i></button>
         </div>
@@ -129,13 +160,31 @@ function capNhat(l) {
 </template>
 
 <style scoped>
-.bb { position:fixed; right:16px; bottom:84px; z-index:1040; display:flex; align-items:center; gap:6px; border:0; border-radius:999px; padding:6px 14px 6px 6px;
-  background:linear-gradient(135deg, #E53935, #B71C1C); color:#FFE082; font-weight:700; box-shadow:0 6px 16px rgba(183,28,28,.4); }
-.bb:not(.mo) .bb-ic { animation:bb-nhun 2.4s ease-in-out infinite; }   /* nhún biểu tượng quà cho dễ thấy */
-.bb-ic { width:34px; height:34px; border-radius:50%; background:#FFD54F; color:#B71C1C; display:flex; align-items:center; justify-content:center; font-size:17px; }
-.bb-chu { font-size:13px; }
-@keyframes bb-nhun { 0%, 100% { transform:translateY(0) rotate(0) } 25% { transform:translateY(-3px) rotate(-12deg) } 75% { transform:translateY(-3px) rotate(12deg) } }
-.bb-khung { position:fixed; right:16px; bottom:140px; z-index:1060; width:min(380px, calc(100vw - 32px)); max-height:calc(100vh - 160px); overflow:auto;
+/* #232: thẻ nổi Tết — vòng quay nhỏ tự xoay, hoa mai, tên sự kiện */
+.bb-the { position:fixed; right:16px; bottom:84px; z-index:1040; }
+.bb { position:relative; width:128px; padding:10px 6px 8px; border:2px solid #FFD54F; border-radius:16px; overflow:hidden; cursor:pointer;
+  background:radial-gradient(circle at 50% 30%, #EF5350 0%, #C62828 55%, #7F0000 100%); box-shadow:0 8px 22px rgba(127,0,0,.45);
+  display:flex; flex-direction:column; align-items:center; gap:2px; transition:transform .2s; }
+.bb:hover { transform:translateY(-3px) scale(1.03); }
+.bb-banh { width:84px; height:84px; filter:drop-shadow(0 3px 6px rgba(0,0,0,.35)); position:relative; z-index:1; }
+.bb-xoay { animation:bb-quay 9s linear infinite; transform-origin:0 0; }
+.bb-the.mo .bb-xoay { animation-duration:3s; }
+@keyframes bb-quay { to { transform:rotate(360deg) } }
+.bb-ten1 { position:relative; z-index:1; font-weight:900; font-size:14px; letter-spacing:.5px; line-height:1.1; margin-top:2px;
+  background:linear-gradient(180deg, #FFF8E1, #FFD54F 55%, #FFA000); -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 1px 1px rgba(80,0,0,.6)); white-space:nowrap; }
+.bb-ten2 { position:relative; z-index:1; font-weight:800; font-size:11px; color:#7F0000; background:linear-gradient(90deg, #FFB300, #FFE082, #FFB300);
+  padding:2px 8px; border-radius:6px; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,.25); }
+.bb-mai { position:absolute; width:22px; height:22px; z-index:0; opacity:.95; animation:bb-lung 3.5s ease-in-out infinite; }
+@keyframes bb-lung { 0%, 100% { rotate:-8deg } 50% { rotate:8deg } }
+.bb-lap { position:absolute; color:#FFF59D; font-size:10px; z-index:2; animation:bb-lap 1.8s ease-in-out infinite; }
+.bb-lap.lap1 { left:20px; top:34px; } .bb-lap.lap2 { right:14px; top:14px; animation-delay:.9s; }
+@keyframes bb-lap { 0%, 100% { opacity:.2; transform:scale(.6) } 50% { opacity:1; transform:scale(1.2) } }
+.bb-tat { position:absolute; top:-8px; right:-8px; z-index:3; width:24px; height:24px; border-radius:50%; border:2px solid #fff; background:#1F2A44; color:#fff;
+  font-size:11px; display:flex; align-items:center; justify-content:center; padding:0; box-shadow:0 2px 6px rgba(0,0,0,.35); }
+.bb-tat:hover { background:#000; }
+.bb-dau-ten { font-weight:900; font-size:16px; color:#FFE082; letter-spacing:.3px; }
+.bb-khung { position:fixed; right:160px; bottom:84px; z-index:1060; width:min(380px, calc(100vw - 32px)); max-height:calc(100vh - 160px); overflow:auto;
   background:#fff; border-radius:16px; border:2px solid #FFD54F; }
 .bb-dau { position:sticky; top:0; z-index:1; background:linear-gradient(135deg, #C62828, #8E0000); color:#FFE082; padding:12px 40px 10px 14px; }
 .bb-dong { position:absolute; right:8px; top:8px; border:0; background:transparent; color:#FFE082; font-size:16px; }
@@ -143,5 +192,9 @@ function capNhat(l) {
 .bb-tt { background:#FFF8E1; border:1px solid #FFE082; border-radius:10px; padding:8px 10px; }
 .bb-tien-do { height:8px; border-radius:999px; background:#FFECB3; overflow:hidden; }
 .bb-tien-do > span { display:block; height:100%; background:linear-gradient(90deg, #E53935, #FB8C00); }
-@media (max-width: 575.98px) { .bb { right:12px; bottom:76px; } .bb-chu { display:none; } .bb { padding:6px; } .bb-khung { right:16px; bottom:124px; } }
+@media (max-width: 575.98px) {
+  .bb-the { right:12px; bottom:76px; } .bb { width:100px; } .bb-banh { width:64px; height:64px; }
+  .bb-ten1 { font-size:11px; } .bb-ten2 { font-size:9px; padding:1px 5px; }
+  .bb-khung { right:16px; bottom:16px; max-height:calc(100vh - 32px); }
+}
 </style>

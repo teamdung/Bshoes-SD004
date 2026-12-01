@@ -95,7 +95,7 @@ GO
 IF NOT EXISTS (SELECT 1 FROM vong_quay)
 BEGIN
     INSERT INTO vong_quay (ten, mo_ta, tu_ngay, den_ngay, nguong, han_qua, nguoi_cap_nhat)
-    VALUES (N'Vòng quay may mắn Tết Đinh Mùi', N'Mua sắm từ 01/12 — mỗi 3.000.000đ được 1 lượt quay nhận voucher, giày và quà tặng.',
+    VALUES (N'Tết rộn ràng, quà ngập tràn', N'Vòng quay may mắn Tết Đinh Mùi — mua sắm từ 01/12, mỗi 3.000.000đ được 1 lượt quay nhận voucher, giày và quà tặng.',
             '2026-12-01', '2027-02-20', 3000000, '2027-03-31', N'Hệ thống');
     DECLARE @vq INT = SCOPE_IDENTITY();
     INSERT INTO vong_quay_qua (id_vong_quay, ten, loai, gia_tri, giam_toi_da, don_toi_thieu, ti_le, so_luong, mau, thu_tu) VALUES
@@ -107,4 +107,9 @@ BEGIN
     (@vq, N'Móc khóa giày', 'HIEN_VAT', NULL, NULL, NULL, 10, 100, '#1E88E5', 6),
     (@vq, N'Đôi giày bất kỳ ≤ 2 triệu', 'HIEN_VAT', NULL, NULL, NULL, 1, 5, '#8E24AA', 7);
 END
+GO
+/* #232: tên sự kiện "Tết rộn ràng, quà ngập tràn" (CSDL đã chạy bản cũ) */
+UPDATE vong_quay SET ten = N'Tết rộn ràng, quà ngập tràn',
+    mo_ta = N'Vòng quay may mắn Tết Đinh Mùi — mua sắm từ 01/12, mỗi 3.000.000đ được 1 lượt quay nhận voucher, giày và quà tặng.'
+WHERE ten = N'Vòng quay may mắn Tết Đinh Mùi';
 GO
