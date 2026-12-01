@@ -52,7 +52,7 @@ async function trao(l) {
           <button class="btn btn-sm btn-primary" data-testid="pos-vq-kiem-tra" @click="kiemTra">Kiểm tra</button>
         </div>
         <div v-if="tt" class="small mb-2 p-2 rounded" style="background:#FFF8E1">
-          Đã mua <b>{{ vnd(tt.daMua) }}</b> · được {{ tt.soLuotDuoc }} lượt · đã quay {{ tt.daQuay }} · còn <b class="text-danger" data-testid="pos-vq-con">{{ tt.conLai }}</b>
+          Đã tính <b>{{ vnd(tt.daMua) }}</b> · được {{ tt.soLuotDuoc }} lượt · đã quay {{ tt.daQuay }} · còn <b class="text-danger" data-testid="pos-vq-con">{{ tt.conLai }}</b>
           <div>Mua thêm {{ vnd(tt.conThieu) }} để có lượt tiếp.</div>
         </div>
         <div class="small text-muted mb-2">Hóa đơn tại quầy chỉ tính khi có chọn khách (SĐT) lúc thanh toán.</div>
@@ -70,7 +70,8 @@ async function trao(l) {
           <div class="fw-semibold">{{ l.tenQua }}</div>
           <div class="font-monospace">{{ l.maNhan || l.maPhieu }}</div>
           <div class="text-muted">{{ l.loai === 'HIEN_VAT' ? TRANG_THAI_NHAN[l.trangThaiNhan] : (l.phieuDaDung ? 'Voucher đã dùng' : 'Voucher trong ví') }}<span v-if="l.maHoaDonKem"> · kèm đơn {{ l.maHoaDonKem }}</span></div>
-          <button v-if="l.loai === 'HIEN_VAT' && l.trangThaiNhan < 4 && !l.maHoaDonKem" class="btn btn-sm btn-outline-danger mt-1" :data-testid="'pos-trao-' + l.id" @click="trao(l)">Trao quà</button>
+          <div v-if="l.daThuHoi" class="text-danger">Đã thu hồi — không trao</div>
+          <button v-if="!l.daThuHoi && l.loai === 'HIEN_VAT' && l.trangThaiNhan < 4 && !l.maHoaDonKem" class="btn btn-sm btn-outline-danger mt-1" :data-testid="'pos-trao-' + l.id" @click="trao(l)">Trao quà</button>
         </div>
       </div>
     </div>

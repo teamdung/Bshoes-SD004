@@ -121,7 +121,8 @@ onMounted(() => { taiCt(); taiLuot() })
     <!-- ===== lượt quay ===== -->
     <template v-if="tab === 'luot'">
       <div class="row g-3 mb-3">
-        <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Lượt đã quay</div><div class="vq-so">{{ tongKet.soLuot || 0 }}</div></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Lượt đã quay</div><div class="vq-so">{{ tongKet.soLuot || 0 }}</div>
+          <div class="small"><span class="text-muted">Thu hồi {{ tongKet.thuHoi || 0 }}</span> · <span :class="tongKet.canXuLy ? 'text-danger fw-semibold' : 'text-muted'" data-testid="vq-can-xu-ly">cần xử lý {{ tongKet.canXuLy || 0 }}</span></div></div></div></div>
         <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Khách tham gia</div><div class="vq-so">{{ tongKet.soKhach || 0 }}</div></div></div></div>
         <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Quà hiện vật chờ trao / gửi</div><div class="vq-so text-warning">{{ tongKet.choTrao || 0 }}</div></div></div></div>
         <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted">Yêu cầu gửi ship</div><div class="vq-so text-danger">{{ tongKet.choGuiShip || 0 }}</div></div></div></div>
@@ -142,10 +143,13 @@ onMounted(() => { taiCt(); taiLuot() })
         <div class="table-responsive"><table class="table table-sm align-middle mb-0 mt-2" data-testid="vq-bang">
           <thead class="table-light"><tr class="small"><th>Thời gian</th><th>Khách</th><th>Quà</th><th>Mã</th><th>Kênh</th><th>Nhận quà</th><th></th></tr></thead>
           <tbody>
-            <tr v-for="l in dong" :key="l.id" class="small" :data-testid="'vq-luot-' + l.id">
+            <tr v-for="l in dong" :key="l.id" class="small" :class="{ 'vq-thu-hoi': l.daThuHoi, 'table-danger': l.canXuLy && !l.daThuHoi }" :data-testid="'vq-luot-' + l.id">
               <td class="text-nowrap">{{ gio(l.ngayTao) }}</td>
               <td>{{ l.tenKhach }}<div class="text-muted">{{ l.soDienThoai }}</div></td>
-              <td class="fw-semibold">{{ l.tenQua }}</td>
+              <td class="fw-semibold">{{ l.tenQua }}
+                <div v-if="l.daThuHoi"><span class="badge text-bg-secondary">Đã thu hồi</span></div>
+                <div v-else-if="l.canXuLy"><span class="badge text-bg-danger">Cần xử lý</span></div>
+                <div v-if="l.ghiChuThuHoi" class="text-muted fw-normal">{{ l.ghiChuThuHoi }}</div></td>
               <td class="font-monospace">{{ l.maNhan || l.maPhieu || '—' }}<div v-if="l.maPhieu" class="text-muted" style="font-family:inherit">{{ l.phieuDaDung ? 'đã dùng' : 'chưa dùng' }}</div></td>
               <td>{{ l.kenh === 'QUAY' ? 'Tại quầy' + (l.nguoiQuay ? ' · ' + l.nguoiQuay : '') : 'Web' }}</td>
               <td>
@@ -156,8 +160,8 @@ onMounted(() => { taiCt(); taiLuot() })
                 <div v-if="l.nguoiTrao" class="text-muted">{{ l.nguoiTrao }} · {{ gio(l.ngayTrao) }}</div>
               </td>
               <td class="text-end text-nowrap">
-                <button v-if="l.loai === 'HIEN_VAT' && (l.trangThaiNhan === 3 || (l.trangThaiNhan === 2 && l.maHoaDonKem))" class="btn btn-sm btn-outline-primary" data-testid="vq-da-gui" @click="daGui(l)">Đã gửi</button>
-                <button v-if="l.loai === 'HIEN_VAT' && l.trangThaiNhan === 4" class="btn btn-sm btn-outline-success" @click="daNhan(l)">Đã nhận</button>
+                <button v-if="!l.daThuHoi && l.loai === 'HIEN_VAT' && (l.trangThaiNhan === 3 || (l.trangThaiNhan === 2 && l.maHoaDonKem))" class="btn btn-sm btn-outline-primary" data-testid="vq-da-gui" @click="daGui(l)">Đã gửi</button>
+                <button v-if="!l.daThuHoi && l.loai === 'HIEN_VAT' && l.trangThaiNhan === 4" class="btn btn-sm btn-outline-success" @click="daNhan(l)">Đã nhận</button>
               </td>
             </tr>
             <tr v-if="!dsLuot.length"><td colspan="7" class="text-center text-muted py-4">Chưa có lượt quay</td></tr>
@@ -250,4 +254,6 @@ onMounted(() => { taiCt(); taiLuot() })
 .vq-so { font-size:24px; font-weight:800; }
 .vq-mau { display:inline-block; width:16px; height:16px; border-radius:4px; }
 .vq-pt { width:110px; }
+.vq-thu-hoi td { opacity:.55; text-decoration:line-through; }
+.vq-thu-hoi td .badge { text-decoration:none; }
 </style>

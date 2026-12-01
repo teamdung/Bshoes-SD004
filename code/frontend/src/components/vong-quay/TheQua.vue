@@ -18,7 +18,7 @@ const emit = defineEmits(['doi'])
 const { notify } = useToast()
 const ngay = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '')
 const laHienVat = computed(() => props.luot.loai === 'HIEN_VAT')
-const coTheChon = computed(() => laHienVat.value && props.luot.trangThaiNhan < 4 && !props.luot.maHoaDonKem
+const coTheChon = computed(() => !props.luot.daThuHoi && laHienVat.value && props.luot.trangThaiNhan < 4 && !props.luot.maHoaDonKem
   && !String(props.luot.maNhan || '').includes('*'))
 const moShip = ref(false)
 const f = ref({ ten: '', sdt: props.sdt || '', chiTiet: '', tinh: '', phuong: '', maTinh: null, maPhuong: null })
@@ -46,17 +46,18 @@ async function chon(cach) {
     <div class="d-flex align-items-start gap-2">
       <div class="tq-ic"><i class="bi" :class="laHienVat ? 'bi-gift-fill' : 'bi-ticket-perforated-fill'"></i></div>
       <div class="flex-grow-1 min-w-0">
-        <div class="fw-bold">{{ luot.tenQua }}</div>
+        <div class="fw-bold">{{ luot.tenQua }} <span v-if="luot.daThuHoi" class="badge text-bg-secondary" data-testid="da-thu-hoi">Đã thu hồi</span></div>
+        <div v-if="luot.daThuHoi" class="small text-danger">{{ luot.ghiChuThuHoi || 'Đơn hàng hủy / hoàn nên quà bị thu hồi.' }}</div>
         <div v-if="laHienVat" class="small">Mã nhận quà: <b class="tq-ma" data-testid="ma-nhan">{{ luot.maNhan }}</b></div>
         <div v-else class="small">Mã voucher: <b class="tq-ma">{{ luot.maPhieu }}</b>
-          <span class="badge ms-1" :class="luot.phieuDaDung ? 'text-bg-secondary' : 'text-bg-success'">{{ luot.phieuDaDung ? 'Đã dùng' : 'Trong ví voucher' }}</span></div>
+          <span class="badge ms-1" :class="luot.phieuDaDung || luot.daThuHoi ? 'text-bg-secondary' : 'text-bg-success'">{{ luot.phieuDaDung ? 'Đã dùng' : luot.daThuHoi ? 'Đã vô hiệu' : 'Trong ví voucher' }}</span></div>
         <div class="small text-muted">Hạn {{ laHienVat ? 'nhận' : 'dùng' }}: {{ ngay(luot.hanQua) }}<span v-if="laHienVat"> · {{ TRANG_THAI_NHAN[luot.trangThaiNhan] }}</span></div>
         <div v-if="luot.maHoaDonKem" class="small text-success">Gửi kèm đơn {{ luot.maHoaDonKem }}</div>
         <div v-if="luot.trangThaiNhan === 3 && luot.phiShip != null" class="small">Phí ship (trả khi nhận): <b>{{ vnd(luot.phiShip) }}</b></div>
         <div v-if="luot.maVanDon" class="small">Mã vận đơn: {{ luot.maVanDon }}</div>
       </div>
     </div>
-    <div v-if="!laHienVat && !luot.phieuDaDung" class="small text-muted mt-1">
+    <div v-if="!laHienVat && !luot.phieuDaDung && !luot.daThuHoi" class="small text-muted mt-1">
       Voucher thuộc về số điện thoại trúng thưởng: đăng nhập bằng SĐT đó (mã OTP) khi đặt online, hoặc đọc SĐT cho nhân viên khi mua tại quầy.
     </div>
     <template v-if="coTheChon">

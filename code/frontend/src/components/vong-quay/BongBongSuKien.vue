@@ -118,7 +118,7 @@ function capNhat(l) {
             <button type="button" class="btn btn-sm btn-danger text-nowrap" :disabled="dangTai" data-testid="su-kien-kiem-tra" @click="kiemTra">Kiểm tra</button>
           </div>
           <div v-if="tt" class="bb-tt mb-2" data-testid="su-kien-trang-thai">
-            <div class="d-flex justify-content-between small"><span>Đã mua ({{ tt.soDienThoai }})</span><b>{{ vnd(tt.daMua) }}</b></div>
+            <div class="d-flex justify-content-between small"><span>Đã tính ({{ tt.soDienThoai }})</span><b>{{ vnd(tt.daMua) }}</b></div>
             <div class="bb-tien-do my-1"><span :style="{ width: tienDo + '%' }"></span></div>
             <div class="d-flex justify-content-between small">
               <span>Mua thêm <b class="text-danger">{{ vnd(tt.conThieu) }}</b> để có lượt tiếp</span>
@@ -126,6 +126,7 @@ function capNhat(l) {
             </div>
           </div>
           <div v-else class="small text-muted mb-2">{{ ct.moTa || 'Nhập số điện thoại để xem số lượt quay.' }}</div>
+          <div class="small text-muted mb-2" style="font-size:11.5px">Tính tiền: đơn thanh toán online đủ được quay ngay; đơn COD có cọc tính phần cọc, hoàn thành đơn cộng phần còn lại; COD không cọc tính khi đơn hoàn thành. Đơn hủy / hoàn thì lượt quay tương ứng bị thu hồi.</div>
 
           <VongQuaySvg ref="wheel" :o="o" :khoa="!tt || tt.conLai <= 0" :kich-thuoc="280" @quay="quay" />
           <div v-if="tt && tt.conLai <= 0 && !kq" class="text-center small text-muted mt-1">Hết lượt — mua thêm để nhận lượt quay mới.</div>
