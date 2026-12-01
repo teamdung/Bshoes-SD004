@@ -75,3 +75,23 @@ export function phanVanTuPhanTram(v) {
 }
 /** Hiển thị %: 35.71 → '35,71', 30 → '30'. */
 export const hienPhanTram = (pt) => (Math.round((Number(pt) || 0) * 100) / 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 })
+
+/**
+ * #234: ngắt tên quà thành nhiều dòng theo từ, mỗi dòng tối đa `toiDa` ký tự (từ dài hơn thì cắt nhỏ) — hiện đầy đủ,
+ * không còn "…". 'Đôi giày bất kỳ ≤ 2 triệu', 12 → ['Đôi giày bất', 'kỳ ≤ 2 triệu'].
+ */
+export function ngatDong(ten, toiDa = 12) {
+  const dong = []
+  let hienTai = ''
+  for (let tu of String(ten || '').trim().split(/\s+/).filter(Boolean)) {
+    while (tu.length > toiDa) {   // từ quá dài: cắt thành khúc
+      if (hienTai) { dong.push(hienTai); hienTai = '' }
+      dong.push(tu.slice(0, toiDa)); tu = tu.slice(toiDa)
+    }
+    if (!hienTai) hienTai = tu
+    else if ((hienTai + ' ' + tu).length <= toiDa) hienTai += ' ' + tu
+    else { dong.push(hienTai); hienTai = tu }
+  }
+  if (hienTai) dong.push(hienTai)
+  return dong
+}

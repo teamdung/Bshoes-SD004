@@ -2,7 +2,7 @@
 // #230: vòng quay may mắn (SVG). Kết quả do server quyết định — component chỉ quay tới ô `viTri` server trả về.
 // Dùng: <VongQuaySvg ref="w" :o="o" :khoa="!conLuot" @quay="bamQuay" />; trong bamQuay gọi API rồi await w.quayDen(viTri).
 import { ref, computed } from 'vue'
-import { duongO, gocGiua, gocDich, mauO, mauChu, chuO } from '../../utils/vongQuay'
+import { duongO, gocGiua, gocDich, mauO, mauChu, ngatDong } from '../../utils/vongQuay'
 
 const props = defineProps({
   o: { type: Array, default: () => [] },     // [{ id, ten, loai, mau }]
@@ -15,6 +15,12 @@ const goc = ref(0)
 const dangQuay = ref(false)
 const THOI_GIAN = 5200
 const n = computed(() => Math.max(1, props.o.length))
+// #234: tên quà hiện đầy đủ, ngắt dòng theo từ (nhiều ô → chữ chạy dọc bán kính, mỗi dòng tối đa 13 ký tự)
+const chu = computed(() => props.o.map(x => {
+  const dong = ngatDong(x.ten, n.value > 4 ? 13 : 12)
+  const co = dong.length >= 4 ? 9 : dong.length === 3 ? 10 : 11.5
+  return { dong, co, lh: co * 1.15 }
+}))
 
 function quayDen(viTri) {
   dangQuay.value = true
@@ -36,7 +42,10 @@ defineExpose({ quayDen, dangQuay })
         <g v-for="(x, i) in o" :key="x.id" :data-testid="'vq-o-' + i">
           <path :d="duongO(i, n, R)" :fill="mauO(x, i)" stroke="#fff" stroke-width="2" />
           <text :transform="`rotate(${gocGiua(i, n)}) translate(0 ${-R * 0.62}) rotate(${n > 4 ? 90 : 0})`" text-anchor="middle"
-                dominant-baseline="middle" :fill="mauChu(mauO(x, i))" font-size="12" font-weight="700">{{ chuO(x.ten, n > 6 ? 14 : 18) }}</text>
+                :fill="mauChu(mauO(x, i))" :font-size="chu[i].co" font-weight="700" :data-testid="'vq-chu-' + i">
+            <tspan v-for="(d, k) in chu[i].dong" :key="k" x="0" dominant-baseline="middle"
+                   :dy="k === 0 ? -(chu[i].dong.length - 1) / 2 * chu[i].lh : chu[i].lh">{{ d }}</tspan>
+          </text>
         </g>
       </g>
       <g v-for="k in 16" :key="'d' + k" :transform="`rotate(${k * 22.5})`"><circle cy="-162" r="3" :fill="k % 2 ? '#fff' : '#FFF59D'" /></g>

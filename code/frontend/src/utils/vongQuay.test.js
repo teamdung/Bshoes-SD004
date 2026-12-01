@@ -44,3 +44,16 @@ describe('#233 xác suất %', () => {
     expect(hienPhanTram(30)).toBe('30')
   })
 })
+
+import { ngatDong } from './vongQuay'
+describe('#234 ngắt dòng tên quà', () => {
+  it('theo từ, đầy đủ, từ dài cắt nhỏ', () => {
+    expect(ngatDong('Đôi giày bất kỳ ≤ 2 triệu', 12)).toEqual(['Đôi giày bất', 'kỳ ≤ 2 triệu'])
+    expect(ngatDong('Iphone 18 pro max', 12)).toEqual(['Iphone 18', 'pro max'])
+    expect(ngatDong('Voucher 50.000đ', 12)).toEqual(['Voucher', '50.000đ'])
+    expect(ngatDong('Móc khóa giày', 16)).toEqual(['Móc khóa giày'])
+    expect(ngatDong('ABCDEFGHIJKLMN x', 6)).toEqual(['ABCDEF', 'GHIJKL', 'MN x'])
+    expect(ngatDong('', 10)).toEqual([])
+    expect(ngatDong('Đôi giày bất kỳ ≤ 2 triệu', 12).join(' ')).toBe('Đôi giày bất kỳ ≤ 2 triệu')
+  })
+})
