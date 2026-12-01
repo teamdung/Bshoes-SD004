@@ -217,8 +217,8 @@ async function daNhan(o) {
   }
 }
 // UC-AD-35: lọc theo trạng thái (null = tất cả) và mở từng đơn xem đủ chi tiết.
-// #238: khách không thấy ô lọc trạng thái nội bộ của shop (Chờ khách lấy, Thiếu hàng - chờ khách chọn); đơn vẫn có trong "Tất cả"
-const AN_PHIA_KHACH = [TT.CHO_KHACH_LAY, TT.CHO_KHACH_CHON]
+// #238: khách không thấy ô lọc trạng thái nội bộ của shop (Chờ khách lấy, Thiếu hàng - chờ khách chọn, Đang / Đã hoàn hàng); đơn vẫn có trong "Tất cả"
+const AN_PHIA_KHACH = [TT.CHO_KHACH_LAY, TT.CHO_KHACH_CHON, TT.DANG_HOAN_HANG, TT.DA_HOAN_HANG]
 const LOC_DON = [{ code: null, ten: 'Tất cả' }, ...THU_TU_TT.filter(code => !AN_PHIA_KHACH.includes(code)).map(code => ({ code, ten: TT_LABEL[code] }))]
 const locDon = ref(null)
 const donLoc = computed(() => locDonTheoTrangThai(donHangs.value, locDon.value))
