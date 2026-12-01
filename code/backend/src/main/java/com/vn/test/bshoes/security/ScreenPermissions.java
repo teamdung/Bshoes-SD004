@@ -77,7 +77,8 @@ public final class ScreenPermissions {
             Map.entry("/api/cau-hinh", "he-thong"),       // kênh hỗ trợ khách (UC-AD-61)
             Map.entry("/api/nhat-ky-thao-tac", "he-thong"),
             Map.entry("/api/hoa-don-dien-tu", "lich-su"),
-            Map.entry("/api/chat/nv", "chat")              // #203
+            Map.entry("/api/chat/nv", "chat"),             // #203
+            Map.entry("/api/ca-lam", "lich-lam-viec")      // #226: ca mẫu, xếp lịch, doanh thu mọi ca (QL + Admin)
     );
 
     /** Mọi mã màn hình đang canh API — để test đối chiếu với HardcodedPermissions.SCREENS. */

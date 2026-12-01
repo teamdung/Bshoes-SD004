@@ -23,6 +23,41 @@ public class ThongKeController {
         this.service = service;
     }
 
+    // ---- #229: thống kê theo kỳ
+    private com.vn.test.bshoes.service.ThongKeKyService ky;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setKy(com.vn.test.bshoes.service.ThongKeKyService ky) {
+        this.ky = ky;
+    }
+
+    private static java.time.LocalDate ngayVN() {
+        return java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+    }
+
+    /** 4 ô Hôm nay / Tuần này / Tháng này / Năm nay (so với cùng kỳ trước). */
+    @GetMapping("/bon-ky")
+    public List<com.vn.test.bshoes.service.ThongKeKyService.The> bonKy() {
+        return ky.bonKy(ngayVN());
+    }
+
+    /** Biểu đồ doanh thu + lợi nhuận: kieu = THANG (từng ngày) / QUY (từng tuần) / NAM (từng tháng). */
+    @GetMapping("/bieu-do")
+    public com.vn.test.bshoes.service.ThongKeKyService.BieuDo bieuDo(@RequestParam(defaultValue = "THANG") String kieu,
+                                                                    @RequestParam int nam,
+                                                                    @RequestParam(required = false) Integer thang,
+                                                                    @RequestParam(required = false) Integer quy) {
+        return ky.bieuDo(kieu, nam, thang, quy);
+    }
+
+    /** Các bảng theo khoảng ngày: top bán chạy, đơn theo trạng thái, khách tiềm năng, bán chậm, theo danh mục, ROI. */
+    @GetMapping("/khoang")
+    public java.util.Map<String, Object> khoang(
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate tuNgay,
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate denNgay) {
+        return ky.khoang(tuNgay, denNgay, ngayVN());
+    }
+
     @GetMapping("/hom-nay")
     public List<ThongKeDoanhThuDto> homNay() {
         return service.homNay();

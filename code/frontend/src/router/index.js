@@ -47,6 +47,11 @@ const routes = [
   { path: '/phieu-giam-gia/sua/:id(\\d+)', name: 'phieu-giam-gia-sua', component: () => import('../views/PhieuGiamGiaFormView.vue'), meta: { quyen: 'phieu-giam-gia' } },
   { path: '/chuong-trinh-giam-gia', name: 'chuong-trinh-giam-gia', component: () => import('../views/ChuongTrinhGiamGiaView.vue'), meta: { quyen: 'phieu-giam-gia' } },
   { path: '/diem-thuong', name: 'diem-thuong', component: () => import('../views/DiemThuongView.vue'), meta: { quyen: 'phieu-giam-gia' } },   // #221
+  // #226: ca bán hàng — quản lý (quyền lich-lam-viec) + màn của mọi nhân viên (meta.moiNhanVien)
+  { path: '/lich-lam-viec/ca', name: 'ca-lam-viec', component: () => import('../views/ca/CaLamViecView.vue'), meta: { quyen: 'lich-lam-viec' } },
+  { path: '/lich-lam-viec/lich-nhan-vien', name: 'lich-lam-viec', component: () => import('../views/ca/LichNhanVienView.vue'), meta: { quyen: 'lich-lam-viec' } },
+  { path: '/lich-lam-viec/cua-toi', name: 'lich-cua-toi', component: () => import('../views/ca/LichCuaToiView.vue'), meta: { moiNhanVien: true } },
+  { path: '/lich-lam-viec/doanh-thu', name: 'doanh-thu-ca', component: () => import('../views/ca/DoanhThuCaView.vue'), meta: { moiNhanVien: true } },
   { path: '/he-thong', name: 'he-thong', component: () => import('../views/HeThongView.vue') },
   { path: '/chat', name: 'chat', component: () => import('../views/ChatView.vue') },   // #203
   { path: '/style-guide', name: 'style-guide', component: () => import('../views/StyleGuideView.vue') },
@@ -83,6 +88,7 @@ router.beforeEach((to) => {
   if (!isAuthed.value) return { name: 'login', query: { redirect: to.fullPath } }
   // permission gate: a screen this role can't access -> send to its role landing
   // (landingRoute is '/login' when the role has no permissions at all).
+  if (to.meta?.moiNhanVien) return true   // #226: Lịch của tôi / Doanh thu ca làm — nhân viên nào đăng nhập cũng vào được
   if (to.name && !allowed.value.includes(to.meta?.quyen || to.name)) {
     return landingRoute.value
   }

@@ -26,6 +26,14 @@ public class HoaDonController {
         this.tuHoanThanh = tuHoanThanh;
     }
 
+    /** #226: nhân viên bán hàng phải đang mở ca; hóa đơn thanh toán trong ca gắn vào phiên ca. */
+    private com.vn.test.bshoes.service.CaLamService caLam;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCaLam(com.vn.test.bshoes.service.CaLamService caLam) {
+        this.caLam = caLam;
+    }
+
     private final com.vn.test.bshoes.service.DonTuHoanThanhJob tuHoanThanh;
 
     /** #161 UC-AD-95: đơn COD đang giao quá hạn tự hoàn thành mà còn tiền chưa thu — cần đối soát. */
@@ -72,7 +80,9 @@ public class HoaDonController {
     @PostMapping("/create-empty")
     public HoaDonDto createEmpty(@RequestParam(required = false) Integer idNhanVien,
                                  @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
-        return service.createEmpty(staff(idNhanVien, s));
+        Integer nv = staff(idNhanVien, s);
+        if (caLam != null) caLam.yeuCauDangTrongCa(nv, com.vn.test.bshoes.service.CaLamService.bayGioVN());
+        return service.createEmpty(nv);
     }
 
     /** Add a variant to the invoice's cart — decrements stock and refreshes totals. */
@@ -95,8 +105,13 @@ public class HoaDonController {
 
     /** Finalize payment for a pending invoice. */
     @PostMapping("/{id}/thanh-toan")
-    public HoaDonDto thanhToan(@PathVariable int id, @RequestBody ThanhToanRequest req) {
-        return service.thanhToan(id, req);
+    public HoaDonDto thanhToan(@PathVariable int id, @RequestBody ThanhToanRequest req,
+                               @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        Integer nv = staff(req.getIdNhanVien(), s);
+        if (caLam != null) caLam.yeuCauDangTrongCa(nv, com.vn.test.bshoes.service.CaLamService.bayGioVN());
+        HoaDonDto kq = service.thanhToan(id, req);
+        if (caLam != null) caLam.ganHoaDon(id, nv, com.vn.test.bshoes.service.CaLamService.bayGioVN());
+        return kq;
     }
 
     /** #157: hiện QR chuyển khoản tại quầy — tạo dòng chuyển khoản chờ đúng số tiền, trả link QR mô phỏng. */

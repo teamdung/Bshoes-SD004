@@ -1,10 +1,17 @@
 <script setup>
 import BrandLogo from '../ui/BrandLogo.vue'
-import { RouterLink } from 'vue-router'
+import ChuongNhanVien from '../ca/ChuongNhanVien.vue'
+import { computed } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { useLayout } from '../../composables/useLayout'
 import { useAuth } from '../../composables/useAuth'
 const { toggleSidebar } = useLayout()
-const { user } = useAuth()
+const { user, allowed } = useAuth()
+const route = useRoute()
+
+// #224: bấm ô tên người dùng → vào thẳng màn Hệ thống (bỏ khỏi menu trái), chỉ với người có quyền màn he-thong
+const coHeThong = computed(() => allowed.value.includes('he-thong'))
+const trongHeThong = computed(() => route.path.startsWith('/he-thong'))
 </script>
 
 <template>
@@ -20,11 +27,14 @@ const { user } = useAuth()
       <RouterLink to="/home" class="store-link d-none d-sm-inline-flex align-items-center gap-1" title="Xem cửa hàng">
         <i class="bi bi-shop"></i> <span>Xem cửa hàng</span>
       </RouterLink>
-      <div class="user-chip d-flex align-items-center gap-2">
+      <ChuongNhanVien v-if="user" />   <!-- #226 -->
+      <component :is="coHeThong ? RouterLink : 'div'" :to="coHeThong ? '/he-thong' : undefined"
+                 class="user-chip d-flex align-items-center gap-2 text-decoration-none" :class="{ 'co-menu': coHeThong, 'dang-o': trongHeThong }"
+                 :title="coHeThong ? 'Hệ thống' : undefined" data-testid="user-chip">
         <i class="bi bi-person-circle"></i>
         <span>{{ user?.ten || 'Khách' }}</span>
         <span v-if="user?.vaiTro" class="badge bg-light text-dark ms-1">{{ user.vaiTro }}</span>
-      </div>
+      </component>
     </div>
   </header>
 </template>
@@ -62,6 +72,8 @@ const { user } = useAuth()
 .user-chip i {
   font-size: 1rem;
 }
+.user-chip.co-menu { border: 0; cursor: pointer; transition: background-color var(--transition); }
+.user-chip.co-menu:hover, .user-chip.dang-o { background: rgba(255, 255, 255, 0.22); }
 
 .store-link {
   color: #fff;
