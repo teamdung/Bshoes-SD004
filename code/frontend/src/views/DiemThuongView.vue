@@ -257,7 +257,7 @@ onMounted(() => {
     <div v-else-if="tab === 'lich-su'" data-testid="dt-lich-su">
       <div class="card mb-3"><div class="card-body d-flex flex-wrap gap-2 align-items-end">
         <div style="min-width:200px" class="flex-grow-1"><label class="form-label small mb-1">Khách</label>
-          <input v-model="locLs.q" class="form-control form-control-sm" placeholder="Tên, mã, SĐT" @keyup.enter="taiLichSu(1)"></div>
+          <input v-model="locLs.q" class="form-control form-control-sm" placeholder="Tên, mã, SĐT" data-enter-rieng @keyup.enter="taiLichSu(1)"></div>
         <div><label class="form-label small mb-1">Loại</label>
           <select v-model="locLs.loai" class="form-select form-select-sm" data-testid="dt-ls-loai" @change="taiLichSu(1)">
             <option value="">Tất cả</option><option v-for="l in LOAI_DIEM" :key="l" :value="l">{{ tenLoaiDiem(l) }}</option>
@@ -324,8 +324,8 @@ onMounted(() => {
           </div>
           <div class="d-flex gap-2 mb-2">
             <div class="btn-group btn-group-sm" role="group">
-              <button type="button" class="btn" :class="dc.huong === '+' ? 'btn-success' : 'btn-outline-success'" :disabled="!laQuanLy" data-testid="dc-cong" @click="dc.huong = '+'">Cộng</button>
-              <button type="button" class="btn" :class="dc.huong === '-' ? 'btn-danger' : 'btn-outline-danger'" :disabled="!laQuanLy" data-testid="dc-tru" @click="dc.huong = '-'">Trừ</button>
+              <button type="button" class="btn" :class="dc.huong === '+' ? 'btn-success' : 'btn-outline-success'" :disabled="!laQuanLy" data-testid="dc-cong" data-khong-enter @click="dc.huong = '+'">Cộng</button>
+              <button type="button" class="btn" :class="dc.huong === '-' ? 'btn-danger' : 'btn-outline-danger'" :disabled="!laQuanLy" data-testid="dc-tru" data-khong-enter @click="dc.huong = '-'">Trừ</button>
             </div>
             <input v-model="dc.soDiem" type="number" min="1" class="form-control form-control-sm" placeholder="Số điểm" :disabled="!laQuanLy" data-testid="dc-so-diem">
           </div>

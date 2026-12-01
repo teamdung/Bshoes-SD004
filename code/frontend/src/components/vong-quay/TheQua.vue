@@ -71,7 +71,7 @@ async function chon(cach) {
       </div>
       <div v-if="luot.trangThaiNhan === 2" class="small text-muted mt-1">Đặt đơn online tiếp theo (đăng nhập bằng SĐT trúng thưởng) — quà được đóng gói gửi kèm.</div>
       <div v-if="luot.trangThaiNhan === 1" class="small text-muted mt-1">Đến cửa hàng, đọc SĐT + mã nhận quà cho nhân viên.</div>
-      <div v-if="moShip" class="tq-ship mt-2" data-testid="form-ship">
+      <div v-if="moShip" class="tq-ship mt-2" data-testid="form-ship" data-enter-form>
         <div class="row g-2">
           <div class="col-6"><input v-model="f.ten" class="form-control form-control-sm" placeholder="Tên người nhận" data-testid="ship-ten"></div>
           <div class="col-6"><input v-model="f.sdt" class="form-control form-control-sm" placeholder="SĐT người nhận" data-testid="ship-sdt"></div>

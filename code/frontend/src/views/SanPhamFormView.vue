@@ -298,7 +298,7 @@ function xemBienThe() { router.push({ path: '/san-pham', query: { tab: 'chitiet'
 
     <AppModal v-model:open="nhanhMo" :title="nhanh.t ? `Thêm ${nhanh.t.nhan.toLowerCase()} mới` : ''">
       <label class="form-label" for="spf-nhanh">Tên</label>
-      <input id="spf-nhanh" class="form-control" v-model="nhanh.ten" maxlength="100" @keyup.enter="luuNhanh" data-testid="spf-nhanh-ten">
+      <input id="spf-nhanh" class="form-control" v-model="nhanh.ten" maxlength="100" data-enter-rieng @keyup.enter="luuNhanh" data-testid="spf-nhanh-ten">
       <template #footer>
         <button class="btn btn-outline-secondary" @click="nhanhMo = false">Hủy</button>
         <button class="btn btn-primary" @click="luuNhanh" data-testid="spf-nhanh-luu">Thêm</button>

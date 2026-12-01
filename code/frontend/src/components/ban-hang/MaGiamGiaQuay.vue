@@ -96,7 +96,7 @@ watch(() => props.pos.activeId, () => { mo.value = false; loi.value = ''; maNhap
     <div v-if="mo" class="mgg-hop">
       <div class="input-group input-group-sm mb-1">
         <input class="form-control" v-model="maNhap" placeholder="Nhập mã, vd: SALE10" aria-label="Mã giảm giá"
-               :disabled="dangKiemTra" @keyup.enter="apDung(true)">
+               :disabled="dangKiemTra" data-enter-rieng @keyup.enter="apDung(true)">
         <button class="btn btn-outline-primary" :disabled="!maNhap.trim() || dangKiemTra" @click="apDung(true)">Áp dụng</button>
         <button v-if="phieu" class="btn btn-outline-secondary" @click="bo">Bỏ mã</button>
       </div>

@@ -133,7 +133,7 @@ function taiExcel() {
       </div>
       <div class="mb-3">
         <label class="form-label" for="tt-ten">{{ loai.label }} *</label>
-        <input id="tt-ten" class="form-control" v-model="form.ten" maxlength="100" @keyup.enter="luu" data-testid="tt-ten">
+        <input id="tt-ten" class="form-control" v-model="form.ten" maxlength="100" data-enter-rieng @keyup.enter="luu" data-testid="tt-ten">
       </div>
       <div v-if="loai.moTa" class="mb-3">
         <label class="form-label" for="tt-mo-ta">Mô tả</label>

@@ -25,10 +25,10 @@ function mo(p) { router.push(duongDanSanPham(p)) }
       <button v-if="xoaDuoc" type="button" class="btn btn-sm btn-link ms-auto p-0 text-muted" @click="emit('xoa')">Xóa</button>
     </div>
     <div class="spc-row">
-      <div v-for="p in ds" :key="p.id" class="spc-card" role="link" tabindex="0" @click="mo(p)" @keydown.enter="mo(p)">
+      <div v-for="p in ds" :key="p.id" class="spc-card" role="link" tabindex="0" @click="mo(p)" data-enter-rieng @keydown.enter="mo(p)">
         <div class="spc-thumb">
           <button v-if="nutGio && p.coTheMua !== false" type="button" class="spc-gio" data-testid="cuon-gio" title="Thêm vào giỏ hàng"
-                  :aria-label="`Thêm ${p.ten} vào giỏ hàng`" @click.stop="emit('gio', { idSanPham: p.id, ten: p.ten })" @keydown.enter.stop><i class="bi bi-cart-plus"></i></button>
+                  :aria-label="`Thêm ${p.ten} vào giỏ hàng`" @click.stop="emit('gio', { idSanPham: p.id, ten: p.ten })" data-enter-rieng @keydown.enter.stop><i class="bi bi-cart-plus"></i></button>
           <img :src="p.imageUrl || PLACEHOLDER" :alt="p.ten" loading="lazy" @error="anhLoi">
         </div>
         <div class="spc-body">

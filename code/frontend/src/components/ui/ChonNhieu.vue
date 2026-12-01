@@ -27,7 +27,7 @@ function xoaLui() { if (!tim.value && chon.value.length) bo(chon.value[chon.valu
         {{ x }}<button v-if="!khoa.includes(x)" type="button" class="cn-x" :aria-label="`Bỏ ${x}`" @click.stop="bo(x)">×</button>
       </span>
       <input ref="o" v-model="tim" class="cn-nhap" :placeholder="chon.length ? '' : placeholder"
-             @focus="mo = true" @keydown.enter.prevent="enter" @keydown.backspace="xoaLui" @keydown.esc="mo = false">
+             @focus="mo = true" data-enter-rieng @keydown.enter.prevent="enter" @keydown.backspace="xoaLui" @keydown.esc="mo = false">
     </div>
     <ul v-if="mo && goiY.length" class="cn-ds">
       <li v-for="x in goiY" :key="x"><button type="button" class="cn-muc" @mousedown.prevent="them(x)">{{ x }}</button></li>

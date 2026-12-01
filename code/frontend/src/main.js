@@ -1,4 +1,5 @@
 import { createApp } from 'vue'
+import { caiPhimEnter } from './utils/phimEnter'
 import App from './App.vue'
 import router from './router'
 import './styles/app.scss'
@@ -41,3 +42,4 @@ window.addEventListener('unhandledrejection', (event) => {
 })
 
 app.use(router).mount('#app')
+caiPhimEnter()   // #235: Enter = nút xác nhận ở hộp thoại / form

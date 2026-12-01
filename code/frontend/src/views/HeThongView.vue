@@ -194,7 +194,7 @@ function doClear() {
           </div>
           <div class="col-md-5 col-sm-6">
             <input type="text" class="form-control form-control-sm" placeholder="Tìm theo mã đối tượng, người thao tác, mô tả..."
-                   v-model="filterTuKhoa" @keyup.enter="loadAuditLogs(0)" />
+                   v-model="filterTuKhoa" data-enter-rieng @keyup.enter="loadAuditLogs(0)" />
           </div>
           <div class="col-md-3 col-sm-12 d-flex gap-2">
             <AppButton size="sm" variant="primary" @click="loadAuditLogs(0)">Tìm kiếm</AppButton>

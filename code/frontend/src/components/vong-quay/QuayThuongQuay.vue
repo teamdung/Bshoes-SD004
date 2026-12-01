@@ -48,7 +48,7 @@ async function trao(l) {
     <div class="row g-3" data-testid="pos-vq">
       <div class="col-md-6">
         <div class="d-flex gap-2 mb-2">
-          <input v-model="sdt" class="form-control form-control-sm" placeholder="SĐT khách" data-testid="pos-vq-sdt" @keyup.enter="kiemTra">
+          <input v-model="sdt" class="form-control form-control-sm" placeholder="SĐT khách" data-testid="pos-vq-sdt" data-enter-rieng @keyup.enter="kiemTra">
           <button class="btn btn-sm btn-primary" data-testid="pos-vq-kiem-tra" @click="kiemTra">Kiểm tra</button>
         </div>
         <div v-if="tt" class="small mb-2 p-2 rounded" style="background:#FFF8E1">

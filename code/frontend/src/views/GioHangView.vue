@@ -587,7 +587,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
             <div v-if="loiPhieu && !moPhieu" class="text-danger small mb-2">{{ loiPhieu }}</div>
             <div v-if="moPhieu" class="mb-2">
               <div class="input-group input-group-sm mb-1">
-                <input class="form-control" v-model="maGiamGia" placeholder="VD: SALE10" :disabled="!!phieu" @keyup.enter="apDungMa">
+                <input class="form-control" v-model="maGiamGia" placeholder="VD: SALE10" :disabled="!!phieu" data-enter-rieng @keyup.enter="apDungMa">
                 <button v-if="!phieu" class="btn btn-outline-primary" :disabled="!maGiamGia.trim()" @click="apDungMa">Áp dụng</button>
                 <button v-else class="btn btn-outline-secondary" @click="boMa">Bỏ mã</button>
               </div>
@@ -680,7 +680,7 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
               <button type="button" class="btn btn-sm btn-link p-0 align-baseline" @click="xoaHetHang">Xóa khỏi giỏ</button>
             </div>
             <div v-if="!itemsMua.length" class="small text-muted text-center mb-2" data-testid="gh-chua-chon">Tích chọn sản phẩm ở giỏ hàng để thanh toán.</div>
-            <button class="btn btn-cart w-100" data-cta :disabled="dangGui || !itemsMua.length" @click="datHang">
+            <button class="btn btn-cart w-100" data-cta data-khong-enter :disabled="dangGui || !itemsMua.length" @click="datHang">
               <i class="bi bi-bag-check"></i> {{ dangGui ? 'Đang gửi...' : tienCoc > 0 ? `Đặt hàng & cọc ${vnd(tienCoc)}` : ({ BANK: 'Đặt hàng & chuyển khoản', VNPAY: 'Đặt hàng & thanh toán VNPay', CARD: 'Đặt hàng & thanh toán' }[form.hinhThucThanhToan] || 'Đặt hàng (COD)') }}
             </button>
             <div class="text-muted small mt-2 text-center">{{ {
@@ -697,8 +697,8 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
         <div class="sec p-3 mb-3">
           <label class="lbl">Tra cứu đơn bằng số điện thoại và mã đơn đã đặt</label>
           <div class="input-group input-group-sm" style="max-width:520px">
-            <input class="form-control" v-model="tra.sdt" placeholder="SĐT: 09xxxxxxxx" @keyup.enter="traCuu">
-            <input class="form-control" v-model="tra.ma" placeholder="Mã đơn: HD12112026-1126 (nhiều mã cách nhau dấu phẩy)" @keyup.enter="traCuu">
+            <input class="form-control" v-model="tra.sdt" placeholder="SĐT: 09xxxxxxxx" data-enter-rieng @keyup.enter="traCuu">
+            <input class="form-control" v-model="tra.ma" placeholder="Mã đơn: HD12112026-1126 (nhiều mã cách nhau dấu phẩy)" data-enter-rieng @keyup.enter="traCuu">
             <button class="btn btn-primary" :disabled="tra.dangTra" @click="traCuu">
               <i class="bi bi-search"></i> {{ tra.dangTra ? 'Đang tra...' : 'Tra cứu' }}
             </button>

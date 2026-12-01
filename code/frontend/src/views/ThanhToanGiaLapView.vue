@@ -26,7 +26,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="tgl">
+  <div class="tgl" data-khong-enter>
     <div class="tgl-the">
       <div class="tgl-thuong-hieu"><BrandLogo :size="38" /></div>
       <div class="small text-muted mb-3">Thanh toán chuyển khoản</div>

@@ -114,7 +114,7 @@ function capNhat(l) {
         <div class="bb-than">
           <div class="d-flex gap-2 mb-2">
             <input v-model="sdt" class="form-control form-control-sm" inputmode="tel" placeholder="Số điện thoại đã dùng khi mua hàng"
-                   data-testid="su-kien-sdt" @keyup.enter="kiemTra">
+                   data-testid="su-kien-sdt" data-enter-rieng @keyup.enter="kiemTra">
             <button type="button" class="btn btn-sm btn-danger text-nowrap" :disabled="dangTai" data-testid="su-kien-kiem-tra" @click="kiemTra">Kiểm tra</button>
           </div>
           <div v-if="tt" class="bb-tt mb-2" data-testid="su-kien-trang-thai">

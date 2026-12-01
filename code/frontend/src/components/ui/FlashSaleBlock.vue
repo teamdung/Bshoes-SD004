@@ -60,13 +60,13 @@ function moChiTiet(h) { if (h.idSanPham) router.push(duongDanSanPham(h)) }
 
     <div class="fs-row">
       <div v-for="h in ct.hang" :key="h.idSanPhamChiTiet" class="fs-card" :class="{ het: !conMuaDuoc(h) }"
-           role="link" tabindex="0" @click="moChiTiet(h)" @keydown.enter="moChiTiet(h)">
+           role="link" tabindex="0" @click="moChiTiet(h)" data-enter-rieng @keydown.enter="moChiTiet(h)">
         <div class="fs-thumb">
           <span class="fs-off" v-if="h.phanTram">-{{ h.phanTram }}%</span>
           <!-- #180: thẻ flash sale là đúng 1 biến thể → thêm thẳng biến thể đó -->
           <button v-if="conMuaDuoc(h) && h.idSanPham" type="button" class="fs-gio" data-testid="fs-gio" title="Thêm vào giỏ hàng"
                   :aria-label="`Thêm ${h.ten} ${[h.mau, h.size].filter(Boolean).join(' ')} vào giỏ hàng`"
-                  @click.stop="emit('gio', { idSanPham: h.idSanPham, ten: h.ten, idSanPhamChiTiet: h.idSanPhamChiTiet })" @keydown.enter.stop><i class="bi bi-cart-plus"></i></button>
+                  @click.stop="emit('gio', { idSanPham: h.idSanPham, ten: h.ten, idSanPhamChiTiet: h.idSanPhamChiTiet })" data-enter-rieng @keydown.enter.stop><i class="bi bi-cart-plus"></i></button>
           <img :src="h.imageUrl || PLACEHOLDER" :alt="`${h.ten} ${h.mau || ''}`" loading="lazy" @error="anhLoi">
           <span v-if="!conMuaDuoc(h)" class="fs-het">{{ h.conLai === 0 ? 'HẾT SUẤT' : 'HẾT HÀNG' }}</span>
         </div>

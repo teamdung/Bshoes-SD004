@@ -318,7 +318,7 @@ function donMoi() {
     </PageHeader>
     <ThanhCa gon />   <!-- #226: mở ca / chốt ca — nhân viên bán hàng phải mở ca mới bán được -->
 
-    <div class="pos-grid">
+    <div class="pos-grid" data-khong-enter>   <!-- #235: quầy dùng Enter để quét / nhập mã; thanh toán không ăn Enter -->
       <!-- ================= LEFT COLUMN (section_1) ================= -->
       <div class="pos-left">
         <!-- left content tabs -->
@@ -481,7 +481,8 @@ function donMoi() {
     <QrScanner v-model:open="showScanner" @detected="onScan" />
 
     <!-- #194: xác nhận thanh toán -->
-    <ConfirmDialog :open="!!choXacNhan" title="Xác nhận thanh toán" :message="choXacNhan?.cau || ''"
+    <!-- #235: xác nhận thanh toán không bấm bằng Enter (tránh chốt nhầm) -->
+    <ConfirmDialog data-khong-enter :open="!!choXacNhan" title="Xác nhận thanh toán" :message="choXacNhan?.cau || ''"
                    confirm-text="Xác nhận" confirm-variant="success"
                    @update:open="v => { if (!v) choXacNhan = null }" @confirm="xacNhanThanhToan" />
 
@@ -493,7 +494,7 @@ function donMoi() {
       <h5 class="mb-3">Nhập mã sản phẩm</h5>
       <div class="mb-3">
         <label class="form-label small mb-1">Mã / Serial</label>
-        <input class="form-control" v-model="manualCode" placeholder="Nhập mã sản phẩm..." @keyup.enter="confirmManual" autofocus>
+        <input class="form-control" v-model="manualCode" placeholder="Nhập mã sản phẩm..." data-enter-rieng @keyup.enter="confirmManual" autofocus>
       </div>
       <div class="d-flex gap-2">
         <button class="btn btn-outline-secondary flex-fill" @click="showManual = false">Đóng</button>

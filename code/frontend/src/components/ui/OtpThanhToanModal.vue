@@ -68,7 +68,7 @@ async function xacNhan() {
       </div>
       <label class="form-label small mb-1" for="otp-o">Nhập mã OTP</label>
       <input id="otp-o" v-model="ma" class="form-control form-control-lg text-center otp-o" inputmode="numeric" maxlength="6" placeholder="••••••"
-             autocomplete="one-time-code" data-testid="otp-nhap" @keyup.enter="xacNhan">
+             autocomplete="one-time-code" data-testid="otp-nhap" data-enter-rieng @keyup.enter="xacNhan">
       <button type="button" class="btn btn-link btn-sm px-0" :disabled="choGuiLai > 0" data-testid="otp-gui-lai" @click="guiMa">
         {{ choGuiLai > 0 ? `Gửi lại mã sau ${choGuiLai}s` : 'Gửi lại mã' }}</button>
       <div v-if="loi" class="alert alert-danger py-1 px-2 small mt-1 mb-0" role="alert" data-testid="otp-loi">{{ loi }}</div>
