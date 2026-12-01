@@ -22,8 +22,15 @@ import java.util.Map;
 import java.util.function.IntUnaryOperator;
 
 /**
- * #230: sự kiện Vòng quay may mắn. Lượt quay tính theo SỐ ĐIỆN THOẠI: tổng tong_tien_phai_tra các đơn Hoàn thành
- * (online + tại quầy) trong thời gian chương trình; mỗi {@code nguong} = 1 lượt (cộng dồn). Đơn hủy / trả không tính.
+ * #230: sự kiện Vòng quay may mắn. Lượt quay tính theo SỐ ĐIỆN THOẠI, mỗi {@code nguong} = 1 lượt (cộng dồn), trên các đơn
+ * tạo trong thời gian chương trình. #239: số tiền tính của 1 đơn =
+ * <ul>
+ *   <li>Hoàn thành (kể cả tại quầy): đủ tổng tiền đơn;</li>
+ *   <li>chưa hoàn thành: tiền đã thanh toán ONLINE thành công (chuyển khoản / QR, VNPay, ngân hàng / thẻ, cọc) — trả đủ online
+ *       quay được ngay, COD có cọc tính phần cọc, COD không cọc chưa tính;</li>
+ *   <li>hủy / đang hoàn / đã hoàn hàng: 0 — nếu vì vậy số lượt được quay &lt; số đã quay thì thu hồi lượt mới nhất
+ *       ({@link #thuHoi}).</li>
+ * </ul>
  * <ul>
  *   <li>Mỗi SĐT gắn với 1 hồ sơ khách (có sẵn hoặc tạo hồ sơ không mật khẩu như khách mua tại quầy) — quà thuộc về hồ sơ
  *       đó: voucher là phiếu cá nhân (đăng nhập SĐT + OTP hoặc nhân viên chọn khách ở quầy mới dùng được), hiện vật có
@@ -59,7 +66,8 @@ public class VongQuayService {
     public record Luot(int id, int idKhachHang, String tenKhach, String soDienThoai, int idQua, String tenQua, String loai,
                        String maNhan, String maPhieu, boolean phieuDaDung, String kenh, String nguoiQuay, int trangThaiNhan,
                        String maHoaDonKem, String tenNguoiNhan, String sdtNguoiNhan, String diaChi, BigDecimal phiShip,
-                       String maVanDon, String nguoiTrao, Instant ngayTrao, Instant ngayTao, LocalDate hanQua) {
+                       String maVanDon, String nguoiTrao, Instant ngayTrao, Instant ngayTao, LocalDate hanQua,
+                       boolean daThuHoi, String ghiChuThuHoi, boolean canXuLy) {
     }
 
     public record TrangThai(ChuongTrinh chuongTrinh, String soDienThoai, BigDecimal daMua, int soLuotDuoc, int daQuay,
@@ -233,16 +241,26 @@ public class VongQuayService {
         return ds.isEmpty() ? null : ds.get(0);
     }
 
+    /** #239: Hoàn thành → đủ tiền; chưa xong → tiền đã trả online thành công (không tính tiền mặt / COD), tối đa tổng đơn; hủy / hoàn → 0. */
     public BigDecimal daMua(Integer idKhach, String sdt, ChuongTrinh ct) {
-        return jdbc.queryForObject("SELECT ISNULL(SUM(hd.tong_tien_phai_tra), 0) FROM hoa_don hd WHERE hd.trang_thai = 3 "
-                        + "AND (hd.id_khach_hang = ? OR (hd.id_khach_hang IS NULL AND hd.so_dien_thoai = ?)) "
-                        + "AND CAST(DATEADD(HOUR, 7, hd.ngay_tao) AS DATE) BETWEEN ? AND ?",
+        return jdbc.queryForObject("""
+                SELECT ISNULL(SUM(CASE WHEN hd.trang_thai = 3 THEN hd.tong_tien_phai_tra
+                                       WHEN hd.trang_thai IN (4, 5, 6) THEN 0
+                                       WHEN ISNULL(tt.da_tra, 0) > hd.tong_tien_phai_tra THEN hd.tong_tien_phai_tra
+                                       ELSE ISNULL(tt.da_tra, 0) END), 0)
+                FROM hoa_don hd
+                OUTER APPLY (SELECT SUM(t.so_tien) AS da_tra FROM thanh_toan_hoa_don t
+                             JOIN phuong_thuc_thanh_toan pt ON pt.id_phuong_thuc_thanh_toan = t.id_phuong_thuc_thanh_toan
+                             WHERE t.id_hoa_don = hd.id_hoa_don AND t.trang_thai = 1 AND pt.ma_phuong_thuc <> 'CASH') tt
+                WHERE NOT (hd.trang_thai = 0 AND hd.loai_hoa_don = 0)
+                  AND (hd.id_khach_hang = ? OR (hd.id_khach_hang IS NULL AND hd.so_dien_thoai = ?))
+                  AND CAST(DATEADD(HOUR, 7, hd.ngay_tao) AS DATE) BETWEEN ? AND ?""",
                 BigDecimal.class, idKhach == null ? -1 : idKhach, sdt, ct.tuNgay(), ct.denNgay());
     }
 
     private int daQuay(int idVongQuay, Integer idKhach) {
         if (idKhach == null) return 0;
-        Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM luot_quay WHERE id_vong_quay = ? AND id_khach_hang = ?", Integer.class, idVongQuay, idKhach);
+        Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM luot_quay WHERE id_vong_quay = ? AND id_khach_hang = ? AND da_thu_hoi = 0", Integer.class, idVongQuay, idKhach);
         return n == null ? 0 : n;
     }
 
@@ -261,8 +279,12 @@ public class VongQuayService {
         return new TrangThai(ct, anSdt(sdt), mua, duoc, quay, Math.max(0, duoc - quay), thieu, cacO(ct.id()));
     }
 
-    /** Quay 1 lượt cho SĐT. kenh = WEB / QUAY; nguoiQuay = nhân viên (ở quầy). */
-    @Transactional
+    /**
+     * Quay 1 lượt cho SĐT. kenh = WEB / QUAY; nguoiQuay = nhân viên (ở quầy).
+     * #239: lỗi nghiệp vụ (hết lượt, chương trình dừng…) KHÔNG hoàn tác giao dịch — để phần thu hồi lượt vừa làm vẫn được lưu
+     * (các lỗi đó đều xảy ra trước khi ghi lượt mới / trừ quà).
+     */
+    @Transactional(noRollbackFor = IllegalStateException.class)
     public KetQua quay(String soDienThoai, String kenh, String nguoiQuay, LocalDate homNay) {
         ChuongTrinh ct = chuongTrinh(homNay);
         if (!ct.trangThai()) throw new IllegalStateException("Chương trình đang tạm dừng.");
@@ -272,6 +294,7 @@ public class VongQuayService {
         int idKhach = khachCuaSdt(sdt);
         // khóa hồ sơ khách: 2 lần bấm quay cùng lúc không vượt số lượt
         jdbc.queryForObject("SELECT id_khach_hang FROM khach_hang WITH (UPDLOCK, ROWLOCK) WHERE id_khach_hang = ?", Integer.class, idKhach);
+        thuHoi(idKhach, sdt, ct);   // #239: đơn đã hủy / hoàn làm thiếu tiền → thu hồi trước
         BigDecimal mua = daMua(idKhach, sdt, ct);
         int duoc = mua.divide(ct.nguong(), 0, RoundingMode.FLOOR).intValue();
         if (duoc - daQuay(ct.id(), idKhach) <= 0) {
@@ -329,7 +352,7 @@ public class VongQuayService {
             Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM luot_quay WHERE ma_nhan = ?", Integer.class, m);
             if (n != null && n == 0) return m;
         }
-        throw new IllegalStateException("Không tạo được mã nhận quà, thử lại.");
+        throw new IllegalArgumentException("Không tạo được mã nhận quà, thử lại.");   // có hoàn tác (đã trừ kho quà)
     }
 
     /** Phiếu cá nhân 1 lượt cho khách, hiệu lực từ bây giờ đến hết hạn quà; vào ví voucher. */
@@ -340,7 +363,7 @@ public class VongQuayService {
             Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM phieu_giam_gia WHERE ma_phieu_giam = ?", Integer.class, m);
             if (n != null && n == 0) ma = m;
         }
-        if (ma == null) throw new IllegalStateException("Không tạo được mã voucher, thử lại.");
+        if (ma == null) throw new IllegalArgumentException("Không tạo được mã voucher, thử lại.");   // có hoàn tác
         boolean pt = VOUCHER_PHAN_TRAM.equals(q.loai());
         jdbc.update("INSERT INTO phieu_giam_gia (ma_phieu_giam, ten_phieu_giam, loai_giam_gia, gia_tri_giam, don_toi_thieu, giam_toi_da, so_luong, loai_phieu, "
                         + "mo_ta, thoi_gian_bat_dau, thoi_gian_ket_thuc, trang_thai, trang_thai_xoa, nguoi_tao, ngay_tao, ngay_cap_nhat) "
@@ -351,6 +374,73 @@ public class VongQuayService {
         jdbc.update("INSERT INTO phieu_giam_gia_khach_hang (id_phieu_giam_gia, id_khach_hang, da_dung, ngay_tao) VALUES (?, ?, 0, SYSUTCDATETIME())", id, idKhach);
         jdbc.update("INSERT INTO vi_voucher (id_khach_hang, id_phieu_giam_gia, ngay_luu) VALUES (?, ?, SYSUTCDATETIME())", idKhach, id);
         return id;
+    }
+
+    // ============================================================ #239 thu hồi lượt khi thiếu tiền
+
+    /**
+     * Số lượt được quay &lt; số lượt đã quay (đơn hủy / hoàn) → thu hồi lượt MỚI NHẤT trước: voucher chưa dùng bị vô hiệu
+     * (gỡ khỏi ví), quà hiện vật chưa gửi / chưa trao bị hủy và trả lại kho quà, ô "chúc may mắn" thu hồi luôn. Lượt có quà đã dùng /
+     * đã gửi / đã trao không thu hồi được → đánh dấu can_xu_ly để quản lý xử lý, thử lượt cũ hơn. Trả về số lượt đã thu hồi.
+     */
+    @Transactional
+    public int thuHoi(int idKhach, String sdt, ChuongTrinh ct) {
+        int duoc = daMua(idKhach, sdt, ct).divide(ct.nguong(), 0, RoundingMode.FLOOR).intValue();
+        List<Luot> con = jdbc.query(SQL_LUOT + " WHERE l.id_vong_quay = ? AND l.id_khach_hang = ? AND l.da_thu_hoi = 0 ORDER BY l.id_luot DESC",
+                (rs, i) -> docLuot(rs), ct.id(), idKhach);
+        int thua = con.size() - duoc;
+        if (thua <= 0) return 0;
+        String ly = "Thu hồi: đơn hủy / hoàn hàng làm tổng tiền còn dưới mức của lượt này";
+        int daThuHoi = 0;
+        List<String> ten = new ArrayList<>();
+        for (Luot l : con) {
+            if (thua <= 0) break;
+            boolean duocThuHoi;
+            if (l.loai().startsWith("VOUCHER")) {
+                duocThuHoi = !l.phieuDaDung();
+                if (duocThuHoi && l.maPhieu() != null) {
+                    jdbc.update("UPDATE phieu_giam_gia SET trang_thai = 0, ngay_cap_nhat = SYSUTCDATETIME() WHERE ma_phieu_giam = ?", l.maPhieu());
+                    jdbc.update("DELETE FROM vi_voucher WHERE id_khach_hang = ? AND id_phieu_giam_gia = (SELECT id_phieu_giam_gia FROM phieu_giam_gia WHERE ma_phieu_giam = ?)",
+                            idKhach, l.maPhieu());
+                }
+            } else if (HIEN_VAT.equals(l.loai())) {
+                duocThuHoi = l.trangThaiNhan() < DA_GUI;
+                if (duocThuHoi) jdbc.update("UPDATE vong_quay_qua SET da_trung = da_trung - 1 WHERE id_qua = ? AND da_trung > 0", l.idQua());
+            } else {
+                duocThuHoi = true;   // không trúng
+            }
+            if (duocThuHoi) {
+                jdbc.update("UPDATE luot_quay SET da_thu_hoi = 1, can_xu_ly = 0, ngay_thu_hoi = SYSUTCDATETIME(), ghi_chu_thu_hoi = ? WHERE id_luot = ?", ly, l.id());
+                thua--;
+                daThuHoi++;
+                if (!KHONG_TRUNG.equals(l.loai())) ten.add(l.tenQua());
+            } else if (!l.canXuLy()) {
+                jdbc.update("UPDATE luot_quay SET can_xu_ly = 1, ghi_chu_thu_hoi = ? WHERE id_luot = ?",
+                        "Cần xử lý: đơn hủy / hoàn làm thiếu tiền nhưng quà đã dùng / đã gửi / đã trao", l.id());
+            }
+        }
+        if (daThuHoi > 0) {
+            thongBao.ghiKhach(idKhach, "Vòng quay may mắn: thu hồi " + daThuHoi + " lượt quay",
+                    "Đơn hàng đã hủy / hoàn nên tổng tiền mua không còn đủ cho " + daThuHoi + " lượt quay gần nhất"
+                            + (ten.isEmpty() ? "." : " — quà bị thu hồi: " + String.join(", ", ten) + "."), false);
+        }
+        return daThuHoi;
+    }
+
+    /** Quét định kỳ các khách đã quay trong chương trình đang chạy (mặc định 10 phút / lần). */
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelayString = "${bshoes.vong-quay.quet-ms:600000}",
+            initialDelayString = "${bshoes.vong-quay.quet-tre-ms:120000}")
+    public void quetThuHoi() {
+        try {
+            ChuongTrinh ct = chuongTrinh(homNay());
+            List<Map<String, Object>> ds = jdbc.queryForList("SELECT DISTINCT id_khach_hang, so_dien_thoai FROM luot_quay WHERE id_vong_quay = ? AND da_thu_hoi = 0", ct.id());
+            for (Map<String, Object> k : ds) {
+                try { thuHoi(((Number) k.get("id_khach_hang")).intValue(), (String) k.get("so_dien_thoai"), ct); }
+                catch (RuntimeException e) { org.slf4j.LoggerFactory.getLogger(getClass()).warn("Thu hồi lượt quay khách {} lỗi: {}", k.get("id_khach_hang"), e.toString()); }
+            }
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(getClass()).debug("Quét thu hồi vòng quay bỏ qua: {}", e.toString());
+        }
     }
 
     // ============================================================ quà đã trúng
@@ -372,7 +462,7 @@ public class VongQuayService {
                 dd != null && ((Boolean) dd), rs.getString("kenh"), rs.getString("nguoi_quay"), rs.getInt("trang_thai_nhan"),
                 rs.getString("ma_hd_kem"), rs.getString("ten_nguoi_nhan"), rs.getString("sdt_nguoi_nhan"), rs.getString("dia_chi"),
                 rs.getBigDecimal("phi_ship"), rs.getString("ma_van_don"), rs.getString("nguoi_trao"), utc(rs, "ngay_trao"), utc(rs, "ngay_tao"),
-                rs.getObject("han_qua", LocalDate.class));
+                rs.getObject("han_qua", LocalDate.class), rs.getBoolean("da_thu_hoi"), rs.getString("ghi_chu_thu_hoi"), rs.getBoolean("can_xu_ly"));
     }
 
     public Luot luot(int idLuot) {
@@ -396,6 +486,7 @@ public class VongQuayService {
     public Luot chonCachNhan(int idKhach, int idLuot, int cach, String tenNguoiNhan, String sdtNguoiNhan, String diaChi, LocalDate homNay) {
         Luot l = luot(idLuot);
         if (l.idKhachHang() != idKhach) throw new IllegalStateException("Quà này không phải của bạn.");
+        if (l.daThuHoi()) throw new IllegalStateException("Quà đã bị thu hồi (đơn hàng hủy / hoàn).");
         if (!HIEN_VAT.equals(l.loai())) throw new IllegalStateException("Chỉ quà hiện vật mới chọn cách nhận.");
         if (l.trangThaiNhan() >= DA_GUI) throw new IllegalStateException("Quà đã gửi / đã nhận.");
         if (l.maHoaDonKem() != null) throw new IllegalStateException("Quà đã gắn vào đơn " + l.maHoaDonKem() + ".");
@@ -420,7 +511,7 @@ public class VongQuayService {
     @Transactional
     public List<String> ganDonTiepTheo(Integer idKhach, int idHoaDon) {
         if (idKhach == null) return List.of();
-        List<Luot> ds = quaCuaKhach(idKhach).stream().filter(l -> l.trangThaiNhan() == KEM_DON && l.maHoaDonKem() == null).toList();
+        List<Luot> ds = quaCuaKhach(idKhach).stream().filter(l -> !l.daThuHoi() && l.trangThaiNhan() == KEM_DON && l.maHoaDonKem() == null).toList();
         if (ds.isEmpty()) return List.of();
         List<String> ten = new ArrayList<>();
         for (Luot l : ds) {
@@ -452,10 +543,12 @@ public class VongQuayService {
     public Map<String, Object> tongKet() {
         ChuongTrinh ct = chuongTrinh(homNay());
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("soLuot", jdbc.queryForObject("SELECT COUNT(*) FROM luot_quay WHERE id_vong_quay = ?", Integer.class, ct.id()));
+        m.put("soLuot", jdbc.queryForObject("SELECT COUNT(*) FROM luot_quay WHERE id_vong_quay = ? AND da_thu_hoi = 0", Integer.class, ct.id()));
         m.put("soKhach", jdbc.queryForObject("SELECT COUNT(DISTINCT id_khach_hang) FROM luot_quay WHERE id_vong_quay = ?", Integer.class, ct.id()));
-        m.put("choTrao", jdbc.queryForObject("SELECT COUNT(*) FROM luot_quay WHERE id_vong_quay = ? AND loai = 'HIEN_VAT' AND trang_thai_nhan < 4", Integer.class, ct.id()));
-        m.put("choGuiShip", jdbc.queryForObject("SELECT COUNT(*) FROM luot_quay WHERE id_vong_quay = ? AND loai = 'HIEN_VAT' AND trang_thai_nhan = 3", Integer.class, ct.id()));
+        m.put("choTrao", jdbc.queryForObject("SELECT COUNT(*) FROM luot_quay WHERE id_vong_quay = ? AND loai = 'HIEN_VAT' AND trang_thai_nhan < 4 AND da_thu_hoi = 0", Integer.class, ct.id()));
+        m.put("choGuiShip", jdbc.queryForObject("SELECT COUNT(*) FROM luot_quay WHERE id_vong_quay = ? AND loai = 'HIEN_VAT' AND trang_thai_nhan = 3 AND da_thu_hoi = 0", Integer.class, ct.id()));
+        m.put("thuHoi", jdbc.queryForObject("SELECT COUNT(*) FROM luot_quay WHERE id_vong_quay = ? AND da_thu_hoi = 1", Integer.class, ct.id()));
+        m.put("canXuLy", jdbc.queryForObject("SELECT COUNT(*) FROM luot_quay WHERE id_vong_quay = ? AND can_xu_ly = 1 AND da_thu_hoi = 0", Integer.class, ct.id()));
         return m;
     }
 
@@ -468,6 +561,7 @@ public class VongQuayService {
         if (ids.isEmpty()) throw new IllegalArgumentException("Không có mã nhận quà " + ma + ".");
         Luot l = luot(ids.get(0));
         if (!l.soDienThoai().equals(sdt)) throw new IllegalStateException("Số điện thoại không khớp với người trúng quà này.");
+        if (l.daThuHoi()) throw new IllegalStateException("Quà đã bị thu hồi (đơn hàng hủy / hoàn) — không trao.");
         if (l.trangThaiNhan() == DA_NHAN) throw new IllegalStateException("Quà đã được trao" + (l.nguoiTrao() != null ? " (" + l.nguoiTrao() + ")" : "") + ".");
         if (l.trangThaiNhan() == DA_GUI) throw new IllegalStateException("Quà đã gửi ship cho khách.");
         if (homNay.isAfter(l.hanQua())) throw new IllegalStateException("Quà đã hết hạn nhận ngày " + l.hanQua().format(NGAY) + ".");
@@ -480,6 +574,7 @@ public class VongQuayService {
     public Luot capNhatGui(int idLuot, int trangThai, String maVanDon, String nguoi) {
         Luot l = luot(idLuot);
         if (!HIEN_VAT.equals(l.loai())) throw new IllegalStateException("Chỉ quà hiện vật.");
+        if (l.daThuHoi()) throw new IllegalStateException("Quà đã bị thu hồi.");
         if (trangThai == DA_GUI) {
             if (l.trangThaiNhan() != GUI_SHIP && l.trangThaiNhan() != KEM_DON) throw new IllegalStateException("Quà không ở trạng thái chờ gửi.");
             jdbc.update("UPDATE luot_quay SET trang_thai_nhan = 4, ma_van_don = ?, nguoi_trao = ?, ngay_trao = SYSUTCDATETIME() WHERE id_luot = ?",

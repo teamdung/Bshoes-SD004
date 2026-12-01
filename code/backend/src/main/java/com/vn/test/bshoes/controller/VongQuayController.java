@@ -75,7 +75,8 @@ public class VongQuayController {
         String ma = l.maNhan() == null ? null : l.maNhan().substring(0, 4) + "****" + l.maNhan().substring(l.maNhan().length() - 2);
         String phieu = l.maPhieu() == null ? null : l.maPhieu().substring(0, 2) + "******";
         return new VongQuayService.Luot(l.id(), l.idKhachHang(), null, null, l.idQua(), l.tenQua(), l.loai(), ma, phieu, l.phieuDaDung(),
-                l.kenh(), null, l.trangThaiNhan(), l.maHoaDonKem(), null, null, null, l.phiShip(), l.maVanDon(), null, l.ngayTrao(), l.ngayTao(), l.hanQua());
+                l.kenh(), null, l.trangThaiNhan(), l.maHoaDonKem(), null, null, null, l.phiShip(), l.maVanDon(), null, l.ngayTrao(), l.ngayTao(), l.hanQua(),
+                l.daThuHoi(), l.ghiChuThuHoi(), false);
     }
 
     // ================================================== khách (công khai)

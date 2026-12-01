@@ -128,3 +128,9 @@ BEGIN
 END
 CLOSE c_vq; DEALLOCATE c_vq;
 GO
+/* #239: thu hồi lượt quay khi đơn hủy / hoàn làm thiếu tiền (lượt mới nhất trước); quà đã dùng / đã trao không thu hồi được → can_xu_ly */
+IF COL_LENGTH('luot_quay', 'da_thu_hoi') IS NULL
+    ALTER TABLE luot_quay ADD da_thu_hoi BIT NOT NULL CONSTRAINT DF_luot_quay_thu_hoi DEFAULT 0,
+        ngay_thu_hoi DATETIME NULL, ghi_chu_thu_hoi NVARCHAR(255) NULL,
+        can_xu_ly BIT NOT NULL CONSTRAINT DF_luot_quay_can_xu_ly DEFAULT 0;
+GO

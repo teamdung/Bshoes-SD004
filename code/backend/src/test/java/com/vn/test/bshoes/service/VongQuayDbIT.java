@@ -159,4 +159,70 @@ class VongQuayDbIT {
         var moi = vq.luuQua(null, "Mũ", "HIEN_VAT", null, null, null, null, 10, null, 9, true);
         assertThat(moi.tiLe()).isZero();
     }
+
+    /** #239: đơn online (chưa hoàn thành) + dòng thanh toán thành công theo phương thức. */
+    private int donTra(String ngay, long tongDon, int trangThai, String phuongThuc, long daTra) {
+        String ma = "T239HD" + (++stt);
+        jdbc.update("INSERT INTO hoa_don (ma_hoa_don, so_dien_thoai, tong_tien_ban_dau, tong_tien_phai_tra, trang_thai, loai_hoa_don, ngay_tao) "
+                + "VALUES (?, ?, ?, ?, ?, 1, ?)", ma, SDT, tongDon, tongDon, trangThai, ngay + " 03:00:00");
+        int id = jdbc.queryForObject("SELECT id_hoa_don FROM hoa_don WHERE ma_hoa_don = ?", Integer.class, ma);
+        if (daTra > 0) jdbc.update("INSERT INTO thanh_toan_hoa_don (id_hoa_don, id_phuong_thuc_thanh_toan, so_tien, trang_thai) "
+                + "SELECT ?, id_phuong_thuc_thanh_toan, ?, 1 FROM phuong_thuc_thanh_toan WHERE ma_phuong_thuc = ?", id, daTra, phuongThuc);
+        return id;
+    }
+
+    @Test
+    @DisplayName("#239 Tiền tính lượt: trả đủ online tính ngay; COD có cọc tính phần cọc; COD không cọc / tiền mặt chưa tính; hoàn thành tính đủ")
+    void tienOnline() {
+        donTra("2031-01-05", 3_000_000, 1, "BANK", 3_000_000);     // chuyển khoản đủ, chưa hoàn thành → 3tr
+        donTra("2031-01-05", 8_000_000, 0, "VNPAY", 1_600_000);    // COD cọc 20% qua VNPay → 1,6tr
+        donTra("2031-01-06", 5_000_000, 2, null, 0);               // COD không cọc đang giao → 0
+        donTra("2031-01-06", 2_000_000, 9, "CASH", 2_000_000);     // đã giao, thu tiền mặt COD nhưng chưa hoàn thành → 0
+        donTra("2031-01-07", 1_000_000, 3, null, 0);               // hoàn thành → đủ 1tr
+        donTra("2031-01-07", 9_000_000, 4, "BANK", 9_000_000);     // đã hủy → 0
+        var tt = vq.trangThai(SDT, NGAY);
+        assertThat(tt.daMua()).isEqualByComparingTo("5600000");
+        assertThat(tt.soLuotDuoc()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("#239 Thu hồi: đơn trả online bị hủy → thu hồi lượt mới nhất (voucher vô hiệu + gỡ khỏi ví, hiện vật trả kho); quà đã trao không thu hồi → cần xử lý")
+    void thuHoi() {
+        int don = donTra("2031-01-05", 6_000_000, 1, "BANK", 6_000_000);   // 2 lượt
+        soNgauNhien.addAll(java.util.List.of(60, 0));                    // lượt 1: giày, lượt 2: voucher
+        var giay = vq.quay(SDT, "WEB", null, NGAY).luot();
+        var voucher = vq.quay(SDT, "WEB", null, NGAY).luot();
+        vq.traoQua(giay.maNhan(), SDT, "NV", NGAY);                      // giày đã trao → không thu hồi được
+        jdbc.update("UPDATE hoa_don SET trang_thai = 4 WHERE id_hoa_don = ?", don);
+        var ct = vq.chuongTrinh(NGAY);
+        assertThat(vq.thuHoi(voucher.idKhachHang(), SDT, ct)).isEqualTo(1);
+        var v = vq.luot(voucher.id());
+        assertThat(v.daThuHoi()).isTrue();
+        assertThat(jdbc.queryForObject("SELECT trang_thai FROM phieu_giam_gia WHERE ma_phieu_giam = ?", Boolean.class, v.maPhieu())).isFalse();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM vi_voucher WHERE id_khach_hang = ?", Integer.class, v.idKhachHang())).isZero();
+        var g = vq.luot(giay.id());
+        assertThat(g.daThuHoi()).isFalse();
+        assertThat(g.canXuLy()).isTrue();
+        assertThat(vq.thuHoi(voucher.idKhachHang(), SDT, ct)).isZero();   // chạy lại không thu hồi thêm
+        assertThat(vq.tongKet()).containsEntry("canXuLy", 1);
+        assertThatThrownBy(() -> vq.chonCachNhan(v.idKhachHang(), v.id(), 1, null, null, null, NGAY)).hasMessageContaining("thu hồi");
+    }
+
+    @Test
+    @DisplayName("#239 Thu hồi hiện vật chưa trao: trả lại kho quà; quay lại được khi mua bù")
+    void thuHoiHienVat() {
+        int don = donTra("2031-01-05", 3_000_000, 1, "CARD", 3_000_000);
+        soNgauNhien.add(60);
+        var giay = vq.quay(SDT, "WEB", null, NGAY).luot();
+        assertThat(jdbc.queryForObject("SELECT da_trung FROM vong_quay_qua WHERE id_qua = ?", Integer.class, quaGiay)).isEqualTo(1);
+        jdbc.update("UPDATE hoa_don SET trang_thai = 6 WHERE id_hoa_don = ?", don);   // đã hoàn hàng
+        assertThatThrownBy(() -> vq.quay(SDT, "WEB", null, NGAY)).hasMessageContaining("Hết lượt");   // quay() tự thu hồi trước → hết lượt
+        assertThat(vq.luot(giay.id()).daThuHoi()).isTrue();
+        assertThat(jdbc.queryForObject("SELECT da_trung FROM vong_quay_qua WHERE id_qua = ?", Integer.class, quaGiay)).isZero();
+        donTra("2031-01-08", 3_000_000, 3, null, 0);                                  // mua bù (hoàn thành) → có lại 1 lượt
+        soNgauNhien.add(0);
+        var moi = vq.quay(SDT, "WEB", null, NGAY);
+        assertThat(moi.luot().loai()).isEqualTo("VOUCHER_TIEN");
+        assertThat(moi.trangThai().conLai()).isZero();
+    }
 }
