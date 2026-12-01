@@ -31,14 +31,7 @@ onMounted(async () => {
     if (r.sdtCuaToi) sdt.value = r.sdtCuaToi
   } catch { ct.value = null }
 })
-// #232: nút ✕ tắt thẻ nổi trong phiên duyệt web (sessionStorage; lỗi lưu trữ thì chỉ ẩn tạm)
-const KHOA_TAT = 'bshoes_vq_tat'
-const daTat = ref((() => { try { return sessionStorage.getItem(KHOA_TAT) === '1' } catch { return false } })())
-function tatThe() {
-  daTat.value = true; mo.value = false
-  try { sessionStorage.setItem(KHOA_TAT, '1') } catch { /* chỉ ẩn trong lần xem này */ }
-}
-const hien = computed(() => !!ct.value?.dangDienRa && !daTat.value)
+const hien = computed(() => !!ct.value?.dangDienRa)
 const MAU_LAT = ['#E53935', '#FFD54F', '#C62828', '#FFB300', '#E53935', '#FFD54F', '#C62828', '#FFB300']
 const tienDo = computed(() => {
   if (!tt.value) return 0
@@ -110,7 +103,6 @@ function capNhat(l) {
         <span class="bb-ten1">TẾT RỘN RÀNG</span>
         <span class="bb-ten2">QUÀ NGẬP TRÀN</span>
       </button>
-      <button type="button" class="bb-tat" data-testid="tat-su-kien" aria-label="Tắt thẻ sự kiện" @click="tatThe"><i class="bi bi-x-lg"></i></button>
     </div>
     <Teleport to="body">
       <div v-if="mo" class="bb-khung shadow-lg" role="dialog" aria-label="Vòng quay may mắn" data-testid="khung-su-kien">
@@ -182,9 +174,6 @@ function capNhat(l) {
 .bb-lap { position:absolute; color:#FFF59D; font-size:10px; z-index:2; animation:bb-lap 1.8s ease-in-out infinite; }
 .bb-lap.lap1 { left:12px; top:26px; } .bb-lap.lap2 { right:10px; top:8px; animation-delay:.9s; }
 @keyframes bb-lap { 0%, 100% { opacity:.2; transform:scale(.6) } 50% { opacity:1; transform:scale(1.2) } }
-.bb-tat { position:absolute; top:-7px; right:-7px; z-index:3; width:20px; height:20px; border-radius:50%; border:2px solid #fff; background:#1F2A44; color:#fff;
-  font-size:9px; display:flex; align-items:center; justify-content:center; padding:0; box-shadow:0 2px 6px rgba(0,0,0,.35); }
-.bb-tat:hover { background:#000; }
 .bb-dau-ten { font-weight:900; font-size:16px; color:#FFE082; letter-spacing:.3px; }
 .bb-khung { position:fixed; right:128px; bottom:76px; z-index:1060; width:min(380px, calc(100vw - 32px)); max-height:calc(100vh - 160px); overflow:auto;
   background:#fff; border-radius:16px; border:2px solid #FFD54F; }
