@@ -8,6 +8,7 @@ import HuyDonModal from '../components/ui/HuyDonModal.vue'
 import ThieuHangKhach from '../components/ui/ThieuHangKhach.vue'
 import XacThucEmail from '../components/ui/XacThucEmail.vue'
 import ChonPhuongThuc from '../components/ui/ChonPhuongThuc.vue'
+import AppModal from '../components/ui/AppModal.vue'
 import OtpThanhToanModal from '../components/ui/OtpThanhToanModal.vue'
 import { dongChoThe } from '../utils/lienKet'
 import { khachHuyDuoc } from '../utils/huyDon'
@@ -320,6 +321,16 @@ async function datHang() {
   }
   if (!form.value.diaChi.trim()) { loi.value = 'Nhập địa chỉ nhận hàng.'; return }
   if (form.value.hinhThucThanhToan === 'CARD' && !form.value.idLienKet) { loi.value = 'Chọn ngân hàng / thẻ để thanh toán.'; return }
+  // #236: hỏi lại khách trước khi gửi đơn — mọi phương thức thanh toán
+  xacNhan.value = { tichTruoc, dong: itemsMua.value.map(i => ({ id: i.id, ten: i.ten, mauSize: i.mauSize, img: i.img, soLuong: i.soLuong, gia: giaBan(i) })) }
+}
+
+// #236: cửa sổ xác nhận đặt hàng
+const xacNhan = ref(null)
+const TEN_PHUONG_THUC = { COD: 'Thanh toán khi nhận hàng (COD)', BANK: 'Chuyển khoản (mã QR)', VNPAY: 'Cổng VNPay', CARD: 'Ngân hàng / thẻ liên kết' }
+async function guiDon() {
+  const tichTruoc = xacNhan.value?.tichTruoc || itemsMua.value.map(i => i.id)
+  xacNhan.value = null
   dangGui.value = true
   try {
     const don = await gioHangApi.checkout({
@@ -778,6 +789,51 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
     </div>
     <HuyDonModal :don="donHuy" :so-dien-thoai="tra.sdt.trim()" @close="donHuy = null" @done="daHuy" />
     <OtpThanhToanModal :don="donOtp" @close="donOtp = null" @xong="daThanhToanThe" />
+    <!-- #236: xác nhận trước khi gửi đơn (không bấm bằng Enter — tránh chốt nhầm) -->
+    <AppModal data-khong-enter :open="!!xacNhan" title="Xác nhận đặt hàng" size="lg" @update:open="v => { if (!v) xacNhan = null }">
+      <div v-if="xacNhan" data-testid="xac-nhan-dat-hang">
+        <div class="xn-sp mb-3">
+          <div v-for="d in xacNhan.dong" :key="d.id" class="d-flex align-items-center gap-2 py-2 border-bottom">
+            <img :src="d.img" class="gh-img" :alt="d.ten">
+            <div class="flex-grow-1 min-w-0"><div class="fw-semibold small">{{ d.ten }}</div><div v-if="d.mauSize" class="text-muted small">{{ d.mauSize }}</div></div>
+            <div class="small text-nowrap">{{ d.soLuong }} × {{ vnd(d.gia) }}</div>
+            <div class="fw-semibold small text-nowrap" style="min-width:96px;text-align:right">{{ vnd(d.soLuong * d.gia) }}</div>
+          </div>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="xn-o h-100">
+              <div class="fw-semibold mb-1"><i class="bi bi-geo-alt"></i> Người nhận</div>
+              <div class="small">{{ form.tenNguoiNhan }} · {{ form.soDienThoai }}</div>
+              <div class="small text-muted">{{ form.diaChi }}</div>
+              <div v-if="form.ghiChu" class="small text-muted mt-1">Ghi chú: {{ form.ghiChu }}</div>
+              <div class="fw-semibold mt-2 mb-1"><i class="bi bi-credit-card"></i> Thanh toán</div>
+              <div class="small" data-testid="xn-phuong-thuc">{{ TEN_PHUONG_THUC[form.hinhThucThanhToan] || form.hinhThucThanhToan }}</div>
+              <div v-if="baoGia" class="small text-muted mt-1"><i class="bi bi-truck"></i> Giao dự kiến: {{ moTaNgayGiao(baoGia.ngayGiaoDuKien) }}</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="xn-o h-100 small">
+              <div class="d-flex justify-content-between"><span class="text-muted">Tạm tính ({{ soLuongMua }} sp)</span><span>{{ vnd(tongTien) }}</span></div>
+              <div v-if="phieu" class="d-flex justify-content-between"><span class="text-muted">Giảm giá ({{ phieu.ma }})</span><span class="text-danger">−{{ vnd(tienGiam) }}</span></div>
+              <div v-if="tienDiem" class="d-flex justify-content-between"><span class="text-muted">Dùng điểm</span><span class="text-danger">−{{ vnd(tienDiem) }}</span></div>
+              <div class="d-flex justify-content-between"><span class="text-muted">Phí vận chuyển</span><span>{{ baoGia ? vnd(baoGia.phiShip) : '—' }}</span></div>
+              <div v-if="phieuShip && tienGiamShip > 0" class="d-flex justify-content-between"><span class="text-muted">Giảm phí vận chuyển</span><span class="text-danger">−{{ vnd(tienGiamShip) }}</span></div>
+              <div class="d-flex justify-content-between fw-bold border-top pt-2 mt-2" style="font-size:16px"><span>Tổng thanh toán</span><span style="color:#0F52BA" data-testid="xn-tong">{{ vnd(tongCong) }}</span></div>
+              <template v-if="tienCoc > 0">
+                <div class="d-flex justify-content-between text-warning-emphasis mt-1"><span>Cọc trước ({{ form.hinhThucCoc === 'VNPAY' ? 'VNPay' : 'chuyển khoản' }})</span><b>{{ vnd(tienCoc) }}</b></div>
+                <div class="d-flex justify-content-between"><span class="text-muted">Trả khi nhận hàng</span><span>{{ vnd(tongCong - tienCoc) }}</span></div>
+              </template>
+            </div>
+          </div>
+        </div>
+        <div class="small text-muted mt-3">Kiểm tra kỹ sản phẩm, địa chỉ và cách thanh toán. Bấm <b>Xác nhận đặt hàng</b> để gửi đơn.</div>
+      </div>
+      <template #footer>
+        <button type="button" class="btn btn-outline-secondary" data-testid="xn-quay-lai" @click="xacNhan = null">Quay lại</button>
+        <button type="button" class="btn btn-cart" data-testid="xn-dat-hang" :disabled="dangGui" @click="guiDon"><i class="bi bi-bag-check"></i> Xác nhận đặt hàng</button>
+      </template>
+    </AppModal>
     <StoreFooter />
   </div>
 </template>
@@ -818,4 +874,6 @@ function d(s) { return s ? String(s).slice(0, 10) : '' }
 @media (max-width: 992px) { .gh-grid { grid-template-columns:1fr; } }
 .gh-khong-mua td { background:#fff7f7; }
 .gh-khong-mua .gh-img { filter:grayscale(.8); opacity:.7; }
+.xn-sp { max-height:280px; overflow:auto; }
+.xn-o { background:#F7F9FC; border:1px solid #E4E7EC; border-radius:10px; padding:10px 12px; }
 </style>
