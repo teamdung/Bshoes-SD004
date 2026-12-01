@@ -1,6 +1,7 @@
 <script setup>
 import { ref, reactive } from 'vue'
 import ThanhCa from '../components/ca/ThanhCa.vue'
+import QuayThuongQuay from '../components/vong-quay/QuayThuongQuay.vue'
 import { useRouter } from 'vue-router'
 import ConfirmDialog from '../components/ui/ConfirmDialog.vue'
 import AppShell from '../components/layout/AppShell.vue'
@@ -312,7 +313,9 @@ function donMoi() {
 <template>
   <AppShell>
     <DemoDataBanner v-if="isDemo" what="danh mục sản phẩm bán tại quầy" @retry="load" />
-    <PageHeader title="Bán hàng tại quầy" />
+    <PageHeader title="Bán hàng tại quầy">
+      <template #actions><QuayThuongQuay /></template>   <!-- #230 -->
+    </PageHeader>
     <ThanhCa gon />   <!-- #226: mở ca / chốt ca — nhân viên bán hàng phải mở ca mới bán được -->
 
     <div class="pos-grid">

@@ -46,6 +46,7 @@ const routes = [
   { path: '/phieu-giam-gia/them', name: 'phieu-giam-gia-them', component: () => import('../views/PhieuGiamGiaFormView.vue'), meta: { quyen: 'phieu-giam-gia' } },
   { path: '/phieu-giam-gia/sua/:id(\\d+)', name: 'phieu-giam-gia-sua', component: () => import('../views/PhieuGiamGiaFormView.vue'), meta: { quyen: 'phieu-giam-gia' } },
   { path: '/chuong-trinh-giam-gia', name: 'chuong-trinh-giam-gia', component: () => import('../views/ChuongTrinhGiamGiaView.vue'), meta: { quyen: 'phieu-giam-gia' } },
+  { path: '/vong-quay', name: 'vong-quay', component: () => import('../views/VongQuayView.vue'), meta: { quyen: 'phieu-giam-gia' } },   // #230
   { path: '/diem-thuong', name: 'diem-thuong', component: () => import('../views/DiemThuongView.vue'), meta: { quyen: 'phieu-giam-gia' } },   // #221
   // #226: ca bán hàng — quản lý (quyền lich-lam-viec) + màn của mọi nhân viên (meta.moiNhanVien)
   { path: '/lich-lam-viec/ca', name: 'ca-lam-viec', component: () => import('../views/ca/CaLamViecView.vue'), meta: { quyen: 'lich-lam-viec' } },

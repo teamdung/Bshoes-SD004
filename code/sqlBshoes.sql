@@ -6022,6 +6022,111 @@ GO
 
 
 /* ============================================================
+   25d4. VÒNG QUAY MAY MẮN TẾT — CHƯƠNG TRÌNH, Ô QUÀ, LƯỢT QUAY (#230)
+   ============================================================ */
+IF OBJECT_ID('vong_quay') IS NULL
+CREATE TABLE vong_quay
+(
+    id_vong_quay INT IDENTITY(1,1) NOT NULL,
+    ten NVARCHAR(150) NOT NULL,
+    mo_ta NVARCHAR(500) NULL,
+    tu_ngay DATE NOT NULL,
+    den_ngay DATE NOT NULL,
+    nguong DECIMAL(19,2) NOT NULL,          -- mỗi `nguong` tiền mua = 1 lượt quay (cộng dồn)
+    han_qua DATE NOT NULL,                  -- hạn dùng voucher / nhận quà hiện vật
+    trang_thai BIT NOT NULL CONSTRAINT DF_vong_quay_trang_thai DEFAULT 1,
+    nguoi_cap_nhat NVARCHAR(100) NULL,
+    ngay_cap_nhat DATETIME NULL,
+    CONSTRAINT PK_vong_quay PRIMARY KEY (id_vong_quay),
+    CONSTRAINT CK_vong_quay_ngay CHECK (den_ngay >= tu_ngay),
+    CONSTRAINT CK_vong_quay_nguong CHECK (nguong > 0)
+);
+GO
+IF OBJECT_ID('vong_quay_qua') IS NULL
+CREATE TABLE vong_quay_qua
+(
+    id_qua INT IDENTITY(1,1) NOT NULL,
+    id_vong_quay INT NOT NULL,
+    ten NVARCHAR(100) NOT NULL,
+    /* VOUCHER_TIEN · VOUCHER_PHAN_TRAM · HIEN_VAT · KHONG_TRUNG */
+    loai VARCHAR(20) NOT NULL,
+    gia_tri DECIMAL(19,2) NULL,             -- voucher: số tiền / số %
+    giam_toi_da DECIMAL(19,2) NULL,         -- voucher %: giảm tối đa
+    don_toi_thieu DECIMAL(19,2) NULL,       -- voucher: đơn tối thiểu
+    ti_le INT NOT NULL,                     -- trọng số (tổng các ô = 100% xác suất)
+    so_luong INT NULL,                      -- NULL = không giới hạn
+    da_trung INT NOT NULL CONSTRAINT DF_vqq_da_trung DEFAULT 0,
+    mau VARCHAR(10) NULL,                   -- màu ô trên vòng quay
+    thu_tu INT NOT NULL CONSTRAINT DF_vqq_thu_tu DEFAULT 0,
+    trang_thai BIT NOT NULL CONSTRAINT DF_vqq_trang_thai DEFAULT 1,
+    CONSTRAINT PK_vong_quay_qua PRIMARY KEY (id_qua),
+    CONSTRAINT FK_vqq_vong_quay FOREIGN KEY (id_vong_quay) REFERENCES vong_quay(id_vong_quay),
+    CONSTRAINT CK_vqq_loai CHECK (loai IN ('VOUCHER_TIEN', 'VOUCHER_PHAN_TRAM', 'HIEN_VAT', 'KHONG_TRUNG')),
+    CONSTRAINT CK_vqq_ti_le CHECK (ti_le >= 0),
+    CONSTRAINT CK_vqq_so_luong CHECK (so_luong IS NULL OR so_luong >= da_trung)
+);
+GO
+IF OBJECT_ID('luot_quay') IS NULL
+CREATE TABLE luot_quay
+(
+    id_luot INT IDENTITY(1,1) NOT NULL,
+    id_vong_quay INT NOT NULL,
+    id_khach_hang INT NOT NULL,             -- hồ sơ khách theo SĐT (khách vãng lai: hồ sơ không mật khẩu)
+    so_dien_thoai VARCHAR(20) NOT NULL,
+    id_qua INT NOT NULL,
+    ten_qua NVARCHAR(100) NOT NULL,         -- chụp lại tên lúc trúng
+    loai VARCHAR(20) NOT NULL,
+    ma_nhan VARCHAR(20) NULL,               -- mã nhận quà (quà hiện vật / voucher)
+    id_phieu_giam_gia INT NULL,             -- voucher sinh ra cho lượt này
+    kenh VARCHAR(10) NOT NULL,              -- WEB · QUAY
+    nguoi_quay NVARCHAR(100) NULL,          -- nhân viên bấm quay ở quầy
+    /* Quà hiện vật: 0 = chưa chọn cách nhận, 1 = chờ lấy tại cửa hàng, 2 = gửi kèm đơn tiếp theo, 3 = shop gửi ship (khách trả phí),
+       4 = đã gửi, 5 = đã nhận / đã trao. Voucher / không trúng: 5. */
+    trang_thai_nhan TINYINT NOT NULL CONSTRAINT DF_luot_quay_tt DEFAULT 0,
+    id_hoa_don_kem INT NULL,                -- đơn online đi kèm quà (cách 2)
+    ten_nguoi_nhan NVARCHAR(100) NULL,      -- gửi ship (cách 3)
+    sdt_nguoi_nhan VARCHAR(20) NULL,
+    dia_chi NVARCHAR(255) NULL,
+    phi_ship DECIMAL(19,2) NULL,
+    ma_van_don VARCHAR(50) NULL,
+    nguoi_trao NVARCHAR(100) NULL,
+    ngay_trao DATETIME NULL,
+    ngay_tao DATETIME NOT NULL CONSTRAINT DF_luot_quay_ngay_tao DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_luot_quay PRIMARY KEY (id_luot),
+    CONSTRAINT FK_luot_quay_vong FOREIGN KEY (id_vong_quay) REFERENCES vong_quay(id_vong_quay),
+    CONSTRAINT FK_luot_quay_khach FOREIGN KEY (id_khach_hang) REFERENCES khach_hang(id_khach_hang),
+    CONSTRAINT FK_luot_quay_qua FOREIGN KEY (id_qua) REFERENCES vong_quay_qua(id_qua),
+    CONSTRAINT FK_luot_quay_phieu FOREIGN KEY (id_phieu_giam_gia) REFERENCES phieu_giam_gia(id_phieu_giam_gia),
+    CONSTRAINT FK_luot_quay_hoa_don FOREIGN KEY (id_hoa_don_kem) REFERENCES hoa_don(id_hoa_don),
+    CONSTRAINT CK_luot_quay_tt CHECK (trang_thai_nhan BETWEEN 0 AND 5)
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_luot_quay_ma_nhan')
+    CREATE UNIQUE INDEX UX_luot_quay_ma_nhan ON luot_quay (ma_nhan) WHERE ma_nhan IS NOT NULL;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_luot_quay_khach')
+    CREATE INDEX IX_luot_quay_khach ON luot_quay (id_vong_quay, id_khach_hang);
+GO
+/* Chương trình Tết + bộ quà mẫu */
+IF NOT EXISTS (SELECT 1 FROM vong_quay)
+BEGIN
+    INSERT INTO vong_quay (ten, mo_ta, tu_ngay, den_ngay, nguong, han_qua, nguoi_cap_nhat)
+    VALUES (N'Vòng quay may mắn Tết Đinh Mùi', N'Mua sắm từ 01/12 — mỗi 3.000.000đ được 1 lượt quay nhận voucher, giày và quà tặng.',
+            '2026-12-01', '2027-02-20', 3000000, '2027-03-31', N'Hệ thống');
+    DECLARE @vq INT = SCOPE_IDENTITY();
+    INSERT INTO vong_quay_qua (id_vong_quay, ten, loai, gia_tri, giam_toi_da, don_toi_thieu, ti_le, so_luong, mau, thu_tu) VALUES
+    (@vq, N'Voucher 50.000đ', 'VOUCHER_TIEN', 50000, NULL, 300000, 30, NULL, '#E53935', 1),
+    (@vq, N'Tất / vớ BShoes', 'HIEN_VAT', NULL, NULL, NULL, 12, 100, '#FB8C00', 2),
+    (@vq, N'Voucher 100.000đ', 'VOUCHER_TIEN', 100000, NULL, 500000, 15, NULL, '#FDD835', 3),
+    (@vq, N'Chúc may mắn lần sau', 'KHONG_TRUNG', NULL, NULL, NULL, 17, NULL, '#90A4AE', 4),
+    (@vq, N'Voucher giảm 10%', 'VOUCHER_PHAN_TRAM', 10, 200000, NULL, 15, NULL, '#43A047', 5),
+    (@vq, N'Móc khóa giày', 'HIEN_VAT', NULL, NULL, NULL, 10, 100, '#1E88E5', 6),
+    (@vq, N'Đôi giày bất kỳ ≤ 2 triệu', 'HIEN_VAT', NULL, NULL, NULL, 1, 5, '#8E24AA', 7);
+END
+GO
+
+
+/* ============================================================
    25e. DỮ LIỆU MẪU 30 KHÁCH HÀNG — NGÀY SINH, EMAIL ĐÃ XÁC THỰC, HẠNG THÀNH VIÊN (#219)
    ============================================================ */
 
