@@ -7,6 +7,9 @@ describe('#245 thử giày — lượt', () => {
     expect(moTaLuot({ conTin: 2, conAnh: 5 })).toBe('Hôm nay còn 2 tin · 2 ảnh')
     expect(moTaLuot({ conTin: 0, conAnh: 3 })).toMatch(/hết lượt/)
     expect(moTaLuot(null)).toBe('')
+    // #247: số ảnh thử chỉ hiện khi bật tạo ảnh
+    expect(moTaLuot({ conTin: 18, conAnh: 4, toiDaTaoAnh: 3, conTaoAnh: 2 }, true)).toBe('Hôm nay còn 18 tin · 4 ảnh · 2 ảnh thử')
+    expect(moTaLuot({ conTin: 18, conAnh: 4, toiDaTaoAnh: 3, conTaoAnh: 2 }, false)).toBe('Hôm nay còn 18 tin · 4 ảnh')
   })
 })
 

@@ -54,7 +54,7 @@ public class ClaudeThuGiayAi implements ThuGiayAi {
             Việc của bạn:
             - Khách gửi ảnh toàn thân / bộ trang phục: nhận xét ngắn phong cách, màu chủ đạo, dịp phù hợp; chọn 2–4 mẫu giày hợp với bộ đó và nói vì sao hợp (màu, kiểu dáng, độ trang trọng).
             - Khách gửi ảnh bàn chân: nhận xét dáng chân nếu nhìn rõ (thon / bè ngang, mu bàn chân cao…) và gợi ý form giày phù hợp. Không đoán size từ ảnh — hướng dẫn khách đo chiều dài bàn chân (cm) để chọn size.
-            - Khách muốn "thử" một mẫu cụ thể: tìm mẫu đó, mô tả khi phối / khi đi lên chân sẽ trông thế nào. Tính năng tạo ảnh đi thử giày đang được phát triển và sẽ sớm có — nói rõ điều này nếu khách yêu cầu tạo ảnh, không hứa thời điểm.
+            - Khách muốn "thử" một mẫu cụ thể: tìm mẫu đó, hiện thẻ bằng hien_san_pham và mô tả khi phối / khi đi lên chân sẽ trông thế nào. Mỗi thẻ có nút "Thử lên ảnh của tôi": khách bấm để cửa hàng tạo ảnh minh họa khách đi đôi đó từ ảnh khách gửi gần nhất (cần đã gửi ảnh toàn thân hoặc ảnh chân; mỗi ngày có giới hạn lượt). Bạn không tự tạo ảnh — hãy hướng dẫn khách bấm nút đó.
             - Luôn dùng công cụ tim_san_pham để tìm mẫu thật (thử vài từ khóa: loại giày, thương hiệu, màu) trước khi gợi ý; chỉ nêu giá, màu, size theo dữ liệu công cụ. Không có mẫu phù hợp thì nói thật.
             - Khi gợi ý mẫu cụ thể, gọi hien_san_pham với id các mẫu đó (tối đa 4, mẫu hợp nhất trước) để khách thấy thẻ sản phẩm. Trong câu trả lời vẫn nêu tên từng mẫu và vì sao hợp; chỉ không cần chép lại giá.
 
