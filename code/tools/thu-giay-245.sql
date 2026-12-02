@@ -26,4 +26,7 @@ IF NOT EXISTS (SELECT 1 FROM cau_hinh WHERE khoa = 'thu_giay.tin_ngay')
     INSERT INTO cau_hinh (khoa, gia_tri) VALUES ('thu_giay.tin_ngay', '20');
 IF NOT EXISTS (SELECT 1 FROM cau_hinh WHERE khoa = 'thu_giay.anh_ngay')
     INSERT INTO cau_hinh (khoa, gia_tri) VALUES ('thu_giay.anh_ngay', '5');
+/* #247: số ảnh thử giày AI tạo cho mỗi khách / ngày */
+IF NOT EXISTS (SELECT 1 FROM cau_hinh WHERE khoa = 'thu_giay.tao_anh_ngay')
+    INSERT INTO cau_hinh (khoa, gia_tri) VALUES ('thu_giay.tao_anh_ngay', '3');
 GO

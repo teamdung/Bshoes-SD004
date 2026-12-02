@@ -6179,6 +6179,9 @@ IF NOT EXISTS (SELECT 1 FROM cau_hinh WHERE khoa = 'thu_giay.tin_ngay')
     INSERT INTO cau_hinh (khoa, gia_tri) VALUES ('thu_giay.tin_ngay', '20');
 IF NOT EXISTS (SELECT 1 FROM cau_hinh WHERE khoa = 'thu_giay.anh_ngay')
     INSERT INTO cau_hinh (khoa, gia_tri) VALUES ('thu_giay.anh_ngay', '5');
+/* #247: số ảnh thử giày AI tạo cho mỗi khách / ngày */
+IF NOT EXISTS (SELECT 1 FROM cau_hinh WHERE khoa = 'thu_giay.tao_anh_ngay')
+    INSERT INTO cau_hinh (khoa, gia_tri) VALUES ('thu_giay.tao_anh_ngay', '3');
 GO
 
 
@@ -6320,6 +6323,63 @@ END
 CLOSE c;
 DEALLOCATE c;
 PRINT CONCAT(N'Đã thêm ', @themDon, N' đơn mẫu Hoàn thành để lên hạng');
+GO
+
+
+/* ============================================================
+   25f. GỌN DỮ LIỆU SẢN PHẨM — MỖI DANH MỤC GIỮ 5, CHỈ XÓA SẢN PHẨM CHƯA TỪNG MUA BÁN (#250)
+   Giữ: đã bán → đang giảm giá → có đánh giá → đang nhận đặt trước → tạo sớm nhất. Đặt sau mọi dữ liệu mẫu đơn hàng.
+   ============================================================ */
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+
+IF OBJECT_ID('tempdb..#sp_250') IS NOT NULL DROP TABLE #sp_250;
+IF OBJECT_ID('tempdb..#xoa_250') IS NOT NULL DROP TABLE #xoa_250;
+
+SELECT s.id_san_pham, s.id_loai_san_pham,
+       CASE WHEN EXISTS (SELECT 1 FROM san_pham_chi_tiet c WHERE c.id_san_pham = s.id_san_pham AND (
+                 EXISTS (SELECT 1 FROM hoa_don_chi_tiet x WHERE x.id_san_pham_chi_tiet = c.id_san_pham_chi_tiet)
+              OR EXISTS (SELECT 1 FROM dat_truoc x WHERE x.id_san_pham_chi_tiet = c.id_san_pham_chi_tiet)
+              OR EXISTS (SELECT 1 FROM phieu_tra_hang_chi_tiet x WHERE x.id_san_pham_chi_tiet = c.id_san_pham_chi_tiet)
+              OR EXISTS (SELECT 1 FROM san_pham_tra_ve x WHERE x.id_san_pham_chi_tiet = c.id_san_pham_chi_tiet)))
+            THEN 1 ELSE 0 END AS da_ban,
+       CASE WHEN EXISTS (SELECT 1 FROM san_pham_chi_tiet c JOIN chuong_trinh_giam_gia_spct g ON g.id_san_pham_chi_tiet = c.id_san_pham_chi_tiet
+                         WHERE c.id_san_pham = s.id_san_pham) THEN 1 ELSE 0 END AS khuyen_mai,
+       CASE WHEN EXISTS (SELECT 1 FROM danh_gia d WHERE d.id_san_pham = s.id_san_pham) THEN 1 ELSE 0 END AS co_danh_gia,
+       CASE WHEN EXISTS (SELECT 1 FROM san_pham_chi_tiet c WHERE c.id_san_pham = s.id_san_pham
+                         AND c.trang_thai = 3) THEN 1 ELSE 0 END AS dat_truoc   -- biến thể đang nhận đặt trước / sắp ra mắt
+INTO #sp_250
+FROM san_pham s;
+
+WITH x AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY id_loai_san_pham
+                                 ORDER BY da_ban DESC, khuyen_mai DESC, co_danh_gia DESC, dat_truoc DESC, id_san_pham) AS thu_tu
+    FROM #sp_250)
+SELECT id_san_pham INTO #xoa_250 FROM x WHERE thu_tu > 5 AND da_ban = 0;
+
+DECLARE @soSp INT = (SELECT COUNT(*) FROM #xoa_250);
+DECLARE @soBienThe INT = (SELECT COUNT(*) FROM san_pham_chi_tiet WHERE id_san_pham IN (SELECT id_san_pham FROM #xoa_250));
+
+BEGIN TRAN;
+    DELETE FROM danh_gia WHERE id_san_pham IN (SELECT id_san_pham FROM #xoa_250);
+    DELETE FROM yeu_thich WHERE id_san_pham IN (SELECT id_san_pham FROM #xoa_250);
+    DELETE FROM san_pham_anh WHERE id_san_pham IN (SELECT id_san_pham FROM #xoa_250);
+    DELETE FROM gio_hang_khach WHERE id_san_pham_chi_tiet IN
+        (SELECT id_san_pham_chi_tiet FROM san_pham_chi_tiet WHERE id_san_pham IN (SELECT id_san_pham FROM #xoa_250));
+    DELETE FROM chuong_trinh_giam_gia_spct WHERE id_san_pham_chi_tiet IN
+        (SELECT id_san_pham_chi_tiet FROM san_pham_chi_tiet WHERE id_san_pham IN (SELECT id_san_pham FROM #xoa_250));
+    DELETE FROM bien_dong_ton_kho WHERE id_san_pham_chi_tiet IN
+        (SELECT id_san_pham_chi_tiet FROM san_pham_chi_tiet WHERE id_san_pham IN (SELECT id_san_pham FROM #xoa_250));
+    DELETE FROM phieu_nhap_kho_chi_tiet WHERE id_san_pham_chi_tiet IN
+        (SELECT id_san_pham_chi_tiet FROM san_pham_chi_tiet WHERE id_san_pham IN (SELECT id_san_pham FROM #xoa_250));
+    DELETE FROM san_pham_chi_tiet WHERE id_san_pham IN (SELECT id_san_pham FROM #xoa_250);
+    DELETE FROM san_pham WHERE id_san_pham IN (SELECT id_san_pham FROM #xoa_250);
+COMMIT;
+
+PRINT CONCAT(N'#250: đã xóa ', @soSp, N' sản phẩm (', @soBienThe, N' biến thể) chưa từng mua bán');
+
+DROP TABLE #xoa_250;
+DROP TABLE #sp_250;
 GO
 
 

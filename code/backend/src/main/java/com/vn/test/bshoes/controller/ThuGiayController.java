@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * #245: Thử giày cùng BShoes.
- * /api/khach/thu-giay — khách ĐÃ ĐĂNG NHẬP (token khách): xem cuộc trò chuyện, gửi chữ / ảnh, xóa.
+ * /api/khach/thu-giay — khách ĐÃ ĐĂNG NHẬP (token khách): xem cuộc trò chuyện, gửi chữ / ảnh, thử lên ảnh (#247), xóa.
  * /api/cau-hinh/thu-giay — giới hạn mỗi ngày, màn Hệ thống (quyền he-thong).
  */
 @RestController
@@ -52,6 +52,13 @@ public class ThuGiayController {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** #247: ghép mẫu (đã được AI gợi ý) vào ảnh khách gửi gần nhất. */
+    @PostMapping("/api/khach/thu-giay/thu-anh/{idSanPham}")
+    public ThuGiayService.KetQuaThuAnh thuAnh(@PathVariable int idSanPham,
+                                             @RequestHeader(value = ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        return service.thuLenAnh(khach(token), idSanPham);
     }
 
     @DeleteMapping("/api/khach/thu-giay")

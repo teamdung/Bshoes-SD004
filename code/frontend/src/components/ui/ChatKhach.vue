@@ -11,7 +11,7 @@ import ChatNhap from '../chat/ChatNhap.vue'
 import ThuGiayKhung from '../chat/ThuGiayKhung.vue'
 import { khoaChat, luuKhoaChat, gopTin, idCuoi, moTaTrangThai } from '../../utils/chat'
 
-const { mo, coTinMoi } = useChatKhach()
+const { mo, coTinMoi, che: tab } = useChatKhach()
 const { isAuthed, getToken } = useCustomerAuth()
 
 const cuoc = ref(null)        // { id, khoa, trangThai, canNhanVien, tenNhanVien, nhanVienOnline, aiDangTraLoi }
@@ -21,10 +21,8 @@ const dangGui = ref(false)
 const khung = ref(null)
 let hen = null
 
-// #245: 2 tab — chat với cửa hàng | Thử giày AI (nhớ tab đang mở trên trình duyệt này)
-const TAB_KEY = 'bshoes.chat.tab'
-const tab = ref((() => { try { return localStorage.getItem(TAB_KEY) === 'thu-giay' ? 'thu-giay' : 'cua-hang' } catch { return 'cua-hang' } })())
-watch(tab, (t) => { try { localStorage.setItem(TAB_KEY, t) } catch { /* bỏ qua */ } if (t === 'cua-hang') cuonXuong() })
+// #249: khung hiện Chat với cửa hàng hoặc Thử giày cùng BShoes — chọn từ menu Hỗ trợ (2 mục riêng)
+watch(tab, (t) => { if (t === 'cua-hang') cuonXuong() })
 const trangThai = computed(() => tab.value === 'thu-giay' ? 'Trợ lý phối đồ AI' : moTaTrangThai(cuoc.value))
 const hienGapNv = computed(() => cuoc.value && cuoc.value.trangThai !== 'NHAN_VIEN' && !cuoc.value.canNhanVien)
 
@@ -122,21 +120,15 @@ async function gapNhanVien() {
 </script>
 
 <template>
-  <div v-if="mo" class="ck" role="dialog" aria-label="Chat với cửa hàng" data-testid="chat-khach">
+  <div v-if="mo" class="ck" role="dialog" :aria-label="tab === 'thu-giay' ? 'Thử giày cùng BShoes' : 'Chat với cửa hàng'" data-testid="chat-khach">
     <div class="ck-dau">
       <span class="ck-logo"><img src="/favicon.svg" alt=""><i class="ck-online" :class="{ bat: cuoc?.nhanVienOnline || cuoc?.trangThai === 'NHAN_VIEN' }"></i></span>
       <div class="flex-grow-1" style="min-width:0">
-        <div class="fw-bold">BShoes</div>
+        <div class="fw-bold" data-testid="chat-tieu-de">{{ tab === 'thu-giay' ? 'Thử giày cùng BShoes' : 'BShoes' }}</div>
         <div class="ck-tt text-truncate" data-testid="chat-trang-thai">{{ trangThai }}</div>
       </div>
       <button type="button" class="ck-x" aria-label="Thu nhỏ chat" @click="mo = false"><i class="bi bi-dash-lg"></i></button>
       <button type="button" class="ck-x" aria-label="Đóng chat" @click="mo = false"><i class="bi bi-x-lg"></i></button>
-    </div>
-    <div class="ck-tabs" role="tablist">
-      <button type="button" role="tab" class="ck-tab" :class="{ on: tab === 'cua-hang' }" :aria-selected="tab === 'cua-hang'"
-              data-testid="tab-chat-cua-hang" @click="tab = 'cua-hang'"><i class="bi bi-chat-dots"></i> Chat với cửa hàng</button>
-      <button type="button" role="tab" class="ck-tab" :class="{ on: tab === 'thu-giay' }" :aria-selected="tab === 'thu-giay'"
-              data-testid="tab-thu-giay" @click="tab = 'thu-giay'"><i class="bi bi-stars"></i> Thử giày AI</button>
     </div>
     <ThuGiayKhung v-show="tab === 'thu-giay'" :hien="mo && tab === 'thu-giay'" />
     <div v-show="tab === 'cua-hang'" ref="khung" class="ck-than">
@@ -172,10 +164,6 @@ async function gapNhanVien() {
 .ck-x { width:32px; height:32px; border:none; border-radius:50%; background:none; color:#0F52BA; font-size:16px; }
 .ck-x:hover { background:#f0f2f5; }
 /* #209: min-height:0 để khung tin tự cuộn, ô nhập luôn ở đáy */
-.ck-tabs { display:flex; gap:4px; padding:6px 8px; border-bottom:1px solid #e4e6eb; flex-shrink:0; }
-.ck-tab { flex:1; border:none; border-radius:16px; background:#f0f2f5; color:#444; font-size:13px; font-weight:600; padding:6px 4px; white-space:nowrap; }
-.ck-tab.on { background:#0F52BA; color:#fff; }
-.ck-tab:not(.on):hover { background:#e4e8ee; }
 .ck-than { flex:1; min-height:0; overflow-y:auto; padding:12px; }
 .ck-gioi-thieu { text-align:center; padding:8px 0 16px; }
 .ck-chan { flex-shrink:0; padding:8px 8px 10px; }
