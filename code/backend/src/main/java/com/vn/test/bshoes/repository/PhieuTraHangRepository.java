@@ -25,6 +25,11 @@ public interface PhieuTraHangRepository extends JpaRepository<PhieuTraHang, Inte
             + "where p.trangThaiXoa = false and p.id = :id")
     Optional<PhieuTraHang> findActiveById(@Param("id") Integer id);
 
+    /** #241: phiếu của các hóa đơn (tab Trả hàng của tài khoản khách). */
+    @Query("select distinct p from PhieuTraHang p left join fetch p.chiTiet "
+            + "where p.trangThaiXoa = false and p.idHoaDon in :ids order by p.id desc")
+    List<PhieuTraHang> findByHoaDonIn(@Param("ids") java.util.Collection<Integer> ids);
+
     /** Màn quản trị M-21: lọc theo trạng thái (null = tất cả). */
     @Query("select distinct p from PhieuTraHang p left join fetch p.chiTiet "
             + "where p.trangThaiXoa = false "

@@ -20,6 +20,8 @@ public final class TraHangCodes {
     public static final int TT_HOP_LE = 2;
     public static final int TT_TU_CHOI = 3;
     public static final int TT_HOAN_TAT = 4;
+    /** #241: khách tự hủy khi còn Chờ kiểm tra / Chờ duyệt. */
+    public static final int TT_KHACH_HUY = 5;
 
     // phieu_tra_hang.hinh_thuc_xu_ly
     public static final int XL_TRA_LAI_KHACH = 0;
@@ -42,7 +44,8 @@ public final class TraHangCodes {
             TT_CHO_DUYET, "Chờ duyệt",
             TT_HOP_LE, "Hợp lệ",
             TT_TU_CHOI, "Từ chối",
-            TT_HOAN_TAT, "Hoàn tất");
+            TT_HOAN_TAT, "Hoàn tất",
+            TT_KHACH_HUY, "Khách đã hủy");
 
     public static final Map<Integer, String> HINH_THUC = Map.of(
             XL_TRA_LAI_KHACH, "Trả lại khách",

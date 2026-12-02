@@ -12,6 +12,20 @@ export const traHangApi = {
   xuLyTraVe: (id, body) => http.put(`/tra-hang/san-pham-tra-ve/${id}`, body).then(r => r.data),
 }
 
+// #241: trả hàng từ tài khoản khách (token khách gửi tường minh); đơn phải thuộc tài khoản.
+const kh = (token) => ({ headers: { 'X-Auth-Token': token } })
+export const traHangTaiKhoanApi = {
+  danhSach: (token) => http.get('/tra-hang/khach/cua-toi', kh(token)).then(r => r.data),
+  hoaDon: (ma, token) => http.get(`/tra-hang/khach/cua-toi/hoa-don/${encodeURIComponent(ma)}`, kh(token)).then(r => r.data),
+  taoPhieu: (req, token) => http.post('/tra-hang/khach/cua-toi/phieu', req, kh(token)).then(r => r.data),
+  huy: (ma, token) => http.post(`/tra-hang/khach/cua-toi/phieu/${encodeURIComponent(ma)}/huy`, null, kh(token)).then(r => r.data),
+  bangChung: (maHoaDon, file, token) => {
+    const fd = new FormData()
+    fd.append('file', file)
+    return http.post('/tra-hang/khach/cua-toi/bang-chung', fd, { params: { maHoaDon }, headers: { 'X-Auth-Token': token, 'Content-Type': undefined } }).then(r => r.data)
+  },
+}
+
 // Đổi trả phía khách — công khai, xác thực bằng mã hóa đơn + SĐT.
 export const traHangKhachApi = {
   traCuuHoaDon: (ma, sdt) => http.get('/tra-hang/khach/hoa-don', { params: { ma, sdt } }).then(r => r.data),

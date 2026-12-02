@@ -87,7 +87,10 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
     @Override
     @Transactional(readOnly = true)
     public HoaDonTraHangDto traCuuHoaDon(String maHoaDon, String soDienThoai) {
-        HoaDonInfo hd = xacThucKhach(maHoaDon, soDienThoai);
+        return traCuu(xacThucKhach(maHoaDon, soDienThoai));
+    }
+
+    private HoaDonTraHangDto traCuu(HoaDonInfo hd) {
         HoaDonTraHangDto d = new HoaDonTraHangDto();
         d.setId(hd.id());
         d.setMa(hd.ma());
@@ -120,7 +123,10 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         if (req.getDong() == null || req.getDong().isEmpty()) {
             throw new IllegalArgumentException("Chọn ít nhất một sản phẩm cần trả.");
         }
-        HoaDonInfo hd = xacThucKhach(req.getMaHoaDon(), req.getSoDienThoai());
+        return tao(xacThucKhach(req.getMaHoaDon(), req.getSoDienThoai()), req, nguoiTao);
+    }
+
+    private PhieuTraHangDto tao(HoaDonInfo hd, TaoPhieuTraRequest req, String nguoiTao) {
         if (hd.trangThai() != HOA_DON_HOAN_THANH) {
             throw new IllegalStateException("Chỉ gửi yêu cầu trả hàng cho đơn đã hoàn thành.");
         }
@@ -217,6 +223,64 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
             throw new IllegalArgumentException("Không tìm thấy phiếu khớp mã và số điện thoại.");
         }
         return toDto(p, hd);
+    }
+
+    // ---------- #241: khách đã đăng nhập ----------
+
+    /** Hóa đơn phải thuộc đúng tài khoản; cùng thông báo cho "không có" và "không phải của bạn". */
+    private HoaDonInfo hoaDonCuaTaiKhoan(String maHoaDon, int idKhachHang) {
+        String ma = maHoaDon == null ? "" : maHoaDon.trim();
+        HoaDonInfo hd = ma.isEmpty() ? null : hoaDonReader.findHoaDonByMa(ma).orElse(null);
+        if (hd == null || hd.idKhachHang() == null || hd.idKhachHang() != idKhachHang) {
+            throw new IllegalArgumentException("Không tìm thấy đơn hàng trong tài khoản của bạn.");
+        }
+        return hd;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public HoaDonTraHangDto traCuuHoaDonCuaTaiKhoan(String maHoaDon, int idKhachHang) {
+        return traCuu(hoaDonCuaTaiKhoan(maHoaDon, idKhachHang));
+    }
+
+    @Override
+    @Transactional
+    public PhieuTraHangDto taoPhieuCuaTaiKhoan(TaoPhieuTraRequest req, int idKhachHang, String nguoiTao) {
+        if (req == null) throw new IllegalArgumentException("Thiếu dữ liệu yêu cầu.");
+        if (req.getDong() == null || req.getDong().isEmpty()) {
+            throw new IllegalArgumentException("Chọn ít nhất một sản phẩm cần trả.");
+        }
+        return tao(hoaDonCuaTaiKhoan(req.getMaHoaDon(), idKhachHang), req, nguoiTao);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PhieuTraHangDto> danhSachCuaTaiKhoan(int idKhachHang) {
+        List<Integer> ids = hoaDonReader.idHoaDonCuaKhach(idKhachHang);
+        if (ids.isEmpty()) return List.of();
+        Map<Integer, HoaDonInfo> hoaDon = new HashMap<>();
+        return phieuRepository.findByHoaDonIn(ids).stream()
+                .map(p -> toDto(p, hoaDon.computeIfAbsent(p.getIdHoaDon(), id -> hoaDonReader.findHoaDonById(id).orElse(null))))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public PhieuTraHangDto huyCuaTaiKhoan(String maPhieu, int idKhachHang, String nguoi) {
+        String ma = maPhieu == null ? "" : maPhieu.trim();
+        PhieuTraHang p = ma.isEmpty() ? null : phieuRepository.findByMa(ma).orElse(null);
+        HoaDonInfo hd = p == null ? null : hoaDonReader.findHoaDonById(p.getIdHoaDon()).orElse(null);
+        if (hd == null || hd.idKhachHang() == null || hd.idKhachHang() != idKhachHang) {
+            throw new IllegalArgumentException("Không tìm thấy yêu cầu trả hàng trong tài khoản của bạn.");
+        }
+        if (p.getTrangThai() != TT_CHO_KIEM_TRA && p.getTrangThai() != TT_CHO_DUYET) {
+            throw new IllegalStateException("Yêu cầu " + p.getMaPhieuTra() + " đang \"" + TRANG_THAI.get(p.getTrangThai())
+                    + "\" — cửa hàng đã xử lý nên không hủy được.");
+        }
+        p.setTrangThai(TT_KHACH_HUY);
+        p.setNguoiCapNhat(nguoi);
+        p.setNgayCapNhat(LocalDateTime.now());
+        return toDto(luu(p), hd);
     }
 
     // ---------- M-21 (nhân viên) ----------

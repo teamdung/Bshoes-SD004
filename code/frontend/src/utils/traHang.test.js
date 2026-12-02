@@ -82,3 +82,12 @@ describe('UC-AD-52 tiến độ khách thấy', () => {
     expect(loaiTepBangChung({ type: 'application/pdf', size: 1 }).loi).toMatch(/Chỉ nhận/)
   })
 })
+
+import { huyDuoc, badgeTrangThai } from './traHang'
+describe('#241 khách hủy yêu cầu trả hàng', () => {
+  it('hủy được khi Chờ kiểm tra / Chờ duyệt; tiến độ dừng ở "Khách đã hủy"', () => {
+    expect([0, 1, 2, 3, 4, 5].map(t => huyDuoc({ trangThai: t }))).toEqual([true, true, false, false, false, false])
+    expect(tienDoKhach({ trangThai: 5 }).map(b => `${b.label}:${b.state}`)).toEqual(['Đã gửi yêu cầu:done', 'Khách đã hủy:fail'])
+    expect(badgeTrangThai(5)).toBe('b-exp')
+  })
+})
