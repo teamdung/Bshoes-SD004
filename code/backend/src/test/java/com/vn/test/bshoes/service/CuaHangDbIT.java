@@ -137,7 +137,9 @@ class CuaHangDbIT {
         CuaHangDto.Trang<CuaHangDto.TheMau> tr = cuaHang.timMau(loc(null, null, null, null, null), 99, 10);
         assertThat(tr.trang()).isEqualTo((int) ((tr.tong() + 9) / 10));
         assertThat(tr.noiDung()).isNotEmpty();
-        assertThat(cuaHang.timMau(loc(null, null, null, null, null), 1, 5000).noiDung()).hasSize(CuaHangService.MOI_TRANG_TOI_DA);
+        // #250: dữ liệu mẫu có thể ít hơn 48 mẫu — mỗi trang tối đa 48 thẻ, không quá tổng số mẫu
+        CuaHangDto.Trang<CuaHangDto.TheMau> lon = cuaHang.timMau(loc(null, null, null, null, null), 1, 5000);
+        assertThat(lon.noiDung()).hasSize((int) Math.min(CuaHangService.MOI_TRANG_TOI_DA, lon.tong()));
     }
 
     @Test
