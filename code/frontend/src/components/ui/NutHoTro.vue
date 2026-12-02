@@ -11,10 +11,13 @@ import { useChatKhach } from '../../composables/useChatKhach'
 
 const { hoTro } = useHoTro()
 const kenh = computed(() => (hoTro.value?.hien ? kenhHoTro(hoTro.value) : []))
-const { mo: moChat, coTinMoi } = useChatKhach()
-function batChat() {
+const { mo: moChat, coTinMoi, che } = useChatKhach()
+// #249: Chat với cửa hàng / Thử giày cùng BShoes mở cùng một khung, khác nội dung
+function batChat(loai = 'cua-hang') {
   mo.value = false
-  moChat.value = !moChat.value
+  if (moChat.value && che.value === loai) { moChat.value = false; return }
+  che.value = loai
+  moChat.value = true
 }
 const mo = ref(false)
 const bi = ref(false)          // đang đè lên nút mua hàng → ẩn
@@ -50,8 +53,11 @@ onBeforeUnmount(() => {
   <ChatKhach />
   <div ref="goc" class="nht" :class="{ bi: bi && !moChat }" :aria-hidden="bi && !moChat ? 'true' : null">
     <div v-if="mo" class="nht-menu" role="menu" aria-label="Kênh hỗ trợ">
-      <button type="button" class="nht-muc chat" role="menuitem" data-testid="mo-chat" @click="batChat">
+      <button type="button" class="nht-muc chat" role="menuitem" data-testid="mo-chat" @click="batChat('cua-hang')">
         <i class="bi bi-chat-dots-fill"></i> Chat với cửa hàng
+      </button>
+      <button type="button" class="nht-muc thu-giay" role="menuitem" data-testid="mo-thu-giay" @click="batChat('thu-giay')">
+        <i class="bi bi-stars"></i> Thử giày cùng BShoes
       </button>
       <a v-for="k in kenh" :key="k.ma" :href="k.href" class="nht-muc" :class="k.ma" role="menuitem"
          :target="k.ngoai ? '_blank' : null" :rel="k.ngoai ? 'noopener noreferrer' : null">
@@ -71,7 +77,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.nht { position:fixed; right:16px; bottom:16px; z-index:1040; display:flex; flex-direction:column; align-items:flex-end; gap:8px; transition:opacity .15s; }
+/* #249: z-index trên thẻ sự kiện Tết (1040) để menu Hỗ trợ không bị che; dưới khung chat (1045) và cửa sổ vòng quay (1060) */
+.nht { position:fixed; right:16px; bottom:16px; z-index:1044; display:flex; flex-direction:column; align-items:flex-end; gap:8px; transition:opacity .15s; }
 .nht.bi { opacity:0; pointer-events:none; }
 .nht-nut { display:flex; align-items:center; gap:6px; border:none; border-radius:999px; padding:10px 16px; background:#0F52BA; color:#fff;
   font-weight:600; box-shadow:0 6px 18px rgba(15,82,186,.35); }
@@ -81,6 +88,7 @@ onBeforeUnmount(() => {
 .nht-cham { position:absolute; top:2px; right:2px; width:12px; height:12px; border-radius:50%; background:#dc3545; border:2px solid #fff; }
 button.nht-muc { width:100%; border:none; background:none; text-align:left; }
 .nht-muc.chat .bi { color:#0F52BA; }
+.nht-muc.thu-giay .bi { color:#7b5cff; }
 .nht-muc { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; color:#1f2937; text-decoration:none; font-size:14px; }
 .nht-muc:hover { background:#f3f4f6; }
 .nht-muc .bi { font-size:18px; }
