@@ -4,6 +4,8 @@
 // để phóng to. phia = 'khach' (khung chat của khách) | 'nv' (màn Chat nhân viên).
 import { ref, computed } from 'vue'
 import { nhomTin, laCuaMinh, tenNguoiGui, chuCaiDau, mauAvatar, gioPhut } from '../../utils/chat'
+import { duongDanSanPham } from '../../utils/slug'
+import { vnd } from '../../utils/format'
 
 const props = defineProps({
   tin: { type: Array, required: true },
@@ -49,6 +51,16 @@ function hienTen(x) {
                :data-testid="'anh-' + x.t.nguoiGui.toLowerCase()" @click="phongTo = x.t.anh" @load="emit('anh-tai')">
           <div v-if="x.t.noiDung" class="clt-bong" :class="[x.t.nguoiGui.toLowerCase()]" :title="gioPhut(x.t.thoiGian)"
                :data-testid="'tin-' + x.t.nguoiGui.toLowerCase()">{{ x.t.noiDung }}</div>
+          <!-- #245: thẻ sản phẩm AI gợi ý (Thử giày cùng BShoes) -->
+          <div v-if="x.t.sanPham?.length" class="clt-the" data-testid="the-san-pham">
+            <router-link v-for="p in x.t.sanPham" :key="p.id" :to="duongDanSanPham({ idSanPham: p.id, maSanPham: p.ma, ten: p.ten })"
+                         class="clt-sp" :data-testid="'sp-' + p.id">
+              <img :src="p.anh || '/favicon.svg'" :alt="p.ten" loading="lazy" @load="emit('anh-tai')">
+              <div class="clt-sp-ten">{{ p.ten }}</div>
+              <div class="clt-sp-gia">{{ vnd(p.giaTu) }}<s v-if="p.giaGoc">{{ vnd(p.giaGoc) }}</s></div>
+              <div class="clt-sp-xem">Xem chi tiết</div>
+            </router-link>
+          </div>
         </div>
       </div>
     </template>
@@ -91,6 +103,14 @@ function hienTen(x) {
 .clt-dong.ho:not(.cuoi) .clt-bong { border-bottom-left-radius:4px; }
 .clt-dong.ho:not(.dau) .clt-bong { border-top-left-radius:4px; }
 .clt-anh { min-width:64px; min-height:64px; max-width:240px; max-height:260px; background:#f0f2f5; border-radius:14px; cursor:zoom-in; object-fit:cover; margin:2px 0; border:1px solid #e4e6eb; }
+.clt-the { display:flex; gap:8px; overflow-x:auto; max-width:300px; padding:6px 2px 2px; }
+.clt-sp { flex:0 0 128px; border:1px solid #e4e6eb; border-radius:12px; background:#fff; text-decoration:none; color:#050505; overflow:hidden; }
+.clt-sp:hover { border-color:#0F52BA; }
+.clt-sp img { width:100%; height:96px; object-fit:contain; background:#f7f8fa; }
+.clt-sp-ten { font-size:13px; font-weight:600; line-height:17px; padding:4px 8px 0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.clt-sp-gia { font-size:13px; color:#d0021b; font-weight:700; padding:2px 8px; }
+.clt-sp-gia s { display:block; color:#8a8d91; font-weight:400; font-size:11px; }
+.clt-sp-xem { font-size:12px; color:#0F52BA; padding:0 8px 6px; }
 .clt-go { display:flex; gap:4px; padding:12px 14px; }
 .clt-go span { width:7px; height:7px; border-radius:50%; background:#8a8d91; animation:clt-nhay 1s infinite; }
 .clt-go span:nth-child(2) { animation-delay:.15s; } .clt-go span:nth-child(3) { animation-delay:.3s; }
