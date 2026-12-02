@@ -26,6 +26,53 @@ public class TraHangKhachController {
         this.tep = tep;
     }
 
+    // ---------- #241: khách đã đăng nhập — đơn phải thuộc tài khoản (token khách), không cần nhập mã đơn + SĐT ----------
+    private com.vn.test.bshoes.security.SessionRegistry sessions;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSessions(com.vn.test.bshoes.security.SessionRegistry sessions) {
+        this.sessions = sessions;
+    }
+
+    private com.vn.test.bshoes.security.SessionRegistry.KhachSession khach(String token) {
+        var s = token == null || sessions == null ? null : sessions.getKhach(token);
+        if (s == null) throw new IllegalStateException("Vui lòng đăng nhập để dùng chức năng này.");
+        return s;
+    }
+
+    @GetMapping("/cua-toi")
+    public List<PhieuTraHangDto> cuaToi(@RequestHeader(value = com.vn.test.bshoes.security.ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        return service.danhSachCuaTaiKhoan(khach(token).idKhachHang());
+    }
+
+    @GetMapping("/cua-toi/hoa-don/{ma}")
+    public HoaDonTraHangDto hoaDonCuaToi(@PathVariable String ma,
+                                        @RequestHeader(value = com.vn.test.bshoes.security.ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        return service.traCuuHoaDonCuaTaiKhoan(ma, khach(token).idKhachHang());
+    }
+
+    @PostMapping(value = "/cua-toi/bang-chung", consumes = "multipart/form-data")
+    public Map<String, String> bangChungCuaToi(@RequestParam String maHoaDon, @RequestParam("file") MultipartFile file,
+                                               @RequestHeader(value = com.vn.test.bshoes.security.ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        service.traCuuHoaDonCuaTaiKhoan(maHoaDon, khach(token).idKhachHang());
+        String[] kq = tep.luuAnhHoacVideo(file, "th");
+        return Map.of("url", kq[0], "loai", kq[1]);
+    }
+
+    @PostMapping("/cua-toi/phieu")
+    public PhieuTraHangDto taoPhieuCuaToi(@RequestBody TaoPhieuTraRequest req,
+                                          @RequestHeader(value = com.vn.test.bshoes.security.ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        var s = khach(token);
+        return service.taoPhieuCuaTaiKhoan(req, s.idKhachHang(), "KH " + s.ma());
+    }
+
+    @PostMapping("/cua-toi/phieu/{ma}/huy")
+    public PhieuTraHangDto huyCuaToi(@PathVariable String ma,
+                                     @RequestHeader(value = com.vn.test.bshoes.security.ApiAuthFilter.TOKEN_HEADER, required = false) String token) {
+        var s = khach(token);
+        return service.huyCuaTaiKhoan(ma, s.idKhachHang(), "KH " + s.ma());
+    }
+
     /** Lý do trả hàng chọn sẵn (UC-AD-52); "Khác" gửi kèm mô tả dạng "Khác: …". */
     @GetMapping("/ly-do")
     public List<String> lyDo() {

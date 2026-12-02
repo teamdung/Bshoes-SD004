@@ -1509,6 +1509,7 @@ CREATE TABLE phieu_tra_hang
         2 = Hợp lệ
         3 = Từ chối
         4 = Hoàn tất
+        5 = Khách đã hủy (#241: khách tự hủy khi còn Chờ kiểm tra / Chờ duyệt)
     */
     trang_thai INT NOT NULL DEFAULT 0,
 
@@ -1556,7 +1557,7 @@ CREATE TABLE phieu_tra_hang
         CHECK (so_tien_hoan >= 0),
 
     CONSTRAINT CK_pt_trang_thai
-        CHECK (trang_thai IN (0,1,2,3,4))
+        CHECK (trang_thai IN (0,1,2,3,4,5))   -- #241: 5 = Khách đã hủy
 );
 GO
 

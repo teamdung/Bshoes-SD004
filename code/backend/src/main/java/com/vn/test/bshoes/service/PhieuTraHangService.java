@@ -23,6 +23,18 @@ public interface PhieuTraHangService {
     /** UC-DT-02: chi tiết một phiếu; SĐT phải khớp hóa đơn của phiếu. */
     PhieuTraHangDto chiTietCuaKhach(String maPhieu, String soDienThoai);
 
+    // ---------- #241: khách đã đăng nhập (đơn phải đúng của tài khoản) ----------
+
+    HoaDonTraHangDto traCuuHoaDonCuaTaiKhoan(String maHoaDon, int idKhachHang);
+
+    PhieuTraHangDto taoPhieuCuaTaiKhoan(TaoPhieuTraRequest req, int idKhachHang, String nguoiTao);
+
+    /** Mọi phiếu trả của các đơn thuộc tài khoản, mới nhất trước. */
+    List<PhieuTraHangDto> danhSachCuaTaiKhoan(int idKhachHang);
+
+    /** Khách tự hủy phiếu còn Chờ kiểm tra / Chờ duyệt → Khách đã hủy. */
+    PhieuTraHangDto huyCuaTaiKhoan(String maPhieu, int idKhachHang, String nguoi);
+
     /** M-21: danh sách phiếu cho nhân viên, lọc theo trạng thái / loại (null = tất cả). */
     List<PhieuTraHangDto> danhSach(Integer trangThai);
 

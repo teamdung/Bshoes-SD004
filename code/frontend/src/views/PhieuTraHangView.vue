@@ -27,6 +27,7 @@ const TABS = [
   { key: 2, label: 'Hợp lệ' },
   { key: 3, label: 'Từ chối' },
   { key: 4, label: 'Hoàn tất' },
+  { key: 5, label: 'Khách hủy' },   // #241
 ]
 
 const columns = [

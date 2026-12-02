@@ -98,7 +98,7 @@ public class BaoCaoKinhDoanhReader {
         return jdbc.query("SELECT NULLIF(LTRIM(RTRIM(ct.ly_do)), '') AS lyDo, SUM(ct.so_luong), COUNT(DISTINCT pt.id_phieu_tra_hang) "
                         + "FROM phieu_tra_hang_chi_tiet ct JOIN phieu_tra_hang pt ON pt.id_phieu_tra_hang = ct.id_phieu_tra_hang "
                         + "JOIN hoa_don hd ON hd.id_hoa_don = pt.id_hoa_don "
-                        + "WHERE pt.loai_phieu = 0 AND pt.trang_thai <> 3 AND pt.trang_thai_xoa = 0 "
+                        + "WHERE pt.loai_phieu = 0 AND pt.trang_thai NOT IN (3, 5) AND pt.trang_thai_xoa = 0 "
                         + "AND hd.ngay_tao >= ? AND hd.ngay_tao < ? "
                         + "GROUP BY NULLIF(LTRIM(RTRIM(ct.ly_do)), '')",
                 (rs, i) -> new DongLyDo(rs.getString(1), rs.getInt(2), rs.getInt(3)), tu, den);

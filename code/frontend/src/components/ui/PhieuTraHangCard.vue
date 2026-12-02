@@ -12,7 +12,7 @@ const props = defineProps({
 // UC-AD-52: tiến độ theo cách khách hiểu (Chờ duyệt → Đã duyệt → Đã nhận hàng trả → Đã hoàn tiền / Từ chối)
 const buoc = computed(() => tienDoKhach(props.phieu))
 // Khách chỉ cần biết Chờ duyệt / Đã duyệt / Từ chối / Hoàn tất; "Chờ kiểm tra" là bước nội bộ của cửa hàng.
-const NHAN_KHACH = { 0: 'Chờ duyệt', 1: 'Chờ duyệt', 2: 'Đã duyệt', 3: 'Từ chối', 4: 'Hoàn tất' }
+const NHAN_KHACH = { 0: 'Chờ duyệt', 1: 'Chờ duyệt', 2: 'Đã duyệt', 3: 'Từ chối', 4: 'Hoàn tất', 5: 'Đã hủy' }
 function d(s) { return s ? String(s).slice(0, 10) : '' }
 </script>
 

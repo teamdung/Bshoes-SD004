@@ -63,7 +63,7 @@ public class TraHangHoaDonReader {
                            JOIN phieu_tra_hang p ON p.id_phieu_tra_hang = ct.id_phieu_tra_hang
                            WHERE ct.id_hoa_don_chi_tiet = hdct.id_hoa_don_chi_tiet
                              AND p.trang_thai_xoa = 0
-                             AND p.trang_thai <> 3
+                             AND p.trang_thai NOT IN (3, 5)   -- #241: bỏ phiếu bị từ chối / khách hủy
                              AND NOT (p.trang_thai = 4 AND p.hinh_thuc_xu_ly = 0)), 0) AS da_yeu_cau
             FROM hoa_don_chi_tiet hdct
             WHERE hdct.id_hoa_don = ?
@@ -84,6 +84,11 @@ public class TraHangHoaDonReader {
     public Optional<HoaDonInfo> findHoaDonById(Integer id) {
         return jdbc.query(HOA_DON_SQL + " WHERE hd.id_hoa_don = ?", (rs, i) -> hoaDon(rs), id)
                 .stream().findFirst();
+    }
+
+    /** #241: id các hóa đơn của một khách (tài khoản). */
+    public List<Integer> idHoaDonCuaKhach(int idKhachHang) {
+        return jdbc.queryForList("SELECT id_hoa_don FROM hoa_don WHERE id_khach_hang = ?", Integer.class, idKhachHang);
     }
 
     public List<DongHoaDon> findDong(Integer idHoaDon) {

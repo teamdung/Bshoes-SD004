@@ -32,6 +32,10 @@ import PasswordInput from '../components/ui/PasswordInput.vue'
 import XacThucEmail from '../components/ui/XacThucEmail.vue'
 import NganHangTheKhach from '../components/ui/NganHangTheKhach.vue'
 import TheQua from '../components/vong-quay/TheQua.vue'
+import TraHangTaiKhoanModal from '../components/ui/TraHangTaiKhoanModal.vue'
+import PhieuTraHangCard from '../components/ui/PhieuTraHangCard.vue'
+import { traHangTaiKhoanApi } from '../api/traHang'
+import { huyDuoc } from '../utils/traHang'
 import { vongQuayKhachApi } from '../api/vongQuay'
 import ChonDiaChi from '../components/ui/ChonDiaChi.vue'
 import { loiHoSo, loiDoiMatKhau, loiDiaChi, dongDiaChi, loiServer, MAT_KHAU_TOI_THIEU } from '../utils/taiKhoan'
@@ -46,9 +50,22 @@ const { notify } = useToast()
 const { soLuong: soLuongGio } = useCart()   // #217: số sản phẩm trên nút Giỏ hàng
 
 const route = useRoute()
-const TABS = ['thong-tin', 'dia-chi', 'don-hang', 'yeu-thich', 'vi-voucher', 'diem', 'qua', 'ngan-hang']   // #230: + Quà của tôi   // #215: + Ngân hàng / Thẻ
+const TABS = ['thong-tin', 'dia-chi', 'don-hang', 'tra-hang', 'yeu-thich', 'vi-voucher', 'diem', 'qua', 'ngan-hang']   // #241: + Trả hàng   // #230: + Quà của tôi   // #215: + Ngân hàng / Thẻ
 const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'thong-tin')
 watch(() => tab.value, (t) => { if (t === 'qua') taiQuaVq() }, { immediate: true })
+// #241: trả hàng từ tài khoản — yêu cầu của tôi, gửi mới (cửa sổ), tự hủy khi cửa hàng chưa duyệt
+const phieuTra = ref([])
+const maTraHang = ref('')
+async function taiPhieuTra() { try { phieuTra.value = await traHangTaiKhoanApi.danhSach(getToken()) } catch { phieuTra.value = [] } }
+const phieuCuaDon = (o) => phieuTra.value.filter(p => p.maHoaDon === o.ma && p.trangThai !== 5)
+const traDuoc = (o) => o.trangThaiCode === TT.HOAN_THANH && hanTraHangConLai(o) && !hanTraHangConLai(o).het
+function daGuiTra() { maTraHang.value = ''; taiPhieuTra(); tab.value = 'tra-hang' }
+async function huyTra(p) {
+  if (!confirm(`Hủy yêu cầu trả hàng ${p.ma}?`)) return
+  try { await traHangTaiKhoanApi.huy(p.ma, getToken()); notify(`Đã hủy yêu cầu ${p.ma}`, 'success'); await taiPhieuTra() }
+  catch (e) { notify(e?.response?.data?.message || 'Không hủy được yêu cầu', 'warning') }
+}
+watch(() => tab.value, (t) => { if (t === 'tra-hang' || t === 'don-hang') taiPhieuTra() }, { immediate: true })
 // Link "Đơn hàng của tôi" / "Địa chỉ của tôi" ở header đổi ?tab= khi đang đứng ở /tai-khoan (UC-AD-36).
 watch(() => route.query.tab, (t) => { if (TABS.includes(t)) tab.value = t })
 const dangTai = ref(true)
@@ -313,6 +330,9 @@ onMounted(async () => {
         <button class="tk-tab" role="tab" :aria-selected="tab === 'don-hang'" :class="{ active: tab === 'don-hang' }" @click="tab = 'don-hang'">
           <i class="bi bi-receipt"></i> Đơn hàng của tôi ({{ donHangs.length }})
         </button>
+        <button class="tk-tab" role="tab" :aria-selected="tab === 'tra-hang'" :class="{ active: tab === 'tra-hang' }" data-testid="tab-tra-hang" @click="tab = 'tra-hang'">
+          <i class="bi bi-arrow-return-left"></i> Trả hàng
+        </button>
         <button class="tk-tab" role="tab" :aria-selected="tab === 'yeu-thich'" :class="{ active: tab === 'yeu-thich' }" @click="tab = 'yeu-thich'">
           <i class="bi bi-heart"></i> Yêu thích ({{ yeuThichDs.length }})
         </button>
@@ -400,6 +420,19 @@ onMounted(async () => {
       <!-- ===== Điểm thưởng (UC-AD-60) ===== -->
       <!-- ===== #215 Ngân hàng / Thẻ ===== -->
       <NganHangTheKhach v-else-if="tab === 'ngan-hang'" />
+      <div v-else-if="tab === 'tra-hang'" data-testid="tk-tra-hang">
+        <h6 class="fw-bold mb-1"><i class="bi bi-arrow-return-left text-warning"></i> Yêu cầu trả hàng</h6>
+        <div class="small text-muted mb-3">Gửi yêu cầu ở nút <b>Trả hàng</b> trên đơn đã hoàn thành (trong 30 ngày). Yêu cầu chưa được cửa hàng duyệt thì bạn tự hủy được.</div>
+        <div v-if="!phieuTra.length" class="text-muted small py-4 text-center">Bạn chưa có yêu cầu trả hàng nào.</div>
+        <div v-else class="d-flex flex-column gap-3">
+          <div v-for="p in phieuTra" :key="p.id" :data-testid="'phieu-tra-' + p.ma">
+            <PhieuTraHangCard :phieu="p" />
+            <div v-if="huyDuoc(p)" class="text-end mt-1">
+              <button class="btn btn-sm btn-outline-danger" :data-testid="'huy-tra-' + p.ma" @click="huyTra(p)"><i class="bi bi-x-circle"></i> Hủy yêu cầu</button>
+            </div>
+          </div>
+        </div>
+      </div>
       <div v-else-if="tab === 'qua'" data-testid="tk-qua">
         <h6 class="fw-bold mb-1"><i class="bi bi-gift text-danger"></i> Quà vòng quay may mắn</h6>
         <div class="small text-muted mb-3">Quà gắn với số điện thoại của tài khoản. Quà hiện vật: chọn đến cửa hàng lấy, gửi kèm đơn tiếp theo hoặc shop gửi ship.</div>
@@ -573,6 +606,11 @@ onMounted(async () => {
               </button>
               <button v-if="o.trangThaiCode === TT.DANG_GIAO || o.trangThaiCode === TT.DA_GIAO" class="btn btn-sm btn-primary" @click="daNhan(o)">Đã nhận hàng</button>
               <button v-if="khachHuyDuoc(o)" class="btn btn-sm btn-outline-danger" @click="donHuy = o"><i class="bi bi-x-circle"></i> Hủy đơn</button>
+              <button v-if="traDuoc(o)" class="btn btn-sm btn-outline-warning" :data-testid="'tra-hang-' + o.ma" @click="maTraHang = o.ma"><i class="bi bi-arrow-return-left"></i> Trả hàng</button>
+            </div>
+            <div v-if="phieuCuaDon(o).length" class="small mt-1" data-testid="co-yeu-cau-tra">
+              <a href="#" class="text-decoration-none" @click.prevent="tab = 'tra-hang'"><i class="bi bi-arrow-return-left"></i> Có yêu cầu trả hàng:
+                {{ phieuCuaDon(o).map(p => p.ma).join(', ') }}</a>
             </div>
             <ThieuHangKhach :don="o" :token="getToken()" @cap-nhat="taiDonHang" />
             <div v-if="o.trangThaiCode === TT.HOAN_THANH && dongCuaDon(o).length" class="dg-don mt-2">
@@ -648,6 +686,7 @@ onMounted(async () => {
     </div>
     <HuyDonModal :don="donHuy" :token="getToken()" @close="donHuy = null" @done="daHuy" />
     <StoreFooter />
+    <TraHangTaiKhoanModal :ma-hoa-don="maTraHang" :token="getToken() || ''" @dong="maTraHang = ''" @xong="daGuiTra" />   <!-- #241 -->
   </div>
 </template>
 

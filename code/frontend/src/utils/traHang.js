@@ -3,7 +3,10 @@
 
 const PHONE_RE = /^0\d{8,10}$/
 
-// phieu_tra_hang.trang_thai: 0 Chờ kiểm tra, 1 Chờ duyệt, 2 Hợp lệ, 3 Từ chối, 4 Hoàn tất
+// phieu_tra_hang.trang_thai: 0 Chờ kiểm tra, 1 Chờ duyệt, 2 Hợp lệ, 3 Từ chối, 4 Hoàn tất, 5 Khách đã hủy (#241)
+
+/** #241: khách tự hủy được khi cửa hàng chưa duyệt (Chờ kiểm tra / Chờ duyệt). */
+export const huyDuoc = (p) => [0, 1].includes(Number(p?.trangThai))
 
 /** Bước nhân viên làm tiếp theo cho phiếu ở trạng thái này (M-21), null khi phiếu đã đóng. */
 export function buocTiepTheo(trangThai) {
@@ -24,7 +27,7 @@ export function tienHoanDuKien(phieu) {
 
 /** Lớp màu huy hiệu theo trạng thái phiếu (cùng bảng màu b-* của storefront). */
 export function badgeTrangThai(trangThai) {
-  return { 0: 'b-wait', 1: 'b-wait', 2: 'b-done', 3: 'b-fail', 4: 'b-done' }[trangThai] || 'b-exp'
+  return { 0: 'b-wait', 1: 'b-wait', 2: 'b-done', 3: 'b-fail', 4: 'b-done', 5: 'b-exp' }[trangThai] || 'b-exp'
 }
 
 /** Kiểm tra ô tra cứu trước khi gọi API. Trả về thông báo lỗi hoặc ''. */
@@ -102,6 +105,10 @@ export function tienDoKhach(p) {
   const buoc = [{ label: 'Đã gửi yêu cầu', state: 'done', ngay: p?.ngayYeuCau }]
   if (tt === 3) {
     buoc.push({ label: 'Từ chối', state: 'fail', ngay: p?.ngayDuyet, ghiChu: p?.ghiChuDuyet })
+    return buoc
+  }
+  if (tt === 5) {   // #241
+    buoc.push({ label: 'Khách đã hủy', state: 'fail', ngay: p?.ngayCapNhat })
     return buoc
   }
   const daDuyet = tt === 2 || tt === 4
