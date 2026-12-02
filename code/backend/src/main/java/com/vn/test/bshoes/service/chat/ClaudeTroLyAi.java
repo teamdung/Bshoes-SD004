@@ -189,7 +189,8 @@ public class ClaudeTroLyAi implements TroLyAi {
     static List<Tool> congCu() {
         Map<String, Map<String, Object>> sp = new LinkedHashMap<>();
         sp.put("tu_khoa", Map.of("type", "string", "description",
-                "Tên mẫu, thương hiệu hoặc loại giày, vd \"Air Force 1\", \"Adidas\", \"giày chạy bộ\". Để trống để xem mẫu nổi bật."));
+                "Tên mẫu, thương hiệu hoặc loại giày (tiếng Việt hay tiếng Anh đều được), vd \"Air Force 1\", \"Adidas\", "
+                        + "\"giày chạy bộ\", \"giày bóng đá\", \"Adidas bóng đá\". Để trống để xem mẫu nổi bật."));
         sp.put("mau", Map.of("type", "string", "description", "Màu muốn tìm, vd \"Đen\" (không bắt buộc)."));
         sp.put("size", Map.of("type", "string", "description", "Size muốn tìm, vd \"41\" (không bắt buộc)."));
         return List.of(
@@ -222,9 +223,53 @@ public class ClaudeTroLyAi implements TroLyAi {
         return o == null || o.toString().isBlank() ? null : o.toString().trim();
     }
 
+    /** #243: một loại giày — tên (vd Football) và mô tả tiếng Việt (vd Giày bóng đá). */
+    record LoaiGiay(int id, String ten, String moTa) {
+    }
+
+    /** #243: loại nhận ra từ từ khóa + phần từ khóa còn lại (null = không còn gì). */
+    record KhopLoai(Integer idLoai, String tuKhoa) {
+    }
+
+    private static List<String> tu(String s) {
+        if (s == null) return List.of();
+        String t = java.text.Normalizer.normalize(s.toLowerCase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").replace('đ', 'd').replaceAll("[^a-z0-9.]+", " ").trim();
+        return t.isEmpty() ? List.of() : List.of(t.split(" "));
+    }
+
+    /** Chữ chung chung, bỏ khi so loại. */
+    private static final java.util.Set<String> TU_CHUNG = java.util.Set.of("giay", "loai", "mau");
+
+    /**
+     * #243: từ khóa chứa đủ các từ (bỏ "giày") của tên loại hoặc mô tả loại → lọc theo loại đó, các từ còn lại vẫn là từ khóa.
+     * Vd "giày bóng đá" / "đá bóng" / "giày adidas bóng đá" → loại "Giày bóng đá" (+ "adidas"). Không khớp loại nào → giữ nguyên.
+     */
+    static KhopLoai nhanLoai(String tuKhoa, List<LoaiGiay> loai) {
+        List<String> k = tu(tuKhoa);
+        LoaiGiay tot = null;
+        java.util.Set<String> dung = java.util.Set.of();
+        for (LoaiGiay l : loai) {
+            for (String nguon : new String[] {l.ten(), l.moTa()}) {
+                java.util.Set<String> can = new java.util.LinkedHashSet<>(tu(nguon));
+                can.removeAll(TU_CHUNG);
+                if (!can.isEmpty() && k.containsAll(can) && can.size() > dung.size()) { tot = l; dung = can; }
+            }
+        }
+        java.util.Set<String> bo = dung;   // "giày adidas" → "adidas": tên mẫu không có chữ "giày"
+        String conLai = String.join(" ", k.stream().filter(w -> !bo.contains(w) && !TU_CHUNG.contains(w)).toList());
+        return new KhopLoai(tot == null ? null : tot.id(), conLai.isBlank() ? null : conLai);
+    }
+
+    private List<LoaiGiay> loaiGiay() {
+        return jdbc.query("SELECT id_loai_san_pham, ten_loai_san_pham, mo_ta FROM loai_san_pham WHERE trang_thai = 1 AND trang_thai_xoa = 0",
+                (rs, i) -> new LoaiGiay(rs.getInt(1), rs.getString(2), rs.getString(3)));
+    }
+
     List<Map<String, Object>> timSanPham(String tuKhoa, String mau, String size) {
+        KhopLoai kl = nhanLoai(tuKhoa, loaiGiay());
         CuaHangDto.Trang<CuaHangDto.TheMau> t = cuaHang.timMau(
-                new CuaHangService.Loc(null, null, tuKhoa, null, mau, size, null, null, null), 1, 5);
+                new CuaHangService.Loc(null, kl.idLoai(), kl.tuKhoa(), null, mau, size, null, null, null), 1, 5);
         List<Map<String, Object>> out = new ArrayList<>();
         for (CuaHangDto.TheMau m : t.noiDung()) {
             Map<String, Object> x = new LinkedHashMap<>();
