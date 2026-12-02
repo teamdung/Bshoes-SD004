@@ -9,6 +9,7 @@ import AppButton from '../components/ui/AppButton.vue'
 import ConfirmDialog from '../components/ui/ConfirmDialog.vue'
 import BangPhiShip from '../components/BangPhiShip.vue'
 import CauHinhHoTro from '../components/CauHinhHoTro.vue'
+import CauHinhThuGiay from '../components/CauHinhThuGiay.vue'
 import { getLogs, downloadLogs, clearLogs } from '../utils/logger'
 import { useAuth } from '../composables/useAuth'
 import nhatKyApi from '../api/nhatKyThaoTac'
@@ -168,6 +169,7 @@ function doClear() {
 
     <!-- UC-AD-61: kênh hỗ trợ khách (nút hỗ trợ nổi ở cửa hàng) -->
     <CauHinhHoTro />
+    <CauHinhThuGiay />
 
     <!-- UC-AD-66: Nhật ký thao tác nhân viên (Audit Log) -->
     <div class="card mt-4">

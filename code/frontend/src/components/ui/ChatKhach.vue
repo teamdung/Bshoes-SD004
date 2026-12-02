@@ -8,6 +8,7 @@ import { useCustomerAuth } from '../../composables/useCustomerAuth'
 import { useChatKhach } from '../../composables/useChatKhach'
 import ChatLuongTin from '../chat/ChatLuongTin.vue'
 import ChatNhap from '../chat/ChatNhap.vue'
+import ThuGiayKhung from '../chat/ThuGiayKhung.vue'
 import { khoaChat, luuKhoaChat, gopTin, idCuoi, moTaTrangThai } from '../../utils/chat'
 
 const { mo, coTinMoi } = useChatKhach()
@@ -20,7 +21,11 @@ const dangGui = ref(false)
 const khung = ref(null)
 let hen = null
 
-const trangThai = computed(() => moTaTrangThai(cuoc.value))
+// #245: 2 tab — chat với cửa hàng | Thử giày AI (nhớ tab đang mở trên trình duyệt này)
+const TAB_KEY = 'bshoes.chat.tab'
+const tab = ref((() => { try { return localStorage.getItem(TAB_KEY) === 'thu-giay' ? 'thu-giay' : 'cua-hang' } catch { return 'cua-hang' } })())
+watch(tab, (t) => { try { localStorage.setItem(TAB_KEY, t) } catch { /* bỏ qua */ } if (t === 'cua-hang') cuonXuong() })
+const trangThai = computed(() => tab.value === 'thu-giay' ? 'Trợ lý phối đồ AI' : moTaTrangThai(cuoc.value))
 const hienGapNv = computed(() => cuoc.value && cuoc.value.trangThai !== 'NHAN_VIEN' && !cuoc.value.canNhanVien)
 
 function cuonXuong() {
@@ -127,7 +132,14 @@ async function gapNhanVien() {
       <button type="button" class="ck-x" aria-label="Thu nhỏ chat" @click="mo = false"><i class="bi bi-dash-lg"></i></button>
       <button type="button" class="ck-x" aria-label="Đóng chat" @click="mo = false"><i class="bi bi-x-lg"></i></button>
     </div>
-    <div ref="khung" class="ck-than">
+    <div class="ck-tabs" role="tablist">
+      <button type="button" role="tab" class="ck-tab" :class="{ on: tab === 'cua-hang' }" :aria-selected="tab === 'cua-hang'"
+              data-testid="tab-chat-cua-hang" @click="tab = 'cua-hang'"><i class="bi bi-chat-dots"></i> Chat với cửa hàng</button>
+      <button type="button" role="tab" class="ck-tab" :class="{ on: tab === 'thu-giay' }" :aria-selected="tab === 'thu-giay'"
+              data-testid="tab-thu-giay" @click="tab = 'thu-giay'"><i class="bi bi-stars"></i> Thử giày AI</button>
+    </div>
+    <ThuGiayKhung v-show="tab === 'thu-giay'" :hien="mo && tab === 'thu-giay'" />
+    <div v-show="tab === 'cua-hang'" ref="khung" class="ck-than">
       <div class="ck-gioi-thieu">
         <span class="ck-logo lon"><img src="/favicon.svg" alt=""></span>
         <div class="fw-bold mt-2">BShoes</div>
@@ -135,7 +147,7 @@ async function gapNhanVien() {
       </div>
       <ChatLuongTin :tin="tin" phia="khach" :ai-dang-tra-loi="!!cuoc?.aiDangTraLoi" @anh-tai="anhTai" />
     </div>
-    <div class="ck-chan">
+    <div v-show="tab === 'cua-hang'" class="ck-chan">
       <div v-if="loi" class="small text-danger mb-1 px-1" data-testid="chat-loi">{{ loi }}</div>
       <button v-if="hienGapNv" type="button" class="ck-gap" data-testid="gap-nhan-vien" @click="gapNhanVien">
         <i class="bi bi-person-raised-hand"></i> Gặp nhân viên
@@ -146,7 +158,7 @@ async function gapNhanVien() {
 </template>
 
 <style scoped>
-.ck { position:fixed; right:16px; bottom:76px; z-index:1045; width:360px; height:540px; max-height:calc(100vh - 100px);
+.ck { position:fixed; right:16px; bottom:76px; z-index:1045; width:380px; height:600px; max-height:calc(100vh - 100px);
   background:#fff; border-radius:12px; box-shadow:0 12px 36px rgba(16,24,40,.25); display:flex; flex-direction:column; overflow:hidden; }
 .ck-dau { display:flex; align-items:center; gap:10px; padding:8px 6px 8px 12px; border-bottom:1px solid #e4e6eb; box-shadow:0 1px 2px rgba(0,0,0,.05); }
 .ck-logo { position:relative; width:36px; height:36px; flex-shrink:0; border-radius:50%; background:#fff; border:1px solid #e4e6eb;
@@ -160,6 +172,10 @@ async function gapNhanVien() {
 .ck-x { width:32px; height:32px; border:none; border-radius:50%; background:none; color:#0F52BA; font-size:16px; }
 .ck-x:hover { background:#f0f2f5; }
 /* #209: min-height:0 để khung tin tự cuộn, ô nhập luôn ở đáy */
+.ck-tabs { display:flex; gap:4px; padding:6px 8px; border-bottom:1px solid #e4e6eb; flex-shrink:0; }
+.ck-tab { flex:1; border:none; border-radius:16px; background:#f0f2f5; color:#444; font-size:13px; font-weight:600; padding:6px 4px; white-space:nowrap; }
+.ck-tab.on { background:#0F52BA; color:#fff; }
+.ck-tab:not(.on):hover { background:#e4e8ee; }
 .ck-than { flex:1; min-height:0; overflow-y:auto; padding:12px; }
 .ck-gioi-thieu { text-align:center; padding:8px 0 16px; }
 .ck-chan { flex-shrink:0; padding:8px 8px 10px; }

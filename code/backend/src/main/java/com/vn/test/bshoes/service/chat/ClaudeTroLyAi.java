@@ -180,7 +180,7 @@ public class ClaudeTroLyAi implements TroLyAi {
 
     // ------------------------------------------------------------------ công cụ
 
-    private static Tool.InputSchema schema(Map<String, Map<String, Object>> props, List<String> batBuoc) {
+    static Tool.InputSchema schema(Map<String, Map<String, Object>> props, List<String> batBuoc) {
         Tool.InputSchema.Properties.Builder p = Tool.InputSchema.Properties.builder();
         props.forEach((k, v) -> p.putAdditionalProperty(k, JsonValue.from(v)));
         return Tool.InputSchema.builder().properties(p.build()).required(batBuoc).build();
@@ -266,29 +266,33 @@ public class ClaudeTroLyAi implements TroLyAi {
                 (rs, i) -> new LoaiGiay(rs.getInt(1), rs.getString(2), rs.getString(3)));
     }
 
-    List<Map<String, Object>> timSanPham(String tuKhoa, String mau, String size) {
+    /** Tối đa 5 mẫu đang bán khớp từ khóa (nhận loại giày tiếng Việt, #243), màu, size. Dùng chung với #245. */
+    public List<CuaHangDto.TheMau> timMau(String tuKhoa, String mau, String size) {
         KhopLoai kl = nhanLoai(tuKhoa, loaiGiay());
-        CuaHangDto.Trang<CuaHangDto.TheMau> t = cuaHang.timMau(
-                new CuaHangService.Loc(null, kl.idLoai(), kl.tuKhoa(), null, mau, size, null, null, null), 1, 5);
-        List<Map<String, Object>> out = new ArrayList<>();
-        for (CuaHangDto.TheMau m : t.noiDung()) {
-            Map<String, Object> x = new LinkedHashMap<>();
-            x.put("ten", m.ten());
-            x.put("thuongHieu", m.thuongHieu());
-            x.put("loai", m.loaiSanPham());
-            x.put("giaTu", m.giaTu());
-            if (m.nhieuGia()) x.put("giaDen", m.giaDen());
-            if (m.phanTramGiam() > 0) {
-                x.put("giaGoc", m.giaGoc());
-                x.put("phanTramGiam", m.phanTramGiam());
-                x.put("chuongTrinh", m.tenChuongTrinh());
-            }
-            x.put("conHang", conHang(m.idSanPham()));
-            if (m.datTruoc()) x.put("datTruoc", "Hết hàng, nhận đặt trước" + (m.ngayDuKienCoHang() != null ? " (dự kiến có " + m.ngayDuKienCoHang() + ")" : ""));
-            if (m.soDanhGia() > 0) x.put("danhGia", m.diemDanhGia() + "/5 (" + m.soDanhGia() + " đánh giá)");
-            out.add(x);
+        return cuaHang.timMau(new CuaHangService.Loc(null, kl.idLoai(), kl.tuKhoa(), null, mau, size, null, null, null), 1, 5).noiDung();
+    }
+
+    List<Map<String, Object>> timSanPham(String tuKhoa, String mau, String size) {
+        return timMau(tuKhoa, mau, size).stream().map(this::moTa).toList();
+    }
+
+    /** Thông tin một mẫu gửi cho AI: giá sau giảm, màu → size còn hàng, đặt trước, đánh giá. */
+    public Map<String, Object> moTa(CuaHangDto.TheMau m) {
+        Map<String, Object> x = new LinkedHashMap<>();
+        x.put("ten", m.ten());
+        x.put("thuongHieu", m.thuongHieu());
+        x.put("loai", m.loaiSanPham());
+        x.put("giaTu", m.giaTu());
+        if (m.nhieuGia()) x.put("giaDen", m.giaDen());
+        if (m.phanTramGiam() > 0) {
+            x.put("giaGoc", m.giaGoc());
+            x.put("phanTramGiam", m.phanTramGiam());
+            x.put("chuongTrinh", m.tenChuongTrinh());
         }
-        return out;
+        x.put("conHang", conHang(m.idSanPham()));
+        if (m.datTruoc()) x.put("datTruoc", "Hết hàng, nhận đặt trước" + (m.ngayDuKienCoHang() != null ? " (dự kiến có " + m.ngayDuKienCoHang() + ")" : ""));
+        if (m.soDanhGia() > 0) x.put("danhGia", m.diemDanhGia() + "/5 (" + m.soDanhGia() + " đánh giá)");
+        return x;
     }
 
     /** Màu → các size còn hàng của một mẫu. */
