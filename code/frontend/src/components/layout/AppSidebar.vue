@@ -32,6 +32,7 @@ const navItems = computed(() => {
 const BH_CON = computed(() => [
   allowed.value.includes('hoa-don') && { to: '/hoa-don', label: 'Bán tại quầy', icon: 'bi-cart' },
   allowed.value.includes('dat-truoc') && { to: '/dat-truoc', label: 'Đặt trước', icon: 'bi-bookmark-star' },
+  allowed.value.includes('ca-ban-hang') && { to: '/ca-ban-hang', label: 'Ca bán hàng', icon: 'bi-cash-stack' },   // #253
 ].filter(Boolean))
 async function doLogout() { await logout(); router.push('/login') }
 
@@ -96,12 +97,12 @@ const KM_CON = [
 const trongKm = computed(() => KM_CON.some(c => c.khop(route.path)))
 const moKm = ref(false)
 function bamKm(e) { bamNhom(e, moKm, KM_CON[0].to) }
-// #226: nhóm "Lịch làm việc" — mọi nhân viên: Lịch của tôi + Doanh thu ca làm; quản lý thêm Ca làm việc + Lịch nhân viên
+// #226 / #253: nhóm "Lịch làm việc" — mọi nhân viên: Lịch của tôi (Vào ca / Tan ca); quản lý thêm Ca làm việc, Lịch nhân viên, Chấm công
 const LV_CON = computed(() => [
   allowed.value.includes('lich-lam-viec') && { to: '/lich-lam-viec/ca', label: 'Ca làm việc', icon: 'bi-clock' },
   allowed.value.includes('lich-lam-viec') && { to: '/lich-lam-viec/lich-nhan-vien', label: 'Lịch nhân viên', icon: 'bi-calendar-check' },
+  allowed.value.includes('lich-lam-viec') && { to: '/lich-lam-viec/cham-cong', label: 'Chấm công', icon: 'bi-person-check' },
   { to: '/lich-lam-viec/cua-toi', label: 'Lịch của tôi', icon: 'bi-person-badge' },
-  { to: '/lich-lam-viec/doanh-thu', label: 'Doanh thu ca làm', icon: 'bi-cash-coin' },
 ].filter(Boolean))
 const trongBh = computed(() => BH_CON.value.some(c => route.path.startsWith(c.to)))
 const moBh = ref(false)

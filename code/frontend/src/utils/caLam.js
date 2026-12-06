@@ -1,4 +1,4 @@
-// #226: ca bán hàng (mô hình chốt ca) — hàm thuần cho các màn Lịch làm việc. Server kiểm tra lại mọi luật.
+// Ca làm việc (#226), chấm công + ca bán hàng (#253) — hàm thuần cho các màn. Server kiểm tra lại mọi luật.
 
 const pad = (n) => String(n).padStart(2, '0')
 
@@ -49,24 +49,40 @@ export function chongGio(a, b) {
   return a.gioBatDau < b.gioKetThuc && b.gioBatDau < a.gioKetThuc
 }
 
+// #253: trạng thái lịch theo chấm công
 export const TRANG_THAI_LICH = {
   SAP_TOI: { nhan: 'Sắp tới', mau: 'secondary' },
-  CO_THE_MO: { nhan: 'Có thể mở ca', mau: 'primary' },
+  CO_THE_VAO: { nhan: 'Có thể vào ca', mau: 'primary' },
   DANG_LAM: { nhan: 'Đang làm', mau: 'success' },
-  CHUA_CHOT: { nhan: 'Chưa chốt ca', mau: 'danger' },
-  DA_CHOT: { nhan: 'Đã chốt', mau: 'dark' },
-  CHO_XAC_NHAN: { nhan: 'Lệch — chờ QL xác nhận', mau: 'warning' },
-  DA_XAC_NHAN: { nhan: 'Lệch — QL đã xác nhận', mau: 'info' },
+  CHUA_RA: { nhan: 'Chưa tan ca', mau: 'warning' },
+  DA_XONG: { nhan: 'Đã làm', mau: 'dark' },
   VANG: { nhan: 'Vắng', mau: 'danger' },
 }
 export const nhanTrangThaiLich = (ma) => TRANG_THAI_LICH[ma]?.nhan || ma
 
-/** Phiên ca: 0 mở, 1 đã chốt, 2 chờ xác nhận, 3 đã xác nhận; quaGio = đang mở quá giờ kết thúc. */
-export function nhanPhien(p) {
-  if (!p) return ''
-  if (p.trangThai === 0) return p.quaGio ? 'Quá giờ — chưa chốt' : 'Đang mở'
-  return ['Đang mở', 'Đã chốt', 'Lệch — chờ xác nhận', 'Lệch — đã xác nhận'][p.trangThai] || ''
+/** Số phút → '7 giờ 30 phút' (0 → '0 giờ'). */
+export function gioPhut(phut) {
+  const p = Math.max(0, Math.round(Number(phut) || 0))
+  const h = Math.floor(p / 60), m = p % 60
+  return m ? (h ? `${h} giờ ${m} phút` : `${m} phút`) : `${h} giờ`
 }
+
+/** ISO instant → 'HH:mm' giờ VN ('' nếu trống). */
+export function gioVN(iso) {
+  return iso ? new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' }) : ''
+}
+
+/** Kiểm tra phiếu thu chi trước khi gửi. */
+export function loiPhieu(f) {
+  if (!f?.idLoai) return 'Chọn loại thu / chi'
+  const n = Number(f.soTien)
+  if (!Number.isFinite(n) || n <= 0) return 'Nhập số tiền lớn hơn 0'
+  if (!Number.isInteger(n)) return 'Số tiền phải là số nguyên (đồng)'
+  if (!['TIEN_MAT', 'CHUYEN_KHOAN'].includes(f.hinhThuc)) return 'Chọn tiền mặt hoặc chuyển khoản'
+  return null
+}
+
+export const nhanCaBanHang = (c) => (!c ? '' : c.trangThai === 0 ? 'Đang mở' : Number(c.chenhLech || 0) !== 0 ? 'Đã chốt — lệch' : 'Đã chốt')
 
 /** Mệnh giá tiền Việt để đếm két khi chốt ca. */
 export const MENH_GIA = [500000, 200000, 100000, 50000, 20000, 10000, 5000, 2000, 1000]
@@ -99,12 +115,29 @@ export function csvLich(ds) {
       `${l.gioBatDau} - ${l.gioKetThuc}`, nhanTrangThaiLich(l.trangThai), l.ghiChu]))
 }
 
-export function csvPhien(ds) {
-  const gio = (iso) => (iso ? new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) : '')
-  const so = (n) => (n == null ? '' : Math.round(Number(n)))
-  return csv(['STT', 'Ngày', 'Mã NV', 'Nhân viên', 'Ca', 'Mở ca', 'Muộn (phút)', 'Chốt ca', 'Số đơn', 'Tiền mặt', 'Chuyển khoản', 'Khác',
-    'Doanh thu', 'Tiền đầu ca', 'Tiền mặt dự kiến', 'Tiền mặt thực tế', 'Chênh lệch', 'Lý do lệch', 'Trạng thái', 'Người xác nhận'],
-  (ds || []).map((p, i) => [i + 1, ngayVN(p.ngayLam), p.maNhanVien, p.tenNhanVien, `${p.tenCa} (${p.gioBatDau}-${p.gioKetThuc})`, gio(p.gioMo),
-    p.phutMuon || '', gio(p.gioChot), p.soDon ?? '', so(p.tienMat), so(p.chuyenKhoan), so(p.khac), so(p.doanhThu), so(p.tienDauCa),
-    so(p.tienMatDuKien), so(p.tienMatThucTe), so(p.chenhLech), p.lyDoLech, nhanPhien(p), p.nguoiXacNhan]))
+const so = (n) => (n == null ? '' : Math.round(Number(n)))
+
+/** #253: bảng chấm công — tổng theo nhân viên. */
+export function csvChamCong(ds) {
+  return csv(['STT', 'Mã NV', 'Nhân viên', 'Số ca xếp', 'Số ca đi làm', 'Vắng', 'Đi muộn', 'Về sớm', 'Chưa tan ca', 'Giờ theo lịch', 'Giờ làm thực tế'],
+    (ds || []).map((d, i) => [i + 1, d.maNhanVien, d.tenNhanVien, d.soCaXep, d.soCaLam, d.soVang, d.soMuon, d.soVeSom, d.soChuaRa,
+      gioPhut(d.phutLich), gioPhut(d.phutLam)]))
+}
+
+/** #253: chi tiết chấm công từng ca. */
+export function csvChiTietCong(ds) {
+  return csv(['STT', 'Ngày', 'Mã NV', 'Nhân viên', 'Ca', 'Khung giờ', 'Giờ vào', 'Giờ ra', 'Muộn (phút)', 'Về sớm (phút)', 'Giờ làm', 'Trạng thái', 'Ghi chú sửa'],
+    (ds || []).map((l, i) => [i + 1, ngayVN(l.ngayLam), l.maNhanVien, l.tenNhanVien, l.tenCa, `${l.gioBatDau} - ${l.gioKetThuc}`, gioVN(l.gioVao),
+      gioVN(l.gioRa), l.phutMuon || '', l.phutVeSom || '', l.phutLam ? gioPhut(l.phutLam) : '', nhanTrangThaiLich(l.trangThai),
+      l.lyDoSua ? `${l.lyDoSua} (${l.nguoiSua || ''})` : '']))
+}
+
+/** #253: lịch sử ca bán hàng. */
+export function csvCaBanHang(ds) {
+  return csv(['STT', 'Mã ca', 'Mở lúc', 'Người mở', 'Chốt lúc', 'Người chốt', 'Số đơn', 'Tiền mặt', 'Chuyển khoản', 'Khác', 'Doanh thu',
+    'Tổng thu', 'Tổng chi', 'Tiền đầu ca', 'Tiền mặt phải có', 'Tiền mặt thực tế', 'Chênh lệch', 'Lý do lệch', 'Trạng thái'],
+  (ds || []).map((c, i) => [i + 1, c.maCa, c.gioMo ? new Date(c.gioMo).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '', c.tenNvMo,
+    c.gioChot ? new Date(c.gioChot).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '', c.tenNvChot, c.soDon, so(c.tienMat),
+    so(c.chuyenKhoan), so(c.khac), so(c.doanhThu), so(c.tongThu), so(c.tongChi), so(c.tienDauCa), so(c.tienMatDuKien), so(c.tienMatThucTe),
+    so(c.chenhLech), c.lyDoLech, nhanCaBanHang(c)]))
 }

@@ -4,7 +4,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
@@ -22,14 +21,13 @@ import java.util.Map;
 import java.util.TreeSet;
 
 /**
- * #226: ca bán hàng theo mô hình CHỐT CA — ca mẫu, xếp lịch nhân viên, mở ca / chốt ca, đối chiếu tiền mặt.
+ * CA LÀM VIỆC (#226, #253): ca mẫu, xếp lịch nhân viên, CHẤM CÔNG. Ca bán hàng (tiền, thu chi) tách riêng ở
+ * {@link CaBanHangService}.
  * <ul>
- *   <li>Ai mở ca thì chính người đó chốt ca; quản lý không chốt hộ, chỉ xác nhận ca bị lệch tiền.</li>
- *   <li>Mở ca: có ca được xếp hôm nay, từ {@link #MO_SOM_PHUT} phút trước giờ bắt đầu đến trước giờ kết thúc;
- *       còn ca chưa chốt thì không mở ca mới.</li>
- *   <li>Hóa đơn tại quầy thanh toán khi đang mở ca được gắn vào phiên (hoa_don.id_phien_ca).
- *       Tiền mặt dự kiến = tiền đầu ca + tiền mặt thu được trong phiên.</li>
- *   <li>Nhân viên bán hàng (STAFF) phải đang mở ca của hôm nay mới tạo / thanh toán hóa đơn tại quầy.</li>
+ *   <li>Chấm công: nhân viên bấm Vào ca từ {@link #MO_SOM_PHUT} phút trước giờ bắt đầu đến trước giờ kết thúc ca được
+ *       xếp, rồi bấm Tan ca. Đi muộn / về sớm khi lệch quá {@link #CHO_PHEP_PHUT} phút.</li>
+ *   <li>Quản lý / Admin sửa giờ vào / ra (quên bấm, bấm nhầm) — bắt buộc lý do; xóa giờ vào → coi như vắng.</li>
+ *   <li>Bảng chấm công: theo khoảng ngày, mỗi nhân viên số ca xếp / đi làm / vắng / muộn / về sớm, giờ theo lịch và giờ làm thực tế.</li>
  * </ul>
  * Giờ VN cho ngày làm / giờ ca; cột DATETIME lưu UTC như các bảng khác.
  */
@@ -38,33 +36,34 @@ public class CaLamService {
 
     public static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
     public static final int MO_SOM_PHUT = 15;
+    /** #253: lệch giờ vào / ra trong khoảng này không tính đi muộn / về sớm. */
+    public static final int CHO_PHEP_PHUT = 5;
     private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter NGAY_NGAN = DateTimeFormatter.ofPattern("dd/MM");
     private static final DateTimeFormatter GIO = DateTimeFormatter.ofPattern("HH:mm");
 
-    public static final int DANG_MO = 0, DA_CHOT = 1, CHO_XAC_NHAN = 2, DA_XAC_NHAN = 3;
-
     public record Ca(int id, String tenCa, String gioBatDau, String gioKetThuc, String moTa, boolean trangThai) {
     }
 
-    /** trangThai: SAP_TOI · CO_THE_MO · DANG_LAM · CHUA_CHOT · DA_CHOT · CHO_XAC_NHAN · DA_XAC_NHAN · VANG */
+    /**
+     * Lịch + chấm công. trangThai: SAP_TOI · CO_THE_VAO · DANG_LAM · CHUA_RA (hết ca chưa bấm Tan ca) · DA_XONG · VANG.
+     * phutMuon / phutVeSom: 0 nếu trong {@link #CHO_PHEP_PHUT} phút; phutLam: từ vào tới ra (0 nếu chưa ra).
+     */
     public record Lich(int id, int idNhanVien, String maNhanVien, String tenNhanVien, int idCa, String tenCa, String gioBatDau,
-                       String gioKetThuc, LocalDate ngayLam, String ghiChu, Integer idPhien, String trangThai, boolean suaDuoc) {
+                       String gioKetThuc, LocalDate ngayLam, String ghiChu, Instant gioVao, Instant gioRa, int phutMuon,
+                       int phutVeSom, int phutLam, int phutLich, String nguoiSua, String lyDoSua, String trangThai, boolean suaDuoc) {
     }
 
-    public record Phien(int id, int idLich, int idNhanVien, String maNhanVien, String tenNhanVien, String tenCa, LocalDate ngayLam,
-                        String gioBatDau, String gioKetThuc, Instant gioMo, BigDecimal tienDauCa, int phutMuon, Instant gioChot,
-                        Integer soDon, BigDecimal tienMat, BigDecimal chuyenKhoan, BigDecimal khac, BigDecimal doanhThu,
-                        BigDecimal tienMatDuKien, BigDecimal tienMatThucTe, BigDecimal chenhLech, String lyDoLech, int trangThai,
-                        String nguoiXacNhan, Instant ngayXacNhan, String ghiChuXacNhan, boolean quaGio) {
+    /** Một dòng bảng chấm công (một nhân viên trong khoảng ngày). */
+    public record DongCong(int idNhanVien, String maNhanVien, String tenNhanVien, int soCaXep, int soCaLam, int soVang,
+                           int soMuon, int soVeSom, int soChuaRa, int phutLich, int phutLam) {
     }
 
-    /** Số liệu tính tại thời điểm hỏi (phiên đang mở) — cũng là số được chụp lại khi chốt. */
-    public record SoLieu(int soDon, BigDecimal tienMat, BigDecimal chuyenKhoan, BigDecimal khac, BigDecimal doanhThu,
-                         BigDecimal tienDauCa, BigDecimal tienMatDuKien, int soHoaDonCho) {
+    public record BangCong(List<DongCong> nhanVien, List<Lich> chiTiet, DongCong tong) {
     }
 
-    public record TrangThaiCuaToi(Phien phienDangMo, SoLieu soLieu, List<Lich> caHomNay, boolean phaiMoCaMoiBan) {
+    /** Màn Lịch của tôi: ca hôm nay (bấm Vào ca / Tan ca), ca đang làm, tổng giờ tháng này. */
+    public record TrangThaiCuaToi(List<Lich> caHomNay, Lich dangLam, DongCong thangNay, boolean quanLy) {
     }
 
     private final JdbcTemplate jdbc;
@@ -105,10 +104,6 @@ public class CaLamService {
         } catch (RuntimeException e) {
             throw new IllegalArgumentException(ten.substring(0, 1).toUpperCase() + ten.substring(1) + " không hợp lệ (HH:mm).");
         }
-    }
-
-    private static BigDecimal so(BigDecimal b) {
-        return b == null ? BigDecimal.ZERO : b;
     }
 
     // ================================================================ quyền
@@ -184,32 +179,46 @@ public class CaLamService {
 
     private static final String SQL_LICH = """
             SELECT l.id_lich, l.id_nhan_vien, n.ma_nhan_vien, n.ten_nhan_vien, l.id_ca, c.ten_ca, c.gio_bat_dau, c.gio_ket_thuc,
-                   l.ngay_lam, l.ghi_chu, p.id_phien, p.trang_thai AS tt_phien
+                   l.ngay_lam, l.ghi_chu, cc.id_cham_cong, cc.gio_vao, cc.gio_ra, cc.nguoi_sua, cc.ly_do_sua
             FROM lich_lam_viec l
             JOIN nhan_vien n ON n.id_nhan_vien = l.id_nhan_vien
             JOIN ca_lam_viec c ON c.id_ca = l.id_ca
-            LEFT JOIN phien_ca p ON p.id_lich = l.id_lich
+            LEFT JOIN cham_cong cc ON cc.id_lich = l.id_lich
             WHERE l.da_huy = 0""";
+
+    private static LocalDateTime vn(Instant t) {
+        return t == null ? null : LocalDateTime.ofInstant(t, VN);
+    }
 
     private Lich docLich(ResultSet rs, LocalDateTime bayGio) throws SQLException {
         LocalDate ngay = rs.getObject("ngay_lam", LocalDate.class);
         LocalTime bd = rs.getObject("gio_bat_dau", LocalTime.class), kt = rs.getObject("gio_ket_thuc", LocalTime.class);
-        Integer idPhien = (Integer) rs.getObject("id_phien");
-        Integer ttPhien = rs.getObject("tt_phien") == null ? null : ((Number) rs.getObject("tt_phien")).intValue();
+        Instant vao = docUtc(rs, "gio_vao"), ra = docUtc(rs, "gio_ra");
         LocalDateTime batDau = ngay.atTime(bd), ketThuc = ngay.atTime(kt);
         String tt;
-        if (idPhien == null) {
+        if (vao == null) {
             if (!bayGio.isBefore(ketThuc)) tt = "VANG";
-            else if (!bayGio.isBefore(batDau.minusMinutes(MO_SOM_PHUT))) tt = "CO_THE_MO";
+            else if (!bayGio.isBefore(batDau.minusMinutes(MO_SOM_PHUT))) tt = "CO_THE_VAO";
             else tt = "SAP_TOI";
-        } else if (ttPhien == DANG_MO) {
-            tt = bayGio.isBefore(ketThuc) ? "DANG_LAM" : "CHUA_CHOT";
+        } else if (ra == null) {
+            tt = bayGio.isBefore(ketThuc) ? "DANG_LAM" : "CHUA_RA";
         } else {
-            tt = ttPhien == DA_CHOT ? "DA_CHOT" : ttPhien == CHO_XAC_NHAN ? "CHO_XAC_NHAN" : "DA_XAC_NHAN";
+            tt = "DA_XONG";
         }
-        boolean sua = idPhien == null && !ngay.isBefore(bayGio.toLocalDate());
+        int muon = 0, veSom = 0, lam = 0;
+        if (vao != null) {
+            long m = Duration.between(batDau, vn(vao)).toMinutes();
+            muon = m > CHO_PHEP_PHUT ? (int) m : 0;
+        }
+        if (ra != null) {
+            long m = Duration.between(vn(ra), ketThuc).toMinutes();
+            veSom = m > CHO_PHEP_PHUT ? (int) m : 0;
+            lam = (int) Math.max(0, Duration.between(vao, ra).toMinutes());
+        }
+        boolean sua = vao == null && !ngay.isBefore(bayGio.toLocalDate());
         return new Lich(rs.getInt("id_lich"), rs.getInt("id_nhan_vien"), rs.getString("ma_nhan_vien"), rs.getString("ten_nhan_vien"),
-                rs.getInt("id_ca"), rs.getString("ten_ca"), hhmm(bd), hhmm(kt), ngay, rs.getString("ghi_chu"), idPhien, tt, sua);
+                rs.getInt("id_ca"), rs.getString("ten_ca"), hhmm(bd), hhmm(kt), ngay, rs.getString("ghi_chu"), vao, ra, muon, veSom, lam,
+                (int) Duration.between(bd, kt).toMinutes(), rs.getString("nguoi_sua"), rs.getString("ly_do_sua"), tt, sua);
     }
 
     /** Nhân viên đang làm (để chọn khi xếp lịch / lọc). */
@@ -312,7 +321,7 @@ public class CaLamService {
     @Transactional
     public Lich suaLich(int idLich, Integer idCa, LocalDate ngayLam, String ghiChu, String nguoi, LocalDateTime bayGio) {
         Lich cu = lich(idLich, bayGio);
-        if (cu.idPhien() != null) throw new IllegalStateException("Ca này đã mở — không sửa được.");
+        if (cu.gioVao() != null) throw new IllegalStateException("Nhân viên đã vào ca này — không sửa được.");
         if (cu.ngayLam().isBefore(bayGio.toLocalDate())) throw new IllegalStateException("Lịch ngày đã qua — chỉ xem, không sửa.");
         CaGio ca = caGio(idCa == null ? cu.idCa() : idCa);
         if (!ca.hoatDong() && ca.id() != cu.idCa()) throw new IllegalStateException("Ca \"" + ca.ten() + "\" đang ngừng.");
@@ -336,197 +345,116 @@ public class CaLamService {
     @Transactional
     public void huyLich(int idLich, String nguoi, LocalDateTime bayGio) {
         Lich cu = lich(idLich, bayGio);
-        if (cu.idPhien() != null) throw new IllegalStateException("Ca này đã mở — không hủy được.");
+        if (cu.gioVao() != null) throw new IllegalStateException("Nhân viên đã vào ca này — không hủy được.");
         if (cu.ngayLam().isBefore(bayGio.toLocalDate())) throw new IllegalStateException("Lịch ngày đã qua — chỉ xem, không hủy.");
         jdbc.update("UPDATE lich_lam_viec SET da_huy = 1, nguoi_cap_nhat = ?, ngay_cap_nhat = SYSUTCDATETIME() WHERE id_lich = ?", nguoi, idLich);
         thongBao.ghi(cu.idNhanVien(), "Ca làm việc của bạn đã bị hủy",
                 cu.tenCa() + " " + cu.gioBatDau() + "–" + cu.gioKetThuc() + " ngày " + cu.ngayLam().format(NGAY), "/lich-lam-viec/cua-toi");
     }
 
-    // ================================================================ phiên ca (mở ca / chốt ca)
-
-    private static final String SQL_PHIEN = """
-            SELECT p.*, n.ma_nhan_vien, n.ten_nhan_vien, c.ten_ca, c.gio_bat_dau, c.gio_ket_thuc, l.ngay_lam
-            FROM phien_ca p
-            JOIN lich_lam_viec l ON l.id_lich = p.id_lich
-            JOIN ca_lam_viec c ON c.id_ca = l.id_ca
-            JOIN nhan_vien n ON n.id_nhan_vien = p.id_nhan_vien""";
-
-    private Phien docPhien(ResultSet rs, LocalDateTime bayGio) throws SQLException {
-        LocalDate ngay = rs.getObject("ngay_lam", LocalDate.class);
-        LocalTime kt = rs.getObject("gio_ket_thuc", LocalTime.class);
-        int tt = rs.getInt("trang_thai");
-        return new Phien(rs.getInt("id_phien"), rs.getInt("id_lich"), rs.getInt("id_nhan_vien"), rs.getString("ma_nhan_vien"),
-                rs.getString("ten_nhan_vien"), rs.getString("ten_ca"), ngay, hhmm(rs.getObject("gio_bat_dau", LocalTime.class)), hhmm(kt),
-                docUtc(rs, "gio_mo"), rs.getBigDecimal("tien_dau_ca"), rs.getInt("phut_muon"), docUtc(rs, "gio_chot"),
-                (Integer) rs.getObject("so_don"), rs.getBigDecimal("tien_mat"), rs.getBigDecimal("chuyen_khoan"), rs.getBigDecimal("khac"),
-                rs.getBigDecimal("doanh_thu"), rs.getBigDecimal("tien_mat_du_kien"), rs.getBigDecimal("tien_mat_thuc_te"),
-                rs.getBigDecimal("chenh_lech"), rs.getString("ly_do_lech"), tt, rs.getString("nguoi_xac_nhan"), docUtc(rs, "ngay_xac_nhan"),
-                rs.getString("ghi_chu_xac_nhan"), tt == DANG_MO && !bayGio.isBefore(ngay.atTime(kt)));
-    }
-
-    public Phien phien(int idPhien, LocalDateTime bayGio) {
-        List<Phien> ds = jdbc.query(SQL_PHIEN + " WHERE p.id_phien = ?", (rs, i) -> docPhien(rs, bayGio), idPhien);
-        if (ds.isEmpty()) throw new IllegalArgumentException("Phiên ca không tồn tại.");
-        return ds.get(0);
-    }
-
-    public Phien phienDangMo(int idNhanVien, LocalDateTime bayGio) {
-        List<Phien> ds = jdbc.query(SQL_PHIEN + " WHERE p.id_nhan_vien = ? AND p.trang_thai = 0", (rs, i) -> docPhien(rs, bayGio), idNhanVien);
-        return ds.isEmpty() ? null : ds.get(0);
-    }
-
-    /** Doanh thu / tiền thu theo phương thức của các hóa đơn gắn với phiên (chỉ dòng thanh toán thành công). */
-    public SoLieu soLieu(int idPhien) {
-        Map<String, Object> r = jdbc.queryForMap("""
-                SELECT COUNT(DISTINCT CASE WHEN h.trang_thai <> 4 THEN h.id_hoa_don END) AS so_don,
-                  ISNULL(SUM(CASE WHEN t.trang_thai = 1 AND pt.ma_phuong_thuc = 'CASH' THEN t.so_tien END), 0) AS tien_mat,
-                  ISNULL(SUM(CASE WHEN t.trang_thai = 1 AND pt.ma_phuong_thuc IN ('BANK', 'QR') THEN t.so_tien END), 0) AS chuyen_khoan,
-                  ISNULL(SUM(CASE WHEN t.trang_thai = 1 AND pt.ma_phuong_thuc NOT IN ('CASH', 'BANK', 'QR') THEN t.so_tien END), 0) AS khac
-                FROM hoa_don h
-                LEFT JOIN thanh_toan_hoa_don t ON t.id_hoa_don = h.id_hoa_don
-                LEFT JOIN phuong_thuc_thanh_toan pt ON pt.id_phuong_thuc_thanh_toan = t.id_phuong_thuc_thanh_toan
-                WHERE h.id_phien_ca = ?""", idPhien);
-        Map<String, Object> p = jdbc.queryForMap("SELECT p.tien_dau_ca, p.id_nhan_vien FROM phien_ca p WHERE p.id_phien = ?", idPhien);
-        Integer cho = jdbc.queryForObject("SELECT COUNT(*) FROM hoa_don WHERE trang_thai = 0 AND loai_hoa_don = 0 AND id_nhan_vien = ?",
-                Integer.class, p.get("id_nhan_vien"));
-        BigDecimal tm = (BigDecimal) r.get("tien_mat"), ck = (BigDecimal) r.get("chuyen_khoan"), kh = (BigDecimal) r.get("khac");
-        BigDecimal dau = (BigDecimal) p.get("tien_dau_ca");
-        return new SoLieu(((Number) r.get("so_don")).intValue(), tm, ck, kh, tm.add(ck).add(kh), dau, dau.add(tm), cho == null ? 0 : cho);
-    }
+    // ================================================================ chấm công (#253)
 
     public TrangThaiCuaToi trangThaiCuaToi(int idNhanVien, LocalDateTime bayGio) {
-        Phien mo = phienDangMo(idNhanVien, bayGio);
         LocalDate homNay = bayGio.toLocalDate();
         List<Lich> homNayDs = danhSachLich(homNay, homNay, idNhanVien, null, null, bayGio);
-        boolean phaiMo = "STAFF".equals(maVaiTro(idNhanVien));
-        return new TrangThaiCuaToi(mo, mo == null ? null : soLieu(mo.id()), homNayDs, phaiMo);
+        Lich dangLam = jdbc.query(SQL_LICH + " AND l.id_nhan_vien = ? AND cc.gio_vao IS NOT NULL AND cc.gio_ra IS NULL ORDER BY l.ngay_lam DESC",
+                (rs, i) -> docLich(rs, bayGio), idNhanVien).stream().findFirst().orElse(null);
+        LocalDate dauThang = homNay.withDayOfMonth(1);
+        List<DongCong> thang = bangChamCong(dauThang, dauThang.plusMonths(1).minusDays(1), idNhanVien, null, bayGio).nhanVien();
+        return new TrangThaiCuaToi(homNayDs, dangLam, thang.isEmpty() ? null : thang.get(0), laQuanLy(idNhanVien));
     }
 
+    /** Nhân viên bấm Vào ca: đúng lịch của mình, từ {@link #MO_SOM_PHUT} phút trước giờ bắt đầu đến trước giờ kết thúc. */
     @Transactional
-    public Phien moCa(int idNhanVien, Integer idLich, BigDecimal tienDauCa, LocalDateTime bayGio) {
-        if (idLich == null) throw new IllegalArgumentException("Chọn ca cần mở.");
-        if (tienDauCa == null || tienDauCa.signum() < 0) throw new IllegalArgumentException("Nhập tiền mặt đầu ca (0 nếu không có).");
-        if (tienDauCa.compareTo(BigDecimal.valueOf(1_000_000_000L)) > 0) throw new IllegalArgumentException("Tiền đầu ca quá lớn.");
-        Phien dangMo = phienDangMo(idNhanVien, bayGio);
-        if (dangMo != null) {
-            throw new IllegalStateException("Bạn còn " + dangMo.tenCa() + " ngày " + dangMo.ngayLam().format(NGAY)
-                    + " chưa chốt — chốt ca đó trước khi mở ca mới.");
-        }
+    public Lich vaoCa(int idNhanVien, Integer idLich, LocalDateTime bayGio) {
+        if (idLich == null) throw new IllegalArgumentException("Chọn ca cần vào.");
         Lich l = lich(idLich, bayGio);
         if (l.idNhanVien() != idNhanVien) throw new IllegalStateException("Đây không phải ca của bạn.");
-        if (l.idPhien() != null) throw new IllegalStateException("Ca này đã được mở trước đó.");
+        if (l.gioVao() != null) throw new IllegalStateException("Bạn đã vào ca này lúc " + vn(l.gioVao()).format(GIO) + ".");
         LocalDateTime batDau = l.ngayLam().atTime(LocalTime.parse(l.gioBatDau())), ketThuc = l.ngayLam().atTime(LocalTime.parse(l.gioKetThuc()));
         if (bayGio.isBefore(batDau.minusMinutes(MO_SOM_PHUT))) {
-            throw new IllegalStateException("Chưa đến giờ — chỉ mở ca từ " + batDau.minusMinutes(MO_SOM_PHUT).format(GIO)
+            throw new IllegalStateException("Chưa đến giờ — chỉ vào ca từ " + batDau.minusMinutes(MO_SOM_PHUT).format(GIO)
                     + (l.ngayLam().equals(bayGio.toLocalDate()) ? "" : " ngày " + l.ngayLam().format(NGAY)) + ".");
         }
-        if (!bayGio.isBefore(ketThuc)) throw new IllegalStateException("Ca đã kết thúc lúc " + l.gioKetThuc() + " — không mở được nữa.");
-        int muon = (int) Math.max(0, Duration.between(batDau, bayGio).toMinutes());
-        jdbc.update("INSERT INTO phien_ca (id_lich, id_nhan_vien, gio_mo, tien_dau_ca, phut_muon) VALUES (?, ?, ?, ?, ?)",
-                idLich, idNhanVien, vnSangUtc(bayGio), tienDauCa, muon);
-        return phienDangMo(idNhanVien, bayGio);
+        if (!bayGio.isBefore(ketThuc)) throw new IllegalStateException("Ca đã kết thúc lúc " + l.gioKetThuc() + " — nhờ quản lý chấm công bổ sung.");
+        jdbc.update("INSERT INTO cham_cong (id_lich, gio_vao) VALUES (?, ?)", idLich, vnSangUtc(bayGio.withNano(0)));
+        return lich(idLich, bayGio);
     }
 
-    /** Chốt ca: chỉ người mở ca; đếm tiền mặt thực tế, lệch thì bắt buộc lý do và chờ quản lý xác nhận. */
+    /** Nhân viên bấm Tan ca (sau khi đã vào ca). */
     @Transactional
-    public Phien chotCa(int idNhanVien, int idPhien, BigDecimal tienMatThucTe, String lyDo, LocalDateTime bayGio) {
-        Phien p = phien(idPhien, bayGio);
-        if (p.idNhanVien() != idNhanVien) throw new IllegalStateException("Chỉ người mở ca (" + p.tenNhanVien() + ") mới chốt được ca này.");
-        if (p.trangThai() != DANG_MO) throw new IllegalStateException("Ca này đã chốt.");
-        if (tienMatThucTe == null || tienMatThucTe.signum() < 0) throw new IllegalArgumentException("Nhập tiền mặt thực tế đếm được trong két.");
-        SoLieu s = soLieu(idPhien);
-        BigDecimal lech = tienMatThucTe.subtract(s.tienMatDuKien());
-        String ld = lyDo == null || lyDo.isBlank() ? null : lyDo.trim();
-        if (ld != null && ld.length() > 255) throw new IllegalArgumentException("Lý do tối đa 255 ký tự.");
-        if (lech.signum() != 0 && ld == null) {
-            throw new IllegalArgumentException("Tiền mặt " + (lech.signum() > 0 ? "thừa " : "thiếu ") + lech.abs().toBigInteger()
-                    + " ₫ so với sổ sách — nhập lý do chênh lệch.");
-        }
-        int tt = lech.signum() == 0 ? DA_CHOT : CHO_XAC_NHAN;
-        jdbc.update("""
-                UPDATE phien_ca SET gio_chot = ?, so_don = ?, tien_mat = ?, chuyen_khoan = ?, khac = ?, doanh_thu = ?, tien_mat_du_kien = ?,
-                  tien_mat_thuc_te = ?, chenh_lech = ?, ly_do_lech = ?, trang_thai = ? WHERE id_phien = ? AND trang_thai = 0""",
-                vnSangUtc(bayGio), s.soDon(), s.tienMat(), s.chuyenKhoan(), s.khac(), s.doanhThu(), s.tienMatDuKien(), tienMatThucTe, lech,
-                ld, tt, idPhien);
-        if (tt == CHO_XAC_NHAN) {
-            thongBao.ghiQuanLy("Ca lệch tiền chờ xác nhận",
-                    p.tenNhanVien() + " — " + p.tenCa() + " " + p.ngayLam().format(NGAY) + ": tiền mặt " + (lech.signum() > 0 ? "thừa " : "thiếu ")
-                            + String.format("%,d", lech.abs().toBigInteger()).replace(',', '.') + " ₫ (" + ld + ")", "/lich-lam-viec/doanh-thu");
-        }
-        return phien(idPhien, bayGio);
+    public Lich tanCa(int idNhanVien, Integer idLich, LocalDateTime bayGio) {
+        if (idLich == null) throw new IllegalArgumentException("Chọn ca cần tan.");
+        Lich l = lich(idLich, bayGio);
+        if (l.idNhanVien() != idNhanVien) throw new IllegalStateException("Đây không phải ca của bạn.");
+        if (l.gioVao() == null) throw new IllegalStateException("Bạn chưa vào ca này.");
+        if (l.gioRa() != null) throw new IllegalStateException("Bạn đã tan ca lúc " + vn(l.gioRa()).format(GIO) + ".");
+        LocalDateTime ra = bayGio.withNano(0);
+        if (!ra.isAfter(vn(l.gioVao()))) ra = vn(l.gioVao()).plusMinutes(1);
+        jdbc.update("UPDATE cham_cong SET gio_ra = ? WHERE id_lich = ? AND gio_ra IS NULL", vnSangUtc(ra), idLich);
+        return lich(idLich, bayGio);
     }
-
-    @Transactional
-    public Phien xacNhanLech(int idPhien, String ghiChu, String nguoi, LocalDateTime bayGio) {
-        Phien p = phien(idPhien, bayGio);
-        if (p.trangThai() != CHO_XAC_NHAN) throw new IllegalStateException("Ca này không chờ xác nhận.");
-        String gc = ghiChu == null || ghiChu.isBlank() ? null : ghiChu.trim();
-        if (gc != null && gc.length() > 255) throw new IllegalArgumentException("Ghi chú tối đa 255 ký tự.");
-        jdbc.update("UPDATE phien_ca SET trang_thai = 3, nguoi_xac_nhan = ?, ngay_xac_nhan = ?, ghi_chu_xac_nhan = ? WHERE id_phien = ? AND trang_thai = 2",
-                nguoi, vnSangUtc(bayGio), gc, idPhien);
-        thongBao.ghi(p.idNhanVien(), "Quản lý đã xác nhận ca lệch tiền",
-                p.tenCa() + " " + p.ngayLam().format(NGAY) + (gc != null ? ": " + gc : ""), "/lich-lam-viec/doanh-thu");
-        return phien(idPhien, bayGio);
-    }
-
-    /** Danh sách phiên ca (màn Doanh thu ca làm); idNhanVien != null → chỉ của người đó. */
-    public List<Phien> danhSachPhien(LocalDate tuNgay, LocalDate denNgay, Integer idNhanVien, Integer trangThai, String q, LocalDateTime bayGio) {
-        if (tuNgay == null || denNgay == null) throw new IllegalArgumentException("Chọn khoảng ngày.");
-        StringBuilder sql = new StringBuilder(SQL_PHIEN).append(" WHERE l.ngay_lam BETWEEN ? AND ?");
-        List<Object> ts = new ArrayList<>(List.of(tuNgay, denNgay));
-        if (idNhanVien != null) { sql.append(" AND p.id_nhan_vien = ?"); ts.add(idNhanVien); }
-        if (trangThai != null) { sql.append(" AND p.trang_thai = ?"); ts.add(trangThai); }
-        sql.append(" ORDER BY l.ngay_lam DESC, c.gio_bat_dau DESC, n.ma_nhan_vien");
-        String k = DiemThuongQlService.boDau(q);
-        List<Phien> ds = jdbc.query(sql.toString(), (rs, i) -> docPhien(rs, bayGio), ts.toArray()).stream()
-                .filter(p -> k.isEmpty() || DiemThuongQlService.boDau(p.tenNhanVien()).contains(k) || p.maNhanVien().toLowerCase().contains(k))
-                .toList();
-        // phiên đang mở: điền số liệu tạm tính để báo cáo không trống
-        return ds.stream().map(p -> {
-            if (p.trangThai() != DANG_MO) return p;
-            SoLieu s = soLieu(p.id());
-            return new Phien(p.id(), p.idLich(), p.idNhanVien(), p.maNhanVien(), p.tenNhanVien(), p.tenCa(), p.ngayLam(), p.gioBatDau(),
-                    p.gioKetThuc(), p.gioMo(), p.tienDauCa(), p.phutMuon(), null, s.soDon(), s.tienMat(), s.chuyenKhoan(), s.khac(),
-                    s.doanhThu(), s.tienMatDuKien(), null, null, null, DANG_MO, null, null, null, p.quaGio());
-        }).toList();
-    }
-
-    /** Tổng cộng cho màn Doanh thu ca làm. */
-    public Map<String, Object> tong(List<Phien> ds) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("soPhien", ds.size());
-        m.put("soDon", ds.stream().mapToInt(p -> p.soDon() == null ? 0 : p.soDon()).sum());
-        m.put("doanhThu", ds.stream().map(p -> so(p.doanhThu())).reduce(BigDecimal.ZERO, BigDecimal::add));
-        m.put("tienMat", ds.stream().map(p -> so(p.tienMat())).reduce(BigDecimal.ZERO, BigDecimal::add));
-        m.put("chuyenKhoan", ds.stream().map(p -> so(p.chuyenKhoan())).reduce(BigDecimal.ZERO, BigDecimal::add));
-        m.put("khac", ds.stream().map(p -> so(p.khac())).reduce(BigDecimal.ZERO, BigDecimal::add));
-        m.put("chenhLech", ds.stream().map(p -> so(p.chenhLech())).reduce(BigDecimal.ZERO, BigDecimal::add));
-        m.put("choXacNhan", ds.stream().filter(p -> p.trangThai() == CHO_XAC_NHAN).count());
-        m.put("chuaChot", ds.stream().filter(Phien::quaGio).count());
-        return m;
-    }
-
-    // ================================================================ bán tại quầy
 
     /**
-     * Gọi trước khi tạo / thanh toán hóa đơn tại quầy. STAFF phải đang mở ca của hôm nay; quản lý / admin luôn được.
+     * Quản lý / Admin sửa chấm công của 1 lịch (ca đã qua hoặc hôm nay): giờ vào / ra "HH:mm" trong ngày làm, bắt buộc lý do.
+     * gioVao trống → xóa chấm công (coi như vắng).
      */
-    public void yeuCauDangTrongCa(Integer idNhanVien, LocalDateTime bayGio) {
-        if (idNhanVien == null || !"STAFF".equals(maVaiTro(idNhanVien))) return;
-        Phien p = phienDangMo(idNhanVien, bayGio);
-        if (p == null) throw new IllegalStateException("Bạn chưa mở ca — bấm \"Mở ca\" ở đầu màn Bán tại quầy để bán hàng.");
-        if (!p.ngayLam().equals(bayGio.toLocalDate())) {
-            throw new IllegalStateException("Bạn còn " + p.tenCa() + " ngày " + p.ngayLam().format(NGAY) + " chưa chốt — chốt ca đó rồi mở ca hôm nay.");
+    @Transactional
+    public Lich suaChamCong(int idLich, String gioVao, String gioRa, String lyDo, String nguoi, LocalDateTime bayGio) {
+        Lich l = lich(idLich, bayGio);
+        if (l.ngayLam().isAfter(bayGio.toLocalDate())) throw new IllegalStateException("Ca chưa tới ngày — chưa chấm công được.");
+        String ld = lyDo == null || lyDo.isBlank() ? null : lyDo.trim();
+        if (ld == null) throw new IllegalArgumentException("Nhập lý do sửa chấm công.");
+        if (ld.length() > 255) throw new IllegalArgumentException("Lý do tối đa 255 ký tự.");
+        if (gioVao == null || gioVao.isBlank()) {
+            if (gioRa != null && !gioRa.isBlank()) throw new IllegalArgumentException("Có giờ ra thì phải có giờ vào.");
+            jdbc.update("DELETE FROM cham_cong WHERE id_lich = ?", idLich);
+            return lich(idLich, bayGio);
         }
+        LocalDateTime vao = l.ngayLam().atTime(gio(gioVao, "giờ vào"));
+        LocalDateTime ra = gioRa == null || gioRa.isBlank() ? null : l.ngayLam().atTime(gio(gioRa, "giờ ra"));
+        if (ra != null && !ra.isAfter(vao)) throw new IllegalArgumentException("Giờ ra phải sau giờ vào.");
+        if (vao.isAfter(bayGio) || (ra != null && ra.isAfter(bayGio))) throw new IllegalArgumentException("Không chấm công cho giờ chưa tới.");
+        int n = jdbc.update("UPDATE cham_cong SET gio_vao = ?, gio_ra = ?, nguoi_sua = ?, ly_do_sua = ?, ngay_sua = SYSUTCDATETIME() WHERE id_lich = ?",
+                vnSangUtc(vao), ra == null ? null : vnSangUtc(ra), nguoi, ld, idLich);
+        if (n == 0) {
+            jdbc.update("INSERT INTO cham_cong (id_lich, gio_vao, gio_ra, nguoi_sua, ly_do_sua, ngay_sua) VALUES (?, ?, ?, ?, ?, SYSUTCDATETIME())",
+                    idLich, vnSangUtc(vao), ra == null ? null : vnSangUtc(ra), nguoi, ld);
+        }
+        thongBao.ghi(l.idNhanVien(), "Chấm công của bạn đã được điều chỉnh",
+                l.tenCa() + " " + l.ngayLam().format(NGAY) + ": vào " + vao.format(GIO) + (ra != null ? ", ra " + ra.format(GIO) : "") + " · " + ld,
+                "/lich-lam-viec/cua-toi");
+        return lich(idLich, bayGio);
     }
 
-    /** Hóa đơn tại quầy vừa thanh toán → gắn vào phiên đang mở của người thu (nếu có). */
-    @Transactional
-    public void ganHoaDon(int idHoaDon, Integer idNhanVien, LocalDateTime bayGio) {
-        if (idNhanVien == null) return;
-        Phien p = phienDangMo(idNhanVien, bayGio);
-        if (p == null || !p.ngayLam().equals(bayGio.toLocalDate())) return;
-        jdbc.update("UPDATE hoa_don SET id_phien_ca = ? WHERE id_hoa_don = ? AND loai_hoa_don = 0 AND id_phien_ca IS NULL", p.id(), idHoaDon);
+    /** Bảng chấm công trong khoảng ngày (mọi nhân viên có lịch, hoặc 1 nhân viên). Ca tương lai chỉ tính vào số ca xếp / giờ theo lịch. */
+    public BangCong bangChamCong(LocalDate tuNgay, LocalDate denNgay, Integer idNhanVien, String q, LocalDateTime bayGio) {
+        List<Lich> ds = danhSachLich(tuNgay, denNgay, idNhanVien, null, q, bayGio);
+        Map<Integer, List<Lich>> theoNv = new LinkedHashMap<>();
+        ds.stream().sorted(java.util.Comparator.comparing(Lich::maNhanVien)).forEach(l -> theoNv.computeIfAbsent(l.idNhanVien(), k -> new ArrayList<>()).add(l));
+        List<DongCong> dong = theoNv.values().stream().map(CaLamService::cong).toList();
+        return new BangCong(dong, ds, ds.isEmpty() ? null : tongCong(dong));
+    }
+
+    static DongCong cong(List<Lich> ls) {
+        Lich a = ls.get(0);
+        int lam = 0, vang = 0, muon = 0, veSom = 0, chuaRa = 0, phutLich = 0, phutLam = 0;
+        for (Lich l : ls) {
+            phutLich += l.phutLich();
+            if (l.gioVao() != null) lam++;
+            if ("VANG".equals(l.trangThai())) vang++;
+            if ("CHUA_RA".equals(l.trangThai())) chuaRa++;
+            if (l.phutMuon() > 0) muon++;
+            if (l.phutVeSom() > 0) veSom++;
+            phutLam += l.phutLam();
+        }
+        return new DongCong(a.idNhanVien(), a.maNhanVien(), a.tenNhanVien(), ls.size(), lam, vang, muon, veSom, chuaRa, phutLich, phutLam);
+    }
+
+    private static DongCong tongCong(List<DongCong> ds) {
+        return new DongCong(0, "", "Tổng", ds.stream().mapToInt(DongCong::soCaXep).sum(), ds.stream().mapToInt(DongCong::soCaLam).sum(),
+                ds.stream().mapToInt(DongCong::soVang).sum(), ds.stream().mapToInt(DongCong::soMuon).sum(),
+                ds.stream().mapToInt(DongCong::soVeSom).sum(), ds.stream().mapToInt(DongCong::soChuaRa).sum(),
+                ds.stream().mapToInt(DongCong::phutLich).sum(), ds.stream().mapToInt(DongCong::phutLam).sum());
     }
 }

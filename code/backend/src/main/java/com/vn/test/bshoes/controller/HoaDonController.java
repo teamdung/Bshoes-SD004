@@ -26,12 +26,12 @@ public class HoaDonController {
         this.tuHoanThanh = tuHoanThanh;
     }
 
-    /** #226: nhân viên bán hàng phải đang mở ca; hóa đơn thanh toán trong ca gắn vào phiên ca. */
-    private com.vn.test.bshoes.service.CaLamService caLam;
+    /** #253: bán tại quầy chỉ khi cửa hàng có ca bán hàng đang mở; hóa đơn thanh toán gắn vào ca đó. */
+    private com.vn.test.bshoes.service.CaBanHangService caBanHang;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    public void setCaLam(com.vn.test.bshoes.service.CaLamService caLam) {
-        this.caLam = caLam;
+    public void setCaBanHang(com.vn.test.bshoes.service.CaBanHangService caBanHang) {
+        this.caBanHang = caBanHang;
     }
 
     private final com.vn.test.bshoes.service.DonTuHoanThanhJob tuHoanThanh;
@@ -81,7 +81,7 @@ public class HoaDonController {
     public HoaDonDto createEmpty(@RequestParam(required = false) Integer idNhanVien,
                                  @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
         Integer nv = staff(idNhanVien, s);
-        if (caLam != null) caLam.yeuCauDangTrongCa(nv, com.vn.test.bshoes.service.CaLamService.bayGioVN());
+        if (caBanHang != null) caBanHang.yeuCauCaMo();
         return service.createEmpty(nv);
     }
 
@@ -107,10 +107,10 @@ public class HoaDonController {
     @PostMapping("/{id}/thanh-toan")
     public HoaDonDto thanhToan(@PathVariable int id, @RequestBody ThanhToanRequest req,
                                @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
-        Integer nv = staff(req.getIdNhanVien(), s);
-        if (caLam != null) caLam.yeuCauDangTrongCa(nv, com.vn.test.bshoes.service.CaLamService.bayGioVN());
+        staff(req.getIdNhanVien(), s);
+        if (caBanHang != null) caBanHang.yeuCauCaMo();
         HoaDonDto kq = service.thanhToan(id, req);
-        if (caLam != null) caLam.ganHoaDon(id, nv, com.vn.test.bshoes.service.CaLamService.bayGioVN());
+        if (caBanHang != null) caBanHang.ganHoaDon(id);
         return kq;
     }
 

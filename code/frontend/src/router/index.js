@@ -52,7 +52,9 @@ const routes = [
   { path: '/lich-lam-viec/ca', name: 'ca-lam-viec', component: () => import('../views/ca/CaLamViecView.vue'), meta: { quyen: 'lich-lam-viec' } },
   { path: '/lich-lam-viec/lich-nhan-vien', name: 'lich-lam-viec', component: () => import('../views/ca/LichNhanVienView.vue'), meta: { quyen: 'lich-lam-viec' } },
   { path: '/lich-lam-viec/cua-toi', name: 'lich-cua-toi', component: () => import('../views/ca/LichCuaToiView.vue'), meta: { moiNhanVien: true } },
-  { path: '/lich-lam-viec/doanh-thu', name: 'doanh-thu-ca', component: () => import('../views/ca/DoanhThuCaView.vue'), meta: { moiNhanVien: true } },
+  // #253: chấm công (QL + Admin) + ca bán hàng toàn cửa hàng (QL + Admin) — thay màn Doanh thu ca làm
+  { path: '/lich-lam-viec/cham-cong', name: 'cham-cong', component: () => import('../views/ca/ChamCongView.vue'), meta: { quyen: 'lich-lam-viec' } },
+  { path: '/ca-ban-hang', name: 'ca-ban-hang', component: () => import('../views/ca/CaBanHangView.vue'), meta: { quyen: 'ca-ban-hang' } },
   { path: '/he-thong', name: 'he-thong', component: () => import('../views/HeThongView.vue') },
   { path: '/chat', name: 'chat', component: () => import('../views/ChatView.vue') },   // #203
   { path: '/style-guide', name: 'style-guide', component: () => import('../views/StyleGuideView.vue') },
