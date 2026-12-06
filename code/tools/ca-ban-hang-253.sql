@@ -9,6 +9,7 @@
    Bỏ mô hình cũ #226 (mỗi nhân viên tự mở / chốt phiên_ca): phiên cũ chuyển thành chấm công + ca bán hàng đã chốt,
    hóa đơn chuyển sang id_ca_ban_hang, rồi xóa hoa_don.id_phien_ca và bảng phien_ca.
    Giờ (DATETIME) lưu UTC như các bảng khác. Chạy lại không sao; máy dựng mới từ sqlBshoes.sql đã có (mục 25d3).
+   Từ #255 backend tự tạo các bảng này khi khởi động (CaBanHangKhoiTao, không xóa phien_ca); chạy tay script này để dọn hẳn bảng cũ.
    sqlcmd -S localhost -U sa -P <mk> -d BShoes -C -I -f 65001 -i code/tools/ca-ban-hang-253.sql
 */
 IF OBJECT_ID('ca_ban_hang') IS NULL

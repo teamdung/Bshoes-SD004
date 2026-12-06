@@ -6093,6 +6093,19 @@ BEGIN
     WHERE NOT (nv.ma_vai_tro = 'MANAGER' AND ngay.i % 7 = 6);   -- quản lý nghỉ chủ nhật
 END
 GO
+/* Chấm công mẫu (#255) cho lịch đã qua: id_lich % 10 — 0 vắng, 1–2 đi muộn, 3 về sớm, còn lại đúng giờ (giống tools/cham-cong-mau-255.sql). */
+IF NOT EXISTS (SELECT 1 FROM cham_cong)
+INSERT INTO cham_cong (id_lich, gio_vao, gio_ra)
+SELECT l.id_lich,
+       DATEADD(MINUTE, CASE WHEN l.id_lich % 10 IN (1, 2) THEN 6 + l.id_lich % 14 ELSE -(l.id_lich % 11) END, x.bd),
+       DATEADD(MINUTE, CASE WHEN l.id_lich % 10 = 3 THEN -(10 + l.id_lich % 21) ELSE l.id_lich % 9 END, x.kt)
+FROM lich_lam_viec l
+JOIN ca_lam_viec c ON c.id_ca = l.id_ca
+CROSS APPLY (SELECT DATEADD(HOUR, -7, CAST(l.ngay_lam AS DATETIME) + CAST(c.gio_bat_dau AS DATETIME)) AS bd,
+                    DATEADD(HOUR, -7, CAST(l.ngay_lam AS DATETIME) + CAST(c.gio_ket_thuc AS DATETIME)) AS kt) x
+WHERE l.da_huy = 0 AND l.id_lich % 10 <> 0
+  AND l.ngay_lam < CAST(DATEADD(HOUR, 7, SYSUTCDATETIME()) AS DATE);
+GO
 
 
 /* ============================================================
