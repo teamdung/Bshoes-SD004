@@ -80,7 +80,8 @@ public final class ScreenPermissions {
             Map.entry("/api/chat/nv", "chat"),             // #203
             Map.entry("/api/vong-quay-ql", "phieu-giam-gia"),   // #230: quản lý vòng quay (nhóm Khuyến Mãi)
             Map.entry("/api/vong-quay-quay", "hoa-don"),        // #230: quay / trao quà tại quầy
-            Map.entry("/api/ca-lam", "lich-lam-viec")      // #226: ca mẫu, xếp lịch, doanh thu mọi ca (QL + Admin)
+            Map.entry("/api/ca-lam", "lich-lam-viec"),     // #226 / #253: ca mẫu, xếp lịch, chấm công (QL + Admin)
+            Map.entry("/api/ca-ban-hang", "ca-ban-hang")   // #253: ca bán hàng toàn cửa hàng + thu chi (QL + Admin)
     );
 
     /** Mọi mã màn hình đang canh API — để test đối chiếu với HardcodedPermissions.SCREENS. */

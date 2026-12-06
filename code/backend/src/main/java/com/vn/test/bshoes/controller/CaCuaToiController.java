@@ -1,18 +1,19 @@
 package com.vn.test.bshoes.controller;
 
 import com.vn.test.bshoes.security.SessionRegistry;
+import com.vn.test.bshoes.service.CaBanHangService;
 import com.vn.test.bshoes.service.CaLamService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * #226: ca của nhân viên đang đăng nhập (mọi vai trò, chỉ cần đăng nhập) — lịch của tôi, mở ca / chốt ca,
- * doanh thu các ca của tôi. Ai mở ca thì chính người đó chốt ca.
+ * Ca của nhân viên đang đăng nhập (mọi vai trò, chỉ cần đăng nhập) — #226 lịch của tôi; #253 chấm công (Vào ca / Tan ca)
+ * và trạng thái ca bán hàng của cửa hàng (thanh ca ở màn Bán tại quầy).
  */
 @RestController
 @RequestMapping("/api/ca-cua-toi")
@@ -20,15 +21,14 @@ public class CaCuaToiController {
 
     private static final String SESSION = "bshoes.session";
     private final CaLamService ca;
+    private final CaBanHangService banHang;
 
-    public CaCuaToiController(CaLamService ca) {
+    public CaCuaToiController(CaLamService ca, CaBanHangService banHang) {
         this.ca = ca;
+        this.banHang = banHang;
     }
 
-    public record MoCaRequest(Integer idLich, BigDecimal tienDauCa) {
-    }
-
-    public record ChotCaRequest(Integer idPhien, BigDecimal tienMatThucTe, String lyDo) {
+    public record LichRequest(Integer idLich) {
     }
 
     private static int toi(SessionRegistry.Session s) {
@@ -52,28 +52,28 @@ public class CaCuaToiController {
                 .filter(l -> k.isEmpty() || l.tenCa().toLowerCase().contains(k)).toList();
     }
 
-    @PostMapping("/mo-ca")
-    public CaLamService.Phien moCa(@RequestBody MoCaRequest r, @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
-        return ca.moCa(toi(s), r.idLich(), r.tienDauCa(), CaLamService.bayGioVN());
+    /** #253: chấm công — Vào ca theo lịch được xếp. */
+    @PostMapping("/vao-ca")
+    public CaLamService.Lich vaoCa(@RequestBody LichRequest r, @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return ca.vaoCa(toi(s), r.idLich(), CaLamService.bayGioVN());
     }
 
-    @PostMapping("/chot-ca")
-    public CaLamService.Phien chotCa(@RequestBody ChotCaRequest r, @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
-        if (r.idPhien() == null) throw new IllegalArgumentException("Thiếu phiên ca.");
-        return ca.chotCa(toi(s), r.idPhien(), r.tienMatThucTe(), r.lyDo(), CaLamService.bayGioVN());
+    /** #253: chấm công — Tan ca. */
+    @PostMapping("/tan-ca")
+    public CaLamService.Lich tanCa(@RequestBody LichRequest r, @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return ca.tanCa(toi(s), r.idLich(), CaLamService.bayGioVN());
     }
 
-    /** Doanh thu các ca của tôi; quản lý / admin xem mọi ca ở /api/ca-lam/phien. */
-    @GetMapping("/phien")
-    public Map<String, Object> phien(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
-                                     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay,
-                                     @RequestParam(required = false) Integer trangThai,
-                                     @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
-        var ds = ca.danhSachPhien(tuNgay, denNgay, toi(s), trangThai, null, CaLamService.bayGioVN());
-        return Map.of("ds", ds, "tong", ca.tong(ds));
+    /** #253: ca bán hàng đang mở của cửa hàng (null nếu chưa mở) + người đăng nhập có quản lý ca được không. */
+    @GetMapping("/ca-ban-hang")
+    public Map<String, Object> caBanHang(@RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        Map<String, Object> m = new HashMap<>();
+        m.put("ca", banHang.caDangMo());
+        m.put("quanLy", ca.laQuanLy(toi(s)));
+        return m;
     }
 
-    /** Người đang đăng nhập có quyền quản lý ca không (màn Doanh thu ca làm hiện mọi ca + nút xác nhận). */
+    /** Người đang đăng nhập có quyền quản lý ca không. */
     @GetMapping("/quyen")
     public Map<String, Object> quyen(@RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
         return Map.of("quanLy", ca.laQuanLy(toi(s)));

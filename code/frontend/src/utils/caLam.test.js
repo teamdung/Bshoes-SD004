@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tuanCua, thangCua, congNgay, ngayVN, tenThu, chongGio, tongMenhGia, loiCa, nhanPhien, csvCa, csvLich, csvPhien } from './caLam'
+import { tuanCua, thangCua, congNgay, ngayVN, tenThu, chongGio, tongMenhGia, loiCa, csvCa, csvLich, gioPhut, loiPhieu, nhanCaBanHang, csvChamCong, csvCaBanHang, gioVN } from './caLam'
 
 describe('#226 ca bán hàng — tiện ích', () => {
   it('tuần chứa một ngày: thứ 2 → CN (kể cả khi ngày là CN / qua tháng)', () => {
@@ -29,9 +29,27 @@ describe('#226 ca bán hàng — tiện ích', () => {
     expect(loiCa({ tenCa: 'A', gioBatDau: '12:00', gioKetThuc: '08:00' })).toMatch(/sau giờ bắt đầu/)
     expect(loiCa({ tenCa: 'A', gioBatDau: '08:00', gioKetThuc: '12:00' })).toBeNull()
   })
-  it('nhãn phiên ca', () => {
-    expect(nhanPhien({ trangThai: 0, quaGio: true })).toMatch(/Quá giờ/)
-    expect(nhanPhien({ trangThai: 2 })).toMatch(/chờ xác nhận/)
+  // #253
+  it('giờ làm: phút → giờ phút', () => {
+    expect(gioPhut(0)).toBe('0 giờ')
+    expect(gioPhut(45)).toBe('45 phút')
+    expect(gioPhut(480)).toBe('8 giờ')
+    expect(gioPhut(217)).toBe('3 giờ 37 phút')
+    expect(gioPhut(null)).toBe('0 giờ')
+    expect(gioVN('2026-12-01T01:03:00Z')).toBe('08:03')
+    expect(gioVN(null)).toBe('')
+  })
+  it('kiểm tra phiếu thu chi', () => {
+    expect(loiPhieu({ soTien: 1000, hinhThuc: 'TIEN_MAT' })).toMatch(/loại/)
+    expect(loiPhieu({ idLoai: 1, soTien: 0, hinhThuc: 'TIEN_MAT' })).toMatch(/lớn hơn 0/)
+    expect(loiPhieu({ idLoai: 1, soTien: 10.5, hinhThuc: 'TIEN_MAT' })).toMatch(/số nguyên/)
+    expect(loiPhieu({ idLoai: 1, soTien: 1000, hinhThuc: 'THE' })).toMatch(/chuyển khoản/)
+    expect(loiPhieu({ idLoai: 1, soTien: '150000', hinhThuc: 'CHUYEN_KHOAN' })).toBeNull()
+  })
+  it('nhãn ca bán hàng', () => {
+    expect(nhanCaBanHang({ trangThai: 0 })).toBe('Đang mở')
+    expect(nhanCaBanHang({ trangThai: 1, chenhLech: 0 })).toBe('Đã chốt')
+    expect(nhanCaBanHang({ trangThai: 1, chenhLech: -50000 })).toMatch(/lệch/)
   })
   it('CSV có BOM, xuống dòng CRLF, thoát dấu nháy', () => {
     const c = csvCa([{ tenCa: 'Ca "A"', gioBatDau: '08:00', gioKetThuc: '12:00', moTa: '', trangThai: true }])
@@ -40,7 +58,9 @@ describe('#226 ca bán hàng — tiện ích', () => {
     expect(c).toContain('"Ca ""A"""')
     expect(csvLich([{ ngayLam: '2026-12-01', maNhanVien: 'NV3', tenNhanVien: 'A', tenCa: 'Sáng', gioBatDau: '08:00', gioKetThuc: '12:00', trangThai: 'VANG' }]))
       .toContain('"Vắng"')
-    expect(csvPhien([{ ngayLam: '2026-12-01', tenCa: 'Sáng', gioBatDau: '08:00', gioKetThuc: '12:00', trangThai: 1, doanhThu: 650000.4, chenhLech: 0 }]))
+    expect(csvChamCong([{ maNhanVien: 'NV3', tenNhanVien: 'A', soCaXep: 2, soCaLam: 1, soVang: 1, soMuon: 0, soVeSom: 0, soChuaRa: 0, phutLich: 480, phutLam: 210 }]))
+      .toContain('"3 giờ 30 phút"')
+    expect(csvCaBanHang([{ maCa: 'CBH261201-01', trangThai: 1, doanhThu: 650000.4, chenhLech: 0, soDon: 2 }]))
       .toContain('"650000"')
   })
 })

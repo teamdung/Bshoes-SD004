@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * #226: quản lý ca bán hàng — /api/ca-lam/** theo quyền màn "lich-lam-viec" (Quản lý + Admin, ScreenPermissions):
- * ca mẫu, xếp lịch nhân viên, báo cáo phiên ca (doanh thu ca làm) + xác nhận ca lệch tiền.
+ * Ca làm việc — /api/ca-lam/** theo quyền màn "lich-lam-viec" (Quản lý + Admin, ScreenPermissions):
+ * ca mẫu, xếp lịch nhân viên (#226), bảng chấm công + sửa chấm công (#253). Ca bán hàng ở /api/ca-ban-hang.
  */
 @RestController
 @RequestMapping("/api/ca-lam")
@@ -31,9 +31,6 @@ public class CaLamController {
     }
 
     public record SuaLichRequest(Integer idCa, LocalDate ngayLam, String ghiChu) {
-    }
-
-    public record XacNhanRequest(String ghiChu) {
     }
 
     private static String ten(SessionRegistry.Session s) {
@@ -93,20 +90,20 @@ public class CaLamController {
         ca.huyLich(id, ten(s), CaLamService.bayGioVN());
     }
 
-    // ---- doanh thu ca làm (mọi phiên)
-    @GetMapping("/phien")
-    public Map<String, Object> phien(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
-                                     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay,
-                                     @RequestParam(required = false) Integer idNhanVien, @RequestParam(required = false) Integer trangThai,
-                                     @RequestParam(required = false) String q) {
-        var ds = ca.danhSachPhien(tuNgay, denNgay, idNhanVien, trangThai, q, CaLamService.bayGioVN());
-        return Map.of("ds", ds, "tong", ca.tong(ds));
+    // ---- #253: chấm công
+    public record SuaChamCongRequest(String gioVao, String gioRa, String lyDo) {
     }
 
-    @PostMapping("/phien/{id}/xac-nhan")
-    public CaLamService.Phien xacNhan(@PathVariable int id, @RequestBody(required = false) XacNhanRequest r,
-                                      @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
-        return ca.xacNhanLech(id, r == null ? null : r.ghiChu(), ten(s), CaLamService.bayGioVN());
+    @GetMapping("/cham-cong")
+    public CaLamService.BangCong chamCong(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
+                                          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay,
+                                          @RequestParam(required = false) Integer idNhanVien, @RequestParam(required = false) String q) {
+        return ca.bangChamCong(tuNgay, denNgay, idNhanVien, q, CaLamService.bayGioVN());
     }
 
+    @PutMapping("/cham-cong/{idLich}")
+    public CaLamService.Lich suaChamCong(@PathVariable int idLich, @RequestBody SuaChamCongRequest r,
+                                         @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
+        return ca.suaChamCong(idLich, r.gioVao(), r.gioRa(), r.lyDo(), ten(s), CaLamService.bayGioVN());
+    }
 }

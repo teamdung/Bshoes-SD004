@@ -9,7 +9,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,8 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * #226: ca bán hàng (mô hình chốt ca) — ca mẫu, xếp lịch (chồng giờ, ngày đã qua, thông báo), mở ca (khung giờ, muộn),
- * chặn bán ngoài ca, chốt ca (chỉ người mở, đối chiếu tiền mặt, lệch → chờ QL xác nhận).
+ * Ca làm việc — #226 ca mẫu, xếp lịch (chồng giờ, ngày đã qua, thông báo); #253 chấm công (Vào ca / Tan ca, muộn / về sớm /
+ * vắng / chưa ra), QL sửa chấm công, bảng chấm công. Ca bán hàng ở CaBanHangDbIT.
  * Dùng ngày giả định năm 2030 để không đụng lịch mẫu.
  * Chạy: ./mvnw test -Dtest=CaLamDbIT -Dbshoes.it=true -Dbshoes.it.db=BShoes_IT
  */
@@ -62,18 +61,6 @@ class CaLamDbIT {
                 Integer.class, idNv, idCa, ngay);
     }
 
-    /** Hóa đơn tại quầy đã thanh toán, gắn vào phiên (như thanh toán qua màn quầy). */
-    private void hoaDonTrongPhien(int idPhien, int idNv, String ma, long tienMat, long chuyenKhoan) {
-        jdbc.update("INSERT INTO hoa_don (id_nhan_vien, ma_hoa_don, tong_tien_ban_dau, tong_tien_phai_tra, tong_tien_da_thanh_toan, trang_thai, loai_hoa_don, id_phien_ca) "
-                + "VALUES (?, ?, ?, ?, ?, 3, 0, ?)", idNv, ma, tienMat + chuyenKhoan, tienMat + chuyenKhoan, tienMat + chuyenKhoan, idPhien);
-        int id = jdbc.queryForObject("SELECT id_hoa_don FROM hoa_don WHERE ma_hoa_don = ?", Integer.class, ma);
-        for (Object[] d : List.of(new Object[]{"CASH", tienMat}, new Object[]{"BANK", chuyenKhoan})) {
-            if ((long) d[1] == 0) continue;
-            jdbc.update("INSERT INTO thanh_toan_hoa_don (id_hoa_don, id_phuong_thuc_thanh_toan, so_tien, trang_thai) "
-                    + "SELECT ?, id_phuong_thuc_thanh_toan, ?, 1 FROM phuong_thuc_thanh_toan WHERE ma_phuong_thuc = ?", id, d[1], d[0]);
-        }
-    }
-
     @Test
     @DisplayName("Ca mẫu: giờ kết thúc phải sau giờ bắt đầu, tên không trùng; ca đang có lịch thì không đổi giờ")
     void caMau() {
@@ -111,80 +98,81 @@ class CaLamDbIT {
     }
 
     @Test
-    @DisplayName("Mở ca: từ 15 phút trước giờ bắt đầu, ghi phút muộn; không mở ca người khác; STAFF chưa mở ca thì không bán")
-    void moCa() {
+    @DisplayName("Chấm công: Vào ca từ 15 phút trước giờ bắt đầu tới trước giờ kết thúc, chỉ ca của mình, 1 lần; Tan ca sau khi vào")
+    void vaoTanCa() {
         ca.themLich(staff, caSang, List.of(NGAY), null, "QL", luc("07:00"));
         int id = lichCua(staff, caSang, NGAY);
-        assertThatThrownBy(() -> ca.yeuCauDangTrongCa(staff, luc("08:00"))).hasMessageContaining("chưa mở ca");
-        ca.yeuCauDangTrongCa(quanLy, luc("08:00"));   // quản lý không bị chặn
-        assertThatThrownBy(() -> ca.moCa(staff, id, BigDecimal.ZERO, luc("07:44"))).hasMessageContaining("Chưa đến giờ");
-        assertThatThrownBy(() -> ca.moCa(staff2, id, BigDecimal.ZERO, luc("08:00"))).hasMessageContaining("không phải ca của bạn");
-        assertThatThrownBy(() -> ca.moCa(staff, id, BigDecimal.ZERO, luc("12:00"))).hasMessageContaining("đã kết thúc");
-        var p = ca.moCa(staff, id, BigDecimal.valueOf(500_000), luc("08:07"));
-        assertThat(p.phutMuon()).isEqualTo(7);
-        assertThat(ca.trangThaiCuaToi(staff, luc("08:10")).caHomNay()).singleElement().extracting(CaLamService.Lich::trangThai).isEqualTo("DANG_LAM");
-        ca.yeuCauDangTrongCa(staff, luc("09:00"));   // đã mở ca → bán được
-        // còn ca chưa chốt thì không mở ca khác; sang hôm sau chưa chốt thì không bán
+        assertThat(ca.danhSachLich(NGAY, NGAY, staff, null, null, luc("07:00")).get(0).trangThai()).isEqualTo("SAP_TOI");
+        assertThatThrownBy(() -> ca.vaoCa(staff, id, luc("07:40"))).hasMessageContaining("07:45");
+        assertThatThrownBy(() -> ca.vaoCa(staff2, id, luc("07:50"))).hasMessageContaining("không phải ca của bạn");
+        assertThatThrownBy(() -> ca.tanCa(staff, id, luc("07:50"))).hasMessageContaining("chưa vào ca");
+        CaLamService.Lich l = ca.vaoCa(staff, id, luc("08:03"));
+        assertThat(l.trangThai()).isEqualTo("DANG_LAM");
+        assertThat(l.phutMuon()).isZero();   // muộn 3 phút ≤ 5 phút cho phép
+        assertThatThrownBy(() -> ca.vaoCa(staff, id, luc("08:10"))).hasMessageContaining("đã vào ca");
+        // đã vào thì không sửa / hủy lịch
+        assertThatThrownBy(() -> ca.huyLich(id, "QL", luc("08:10"))).hasMessageContaining("đã vào ca");
+        l = ca.tanCa(staff, id, luc("11:40"));
+        assertThat(l.trangThai()).isEqualTo("DA_XONG");
+        assertThat(l.phutVeSom()).isEqualTo(20);
+        assertThat(l.phutLam()).isEqualTo(217);   // 08:03 → 11:40
+        assertThatThrownBy(() -> ca.tanCa(staff, id, luc("11:50"))).hasMessageContaining("đã tan ca");
+        // ca chiều: hết giờ chưa vào → vắng, không tự vào được nữa
         ca.themLich(staff, caChieu, List.of(NGAY), null, "QL", luc("07:00"));
-        assertThatThrownBy(() -> ca.moCa(staff, lichCua(staff, caChieu, NGAY), BigDecimal.ZERO, luc("13:00"))).hasMessageContaining("chưa chốt");
-        assertThatThrownBy(() -> ca.yeuCauDangTrongCa(staff, luc("09:00").plusDays(1))).hasMessageContaining("chưa chốt");
-        assertThat(ca.trangThaiCuaToi(staff, luc("12:30")).phienDangMo().quaGio()).isTrue();
+        int chieu = lichCua(staff, caChieu, NGAY);
+        assertThatThrownBy(() -> ca.vaoCa(staff, chieu, luc("17:00"))).hasMessageContaining("đã kết thúc");
+        assertThat(ca.danhSachLich(NGAY, NGAY, staff, caChieu, null, luc("17:00")).get(0).trangThai()).isEqualTo("VANG");
     }
 
     @Test
-    @DisplayName("Chốt ca: chỉ người mở ca; tiền mặt dự kiến = đầu ca + tiền mặt thu; khớp → Đã chốt")
-    void chotCaKhop() {
+    @DisplayName("Đi muộn quá 5 phút; hết ca chưa Tan ca → Chưa ra; trạng thái của tôi có ca đang làm")
+    void muonChuaRa() {
         ca.themLich(staff, caSang, List.of(NGAY), null, "QL", luc("07:00"));
-        var p = ca.moCa(staff, lichCua(staff, caSang, NGAY), BigDecimal.valueOf(500_000), luc("07:55"));
-        hoaDonTrongPhien(p.id(), staff, "T226HD1", 300_000, 0);
-        hoaDonTrongPhien(p.id(), staff, "T226HD2", 100_000, 250_000);
-        var s = ca.soLieu(p.id());
-        assertThat(s.soDon()).isEqualTo(2);
-        assertThat(s.tienMat()).isEqualByComparingTo("400000");
-        assertThat(s.chuyenKhoan()).isEqualByComparingTo("250000");
-        assertThat(s.doanhThu()).isEqualByComparingTo("650000");
-        assertThat(s.tienMatDuKien()).isEqualByComparingTo("900000");
-        assertThatThrownBy(() -> ca.chotCa(quanLy, p.id(), BigDecimal.valueOf(900_000), null, luc("12:00")))
-                .hasMessageContaining("Chỉ người mở ca");
-        var chot = ca.chotCa(staff, p.id(), BigDecimal.valueOf(900_000), null, luc("12:02"));
-        assertThat(chot.trangThai()).isEqualTo(CaLamService.DA_CHOT);
-        assertThat(chot.chenhLech()).isEqualByComparingTo("0");
-        assertThat(chot.doanhThu()).isEqualByComparingTo("650000");
-        assertThatThrownBy(() -> ca.chotCa(staff, p.id(), BigDecimal.ZERO, "x", luc("12:03"))).hasMessageContaining("đã chốt");
-        assertThat(ca.phienDangMo(staff, luc("12:03"))).isNull();
+        int id = lichCua(staff, caSang, NGAY);
+        assertThat(ca.vaoCa(staff, id, luc("08:20")).phutMuon()).isEqualTo(20);
+        assertThat(ca.trangThaiCuaToi(staff, luc("09:00")).dangLam().id()).isEqualTo(id);
+        assertThat(ca.danhSachLich(NGAY, NGAY, staff, null, null, luc("12:30")).get(0).trangThai()).isEqualTo("CHUA_RA");
     }
 
     @Test
-    @DisplayName("Chốt ca lệch: bắt buộc lý do → Chờ QL xác nhận + chuông cho quản lý; QL xác nhận → báo nhân viên")
-    void chotCaLech() {
+    @DisplayName("QL sửa chấm công: bắt buộc lý do, giờ ra sau giờ vào, không giờ tương lai; xóa giờ vào → vắng; báo chuông nhân viên")
+    void suaChamCong() {
         ca.themLich(staff, caSang, List.of(NGAY), null, "QL", luc("07:00"));
-        var p = ca.moCa(staff, lichCua(staff, caSang, NGAY), BigDecimal.valueOf(200_000), luc("08:00"));
-        hoaDonTrongPhien(p.id(), staff, "T226HD3", 150_000, 0);
-        assertThatThrownBy(() -> ca.chotCa(staff, p.id(), BigDecimal.valueOf(330_000), " ", luc("12:00")))
-                .hasMessageContaining("thiếu 20000").hasMessageContaining("lý do");
-        int qlTruoc = thongBao.demChuaDoc(quanLy);
-        var chot = ca.chotCa(staff, p.id(), BigDecimal.valueOf(330_000), "Thối nhầm tiền", luc("12:00"));
-        assertThat(chot.trangThai()).isEqualTo(CaLamService.CHO_XAC_NHAN);
-        assertThat(chot.chenhLech()).isEqualByComparingTo("-20000");
-        assertThat(thongBao.demChuaDoc(quanLy)).isEqualTo(qlTruoc + 1);
-        var tong = ca.tong(ca.danhSachPhien(NGAY, NGAY, staff, null, null, luc("12:05")));
-        assertThat(tong.get("choXacNhan")).isEqualTo(1L);
-        var xn = ca.xacNhanLech(p.id(), "Đã trừ lương", "Quản lý", luc("13:00"));
-        assertThat(xn.trangThai()).isEqualTo(CaLamService.DA_XAC_NHAN);
-        assertThat(xn.nguoiXacNhan()).isEqualTo("Quản lý");
-        assertThatThrownBy(() -> ca.xacNhanLech(p.id(), null, "Quản lý", luc("13:01"))).hasMessageContaining("không chờ xác nhận");
+        int id = lichCua(staff, caSang, NGAY);
+        LocalDateTime sau = luc("18:00");
+        assertThatThrownBy(() -> ca.suaChamCong(id, "08:00", "12:00", " ", "QL", sau)).hasMessageContaining("lý do");
+        assertThatThrownBy(() -> ca.suaChamCong(id, "12:00", "08:00", "Quên bấm", "QL", sau)).hasMessageContaining("sau giờ vào");
+        assertThatThrownBy(() -> ca.suaChamCong(id, "08:00", "19:00", "Quên bấm", "QL", sau)).hasMessageContaining("chưa tới");
+        int truoc = thongBao.demChuaDoc(staff);
+        CaLamService.Lich l = ca.suaChamCong(id, "08:00", "12:00", "Quên bấm", "QL", sau);
+        assertThat(l.trangThai()).isEqualTo("DA_XONG");
+        assertThat(l.phutLam()).isEqualTo(240);
+        assertThat(l.lyDoSua()).isEqualTo("Quên bấm");
+        assertThat(thongBao.demChuaDoc(staff)).isEqualTo(truoc + 1);
+        assertThat(ca.suaChamCong(id, "", "", "Nghỉ không phép", "QL", sau).trangThai()).isEqualTo("VANG");
+        assertThatThrownBy(() -> ca.suaChamCong(id, "08:00", null, "x", "QL", luc("07:00").minusDays(1))).hasMessageContaining("chưa tới ngày");
     }
 
     @Test
-    @DisplayName("Gắn hóa đơn: hóa đơn tại quầy thanh toán khi đang mở ca được gắn vào phiên của người thu")
-    void ganHoaDon() {
-        ca.themLich(staff, caSang, List.of(NGAY), null, "QL", luc("07:00"));
-        var p = ca.moCa(staff, lichCua(staff, caSang, NGAY), BigDecimal.ZERO, luc("08:00"));
-        jdbc.update("INSERT INTO hoa_don (id_nhan_vien, ma_hoa_don, trang_thai, loai_hoa_don) VALUES (?, 'T226HD9', 3, 0)", staff);
-        int id = jdbc.queryForObject("SELECT id_hoa_don FROM hoa_don WHERE ma_hoa_don = 'T226HD9'", Integer.class);
-        ca.ganHoaDon(id, quanLy, luc("09:00"));   // QL không có phiên → không gắn
-        assertThat(jdbc.queryForObject("SELECT id_phien_ca FROM hoa_don WHERE id_hoa_don = ?", Integer.class, id)).isNull();
-        ca.ganHoaDon(id, staff, luc("09:00"));
-        assertThat(jdbc.queryForObject("SELECT id_phien_ca FROM hoa_don WHERE id_hoa_don = ?", Integer.class, id)).isEqualTo(p.id());
+    @DisplayName("Bảng chấm công: mỗi nhân viên số ca xếp / đi làm / vắng / muộn / về sớm, giờ theo lịch và giờ làm thực tế; dòng Tổng")
+    void bangChamCong() {
+        ca.themLich(staff, caSang, List.of(NGAY, NGAY.plusDays(1)), null, "QL", luc("07:00"));
+        ca.themLich(staff2, caChieu, List.of(NGAY), null, "QL", luc("07:00"));
+        LocalDateTime sau = luc("08:00").plusDays(2);
+        ca.suaChamCong(lichCua(staff, caSang, NGAY), "08:30", "12:00", "Bổ sung", "QL", sau);           // muộn 30', 210 phút
+        ca.suaChamCong(lichCua(staff2, caChieu, NGAY), "13:00", "16:00", "Bổ sung", "QL", sau);          // về sớm 60', 180 phút
+        CaLamService.BangCong b = ca.bangChamCong(NGAY, NGAY.plusDays(1), null, null, sau);
+        CaLamService.DongCong a = b.nhanVien().stream().filter(d -> d.idNhanVien() == staff).findFirst().orElseThrow();
+        assertThat(a.soCaXep()).isEqualTo(2);
+        assertThat(a.soCaLam()).isEqualTo(1);
+        assertThat(a.soVang()).isEqualTo(1);
+        assertThat(a.soMuon()).isEqualTo(1);
+        assertThat(a.phutLich()).isEqualTo(480);
+        assertThat(a.phutLam()).isEqualTo(210);
+        CaLamService.DongCong c = b.nhanVien().stream().filter(d -> d.idNhanVien() == staff2).findFirst().orElseThrow();
+        assertThat(c.soVeSom()).isEqualTo(1);
+        assertThat(c.phutLam()).isEqualTo(180);
+        assertThat(b.tong().phutLam()).isGreaterThanOrEqualTo(390);
+        assertThat(b.chiTiet()).hasSizeGreaterThanOrEqualTo(3);
     }
 }

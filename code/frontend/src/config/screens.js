@@ -20,4 +20,6 @@ export const SCREENS = [
   // #226: quản lý ca (Ca làm việc, Lịch nhân viên, Doanh thu mọi ca). Nhóm "Lịch làm việc" trên menu trái do AppSidebar vẽ riêng
   // vì mọi nhân viên đều có "Lịch của tôi" + "Doanh thu ca làm" (của mình).
   { key: 'lich-lam-viec', label: 'Lịch làm việc', icon: 'bi-calendar-week', to: '/lich-lam-viec/lich-nhan-vien', anKhoiMenu: true },
+  // #253: ca bán hàng toàn cửa hàng (QL + Admin mở / chốt, thu chi) — nằm trong nhóm "Bán hàng" của AppSidebar
+  { key: 'ca-ban-hang', label: 'Ca bán hàng', icon: 'bi-cash-stack', to: '/ca-ban-hang', anKhoiMenu: true },
 ]
