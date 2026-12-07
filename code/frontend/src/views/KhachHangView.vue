@@ -1,296 +1,168 @@
 <script setup>
-import { ref } from 'vue'
+// #184: Danh sách khách hàng theo mẫu (cùng kiểu màn Nhân viên #182) — bộ lọc thu gọn, bảng có ảnh, xem / sửa mở trang
+// riêng (KhachHangFormView, địa chỉ quản lý ngay trong trang đó), công tắc Hoạt động ⇄ Không hoạt động thay cho xóa.
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
-import PageHeader from '../components/ui/PageHeader.vue'
+import PhanTrang from '../components/ui/PhanTrang.vue'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
-import SearchBar from '../components/ui/SearchBar.vue'
-import ConfirmDialog from '../components/ui/ConfirmDialog.vue'
-import AppSelect from '../components/ui/AppSelect.vue'
-import InspectorPanel from '../components/ui/InspectorPanel.vue'
-import InspectorField from '../components/ui/InspectorField.vue'
+import { usePhanTrang } from '../composables/usePhanTrang'
 import { useKhachHang } from '../composables/useKhachHang'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
-import { diaChiApi } from '../api/diaChi'
-import { loiDiaChi } from '../utils/taiKhoan'
+import { khachHangApi } from '../api/khachHang'
+import { diemThuongQlApi } from '../api/diemThuongQl'
+import { MAU_HANG } from '../utils/diemThuong'
+import { stamp } from '../utils/csv'
+import { viTat } from '../utils/nhanVienQl'
+import { locKhachHang, csvKhachHang } from '../utils/khachHangQl'
 
-const { keyword, filtered, add, update, remove, load, isDemo } = useKhachHang()
+const router = useRouter()
+const { rows, load, isDemo } = useKhachHang()
 const { notify } = useToast()
 
-const tab = ref('kh')   // 'kh' | 'diachi'
+// #221: hạng thành viên + điểm thưởng của từng khách
+const hangDiem = ref({})
+onMounted(async () => {
+  try { hangDiem.value = Object.fromEntries((await diemThuongQlApi.hangDiemKhach()).map(h => [h.id, h])) } catch { /* không có quyền / lỗi → ẩn cột */ }
+})
 
-const gioiTinhOptions = ['Nam', 'Nữ']
+const boLocMo = ref(true)
+const locRong = () => ({ tuKhoa: '', gioiTinh: '', trangThai: '' })
+const loc = ref(locRong())
+const ds = computed(() => locKhachHang(rows.value, loc.value))
+const soDong = ref(10)
+const { trang, dong, batDau } = usePhanTrang(ds, soDong)
 
-function blankForm() {
-  return { id: null, ma: '', ten: '', gioiTinh: 'Nam', sdt: '', email: '', diaChi: '', trangThai: true }
+function xuatExcel() {
+  if (!ds.value.length) { notify('Không có khách hàng nào để xuất', 'warning'); return }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([csvKhachHang(ds.value)], { type: 'text/csv;charset=utf-8' }))
+  a.download = `khach-hang-${stamp()}.csv`; a.click(); URL.revokeObjectURL(a.href)
 }
 
-// Master-detail thay cho modal: chọn dòng là form bên phải điền luôn, không phải mở /
-// đóng popup cho từng lần sửa.
-const form = ref(blankForm())
-const selectedId = ref(null)
-const confirmOpen = ref(false)
-const target = ref(null)
-
-function selectRow(row) {
-  selectedId.value = row.id
-  form.value = { ...blankForm(), ...JSON.parse(JSON.stringify(row)) }
-}
-
-// "Làm mới" = XOÁ TRẮNG inspector. Trước đây nó nạp lại dòng đang chọn, nên bấm vào
-// không thấy gì thay đổi và không có cách nào dọn form về rỗng.
-function lamMoi() {
-  selectedId.value = null
-  form.value = blankForm()
-}
-
-// Chỉ SĐT là bắt buộc — bảng khach_hang không có cột CCCD.
-function loiForm() {
-  if (!form.value.ten?.trim()) return 'Nhập tên khách hàng'
-  if (!form.value.sdt?.trim()) return 'Số điện thoại là bắt buộc'
-  if (!/^0\d{8,10}$/.test(form.value.sdt.trim())) return 'Số điện thoại không hợp lệ (bắt đầu bằng 0, 9–11 chữ số)'
-  return ''
-}
-
-/*
- * Hai nút, hai việc rõ ràng — trước đây chỉ có một nút tự đổi nghĩa theo việc đang
- * chọn dòng hay không, nên thao tác "chọn một khách hàng, sửa tên, tạo thành khách
- * hàng mới" là KHÔNG THỂ: nút đã âm thầm chuyển thành Lưu (Sửa) và ghi đè bản gốc.
- */
-
-/** Luôn TẠO MỚI từ nội dung inspector hiện tại, bỏ id + mã (server tự sinh mã). */
-async function taoMoi() {
-  const loi = loiForm()
-  if (loi) { notify(loi, 'warning'); return }
+async function batTat(k, o) {
+  const hoatDong = o.checked
+  if (!hoatDong && !confirm(`Ngừng hoạt động khách ${k.ten} (${k.ma})? Khách sẽ không đăng nhập được nữa.`)) { o.checked = true; return }
   try {
-    await add({ ...form.value, id: null, ma: '' })
-    notify('Đã thêm khách hàng', 'success')
-    lamMoi()
-  } catch (e) {
-    notify(crudErrorMessage(e), 'warning')
-  }
-}
-
-/** Chỉ CẬP NHẬT dòng đang chọn. */
-async function luuSua() {
-  if (!form.value.id) { notify('Chọn khách hàng trong danh sách để sửa', 'warning'); return }
-  const loi = loiForm()
-  if (loi) { notify(loi, 'warning'); return }
-  try {
-    await update(form.value)
-    notify('Đã cập nhật khách hàng', 'success')
-  } catch (e) {
-    notify(crudErrorMessage(e), 'warning')
-  }
-}
-
-function askDelete(row) {
-  target.value = row
-  confirmOpen.value = true
-}
-
-async function doDelete() {
-  try {
-    await remove(target.value.id)
-    confirmOpen.value = false
-    if (target.value.id === selectedId.value) lamMoi()
-    notify('Đã xoá', 'success')
-  } catch (e) {
-    notify(crudErrorMessage(e), 'warning')
-  }
-}
-
-/* ===== Địa chỉ (tab 2) — CRUD addresses per customer ===== */
-const addrKhId = ref('')
-const addresses = ref([])
-const addrForm = ref(blankAddr())
-// diaChiMacDinh là CỜ (BIT) "địa chỉ giao hàng mặc định", không phải chuỗi số nhà / đường —
-// số nhà / đường nằm ở diaChiThem (CSDL mới, UC-AD-14).
-function blankAddr() { return { id: null, diaChiMacDinh: false, thanhPho: '', phuong: '', diaChiThem: '', trangThai: true } }
-async function loadAddresses() {
-  if (!addrKhId.value) { addresses.value = []; addrForm.value = blankAddr(); return }
-  try { addresses.value = await diaChiApi.byKhachHang(addrKhId.value) }
-  catch (e) { notify('Không tải được địa chỉ (backend offline?)', 'warning'); addresses.value = [] }
-  addrForm.value = blankAddr()
-}
-function editAddr(a) { addrForm.value = { ...a } }
-function newAddr() { addrForm.value = blankAddr() }
-
-function loiAddr() {
-  if (!addrKhId.value) return 'Chọn khách hàng trước'
-  return loiDiaChi(addrForm.value)
-}
-// Cùng quy ước với inspector khách hàng: Tạo mới luôn tạo, Lưu (Sửa) chỉ sửa.
-async function taoMoiAddr() {
-  const loi = loiAddr()
-  if (loi) { notify(loi, 'warning'); return }
-  try {
-    await diaChiApi.create({ ...addrForm.value, id: null, idKhachHang: Number(addrKhId.value) })
-    notify('Đã thêm địa chỉ', 'success'); await loadAddresses()
-  } catch (e) { notify(crudErrorMessage(e), 'warning') }
-}
-async function saveAddr() {
-  if (!addrForm.value.id) { notify('Chọn địa chỉ trong danh sách để sửa', 'warning'); return }
-  const loi = loiAddr()
-  if (loi) { notify(loi, 'warning'); return }
-  try {
-    await diaChiApi.update(addrForm.value.id, addrForm.value)
-    notify('Đã cập nhật địa chỉ', 'success'); await loadAddresses()
-  } catch (e) { notify(crudErrorMessage(e), 'warning') }
-}
-async function removeAddr(a) {
-  if (!confirm('Xoá địa chỉ này?')) return
-  try { await diaChiApi.remove(a.id); notify('Đã xoá địa chỉ', 'success'); await loadAddresses() }
-  catch (e) { notify(crudErrorMessage(e), 'warning') }
+    await khachHangApi.doiTrangThai(k.id, hoatDong)
+    notify(`${k.ten}: ${hoatDong ? 'Hoạt động' : 'Không hoạt động'}`, 'success')
+  } catch (e) { o.checked = !hoatDong; notify(crudErrorMessage(e), 'warning') }
+  await load()
 }
 </script>
 
 <template>
   <AppShell>
     <DemoDataBanner v-if="isDemo" what="danh sách khách hàng" @retry="load" />
-    <PageHeader title="Khách hàng" />
-
-    <div class="kh-tabs mb-3">
-      <button class="kh-tab" :class="{ active: tab === 'kh' }" @click="tab = 'kh'">Khách hàng</button>
-      <button class="kh-tab" :class="{ active: tab === 'diachi' }" @click="tab = 'diachi'">Địa chỉ</button>
-    </div>
-
-    <!-- Master-detail: bảng bên trái, inspector bên phải (bỏ modal) -->
-    <div v-show="tab === 'kh'" class="kh-grid">
-      <div class="kh-master">
-        <SearchBar v-model="keyword" class="mb-2" placeholder="Tìm theo mã / tên / SĐT..." />
-        <div class="table-scroll">
-          <table class="table table-sm table-hover align-middle mb-0 kh-table">
-            <thead><tr>
-              <th class="text-center">STT</th><th>Mã KH</th><th>Tên</th><th>Giới tính</th>
-              <th>SĐT</th><th>Email</th><th>Địa chỉ</th><th>Trạng thái</th><th></th>
-            </tr></thead>
-            <tbody>
-              <tr v-for="(k, i) in filtered" :key="k.id" :class="{ 'row-active': k.id === selectedId }" @click="selectRow(k)">
-                <td class="text-center">{{ i + 1 }}</td>
-                <td class="fw-medium">{{ k.ma }}</td><td>{{ k.ten }}</td><td>{{ k.gioiTinh }}</td>
-                <td>{{ k.sdt }}</td><td>{{ k.email }}</td><td>{{ k.diaChi }}</td>
-                <td>{{ k.trangThai ? 'Hoạt động' : 'Ngừng' }}</td>
-                <td class="text-end">
-                  <button class="btn btn-sm btn-outline-danger py-0 px-2" @click.stop="askDelete(k)" title="Xoá">
-                    <i class="bi bi-trash"></i>
-                  </button>
-                </td>
-              </tr>
-              <tr v-if="!filtered.length"><td colspan="9" class="text-center text-muted py-4">Không có khách hàng</td></tr>
-            </tbody>
-          </table>
-        </div>
+    <div class="kh-head">
+      <h5 class="kh-title"><i class="bi bi-people"></i> Quản lý khách hàng</h5>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-primary" @click="xuatExcel" data-testid="kh-excel"><i class="bi bi-file-earmark-spreadsheet"></i> Xuất Excel</button>
+        <button class="btn btn-sm btn-primary" @click="router.push('/khach-hang/them')" data-testid="kh-them"><i class="bi bi-plus-lg"></i> Thêm mới</button>
       </div>
-
-      <InspectorPanel :tab-label="form.id ? 'Sửa khách hàng' : 'Thêm khách hàng'" title="Thông tin khách hàng">
-        <!-- Mã do server sinh ("KH" + id) khi tạo, nên hiển thị dạng chữ chứ không phải ô nhập. -->
-        <InspectorField label="Mã KH">
-          <p class="ins-static" :class="{ 'chua-co': !form.ma }">{{ form.ma || 'Tự sinh khi lưu' }}</p>
-        </InspectorField>
-        <InspectorField label="Tên" required>
-          <input class="form-control form-control-sm" v-model="form.ten">
-        </InspectorField>
-        <InspectorField label="Giới tính">
-          <AppSelect v-model="form.gioiTinh" :options="gioiTinhOptions" />
-        </InspectorField>
-        <InspectorField label="Số điện thoại" required>
-          <input class="form-control form-control-sm" v-model="form.sdt" :class="{ 'is-invalid': !form.sdt }" placeholder="0xxxxxxxxx">
-        </InspectorField>
-        <InspectorField label="Email">
-          <input type="email" class="form-control form-control-sm" v-model="form.email">
-        </InspectorField>
-        <InspectorField label="Địa chỉ">
-          <input class="form-control form-control-sm" v-model="form.diaChi">
-        </InspectorField>
-        <InspectorField label="Trạng thái">
-          <label class="kh-radio"><input type="radio" :value="true" v-model="form.trangThai"> Hoạt động</label>
-          <label class="kh-radio ms-3"><input type="radio" :value="false" v-model="form.trangThai"> Ngừng</label>
-        </InspectorField>
-
-        <template #actions>
-          <button class="btn btn-success w-100" @click="taoMoi">Tạo mới</button>
-          <button class="btn btn-success w-100" :disabled="!form.id" @click="luuSua">Lưu (Sửa)</button>
-          <button class="btn btn-success w-100" @click="lamMoi">Làm mới</button>
-          <button class="btn btn-outline-danger w-100" :disabled="!form.id" @click="askDelete(form)">Xoá</button>
-        </template>
-      </InspectorPanel>
     </div>
 
-    <!-- ===== Địa chỉ tab ===== -->
-    <div v-show="tab === 'diachi'">
-      <div class="row g-3">
-        <div class="col-lg-7"><div class="card"><div class="card-body">
-          <div class="d-flex gap-2 mb-3 align-items-center flex-wrap">
-            <label class="small text-muted mb-0">Khách hàng:</label>
-            <select class="form-select form-select-sm" style="max-width:280px" v-model="addrKhId" @change="loadAddresses">
-              <option value="">-- Chọn khách hàng --</option>
-              <option v-for="k in filtered" :key="k.id" :value="k.id">{{ k.ma }} · {{ k.ten }}</option>
+    <div class="card kh-card mb-3">
+      <button type="button" class="kh-loc-head" :aria-expanded="boLocMo" @click="boLocMo = !boLocMo">
+        <span><i class="bi" :class="boLocMo ? 'bi-caret-up-fill' : 'bi-caret-down-fill'"></i> Bộ lọc tìm kiếm</span>
+        <small>Nhấn để thu gọn / mở rộng</small>
+      </button>
+      <div v-show="boLocMo" class="kh-loc">
+        <div class="kh-loc-grid">
+          <div>
+            <label class="form-label" for="kh-tim">Tìm kiếm</label>
+            <input id="kh-tim" class="form-control form-control-sm" v-model="loc.tuKhoa" placeholder="Tìm theo mã, tên, SĐT, email..." data-testid="kh-tim">
+          </div>
+          <div>
+            <label class="form-label" for="kh-gt">Giới tính</label>
+            <select id="kh-gt" class="form-select form-select-sm" v-model="loc.gioiTinh" data-testid="kh-gt">
+              <option value="">Tất cả</option><option value="Nam">Nam</option><option value="Nữ">Nữ</option>
             </select>
-            <button class="btn btn-sm btn-success ms-auto" :disabled="!addrKhId" @click="newAddr"><i class="bi bi-plus-lg"></i> Thêm địa chỉ</button>
           </div>
-          <div style="max-height:440px;overflow:auto;border:1px solid #e5e9ef;border-radius:8px">
-            <table class="table table-sm table-hover align-middle mb-0 kh-addr-table">
-              <thead><tr><th>Số nhà, đường</th><th>Phường</th><th>Thành phố</th><th class="text-center">TT</th><th></th></tr></thead>
-              <tbody>
-                <tr v-for="a in addresses" :key="a.id" @click="editAddr(a)" style="cursor:pointer" :class="{ sel: a.id === addrForm.id }">
-                  <td>{{ a.diaChiThem || '—' }}<span v-if="a.diaChiMacDinh" class="badge ms-1 kh-md">Mặc định</span></td>
-                  <td>{{ a.phuong }}</td><td>{{ a.thanhPho }}</td>
-                  <td class="text-center"><i class="bi" :class="a.trangThai !== false ? 'bi-check-circle text-success' : 'bi-slash-circle text-muted'"></i></td>
-                  <td class="text-end"><button class="btn btn-sm btn-outline-danger py-0 px-2" @click.stop="removeAddr(a)"><i class="bi bi-trash"></i></button></td>
-                </tr>
-                <tr v-if="!addrKhId"><td colspan="5" class="text-center text-muted py-4">Chọn khách hàng để xem địa chỉ</td></tr>
-                <tr v-else-if="addresses.length === 0"><td colspan="5" class="text-center text-muted py-4">Chưa có địa chỉ</td></tr>
-              </tbody>
-            </table>
+          <div>
+            <label class="form-label d-block">Trạng thái</label>
+            <div class="d-flex gap-3 small" data-testid="kh-tt">
+              <label class="form-check m-0"><input class="form-check-input" type="radio" value="" v-model="loc.trangThai"> Tất cả</label>
+              <label class="form-check m-0"><input class="form-check-input" type="radio" value="hd" v-model="loc.trangThai"> Hoạt động</label>
+              <label class="form-check m-0"><input class="form-check-input" type="radio" value="khd" v-model="loc.trangThai"> Không hoạt động</label>
+            </div>
           </div>
-        </div></div></div>
-        <div class="col-lg-5"><div class="card"><div class="card-body">
-          <h6 class="fw-bold mb-3">{{ addrForm.id ? 'Sửa' : 'Thêm' }} địa chỉ</h6>
-          <div class="mb-2"><label class="form-label small mb-1" for="addr-duong">Số nhà, tên đường</label><input id="addr-duong" class="form-control form-control-sm" v-model="addrForm.diaChiThem"></div>
-          <div class="row g-2 mb-2">
-            <div class="col-6"><label class="form-label small mb-1" for="addr-phuong">Phường</label><input id="addr-phuong" class="form-control form-control-sm" v-model="addrForm.phuong"></div>
-            <div class="col-6"><label class="form-label small mb-1" for="addr-tp">Thành phố</label><input id="addr-tp" class="form-control form-control-sm" v-model="addrForm.thanhPho"></div>
-          </div>
-          <div class="form-check mb-1"><input class="form-check-input" type="checkbox" v-model="addrForm.diaChiMacDinh" id="addr-md"><label class="form-check-label" for="addr-md">Địa chỉ mặc định</label></div>
-          <div class="form-check mb-3"><input class="form-check-input" type="checkbox" v-model="addrForm.trangThai" id="addr-tt"><label class="form-check-label" for="addr-tt">Hoạt động</label></div>
-          <div class="d-flex gap-2">
-            <button class="btn btn-outline-secondary flex-fill" @click="newAddr">Làm mới</button>
-            <button class="btn btn-success flex-fill" :disabled="!addrKhId" @click="taoMoiAddr">Tạo mới</button>
-            <button class="btn btn-success flex-fill" :disabled="!addrForm.id" @click="saveAddr">Lưu (Sửa)</button>
-          </div>
-        </div></div></div>
+        </div>
+        <div class="text-end"><button class="btn btn-sm btn-link text-dark fw-semibold text-decoration-none" @click="loc = locRong()"><i class="bi bi-arrow-counterclockwise"></i> Đặt lại</button></div>
       </div>
     </div>
 
-    <ConfirmDialog v-model:open="confirmOpen" :message="`Xoá khách hàng ${target?.ma}?`" @confirm="doDelete" />
+    <div class="card kh-card">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 kh-table" data-testid="kh-bang">
+          <thead><tr>
+            <th>#</th><th>Ảnh</th><th>Mã KH</th><th>Họ tên</th><th>Giới tính</th><th>SĐT</th><th>Email</th><th>Địa chỉ</th><th>Hạng / Điểm</th>
+            <th>Trạng thái</th><th>Hành động</th>
+          </tr></thead>
+          <tbody>
+            <tr v-for="(k, i) in dong" :key="k.id">
+              <td>{{ batDau + i + 1 }}</td>
+              <td><img v-if="k.anh" :src="k.anh" class="kh-anh" :alt="k.ten"><span v-else class="kh-anh kh-chu">{{ viTat(k.ten) }}</span></td>
+              <td>{{ k.ma }}</td>
+              <td class="fw-semibold">{{ k.ten }}</td>
+              <td>{{ k.gioiTinh || '—' }}</td>
+              <td>{{ k.sdt || '—' }}</td>
+              <td>{{ k.email || '—' }}</td>
+              <td class="kh-dc" :title="k.diaChi">{{ k.diaChi || '—' }}</td>
+              <td class="text-nowrap" data-testid="kh-hang-diem">
+                <template v-if="hangDiem[k.id]"><span class="kh-hang" :style="{ background: MAU_HANG[hangDiem[k.id].maHang] }">{{ hangDiem[k.id].tenHang }}</span>
+                  <span class="small ms-1">{{ hangDiem[k.id].diem.toLocaleString('vi-VN') }} điểm</span></template>
+                <span v-else class="text-muted">—</span>
+              </td>
+              <td><span class="kh-tt" :class="k.trangThai === false ? 'khd' : 'hd'">{{ k.trangThai === false ? 'Không hoạt động' : 'Hoạt động' }}</span></td>
+              <td>
+                <div class="d-inline-flex align-items-center gap-2">
+                  <button class="kh-nut xem" title="Xem" @click="router.push(`/khach-hang/xem/${k.id}`)" data-testid="kh-xem"><i class="bi bi-eye"></i></button>
+                  <button class="kh-nut sua" title="Sửa" @click="router.push(`/khach-hang/sua/${k.id}`)" data-testid="kh-sua"><i class="bi bi-pencil-square"></i></button>
+                  <div class="form-check form-switch m-0">
+                    <input class="form-check-input kh-switch" type="checkbox" role="switch" :checked="k.trangThai !== false"
+                           :title="k.trangThai === false ? 'Bật = hoạt động lại' : 'Tắt = ngừng hoạt động (khóa đăng nhập)'" data-testid="kh-switch" @change="batTat(k, $event.target)">
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr v-if="!ds.length"><td colspan="11" class="text-center text-muted py-4">Không có khách hàng</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="d-flex align-items-end gap-3 flex-wrap">
+        <PhanTrang class="flex-grow-1" :trang="trang" :so-muc="ds.length" :moi-trang="soDong" don-vi="khách hàng" @doi="trang = $event" />
+        <select class="form-select form-select-sm kh-so-dong" v-model.number="soDong" aria-label="Số bản ghi / trang">
+          <option v-for="s in [10, 15, 20, 50]" :key="s" :value="s">{{ s }} / trang</option>
+        </select>
+      </div>
+    </div>
   </AppShell>
 </template>
 
 <style scoped>
-.kh-tabs { display: flex; gap: 4px; }
-.kh-tab {
-  padding: 8px 20px; border: 1px solid var(--c-border); border-bottom: none;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  background: #eef1f4; color: var(--c-text-muted); font-weight: 500; cursor: pointer;
-}
-.kh-tab.active { background: var(--c-primary); color: #fff; border-color: var(--c-primary); }
-
-.kh-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
-.kh-master { min-width: 0; }
-.table-scroll { overflow: auto; max-height: 560px; border: 1px solid var(--c-border); border-radius: var(--radius-sm); }
-.kh-table { min-width: 720px; }
-.kh-table thead th {
-  position: sticky; top: 0; z-index: 1;
-  background: var(--c-primary); color: #fff; font-weight: 600; font-size: 12px; white-space: nowrap;
-}
-.kh-table tbody td { font-size: 13px; }
-.kh-table tbody tr { cursor: pointer; }
-.kh-table tbody tr.row-active > td { background: var(--c-primary); color: #fff; }
-.kh-radio { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
-
-@media (max-width: 992px) { .kh-grid { grid-template-columns: 1fr; } }
-.kh-addr-table thead th { position: sticky; top: 0; background: var(--c-primary); color: #fff; font-size: 12px; white-space: nowrap; }
-.kh-addr-table tbody tr.sel > td { background: var(--c-primary-subtle); }
-.kh-md { background: #E7F4EF; color: #0A6E48; font-weight: 600; font-size: 10px; }
+.kh-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.kh-title { margin: 0; font-weight: 700; color: var(--c-text); }
+.kh-card { padding: 14px 16px; border: 1px solid var(--c-border); }
+.kh-loc-head { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 0; border-radius: 6px; background: #1F2933; color: #fff; padding: 10px 14px; font-weight: 600; font-size: 14px; }
+.kh-loc-head small { font-weight: 400; font-size: 11.5px; opacity: .85; }
+.kh-loc { padding: 14px 4px 0; }
+.kh-loc .form-label { font-size: 13px; margin-bottom: 4px; }
+.kh-loc-grid { display: grid; grid-template-columns: 2fr 1.2fr 1.6fr; gap: 14px 20px; }
+.kh-table thead th { background: #1F2933; color: #fff; font-size: 13px; font-weight: 600; text-align: center; white-space: nowrap; padding: 11px 6px; }
+.kh-table tbody td { text-align: center; font-size: 13px; padding: 10px 6px; }
+.kh-anh { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; }
+.kh-chu { background: #EEF4FD; color: #0F52BA; font-weight: 700; font-size: 12px; border: 1px solid #DCE6F7; }
+.kh-dc { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kh-tt { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 6px; white-space: nowrap; }
+.kh-tt.hd { background: #15803D; color: #fff; }
+.kh-tt.khd { background: #F1F5F9; color: #64748B; }
+.kh-nut { width: 30px; height: 30px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; background: #fff; }
+.kh-nut.xem { border: 1px solid var(--c-primary); color: var(--c-primary); }
+.kh-nut.sua { border: 1px solid #F5B301; color: #B7791F; background: #FFFBEB; }
+.kh-switch { width: 2.6em; height: 1.35em; cursor: pointer; }
+.kh-so-dong { width: auto; margin-top: 18px; }
+@media (max-width: 992px) { .kh-loc-grid { grid-template-columns: 1fr; } }
+.kh-hang { display:inline-block; color:#fff; font-size:11px; font-weight:600; padding:1px 7px; border-radius:9px; }
 </style>

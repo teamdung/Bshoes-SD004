@@ -65,8 +65,51 @@ public class HoaDon {
     @Column(name = "phi_ship", nullable = false)
     private BigDecimal phiShip = BigDecimal.ZERO;
 
+    /** UC-AD-54: mã freeship của đơn; phiShip ở trên đã trừ tienGiamPhiShip. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_phieu_freeship")
+    private com.vn.test.bshoes.entity.PhieuGiamGia idPhieuFreeship;
+
+    @Column(name = "tien_giam_phi_ship", nullable = false)
+    private BigDecimal tienGiamPhiShip = BigDecimal.ZERO;
+
+    /** UC-AD-60: số điểm khách dùng cho đơn và tiền được trừ (đã trừ trong tong_tien_phai_tra). */
+    @Column(name = "diem_su_dung", nullable = false)
+    private Integer diemSuDung = 0;
+
+    @Column(name = "tien_giam_diem", nullable = false)
+    private BigDecimal tienGiamDiem = BigDecimal.ZERO;
+
     @Column(name = "ngay_giao_du_kien")
     private LocalDate ngayGiaoDuKien;
+
+    /** UC-AD-91: hãng vận chuyển (GHTK / GHN / GRAB / AHAMOVE) của đơn giao tạo tại quầy. */
+    @Column(name = "don_vi_van_chuyen", length = 20)
+    private String donViVanChuyen;
+
+    /** UC-AD-99: chi phí ship 2 chiều cửa hàng chịu khi đơn COD giao thất bại (null = không có). */
+    @Column(name = "chi_phi_hoan_hang")
+    private BigDecimal chiPhiHoanHang;
+
+    /** #190: tiền cọc bắt buộc của đơn COD vượt ngưỡng (null / 0 = không phải đơn cọc). */
+    @Column(name = "tien_coc")
+    private BigDecimal tienCoc;
+
+    /** #196: đơn COD không cọc chưa trừ tồn kho (trừ lúc nhân viên xác nhận). false = đã trừ như cũ. */
+    @Column(name = "chua_tru_kho", nullable = false)
+    private Boolean chuaTruKho = false;
+
+    /** UC-AD-99: số tiền phải hoàn cho khách (đơn trả trước hoàn hàng / đơn quầy quá hạn lấy). */
+    @Column(name = "tien_hoan")
+    private BigDecimal tienHoan;
+
+    /** UC-AD-99: lúc nhân viên xác nhận đã hoàn tiền (null = chưa hoàn). */
+    @Column(name = "ngay_hoan_tien")
+    private Instant ngayHoanTien;
+
+    /** UC-AD-99: hạn khách đến lấy hàng của đơn quầy Chờ khách lấy (trạng thái 7). */
+    @Column(name = "han_lay_hang")
+    private Instant hanLayHang;
 
     @Nationalized
     @Column(name = "ten_nguoi_nhan", length = 100)

@@ -24,8 +24,9 @@ public class KieuDangServiceImpl implements KieuDangService {
         e.setTenKieuDang(dto.getTen());
         e.setTrangThai(dto.getTrangThai() == null ? Boolean.TRUE : dto.getTrangThai());
         e.setTrangThaiXoa(false);
+        e.setMaKieuDang(MaTuSinh.tam());
         e = repo.save(e);
-        e.setMaKieuDang("KD" + e.getId());
+        e.setMaKieuDang(MaTuSinh.ma("KD", e.getId()));
         return toDto(repo.save(e));
     }
     @Override @Transactional

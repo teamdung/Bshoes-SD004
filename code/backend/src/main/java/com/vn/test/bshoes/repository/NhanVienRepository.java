@@ -32,11 +32,15 @@ public interface NhanVienRepository extends JpaRepository<NhanVien, Integer> {
      */
     NhanVien findByTaiKhoan(String taiKhoan);
 
+    /** #159: mọi tài khoản bắt đầu bằng gốc (kể cả nhân viên đã xóa — cột tai_khoan UNIQUE) để sinh số thứ tự. */
+    @Query("select n.taiKhoan from NhanVien n where lower(n.taiKhoan) like lower(concat(?1, '%'))")
+    List<String> findTaiKhoanTheoGoc(String goc);
+
     /** Đăng nhập: cần cả vai trò (LAZY) để dựng LoginResponse. */
     @Query("select n from NhanVien n left join fetch n.idVaiTro where n.taiKhoan = ?1")
     NhanVien findWithVaiTroByTaiKhoan(String taiKhoan);
 
-    boolean existsByMaNhanVien(String ma);
-
-    boolean existsByTaiKhoan(String tk);
+    /** Quên mật khẩu: tìm nhân viên theo email (UC-AD-46). */
+    @Query("select n from NhanVien n left join fetch n.idVaiTro where lower(n.email) = lower(?1) and (n.trangThaiXoa = false or n.trangThaiXoa is null)")
+    NhanVien findActiveByEmail(String email);
 }

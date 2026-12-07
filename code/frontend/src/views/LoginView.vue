@@ -1,7 +1,9 @@
 <script setup>
+import BrandLogo from '../components/ui/BrandLogo.vue'
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
+import QuenMatKhauModal from '../components/ui/QuenMatKhauModal.vue'
 import { useAuth } from '../composables/useAuth'
 
 const router = useRouter()
@@ -12,6 +14,12 @@ const password = ref('')
 const showPw = ref(false)
 const err = ref('')
 const busy = ref(false)
+const hienQuenMatKhau = ref(false)
+
+function onDoiMatKhauThanhCong(emailReset) {
+  if (emailReset) username.value = emailReset
+  hienQuenMatKhau.value = false
+}
 
 function go() {
   const redirect = route.query.redirect
@@ -33,7 +41,9 @@ async function login() {
     await doLogin(username.value.trim(), password.value)
     go()
   } catch (e) {
-    if (e?.response?.status === 401) err.value = 'Sai tài khoản hoặc mật khẩu'
+    if (e?.response?.data?.message) err.value = e.response.data.message
+    else if (e?.response?.status === 401) err.value = 'Sai tài khoản hoặc mật khẩu'
+    else if (e?.response?.status === 423) err.value = 'Tài khoản đang bị tạm khóa'
     else err.value = 'Không kết nối được máy chủ, vui lòng thử lại'
   } finally { busy.value = false }
 }
@@ -44,8 +54,7 @@ async function login() {
     <!-- Banner thương hiệu: ẩn trên màn hình hẹp -->
     <aside class="login-hero d-none d-lg-flex">
       <div class="hero-brand">
-        <span class="brand-mark"><i class="bi bi-bag-heart-fill"></i></span>
-        <span class="brand-name">BShoes</span>
+        <BrandLogo :size="46" toi khau-hieu="Quản lý cửa hàng" />
       </div>
 
       <div class="hero-body">
@@ -53,7 +62,7 @@ async function login() {
         <h2 class="hero-title">Quản lý cửa hàng giày<br />gọn gàng, nhanh chóng.</h2>
         <ul class="hero-points">
           <li><i class="bi bi-check-circle-fill"></i> Bán hàng tại quầy, quét mã QR</li>
-          <li><i class="bi bi-check-circle-fill"></i> Theo dõi đơn hàng, bảo hành, khuyến mãi</li>
+          <li><i class="bi bi-check-circle-fill"></i> Theo dõi đơn hàng, khuyến mãi</li>
           <li><i class="bi bi-check-circle-fill"></i> Phân quyền theo vai trò nhân viên</li>
         </ul>
       </div>
@@ -64,8 +73,7 @@ async function login() {
     <main class="login-main">
       <div class="login-card">
         <div class="d-lg-none mobile-brand">
-          <span class="brand-mark"><i class="bi bi-bag-heart-fill"></i></span>
-          <span class="brand-name">BShoes</span>
+          <BrandLogo :size="42" />
         </div>
 
         <h1 class="login-title">Đăng nhập</h1>
@@ -79,7 +87,10 @@ async function login() {
                    placeholder="vd: dung" autocomplete="username" autofocus />
           </div>
 
-          <label class="form-label" for="login-pw">Mật khẩu</label>
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label mb-0" for="login-pw">Mật khẩu</label>
+            <a href="#" class="small text-muted text-decoration-none" @click.prevent="hienQuenMatKhau = true">Quên mật khẩu?</a>
+          </div>
           <div class="input-icon mb-3">
             <i class="bi bi-lock"></i>
             <input id="login-pw" v-model="password" :type="showPw ? 'text' : 'password'" class="form-control"
@@ -111,6 +122,8 @@ async function login() {
           Tài khoản mẫu: <b>dung / 123456</b> (ADMIN). Quyền theo vai trò được cấu hình ở màn Phân quyền.
         </p>
       </div>
+
+      <QuenMatKhauModal :show="hienQuenMatKhau" loai="NHAN_VIEN" @close="hienQuenMatKhau = false" @success="onDoiMatKhauThanhCong" />
     </main>
   </div>
 </template>
@@ -131,20 +144,15 @@ async function login() {
   color: #fff;
   background:
     radial-gradient(circle at 80% 20%, rgba(255,255,255,.12), transparent 45%),
+    radial-gradient(420px 300px at 0% 100%, rgba(245,179,1,.22), transparent 70%),
+    var(--honeycomb-sang),
     linear-gradient(145deg, var(--c-primary-light), var(--c-primary-darker));
   overflow: hidden;
 }
 .hero-brand, .mobile-brand { display: flex; align-items: center; gap: var(--sp-2); }
-.brand-mark {
-  width: 40px; height: 40px;
-  display: inline-flex; align-items: center; justify-content: center;
-  border-radius: var(--radius);
-  background: rgba(255,255,255,.18);
-  font-size: 20px;
-}
-.brand-name { font-size: 22px; font-weight: 700; letter-spacing: .3px; }
 .hero-body { max-width: 460px; }
 .hero-shoe {
+  border-radius: 28px;
   width: 100%; max-width: 360px;
   transform: rotate(-12deg);
   filter: drop-shadow(0 24px 32px rgba(0,0,0,.3));
@@ -169,7 +177,6 @@ async function login() {
   padding: var(--sp-6) var(--sp-5);
 }
 .mobile-brand { justify-content: center; margin-bottom: var(--sp-4); color: var(--c-primary); }
-.mobile-brand .brand-mark { background: var(--c-primary-subtle); }
 .login-title { font-size: 26px; font-weight: 700; color: var(--c-text); margin-bottom: var(--sp-1); }
 .login-sub { color: var(--c-text-muted); font-size: 14px; margin-bottom: var(--sp-5); }
 

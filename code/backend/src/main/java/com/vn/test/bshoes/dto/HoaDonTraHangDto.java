@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Hóa đơn khách tra cứu để chọn dòng cần trả / bảo hành. */
+/** Hóa đơn khách tra cứu để chọn dòng cần trả. */
 @Data
 public class HoaDonTraHangDto {
     private Integer id;
@@ -27,8 +27,6 @@ public class HoaDonTraHangDto {
         private Integer soLuong;
         /** Số lượng còn được yêu cầu (đã trừ phần nằm trong phiếu khác). */
         private Integer conLai;
-        private Integer thoiHanBaoHanhThang;
-        private String hanBaoHanh;
         private String hanTraHang;
     }
 }

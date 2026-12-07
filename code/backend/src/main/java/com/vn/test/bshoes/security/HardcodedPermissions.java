@@ -17,16 +17,16 @@ public final class HardcodedPermissions {
 
     /** Mọi mã màn hình hợp lệ, cùng thứ tự với SCREENS. */
     public static final List<String> SCREENS = List.of(
-            "dashboard", "san-pham", "hoa-don", "don-hang", "dat-truoc", "nhan-vien",
-            "khach-hang", "lich-su", "bao-hanh", "tra-hang", "phieu-giam-gia", "he-thong");
+            "dashboard", "san-pham", "hoa-don", "dat-truoc", "nhan-vien",
+            "khach-hang", "lich-su", "tra-hang", "phieu-giam-gia", "he-thong", "chat", "lich-lam-viec", "ca-ban-hang");
 
     private static final Map<String, List<String>> BY_ROLE = Map.of(
             // Quản lý: mọi màn trừ Hệ thống.
-            "MANAGER", List.of("dashboard", "san-pham", "hoa-don", "don-hang", "dat-truoc", "nhan-vien",
-                    "khach-hang", "lich-su", "bao-hanh", "tra-hang", "phieu-giam-gia"),
-            // Nhân viên: bán hàng tại quầy (cần tra/thêm khách), giao hàng, đặt trước,
-            // tiếp nhận bảo hành và trả hàng (#36, UC-AD-24).
-            "STAFF", List.of("hoa-don", "don-hang", "dat-truoc", "khach-hang", "bao-hanh", "tra-hang")
+            "MANAGER", List.of("dashboard", "san-pham", "hoa-don", "dat-truoc", "nhan-vien",
+                    "khach-hang", "lich-su", "tra-hang", "phieu-giam-gia", "chat", "lich-lam-viec", "ca-ban-hang"),   // #226 / #253: lịch, chấm công, ca bán hàng
+            // Nhân viên: bán hàng tại quầy (cần tra/thêm khách), hóa đơn + giao hàng (#188: màn Đơn giao hàng
+            // gộp vào Hóa Đơn — "lich-su"), đặt trước, trả hàng (#36, UC-AD-24).
+            "STAFF", List.of("hoa-don", "lich-su", "dat-truoc", "khach-hang", "tra-hang", "chat")   // #203: chat với khách
     );
 
     private HardcodedPermissions() {

@@ -25,8 +25,9 @@ public class ThuongHieuServiceImpl implements ThuongHieuService {
         e.setMoTa(dto.getMoTa());
         e.setTrangThai(dto.getTrangThai() == null ? Boolean.TRUE : dto.getTrangThai());
         e.setTrangThaiXoa(false);
+        e.setMaThuongHieu(MaTuSinh.tam());
         e = repo.save(e);
-        e.setMaThuongHieu("TH" + e.getId());
+        e.setMaThuongHieu(MaTuSinh.ma("TH", e.getId()));
         return toDto(repo.save(e));
     }
     @Override @Transactional

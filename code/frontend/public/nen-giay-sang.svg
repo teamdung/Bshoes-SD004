@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="680" height="560" viewBox="0 0 680 560">
+  <!-- Nền thương hiệu BShoes (UC-AD-71): bản trắng của nen-giay.svg cho vùng nền xanh sapphire (trang chủ, UC-AD-72) -->
+  <defs>
+    <!-- sneaker: cùng dáng với logo (components/ui/BrandLogo.vue), đế vàng mật ong -->
+    <g id="sneaker" transform="scale(2.4) translate(-13 -28)">
+      <path d="M14.5 38C13.6 33 15.6 29.2 19.4 28.6 21.4 28.3 23.2 29 24.6 30.2 26.2 31.6 28.6 31.8 30.6 30.8L33.2 29.6C34.6 31.6 37 33.2 40.6 34.2 45.2 35.4 50.6 36.8 52.2 40 52.8 41.4 52.5 42.6 51.6 43H15Z"/>
+      <path d="M13 43h39.6c1.1 0 1.6 1.2 1 2.2-.6 1.2-1.8 1.8-3.2 1.8H16c-1.8 0-3.1-1.4-3-3z" fill="#F5B301" fill-opacity=".22"/>
+    </g>
+    <!-- giày cao gót: gót nhọn bên trái, mũi bên phải -->
+    <path id="gotcao" d="M14 14C9 26 8 36 10 44L14 80H20L23 52C42 62 66 74 86 77 98 78 108 79 114 77 120 74 119 67 111 63 96 57 80 50 66 44 48 37 32 30 24 22 20 18 17 15 14 14Z"/>
+    <!-- boot cổ ngắn -->
+    <g id="boot">
+      <path d="M18 4H48C48 20 48 36 50 48 58 56 76 60 88 64 96 67 98 74 96 80H14C10 80 9 76 10 70 14 50 16 26 18 4Z"/>
+      <path d="M10 82H96V86C96 88 94 90 92 90H14C12 90 10 88 10 86Z" fill="#F5B301" fill-opacity=".22"/>
+    </g>
+    <g id="ong" fill="#F5B301">
+      <ellipse rx="10" ry="6.5" fill-opacity=".32"/>
+      <path d="M-3-6v12M3-6v12" stroke="#0F52BA" stroke-opacity=".18" stroke-width="2"/>
+      <ellipse cx="-3" cy="-9" rx="5" ry="7.5" transform="rotate(-28 -3 -9)" fill="#0F52BA" fill-opacity=".07"/>
+      <ellipse cx="4" cy="-9" rx="5" ry="7.5" transform="rotate(28 4 -9)" fill="#0F52BA" fill-opacity=".07"/>
+    </g>
+  </defs>
+  <g fill="#FFFFFF" fill-opacity=".07">
+    <use xlink:href="#sneaker" transform="translate(40 40) rotate(-10)"/>
+    <use xlink:href="#gotcao" transform="translate(330 30) rotate(6)"/>
+    <use xlink:href="#boot" transform="translate(540 120) rotate(-8) scale(.9)"/>
+    <use xlink:href="#sneaker" transform="translate(300 250) rotate(12) scale(-.85 .85)"/>
+    <use xlink:href="#gotcao" transform="translate(40 300) rotate(-8) scale(.85)"/>
+    <use xlink:href="#boot" transform="translate(220 400) rotate(10) scale(.8)"/>
+    <use xlink:href="#sneaker" transform="translate(470 400) rotate(-14) scale(.9)"/>
+  </g>
+  <use xlink:href="#ong" transform="translate(250 150) rotate(-15)"/>
+  <use xlink:href="#ong" transform="translate(630 50) rotate(20) scale(.8)"/>
+  <use xlink:href="#ong" transform="translate(150 470) rotate(10) scale(.9)"/>
+  <use xlink:href="#ong" transform="translate(450 300) rotate(-30) scale(.75)"/>
+  <g fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="1.5" stroke-dasharray="3 7" stroke-linecap="round">
+    <path d="M262 146c40 18 70-14 110 6s60 40 120 24"/>
+    <path d="M150 462c-30-24 6-60-26-96"/>
+  </g>
+</svg>

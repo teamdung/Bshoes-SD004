@@ -73,12 +73,20 @@ public class DongThoiGianService {
                 .map(ThanhToanHoaDon::getSoTien).reduce(BigDecimal.ZERO, BigDecimal::add);
         for (LichSuHoaDon l : lichSu) {
             Integer moi = l.getTrangThaiMoi();
-            if (moi == null || moi == CHO_XAC_NHAN || l.getThoiGianThayDoi() == null) continue;
+            if (moi == null || l.getThoiGianThayDoi() == null) continue;
+            // #196: Chờ xác nhận chỉ hiện khi hàng đợi đã về (lần đặt hiện ở bước đầu riêng)
+            if (moi == CHO_XAC_NHAN && !Integer.valueOf(DOI_HANG_VE).equals(l.getTrangThaiCu())) continue;
             boolean tuDong = "Hệ thống".equals(l.getNguoiTao());
             String tieuDe = switch (moi) {
                 case DA_XAC_NHAN -> "Đã xác nhận";
+                case DANG_XU_LY -> "Đang xử lý";
                 case DANG_GIAO -> "Đang giao";
-                case HOAN_THANH -> online ? "Đã giao" : "Hoàn thành";
+                case DA_GIAO -> "Đã giao";
+                case CHO_KHACH_CHON -> "Tạm thiếu hàng";
+                case DOI_HANG_VE -> "Đợi hàng về";
+                case CHO_XAC_NHAN -> "Hàng đã về";
+                // #188: trước khi có bước Đã giao, đơn online Hoàn thành = đã giao
+                case HOAN_THANH -> online && !Integer.valueOf(DA_GIAO).equals(l.getTrangThaiCu()) ? "Đã giao" : "Hoàn thành";
                 case DA_HUY -> Integer.valueOf(HOAN_THANH).equals(l.getTrangThaiCu()) ? "Đã trả hàng" : "Đã hủy";
                 default -> null;
             };
@@ -103,6 +111,7 @@ public class DongThoiGianService {
             String ghi = t.getGhiChu() == null ? "" : t.getGhiChu().toLowerCase(Locale.ROOT);
             String tieuDe;
             if (ghi.contains("cọc")) tieuDe = "Đã nhận cọc";
+            else if (online && h.getTienCoc() != null && h.getTienCoc().signum() > 0 && ("BANK".equals(ma) || "VNPAY".equals(ma))) tieuDe = "Đã nhận cọc";   // #190
             else if ("VNPAY".equals(ma)) tieuDe = "Đã thanh toán VNPay";
             else if ("BANK".equals(ma)) tieuDe = "Đã nhận chuyển khoản";
             else if (online && "CASH".equals(ma)) tieuDe = "Đã thu tiền khi giao (COD)";
@@ -111,13 +120,12 @@ public class DongThoiGianService {
         }
 
         for (PhieuTraHang p : phieuTra) {
-            String loai = Integer.valueOf(1).equals(p.getLoaiPhieu()) ? "bảo hành" : "trả hàng";
             if (p.getNgayYeuCau() != null) {
-                moc.add(new Moc(inst(p.getNgayYeuCau(), vungPhieu), 3, "doi-tra", "Gửi yêu cầu " + loai, p.getMaPhieuTra()));
+                moc.add(new Moc(inst(p.getNgayYeuCau(), vungPhieu), 3, "doi-tra", "Gửi yêu cầu trả hàng", p.getMaPhieuTra()));
             }
             if (p.getNgayDuyet() != null && p.getKetQuaDuyet() != null) {
                 moc.add(new Moc(inst(p.getNgayDuyet(), vungPhieu), 3, "doi-tra",
-                        Boolean.TRUE.equals(p.getKetQuaDuyet()) ? "Yêu cầu " + loai + " được chấp nhận" : "Yêu cầu " + loai + " bị từ chối", p.getMaPhieuTra()));
+                        Boolean.TRUE.equals(p.getKetQuaDuyet()) ? "Yêu cầu trả hàng được chấp nhận" : "Yêu cầu trả hàng bị từ chối", p.getMaPhieuTra()));
             }
             if (p.getNgayXuLy() != null && Integer.valueOf(4).equals(p.getTrangThai())) {
                 String cach = p.getHinhThucXuLy() == null ? "" : switch (p.getHinhThucXuLy()) {
@@ -126,7 +134,7 @@ public class DongThoiGianService {
                     case 2 -> " — hoàn " + tien(p.getSoTienHoan());
                     default -> "";
                 };
-                moc.add(new Moc(inst(p.getNgayXuLy(), vungPhieu), 3, "doi-tra", "Đã xử lý yêu cầu " + loai + cach, p.getMaPhieuTra()));
+                moc.add(new Moc(inst(p.getNgayXuLy(), vungPhieu), 3, "doi-tra", "Đã xử lý yêu cầu trả hàng" + cach, p.getMaPhieuTra()));
             }
         }
 

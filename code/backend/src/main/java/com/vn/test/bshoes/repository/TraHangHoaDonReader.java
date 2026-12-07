@@ -33,12 +33,10 @@ public class TraHangHoaDonReader {
     }
 
     /**
-     * Một dòng hóa đơn kèm số lượng đã bị giữ bởi các phiếu khác và thời hạn bảo hành
-     * (tháng) của sản phẩm.
+     * Một dòng hóa đơn kèm số lượng đã bị giữ bởi các phiếu khác.
      */
     public record DongHoaDon(Integer idHoaDonChiTiet, Integer idSanPhamChiTiet, String sku,
-                             String tenSanPham, BigDecimal donGia, int soLuong, int daYeuCau,
-                             int thoiHanBaoHanhThang) {
+                             String tenSanPham, BigDecimal donGia, int soLuong, int daYeuCau) {
         public int conLai() {
             return Math.max(0, soLuong - daYeuCau);
         }
@@ -56,7 +54,7 @@ public class TraHangHoaDonReader {
 
     // Số lượng đã nằm trong phiếu khác: bỏ qua phiếu bị từ chối, phiếu đã xóa, và
     // phiếu hoàn tất theo hình thức "trả lại khách" (hàng vẫn ở phía khách nên còn
-    // được yêu cầu lần sau, ví dụ bảo hành lần hai).
+    // được yêu cầu lần sau).
     private static final String DONG_SQL = """
             SELECT hdct.id_hoa_don_chi_tiet, hdct.id_san_pham_chi_tiet, hdct.sku, hdct.ten_san_pham,
                    hdct.don_gia, hdct.so_luong,
@@ -65,12 +63,9 @@ public class TraHangHoaDonReader {
                            JOIN phieu_tra_hang p ON p.id_phieu_tra_hang = ct.id_phieu_tra_hang
                            WHERE ct.id_hoa_don_chi_tiet = hdct.id_hoa_don_chi_tiet
                              AND p.trang_thai_xoa = 0
-                             AND p.trang_thai <> 3
-                             AND NOT (p.trang_thai = 4 AND p.hinh_thuc_xu_ly = 0)), 0) AS da_yeu_cau,
-                   ISNULL(sp.thoi_han_bao_hanh, 0) AS bh
+                             AND p.trang_thai NOT IN (3, 5)   -- #241: bỏ phiếu bị từ chối / khách hủy
+                             AND NOT (p.trang_thai = 4 AND p.hinh_thuc_xu_ly = 0)), 0) AS da_yeu_cau
             FROM hoa_don_chi_tiet hdct
-            JOIN san_pham_chi_tiet spct ON spct.id_san_pham_chi_tiet = hdct.id_san_pham_chi_tiet
-            JOIN san_pham sp ON sp.id_san_pham = spct.id_san_pham
             WHERE hdct.id_hoa_don = ?
             ORDER BY hdct.id_hoa_don_chi_tiet
             """;
@@ -91,6 +86,11 @@ public class TraHangHoaDonReader {
                 .stream().findFirst();
     }
 
+    /** #241: id các hóa đơn của một khách (tài khoản). */
+    public List<Integer> idHoaDonCuaKhach(int idKhachHang) {
+        return jdbc.queryForList("SELECT id_hoa_don FROM hoa_don WHERE id_khach_hang = ?", Integer.class, idKhachHang);
+    }
+
     public List<DongHoaDon> findDong(Integer idHoaDon) {
         return jdbc.query(DONG_SQL, (rs, i) -> new DongHoaDon(
                 rs.getInt("id_hoa_don_chi_tiet"),
@@ -99,18 +99,19 @@ public class TraHangHoaDonReader {
                 rs.getString("ten_san_pham"),
                 rs.getBigDecimal("don_gia"),
                 rs.getInt("so_luong"),
-                rs.getInt("da_yeu_cau"),
-                rs.getInt("bh")), idHoaDon);
+                rs.getInt("da_yeu_cau")), idHoaDon);
     }
 
     private static HoaDonInfo hoaDon(java.sql.ResultSet rs) throws java.sql.SQLException {
         Timestamp ngay = rs.getTimestamp("ngay_tao");
         Timestamp hoanThanh = rs.getTimestamp("ngay_hoan_thanh");
-        int idKh = rs.getInt("id_khach_hang");
+        // wasNull() phải gọi ngay sau getInt: đơn khách vãng lai không có id khách (trước đây ra 0 → lỗi khóa ngoại)
+        Integer idKh = rs.getInt("id_khach_hang");
+        if (rs.wasNull()) idKh = null;
         return new HoaDonInfo(
                 rs.getInt("id_hoa_don"),
                 rs.getString("ma_hoa_don"),
-                rs.wasNull() ? null : idKh,
+                idKh,
                 rs.getString("sdt"),
                 rs.getString("ten"),
                 rs.getInt("trang_thai"),

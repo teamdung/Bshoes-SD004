@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Phiếu trả hàng / bảo hành (bảng phieu_tra_hang của CSDL mới).
+ * Phiếu trả hàng (bảng phieu_tra_hang của CSDL mới).
  *
  * Khóa ngoại sang hoa_don, khach_hang, nhan_vien giữ dạng Integer thay vì
  * quan hệ entity: các entity đó còn theo schema cũ (đang được đồng bộ ở issue
@@ -76,6 +76,10 @@ public class PhieuTraHang {
     @Column(name = "ghi_chu_duyet")
     private String ghiChuDuyet;
 
+    /** UC-AD-52: ngày cửa hàng nhận được hàng khách gửi trả. */
+    @Column(name = "ngay_nhan_hang_tra")
+    private LocalDateTime ngayNhanHangTra;
+
     @Column(name = "hinh_thuc_xu_ly")
     private Integer hinhThucXuLy;
 
@@ -112,5 +116,15 @@ public class PhieuTraHang {
     public void addChiTiet(PhieuTraHangChiTiet ct) {
         ct.setPhieuTraHang(this);
         chiTiet.add(ct);
+    }
+
+    /** UC-AD-52: ảnh / video khách gửi kèm. */
+    @OneToMany(mappedBy = "phieuTraHang", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    private List<BangChungTraHang> bangChung = new ArrayList<>();
+
+    public void addBangChung(BangChungTraHang b) {
+        b.setPhieuTraHang(this);
+        bangChung.add(b);
     }
 }

@@ -123,4 +123,34 @@ class PhieuTraHangXuLyTest {
         assertThatThrownBy(() -> service.xuLy(3, hinhThuc(0), 2, "NV002"))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("Từ chối");
     }
+
+    // ---------- UC-AD-52: bước "Đã nhận hàng trả" ----------
+
+    @Test
+    @DisplayName("nhận hàng trả: phiếu trả hàng đã duyệt ghi ngày nhận, không ghi hai lần; xử lý xong thì có ngày nhận")
+    void nhanHangTra() {
+        PhieuTraHangDto d = service.nhanHangTra(3, "NV002");
+        assertThat(d.getNgayNhanHangTra()).isNotNull();
+        assertThat(d.getTrangThaiText()).isEqualTo("Hợp lệ");
+        assertThatThrownBy(() -> service.nhanHangTra(3, "NV002")).hasMessageContaining("đã ghi nhận");
+        phieu.setNgayNhanHangTra(null);
+        assertThat(service.xuLy(3, hinhThuc(TraHangCodes.XL_HOAN_TIEN), 2, "NV002").getNgayNhanHangTra()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("nhận hàng trả: phiếu chưa duyệt thì không có bước này")
+    void nhanHangTraSaiPhieu() {
+        phieu.setTrangThai(TraHangCodes.TT_CHO_DUYET);
+        assertThatThrownBy(() -> service.nhanHangTra(3, "NV002")).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("UC-AD-66: hoàn tiền phiếu trả hàng ghi nhật ký thao tác (người làm, số tiền); trả lại khách thì không")
+    void hoanTienGhiNhatKy() {
+        NhatKyThaoTacService nk = mock(NhatKyThaoTacService.class);
+        service.setNhatKyThaoTacService(nk);
+        service.xuLy(3, hinhThuc(TraHangCodes.XL_HOAN_TIEN), 2, "NV002");
+        verify(nk).ghiLog(eq("NV002"), eq("HOAN_TIEN"), eq("PHIEU_TRA_HANG"), eq("PT00003"), eq("Hợp lệ"),
+                eq("Đã hoàn 9370000 đ"), anyString());
+    }
 }

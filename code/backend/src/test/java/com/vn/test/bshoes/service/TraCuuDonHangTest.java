@@ -88,6 +88,16 @@ class TraCuuDonHangTest {
     }
 
     @Test
+    @DisplayName("#188: đơn Đã giao — khách bấm đã nhận hàng → Hoàn thành")
+    void daGiaoKhachNhan() {
+        HoaDon h = don(13, "0912345678", DA_GIAO);
+
+        service.khachNhanHang(13, "0912345678");
+
+        assertThat(h.getTrangThai()).isEqualTo(HOAN_THANH);
+    }
+
+    @Test
     @DisplayName("Sai SĐT không xác nhận được đơn người khác")
     void saiChuDon() {
         HoaDon h = don(11, "0912345678", DANG_GIAO);

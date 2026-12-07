@@ -10,7 +10,7 @@ import org.hibernate.annotations.Nationalized;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** Một dòng hàng trong phiếu trả hàng / bảo hành, chụp lại sku/tên/đơn giá lúc tạo phiếu. */
+/** Một dòng hàng trong phiếu trả hàng, chụp lại sku/tên/đơn giá lúc tạo phiếu. */
 @Getter
 @Setter
 @Entity

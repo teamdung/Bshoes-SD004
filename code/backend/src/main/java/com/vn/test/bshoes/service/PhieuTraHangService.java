@@ -11,7 +11,7 @@ import java.util.List;
 
 public interface PhieuTraHangService {
 
-    /** UC-DT-01: khách tra hóa đơn (mã + SĐT) để chọn dòng cần trả / bảo hành. */
+    /** UC-DT-01: khách tra hóa đơn (mã + SĐT) để chọn dòng cần trả. */
     HoaDonTraHangDto traCuuHoaDon(String maHoaDon, String soDienThoai);
 
     /** UC-DT-01: tạo phiếu ở trạng thái Chờ kiểm tra. {@code nguoiTao} ghi vào cột audit. */
@@ -23,8 +23,20 @@ public interface PhieuTraHangService {
     /** UC-DT-02: chi tiết một phiếu; SĐT phải khớp hóa đơn của phiếu. */
     PhieuTraHangDto chiTietCuaKhach(String maPhieu, String soDienThoai);
 
+    // ---------- #241: khách đã đăng nhập (đơn phải đúng của tài khoản) ----------
+
+    HoaDonTraHangDto traCuuHoaDonCuaTaiKhoan(String maHoaDon, int idKhachHang);
+
+    PhieuTraHangDto taoPhieuCuaTaiKhoan(TaoPhieuTraRequest req, int idKhachHang, String nguoiTao);
+
+    /** Mọi phiếu trả của các đơn thuộc tài khoản, mới nhất trước. */
+    List<PhieuTraHangDto> danhSachCuaTaiKhoan(int idKhachHang);
+
+    /** Khách tự hủy phiếu còn Chờ kiểm tra / Chờ duyệt → Khách đã hủy. */
+    PhieuTraHangDto huyCuaTaiKhoan(String maPhieu, int idKhachHang, String nguoi);
+
     /** M-21: danh sách phiếu cho nhân viên, lọc theo trạng thái / loại (null = tất cả). */
-    List<PhieuTraHangDto> danhSach(Integer trangThai, Integer loaiPhieu);
+    List<PhieuTraHangDto> danhSach(Integer trangThai);
 
     PhieuTraHangDto chiTiet(int id);
 
@@ -45,6 +57,9 @@ public interface PhieuTraHangService {
      * Đổi mới: trừ kho đúng biến thể khách đã mua. Hoàn tiền: hoàn đơn giá × số lượng,
      * ghi thanh toán trạng thái Hoàn tiền. Đổi mới / hoàn tiền ghi hàng trả về (Chờ kiểm tra).
      */
+    /** UC-AD-52: phiếu trả hàng đã duyệt — cửa hàng xác nhận đã nhận được hàng khách gửi trả. */
+    PhieuTraHangDto nhanHangTra(int id, String nguoiCapNhat);
+
     PhieuTraHangDto xuLy(int id, CapNhatPhieuTraRequest req, Integer idNhanVien, String nguoiCapNhat);
 
     /** UC-DT-06: hàng khách trả về, lọc theo trạng thái (null = tất cả). */

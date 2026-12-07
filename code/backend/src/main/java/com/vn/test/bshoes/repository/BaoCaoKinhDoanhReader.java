@@ -9,7 +9,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Truy vấn báo cáo kinh doanh (UC-AD-65). Khoảng thời gian luôn nửa mở [tu, den) trên
+ * Truy vấn báo cáo kinh doanh (UC-AD-65). #181: tu / den là mốc UTC của nửa đêm giờ VN ({@link GioVN#dauNgay}); kỳ
+ * ngày / tháng gom theo giờ VN. Khoảng thời gian luôn nửa mở [tu, den) trên
  * {@code hoa_don.ngay_tao}, cùng mốc với dashboard. Tiền cộng trên bảng hoa_don, số lượng
  * cộng trên bảng chi tiết, không JOIN rồi SUM tiền hóa đơn.
  */
@@ -37,7 +38,7 @@ public class BaoCaoKinhDoanhReader {
 
     /** Biểu thức kỳ: 10 ký tự yyyy-MM-dd theo ngày, 7 ký tự yyyy-MM theo tháng. */
     private static String ky(boolean theoThang) {
-        return "CONVERT(char(" + (theoThang ? 7 : 10) + "), hd.ngay_tao, 23)";
+        return "CONVERT(char(" + (theoThang ? 7 : 10) + "), " + GioVN.vn("hd.ngay_tao") + ", 23)";   // #181: theo giờ VN
     }
 
     public List<DongTien> doanhThu(Timestamp tu, Timestamp den, boolean theoThang) {
@@ -59,6 +60,13 @@ public class BaoCaoKinhDoanhReader {
                         + "GROUP BY " + k + ", hd.loai_hoa_don",
                 (rs, i) -> new DongTien(rs.getString(1).trim(), rs.getBoolean(2), rs.getBigDecimal(3), rs.getInt(4)),
                 tu, den);
+    }
+
+    /** UC-AD-99: đơn có chi phí giao thất bại (COD hoàn về), tính theo ngày nhận lại hàng (ngay_cap_nhat của đơn Đã hoàn hàng). */
+    public com.vn.test.bshoes.dto.BaoCaoKinhDoanhDto.GiaoThatBai giaoThatBai(Timestamp tu, Timestamp den) {
+        return jdbc.queryForObject("SELECT COUNT(*), ISNULL(SUM(hd.chi_phi_hoan_hang), 0) FROM hoa_don hd "
+                        + "WHERE hd.chi_phi_hoan_hang IS NOT NULL AND hd.ngay_cap_nhat >= ? AND hd.ngay_cap_nhat < ?",
+                (rs, i) -> new com.vn.test.bshoes.dto.BaoCaoKinhDoanhDto.GiaoThatBai(rs.getInt(1), rs.getBigDecimal(2)), tu, den);
     }
 
     /** Số đơn và số đơn Đã hủy theo kênh, bỏ giỏ chờ ở quầy (trang_thai 0 tại quầy). */
@@ -90,7 +98,7 @@ public class BaoCaoKinhDoanhReader {
         return jdbc.query("SELECT NULLIF(LTRIM(RTRIM(ct.ly_do)), '') AS lyDo, SUM(ct.so_luong), COUNT(DISTINCT pt.id_phieu_tra_hang) "
                         + "FROM phieu_tra_hang_chi_tiet ct JOIN phieu_tra_hang pt ON pt.id_phieu_tra_hang = ct.id_phieu_tra_hang "
                         + "JOIN hoa_don hd ON hd.id_hoa_don = pt.id_hoa_don "
-                        + "WHERE pt.loai_phieu = 0 AND pt.trang_thai <> 3 AND pt.trang_thai_xoa = 0 "
+                        + "WHERE pt.loai_phieu = 0 AND pt.trang_thai NOT IN (3, 5) AND pt.trang_thai_xoa = 0 "
                         + "AND hd.ngay_tao >= ? AND hd.ngay_tao < ? "
                         + "GROUP BY NULLIF(LTRIM(RTRIM(ct.ly_do)), '')",
                 (rs, i) -> new DongLyDo(rs.getString(1), rs.getInt(2), rs.getInt(3)), tu, den);
@@ -99,7 +107,7 @@ public class BaoCaoKinhDoanhReader {
     /** Mọi biến thể chưa xóa: tồn, giá, số bán trong kỳ, ngày bán cuối (mọi thời điểm, đơn Hoàn thành). */
     public List<DongTon> tonKho(Timestamp tu, Timestamp den) {
         return jdbc.query("SELECT spct.id_san_pham_chi_tiet, spct.sku, sp.ten_san_pham, ms.ten_mau_sac, kc.ten_kich_co, "
-                        + "spct.so_luong_ton, spct.don_gia, spct.gia_nhap, ISNULL(b.daBan, 0), b2.cuoi, spct.ngay_tao "
+                        + "spct.so_luong_ton, spct.don_gia, spct.gia_nhap, ISNULL(b.daBan, 0), " + GioVN.vn("b2.cuoi") + ", " + GioVN.vn("spct.ngay_tao") + " "
                         + "FROM san_pham_chi_tiet spct "
                         + "JOIN san_pham sp ON sp.id_san_pham = spct.id_san_pham "
                         + "JOIN mau_sac ms ON ms.id_mau_sac = spct.id_mau_sac "

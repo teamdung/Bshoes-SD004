@@ -6,6 +6,7 @@ import com.vn.test.bshoes.entity.KhachHang;
 import com.vn.test.bshoes.repository.DiaChiRepository;
 import com.vn.test.bshoes.repository.KhachHangRepository;
 import com.vn.test.bshoes.service.DiaChiService;
+import com.vn.test.bshoes.service.DonViHanhChinhService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -17,12 +18,17 @@ import java.util.Objects;
 @Service
 public class DiaChiServiceImpl implements DiaChiService {
 
+    private static final int DIA_CHI_THEM_TOI_DA = 255;   // dia_chi_them NVARCHAR(255)
+
     private final DiaChiRepository repo;
     private final KhachHangRepository khachHangRepository;
+    private final DonViHanhChinhService dvhc;
 
-    public DiaChiServiceImpl(DiaChiRepository repo, KhachHangRepository khachHangRepository) {
+    public DiaChiServiceImpl(DiaChiRepository repo, KhachHangRepository khachHangRepository,
+                             DonViHanhChinhService dvhc) {
         this.repo = repo;
         this.khachHangRepository = khachHangRepository;
+        this.dvhc = dvhc;
     }
 
     private DiaChiDto toDto(DiaChi e) {
@@ -37,9 +43,18 @@ public class DiaChiServiceImpl implements DiaChiService {
                 e.getNguoiTao(),
                 e.getNgayTao(),
                 e.getNguoiCapNhat(),
-                e.getNgayCapNhat()
+                e.getNgayCapNhat(),
+                e.getMaTinh(),
+                e.getMaPhuong(),
+                e.getTenNguoiNhan(),
+                e.getSdtNguoiNhan()
         );
     }
+
+    /** #184: mỗi khách tối đa bấy nhiêu địa chỉ (khách cũ đang quá vẫn giữ, chỉ không thêm mới được). */
+    public static final int TOI_DA_DIA_CHI = 5;
+    private static final java.util.regex.Pattern SDT_NN = java.util.regex.Pattern.compile("^0\\d{9,10}$");
+    private static final java.util.regex.Pattern TEN_NN = java.util.regex.Pattern.compile("^[\\p{L}\\p{M}][\\p{L}\\p{M} .'-]*$");
 
     private static String clean(String s) {
         return StringUtils.hasText(s) ? s.trim() : null;
@@ -63,18 +78,45 @@ public class DiaChiServiceImpl implements DiaChiService {
         return e;
     }
 
-    /** Copy các trường người dùng nhập; null = giữ nguyên khi sửa. */
+    /**
+     * Copy các trường người dùng nhập; null = giữ nguyên khi sửa. Tên tỉnh / phường không lấy
+     * từ client: kiemTraDayDu() điền theo mã từ danh mục (UC-AD-40).
+     */
     private static void apply(DiaChiDto dto, DiaChi e) {
-        if (dto.getThanhPho() != null) e.setThanhPho(clean(dto.getThanhPho()));
-        if (dto.getPhuong() != null) e.setPhuong(clean(dto.getPhuong()));
+        if (dto.getMaTinh() != null) e.setMaTinh(dto.getMaTinh());
+        if (dto.getMaPhuong() != null) e.setMaPhuong(dto.getMaPhuong());
         if (dto.getDiaChiThem() != null) e.setDiaChiThem(clean(dto.getDiaChiThem()));
         if (dto.getTrangThai() != null) e.setTrangThai(dto.getTrangThai());
+        // #184: người nhận / SĐT người nhận — gửi lên (kể cả rỗng) thì ghi đè; không gửi (null) thì giữ
+        if (dto.getTenNguoiNhan() != null) {
+            String t = clean(dto.getTenNguoiNhan());
+            if (t != null && (t.length() > 100 || !TEN_NN.matcher(t).matches())) throw new IllegalArgumentException("Tên người nhận chỉ gồm chữ cái, tối đa 100 ký tự");
+            e.setTenNguoiNhan(t);
+        }
+        if (dto.getSdtNguoiNhan() != null) {
+            String s = clean(dto.getSdtNguoiNhan());
+            if (s != null && !SDT_NN.matcher(s).matches()) throw new IllegalArgumentException("SĐT người nhận không hợp lệ (bắt đầu bằng 0, 10–11 số)");
+            e.setSdtNguoiNhan(s);
+        }
     }
 
-    private static void kiemTraDayDu(DiaChi e) {
+    /**
+     * UC-AD-40: bắt buộc chọn tỉnh và phường / xã có trong danh mục, phường phải thuộc tỉnh.
+     * Địa chỉ cũ (chưa có mã) khi sửa cũng phải chọn lại từ danh sách.
+     */
+    private void kiemTraDayDu(DiaChi e) {
         if (e.getDiaChiThem() == null) throw new IllegalArgumentException("Nhập số nhà, tên đường");
-        if (e.getPhuong() == null) throw new IllegalArgumentException("Nhập phường / xã");
-        if (e.getThanhPho() == null) throw new IllegalArgumentException("Nhập tỉnh / thành phố");
+        if (e.getDiaChiThem().length() > DIA_CHI_THEM_TOI_DA) {
+            throw new IllegalArgumentException("Số nhà, tên đường tối đa " + DIA_CHI_THEM_TOI_DA + " ký tự");
+        }
+        if (e.getMaTinh() == null) throw new IllegalArgumentException("Chọn tỉnh / thành phố");
+        DonViHanhChinhService.Tinh tinh = dvhc.tinh(e.getMaTinh());
+        if (tinh == null) throw new IllegalArgumentException("Tỉnh / thành phố không có trong danh mục");
+        if (e.getMaPhuong() == null) throw new IllegalArgumentException("Chọn phường / xã");
+        DonViHanhChinhService.PhuongXa px = dvhc.phuong(e.getMaTinh(), e.getMaPhuong());
+        if (px == null) throw new IllegalArgumentException("Phường / xã không thuộc " + tinh.ten());
+        e.setThanhPho(tinh.ten());
+        e.setPhuong(px.ten());
     }
 
     /** Bỏ cờ mặc định ở các địa chỉ khác của cùng khách, để mỗi khách chỉ có 1 mặc định. */
@@ -93,6 +135,9 @@ public class DiaChiServiceImpl implements DiaChiService {
         KhachHang kh = khachHangRepository.findById(idKhachHang)
                 .filter(k -> !Boolean.TRUE.equals(k.getTrangThaiXoa()))
                 .orElseThrow(() -> new IllegalArgumentException("Khách hàng không tồn tại."));
+        if (repo.findByKhachHang(idKhachHang).size() >= TOI_DA_DIA_CHI) {
+            throw new IllegalArgumentException("Mỗi khách hàng tối đa " + TOI_DA_DIA_CHI + " địa chỉ — xóa bớt địa chỉ cũ trước khi thêm.");
+        }
         DiaChi e = new DiaChi();
         e.setIdKhachHang(kh);
         apply(dto, e);

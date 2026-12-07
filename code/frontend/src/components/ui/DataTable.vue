@@ -3,7 +3,8 @@ defineProps({
   columns: { type: Array, required: true }, // [{ key, label, align }]
   rows: { type: Array, default: () => [] },
   rowKey: { type: String, default: 'id' },
-  emptyText: { type: String, default: 'Không có dữ liệu' }
+  emptyText: { type: String, default: 'Không có dữ liệu' },
+  batDau: { type: Number, default: 0 },     // #155: số dòng trước trang này (phân trang) — STT = batDau + i + 1
 })
 </script>
 
@@ -12,19 +13,21 @@ defineProps({
     <table class="table align-middle mb-0 dt-table">
       <thead>
         <tr>
+          <th class="text-center">STT</th>
           <th v-for="c in columns" :key="c.key" :class="c.align === 'end' ? 'text-end' : ''">{{ c.label }}</th>
           <th v-if="$slots.actions"></th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="row in rows" :key="row[rowKey]">
+        <tr v-for="(row, i) in rows" :key="row[rowKey]">
+          <td class="text-center">{{ batDau + i + 1 }}</td>
           <td v-for="c in columns" :key="c.key" :class="c.align === 'end' ? 'text-end' : ''">
             <slot :name="`cell-${c.key}`" :row="row" :value="row[c.key]">{{ row[c.key] }}</slot>
           </td>
           <td v-if="$slots.actions" class="text-end"><slot name="actions" :row="row" /></td>
         </tr>
         <tr v-if="!rows.length">
-          <td :colspan="columns.length + ($slots.actions ? 1 : 0)" class="text-center text-muted py-4">{{ emptyText }}</td>
+          <td :colspan="columns.length + 1 + ($slots.actions ? 1 : 0)" class="text-center text-muted py-4">{{ emptyText }}</td>
         </tr>
       </tbody>
     </table>

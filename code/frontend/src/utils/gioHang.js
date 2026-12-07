@@ -1,6 +1,5 @@
 // Phần tính toán của giỏ hàng / đơn của khách (UC-AD-35), tách khỏi view để test được.
-import { tinhGiamGia } from './voucher'
-import { vnd } from './format'
+import { tinhGiamGia, tinhGiamShip, laFreeship } from './voucher'
 
 /**
  * Số lượng khách gõ tay → số nguyên trong khoảng 1…tồn kho.
@@ -27,6 +26,7 @@ export function kepSoLuong(raw, ton) {
 export function xepPhieu(ds, tong) {
   const tongTien = Number(tong) || 0
   return (ds || [])
+    .filter(p => !laFreeship(p))          // mã freeship xếp riêng (xepPhieuShip)
     .map(p => {
       const donToiThieu = Number(p.donToiThieu) || 0
       return {
@@ -47,6 +47,48 @@ export function phieuTotNhat(ds, tong) {
   return dau && dau.tienGiam > 0 ? dau : null
 }
 
+/** Mã miễn phí vận chuyển (UC-AD-54) cho giỏ + phí ship hiện tại, giảm nhiều nhất lên đầu. */
+export function xepPhieuShip(ds, tong, phiShip) {
+  const tongTien = Number(tong) || 0
+  return (ds || [])
+    .filter(laFreeship)
+    .map(p => {
+      const donToiThieu = Number(p.donToiThieu) || 0
+      return {
+        ...p,
+        tienGiam: p.conHieuLuc ? tinhGiamShip(tongTien, phiShip, p) : 0,
+        thieu: p.conHieuLuc && tongTien < donToiThieu ? donToiThieu - tongTien : 0,
+      }
+    })
+    .sort((a, b) =>
+      (b.conHieuLuc ? 1 : 0) - (a.conHieuLuc ? 1 : 0)
+      || b.tienGiam - a.tienGiam
+      || (Number(a.donToiThieu) || 0) - (Number(b.donToiThieu) || 0))
+}
+
+export function phieuShipTotNhat(ds, tong, phiShip) {
+  const dau = xepPhieuShip(ds, tong, phiShip)[0]
+  return dau && dau.tienGiam > 0 ? dau : null
+}
+
+/**
+ * "Mua thêm X ₫ để dùng mã Y": trong các mã còn hiệu lực nhưng chưa đủ đơn tối thiểu, mã nào khi
+ * đủ điều kiện sẽ giảm nhiều hơn mức đang được giảm — chọn mã cần mua thêm ít nhất.
+ * @param {Array} dsXep kết quả xepPhieu
+ * @param {number} dangGiam số tiền giảm hiện tại
+ * @returns {{ ma: string, thieu: number, giam: number }|null}
+ */
+export function goiYMuaThem(dsXep, dangGiam) {
+  let tot = null
+  for (const p of dsXep || []) {
+    if (!p.conHieuLuc || !(p.thieu > 0)) continue
+    const giam = tinhGiamGia(Number(p.donToiThieu) || 0, p)
+    if (giam <= (Number(dangGiam) || 0)) continue
+    if (!tot || p.thieu < tot.thieu) tot = { ma: p.ma, thieu: p.thieu, giam }
+  }
+  return tot
+}
+
 /** Lọc đơn theo mã trạng thái; null = tất cả. */
 export function locDonTheoTrangThai(dons, code) {
   return code == null ? (dons || []) : (dons || []).filter(d => d.trangThaiCode === code)
@@ -60,49 +102,4 @@ export function demTheoTrangThai(dons) {
     dem[d.trangThaiCode] = (dem[d.trangThaiCode] || 0) + 1
   }
   return dem
-}
-
-/** Khách chỉ tự hủy được đơn online còn Chờ xác nhận (UC-AD-41; server kiểm tra lại). */
-export function khachHuyDuoc(don) {
-  return don?.online === true && don?.trangThaiCode === 0
-}
-
-/**
- * Chuỗi lý do gửi server: lý do chọn sẵn, hoặc "Khác: <ghi thêm>". Trả '' khi chưa đủ
- * (chưa chọn, hoặc chọn Khác mà chưa ghi gì) để màn hình khóa nút xác nhận.
- */
-export function lyDoHuyGui(chon, ghiThem) {
-  if (!chon) return ''
-  if (chon !== 'Khác') return chon
-  const them = String(ghiThem || '').trim()
-  return them ? `Khác: ${them}`.slice(0, 200) : ''
-}
-
-/**
- * UC-AD-43: đối chiếu giỏ (tồn / giá chụp lúc thêm) với tình trạng hiện tại từ server
- * (`GET /gio-hang/kiem-tra`: { [id]: { ton, conBan, donGia, ten, mau, size } }).
- * Mỗi dòng: 'ok' | 'het' (hết tồn, ngừng bán, bị ẩn, không còn trong CSDL) | 'vuot' (còn ít hơn số trong giỏ).
- * @returns {{ dong: Object<string, {trangThai: string, ton: number, giaMoi: number|null, doiGia: boolean}>,
- *            coHet: boolean, canhBao: string[] }}
- */
-export function doiChieuGio(items, kq) {
-  const dong = {}
-  const canhBao = []
-  for (const i of items || []) {
-    const k = kq?.[i.id]
-    const ten = k ? [k.ten, [k.mau, k.size].filter(Boolean).join(' / ')].filter(Boolean).join(' – ') : i.ten
-    if (!k || !k.conBan || !(Number(k.ton) > 0)) {
-      dong[i.id] = { trangThai: 'het', ton: 0, giaMoi: null, doiGia: false, conBan: !!k?.conBan, idSanPham: k?.idSanPham ?? null }
-      canhBao.push(k && k.conBan ? `${ten} đã hết hàng.` : `${ten} không còn bán.`)
-      continue
-    }
-    const ton = Number(k.ton)
-    const giaMoi = k.donGia != null ? Number(k.donGia) : null
-    const doiGia = giaMoi != null && Number(i.gia) !== giaMoi
-    const vuot = Number(i.soLuong) > ton
-    dong[i.id] = { trangThai: vuot ? 'vuot' : 'ok', ton, giaMoi, doiGia, conBan: true, idSanPham: k.idSanPham ?? null }
-    if (vuot) canhBao.push(`${ten} chỉ còn ${ton} sản phẩm — đã giảm số lượng trong giỏ.`)
-    if (doiGia) canhBao.push(`${ten} đổi giá từ ${vnd(i.gia)} thành ${vnd(giaMoi)}.`)
-  }
-  return { dong, coHet: Object.values(dong).some(d => d.trangThai === 'het'), canhBao }
 }

@@ -34,6 +34,13 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
     private final MauSacRepository mauSacRepository;
     private final KichCoRepository kichCoRepository;
 
+    private com.vn.test.bshoes.service.NhatKyThaoTacService nhatKyThaoTacService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setNhatKyThaoTacService(com.vn.test.bshoes.service.NhatKyThaoTacService nhatKyThaoTacService) {
+        this.nhatKyThaoTacService = nhatKyThaoTacService;
+    }
+
     public SanPhamChiTietServiceImpl(SanPhamChiTietRepository repo, SanPhamRepository sanPhamRepository,
                                      MauSacRepository mauSacRepository, KichCoRepository kichCoRepository,
                                      SanPhamAnhRepository sanPhamAnhRepository,
@@ -141,6 +148,37 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         return toDto(repo.save(v));
     }
 
+    /** Số biến thể tối đa trong một lần thêm hàng loạt (vd 10 màu × 10 size). */
+    public static final int HANG_LOAT_TOI_DA = 100;
+
+    /**
+     * UC-AD-93: thêm nhiều biến thể một lúc (ma trận màu × size). Cùng ràng buộc như {@link #create};
+     * một dòng lỗi (trùng màu + size, giá ≤ 0, …) thì cả lô rollback — báo rõ dòng nào lỗi.
+     */
+    @Override
+    @Transactional
+    public List<BienTheDto> createMany(int idSanPham, List<BienTheDto> ds) {
+        if (ds == null || ds.isEmpty()) throw new IllegalArgumentException("Chưa chọn biến thể nào để thêm.");
+        if (ds.size() > HANG_LOAT_TOI_DA) {
+            throw new IllegalArgumentException("Mỗi lần thêm tối đa " + HANG_LOAT_TOI_DA + " biến thể.");
+        }
+        java.util.Set<String> da = new java.util.HashSet<>();
+        for (BienTheDto d : ds) {
+            if (!da.add((d.getMau() + "|" + d.getSize()).toLowerCase())) {
+                throw new IllegalArgumentException("Danh sách có 2 dòng trùng màu " + d.getMau() + " cỡ " + d.getSize() + ".");
+            }
+        }
+        List<BienTheDto> kq = new java.util.ArrayList<>();
+        for (BienTheDto d : ds) {
+            try {
+                kq.add(create(idSanPham, d));
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException("Biến thể " + d.getMau() + " / " + d.getSize() + ": " + e.getMessage(), e);
+            }
+        }
+        return kq;
+    }
+
     /**
      * Mã biến thể: {@code SPCT<id 3 chữ số>-<mã màu>-<mã kích cỡ>}, ví dụ SPCT079-BK-M.
      *
@@ -197,7 +235,16 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
             v.setSoLuongTon(dto.getTon());
         }
         v.setTonToiThieu(tonToiThieuHopLe(dto.getTonToiThieu(), v.getTonToiThieu() == null ? 5 : v.getTonToiThieu()));
-        if (dto.getGia() != null) v.setDonGia(dto.getGia());
+        if (dto.getGia() != null) {
+            if (v.getDonGia() == null || v.getDonGia().compareTo(dto.getGia()) != 0) {
+                if (nhatKyThaoTacService != null) {
+                    String cu = v.getDonGia() != null ? v.getDonGia().toPlainString() + " đ" : "(chưa có)";
+                    String moi = dto.getGia().toPlainString() + " đ";
+                    nhatKyThaoTacService.ghiLog(null, "SUA_GIA", "SAN_PHAM_CHI_TIET", v.getSku(), cu, moi, "Sửa giá biến thể " + (v.getSku() != null ? v.getSku() : "ID " + v.getId()));
+                }
+            }
+            v.setDonGia(dto.getGia());
+        }
         if (dto.getTrangThai() != null) v.setTrangThai(trangThaiHopLe(dto.getTrangThai()));
         // Giá nhập không bắt buộc: form gửi null khi bỏ trống = xóa giá nhập.
         v.setGiaNhap(dto.getGiaNhap());
@@ -270,7 +317,6 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         dto.setTrangThai(v.getTrangThai());
         dto.setNgayDuKienRaMat(toDate(v.getNgayDuKienRaMat()));
         dto.setNgayDuKienCoHang(toDate(v.getNgayDuKienCoHang()));
-        dto.setThoiHanBaoHanh(v.getIdSanPham() != null ? v.getIdSanPham().getThoiHanBaoHanh() : null);
         if (v.getIdSanPham() != null && v.getIdSanPham().getIdThuongHieu() != null) {
             dto.setThuongHieu(v.getIdSanPham().getIdThuongHieu().getTenThuongHieu());
         }

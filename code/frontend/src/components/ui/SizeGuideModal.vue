@@ -64,12 +64,12 @@ const nhapSai = computed(() => chieuDai.value !== '' && goiY.value == null)
 </template>
 
 <style scoped>
-.sg-goi-y { color:#0A6E48; font-size:14px; }
+.sg-goi-y { color:#0B3E8F; font-size:14px; }
 .sg-table th { font-size:12px; color:#6b7280; font-weight:600; }
 .sg-table td { font-size:13px; }
-.sg-table tr.sg-co td { background:#E7F4EF; }
-.sg-table tr.sg-chon td { background:#0B895A; color:#fff; }
+.sg-table tr.sg-co td { background:#E8F0FC; }
+.sg-table tr.sg-chon td { background:#0F52BA; color:#fff; }
 .sg-chip { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; }
-.sg-co-chip { background:#E7F4EF; border:1px solid #b8dccd; }
-.sg-chon-chip { background:#0B895A; }
+.sg-co-chip { background:#E8F0FC; border:1px solid #b8dccd; }
+.sg-chon-chip { background:#0F52BA; }
 </style>

@@ -32,14 +32,20 @@ public final class ScreenPermissions {
             // storefront browsing
             "GET /api/san-pham",
             "GET /api/san-pham-chi-tiet/store",
+            // lưới / gợi ý / tổng quan trang chủ, phân trang ở server (UC-AD-78)
+            "GET /api/cua-hang/",
             "GET /api/san-pham-chi-tiet/available",
             "GET /api/san-pham-chi-tiet/by-product/",
             "GET /api/san-pham-chi-tiet/by-ma/",
             "GET /api/loai-san-pham",
+            // danh mục tỉnh → phường / xã cho ô chọn địa chỉ (UC-AD-40)
+            "GET /api/dvhc",
             // customer cart / orders / pre-order
             "* /api/gio-hang/",
+            // #203: box chat của khách (khách vãng lai xác định bằng khóa trình duyệt giữ)
+            "* /api/chat/khach/",
             "POST /api/dat-truoc",
-            // customer return / warranty requests (xác thực bằng mã HĐ + SĐT)
+            // customer return requests (xác thực bằng mã HĐ + SĐT)
             "* /api/tra-hang/khach/",
             // tra cứu hóa đơn điện tử mô phỏng theo mã (UC-AD-67)
             "GET /api/hoa-don-dien-tu/tra-cuu/"
@@ -54,6 +60,7 @@ public final class ScreenPermissions {
             Map.entry("/api/thong-ke", "dashboard"),
             Map.entry("/api/san-pham-ql", "san-pham"),
             Map.entry("/api/san-pham-chi-tiet", "san-pham"),
+            Map.entry("/api/danh-gia", "san-pham"),       // kiểm duyệt đánh giá (UC-AD-44)
             Map.entry("/api/hoa-don-chi-tiet", "hoa-don"),
             Map.entry("/api/hoa-don", "hoa-don"),
             Map.entry("/api/dat-truoc", "dat-truoc"),
@@ -62,12 +69,19 @@ public final class ScreenPermissions {
             Map.entry("/api/khach-hang", "khach-hang"),
             Map.entry("/api/dia-chi", "khach-hang"),
             Map.entry("/api/lich-su-hoa-don", "lich-su"),
-            Map.entry("/api/bao-hanh", "bao-hanh"),
             Map.entry("/api/phieu-giam-gia", "phieu-giam-gia"),
             Map.entry("/api/chuong-trinh-giam-gia", "phieu-giam-gia"),
+            Map.entry("/api/diem-thuong-ql", "phieu-giam-gia"),   // #221: màn Điểm thưởng (nhóm Khuyến Mãi)
             Map.entry("/api/tra-hang", "tra-hang"),
             Map.entry("/api/phi-ship", "he-thong"),
-            Map.entry("/api/hoa-don-dien-tu", "lich-su")
+            Map.entry("/api/cau-hinh", "he-thong"),       // kênh hỗ trợ khách (UC-AD-61)
+            Map.entry("/api/nhat-ky-thao-tac", "he-thong"),
+            Map.entry("/api/hoa-don-dien-tu", "lich-su"),
+            Map.entry("/api/chat/nv", "chat"),             // #203
+            Map.entry("/api/vong-quay-ql", "phieu-giam-gia"),   // #230: quản lý vòng quay (nhóm Khuyến Mãi)
+            Map.entry("/api/vong-quay-quay", "hoa-don"),        // #230: quay / trao quà tại quầy
+            Map.entry("/api/ca-lam", "lich-lam-viec"),     // #226 / #253: ca mẫu, xếp lịch, chấm công (QL + Admin)
+            Map.entry("/api/ca-ban-hang", "ca-ban-hang")   // #253: ca bán hàng toàn cửa hàng + thu chi (QL + Admin)
     );
 
     /** Mọi mã màn hình đang canh API — để test đối chiếu với HardcodedPermissions.SCREENS. */

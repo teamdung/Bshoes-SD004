@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/** UC-DT-05 — duyệt yêu cầu trả / bảo hành. */
+/** UC-DT-05 — duyệt yêu cầu trả hàng. */
 class PhieuTraHangDuyetTest {
 
     private PhieuTraHangRepository repo;

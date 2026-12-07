@@ -11,37 +11,61 @@ import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * Số liệu cho các trang chính sách ở storefront (UC-AD-48). Trang chính sách đọc đúng các hằng số
- * / cấu hình mà nghiệp vụ đang dùng, nên đổi luật ở code là trang tự đổi theo, không mâu thuẫn.
- * Nằm dưới /api/gio-hang/ nên công khai như phần còn lại của giỏ hàng.
+ * Tham số chính sách cho các trang chính sách ở storefront (UC-AD-48), lấy thẳng từ luật trong
+ * code / CSDL để nội dung trang không mâu thuẫn với nghiệp vụ: bảng phí ship theo vùng, hạn đổi
+ * trả, tỉ lệ cọc đặt trước, số ngày tự hoàn thành đơn. Công khai (nằm dưới /api/gio-hang/).
  */
 @RestController
 public class ChinhSachController {
 
-    public record VungShip(String tenVung, BigDecimal phiShip, BigDecimal mienPhiTu, Integer soNgayGiao) {
+    public record VungShip(String tenVung, String tinhThanh, BigDecimal phiShip, BigDecimal mienPhiTu, Integer soNgayGiao) {
     }
 
-    public record SoLieu(int hanTraHangNgay, long tuHoanThanhNgay, long hanChuyenKhoanGio, BigDecimal tyLeCoc,
-                         List<VungShip> phiShip) {
+    public record ChinhSach(List<VungShip> phiShip, int hanTraHangNgay, int tyLeCocPhanTram,
+                            long soNgayTuHoanThanh, long hanChuyenKhoanPhut,
+                            List<String> thanhToanOnline, List<String> thanhToanTaiQuay,
+                            long giuHangNgay, boolean truPhiShipLoiKhach,     // UC-AD-99: giao thất bại
+                            long hanXacNhanCodGio,                            // #174
+                            BigDecimal cocCodNguong, int cocCodTyLe) {        // #190
     }
 
-    private final PhiShipService phiShipService;
-    private final long tuHoanThanhNgay;
-    private final long hanChuyenKhoanGio;
+    private final PhiShipService phiShip;
+    private final long soNgayTuHoanThanh;
+    private final long hanChuyenKhoanPhut;
+    private final long giuHangNgay;
+    private final boolean truPhiShipLoiKhach;
+    private final long hanXacNhanCodGio;
+    private com.vn.test.bshoes.service.CocCodRules cocCod;
 
-    public ChinhSachController(PhiShipService phiShipService,
-                               @Value("${bshoes.don.tu-hoan-thanh-ngay:7}") long tuHoanThanhNgay,
-                               @Value("${bshoes.don.han-chuyen-khoan-gio:24}") long hanChuyenKhoanGio) {
-        this.phiShipService = phiShipService;
-        this.tuHoanThanhNgay = tuHoanThanhNgay;
-        this.hanChuyenKhoanGio = hanChuyenKhoanGio;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCocCod(com.vn.test.bshoes.service.CocCodRules cocCod) {
+        this.cocCod = cocCod;
+    }
+
+    public ChinhSachController(PhiShipService phiShip,
+                               @Value("${bshoes.don.tu-hoan-thanh-ngay:7}") long soNgayTuHoanThanh,
+                               @Value("${bshoes.don.han-chuyen-khoan-phut:10}") long hanChuyenKhoanPhut,
+                               @Value("${bshoes.don.giu-hang-ngay:7}") long giuHangNgay,
+                               @Value("${bshoes.giao-that-bai.tru-phi-ship-loi-khach:false}") boolean truPhiShipLoiKhach,
+                               @Value("${bshoes.don.han-xac-nhan-cod-gio:48}") long hanXacNhanCodGio) {
+        this.phiShip = phiShip;
+        this.soNgayTuHoanThanh = soNgayTuHoanThanh;
+        this.hanChuyenKhoanPhut = hanChuyenKhoanPhut;
+        this.giuHangNgay = giuHangNgay;
+        this.truPhiShipLoiKhach = truPhiShipLoiKhach;
+        this.hanXacNhanCodGio = hanXacNhanCodGio;
     }
 
     @GetMapping("/api/gio-hang/chinh-sach")
-    public SoLieu soLieu() {
-        List<VungShip> vung = phiShipService.danhSach().stream()
-                .map(v -> new VungShip(v.getTenVung(), v.getPhiShip(), v.getMienPhiTu(), v.getSoNgayGiao()))
+    public ChinhSach chinhSach() {
+        List<VungShip> vung = phiShip.danhSach().stream()
+                .map(v -> new VungShip(v.getTenVung(), v.getTinhThanh(), v.getPhiShip(), v.getMienPhiTu(), v.getSoNgayGiao()))
                 .toList();
-        return new SoLieu(TraHangCodes.HAN_TRA_HANG_NGAY, tuHoanThanhNgay, hanChuyenKhoanGio, DatCocRules.TY_LE, vung);
+        return new ChinhSach(vung, TraHangCodes.HAN_TRA_HANG_NGAY,
+                DatCocRules.TY_LE.movePointRight(2).intValue(), soNgayTuHoanThanh, hanChuyenKhoanPhut,
+                List.of("Thanh toán khi nhận hàng (COD)", "Chuyển khoản ngân hàng (quét mã VietQR)", "VNPay"),
+                List.of("Tiền mặt", "Chuyển khoản (quét mã QR)", "Tiền mặt + chuyển khoản"),   // #157: tại quầy không nhận thẻ
+                giuHangNgay, truPhiShipLoiKhach, hanXacNhanCodGio,
+                cocCod != null ? cocCod.nguong() : null, cocCod != null ? cocCod.tyLe() : 0);
     }
 }

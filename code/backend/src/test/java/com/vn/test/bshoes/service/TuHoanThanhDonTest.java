@@ -84,6 +84,7 @@ class TuHoanThanhDonTest {
         SanPham sp = new SanPham();
         sp.setTenSanPham("Nike Dunk Low Panda");
         SanPhamChiTiet v = new SanPhamChiTiet();
+        v.setSoLuongTon(100);   // #196: lúc đặt kiểm tra đủ tồn (COD không cọc chưa trừ)
         v.setId(7);
         v.setIdSanPham(sp);
         v.setSku("DUNK-42");
@@ -104,13 +105,21 @@ class TuHoanThanhDonTest {
         r.setItems(List.of(it));
         service.datHangOnline(r);
         service.xacNhan(42, null);
+        service.xuLy(42, null, null);
         service.dangGiao(42, null);
     }
 
+    /** Khách đã trả trước đủ (vd. chuyển khoản đã xác nhận): tien_con_thieu = 0. */
+    private void daTraDu() {
+        don.setTongTienDaThanhToan(don.getTongTienPhaiTra());
+        don.setTienConThieu(BigDecimal.ZERO);
+    }
+
     @Test
-    @DisplayName("Đơn Đang giao quá hạn → Hoàn thành, thu COD còn thiếu, lịch sử 'Hệ thống'; khách thấy hạn trả hàng 30 ngày")
+    @DisplayName("#161: đơn đã trả đủ Đang giao quá hạn → Hoàn thành như cũ, không ghi thêm tiền, lịch sử 'Hệ thống'; hạn trả hàng 30 ngày")
     void tuHoanThanh() {
         donDangGiao();
+        daTraDu();
         when(hoaDonRepo.findDangGiaoQuaHan(any())).thenReturn(List.of(don));
         clearInvocations(lichSuRepo);
 
@@ -118,11 +127,7 @@ class TuHoanThanhDonTest {
 
         assertThat(don.getTrangThai()).isEqualTo(HOAN_THANH);
         assertThat(don.getTienConThieu()).isEqualByComparingTo("0");
-        assertThat(tt).singleElement().satisfies(t -> {
-            assertThat(t.getTrangThai()).isEqualTo(ThanhToanHoaDon.THANH_CONG);
-            assertThat(t.getSoTien()).isEqualByComparingTo("1000000");
-            assertThat(t.getNguoiTao()).isEqualTo("Hệ thống");
-        });
+        assertThat(tt).isEmpty();
         ArgumentCaptor<LichSuHoaDon> ls = ArgumentCaptor.forClass(LichSuHoaDon.class);
         verify(lichSuRepo).save(ls.capture());
         assertThat(ls.getValue().getNguoiTao()).isEqualTo("Hệ thống");
@@ -131,6 +136,41 @@ class TuHoanThanhDonTest {
 
         HoaDonDto dto = service.findById(42);
         assertThat(Instant.parse(dto.getHanTraHang())).isEqualTo(don.getNgayCapNhat().plus(Duration.ofDays(30)));
+    }
+
+    @Test
+    @DisplayName("#161: đơn COD còn tiền chưa thu quá hạn → vẫn Đang giao, KHÔNG ghi dòng tiền mặt; lịch sử 'Cần đối soát' ghi 1 lần; vào danh sách cần đối soát")
+    void codChuaThuKhongTuHoanThanh() {
+        donDangGiao();
+        when(hoaDonRepo.findDangGiaoQuaHan(any())).thenReturn(List.of(don));
+        List<LichSuHoaDon> daGhi = new ArrayList<>();
+        when(lichSuRepo.save(any(LichSuHoaDon.class))).thenAnswer(i -> { daGhi.add(i.getArgument(0)); return i.getArgument(0); });
+        when(lichSuRepo.findByHoaDon(anyInt())).thenAnswer(i -> new ArrayList<>(daGhi));
+        daGhi.clear();
+
+        assertThat(service.tuHoanThanhDonDaGiao(Instant.now())).isZero();
+        assertThat(service.tuHoanThanhDonDaGiao(Instant.now())).isZero();     // job chạy lần 2
+
+        assertThat(don.getTrangThai()).isEqualTo(DANG_GIAO);
+        assertThat(don.getTienConThieu()).isEqualByComparingTo("1000000");
+        assertThat(tt).isEmpty();
+        assertThat(daGhi).singleElement().satisfies(l -> {
+            assertThat(l.getGhiChu()).startsWith(HoaDonServiceImpl.CAN_DOI_SOAT);
+            assertThat(l.getTrangThaiCu()).isEqualTo(DANG_GIAO);
+            assertThat(l.getTrangThaiMoi()).isEqualTo(DANG_GIAO);
+            assertThat(l.getNguoiTao()).isEqualTo("Hệ thống");
+        });
+        assertThat(service.canDoiSoat(Instant.now())).singleElement()
+                .satisfies(d -> assertThat(d.getId()).isEqualTo(42));
+    }
+
+    @Test
+    @DisplayName("#161: đơn đã trả đủ không nằm trong danh sách cần đối soát")
+    void daTraDuKhongCanDoiSoat() {
+        donDangGiao();
+        daTraDu();
+        when(hoaDonRepo.findDangGiaoQuaHan(any())).thenReturn(List.of(don));
+        assertThat(service.canDoiSoat(Instant.now())).isEmpty();
     }
 
     @Test

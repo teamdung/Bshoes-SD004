@@ -24,8 +24,9 @@ public class KieuCoGiayServiceImpl implements KieuCoGiayService {
         e.setTenCoGiay(dto.getTen());
         e.setTrangThai(dto.getTrangThai() == null ? Boolean.TRUE : dto.getTrangThai());
         e.setTrangThaiXoa(false);
+        e.setMaCoGiay(MaTuSinh.tam());
         e = repo.save(e);
-        e.setMaCoGiay("KC" + e.getId());
+        e.setMaCoGiay(MaTuSinh.ma("CG", e.getId()));
         return toDto(repo.save(e));
     }
     @Override @Transactional

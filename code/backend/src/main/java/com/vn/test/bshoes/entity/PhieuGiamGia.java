@@ -47,6 +47,15 @@ public class PhieuGiamGia {
     @Column(name = "so_luong")
     private Integer soLuong;
 
+    /** #186: 0 công khai, 1 cá nhân. */
+    @Column(name = "loai_phieu", nullable = false)
+    private Integer loaiPhieu = 0;
+
+    /** #186: mô tả. */
+    @Nationalized
+    @Column(name = "mo_ta", length = 500)
+    private String moTa;
+
     @ColumnDefault("getdate()")
     @Column(name = "thoi_gian_bat_dau")
     private Instant thoiGianBatDau;

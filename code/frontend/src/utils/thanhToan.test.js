@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan, gopTheoHinhThuc, moTaHinhThuc, tongHoanTien, hanConLai, dongChoVnPay, hanTraHangConLai } from './thanhToan'
+import { tachThanhToan, trangThaiThanhToan, vietQrUrl, dongChoXacNhan, gopTheoHinhThuc, moTaHinhThuc, tongHoanTien, hanConLai, dongChoVnPay, hanTraHangConLai, thongBaoDatDon } from './thanhToan'
 
 describe('tachThanhToan — dòng thanh_toan_hoa_don gửi lên server', () => {
   it('tiền mặt ghi đúng số phải trả, không ghi tiền khách đưa (tiền thừa trả lại)', () => {
@@ -120,5 +120,51 @@ describe('hanTraHangConLai (UC-AD-51)', () => {
     expect(hanTraHangConLai({ hanTraHang: '2026-10-29T12:00:00Z' }, now).text).toBe('Còn 1 ngày để yêu cầu trả hàng')
     expect(hanTraHangConLai({ hanTraHang: '2026-10-28T12:00:00Z' }, now)).toMatchObject({ het: true })
     expect(hanTraHangConLai({}, now)).toBeNull()
+  })
+})
+
+describe('UC-AD-68 chuyển khoản: trạng thái + đếm ngược 60 phút', async () => {
+  const { trangThaiChuyenKhoan, demNguoc } = await import('./thanhToan')
+  const ck = (trangThai) => ({ maPhuongThuc: 'BANK', trangThai })
+  it('trạng thái khối QR theo dòng chuyển khoản và trạng thái đơn', () => {
+    expect(trangThaiChuyenKhoan({ trangThaiCode: 0, thanhToans: [ck(0)] })).toBe('cho')
+    expect(trangThaiChuyenKhoan({ trangThaiCode: 0, thanhToans: [ck(1)] })).toBe('da-tra')
+    expect(trangThaiChuyenKhoan({ trangThaiCode: 4, thanhToans: [ck(2)] })).toBe('da-huy')
+    expect(trangThaiChuyenKhoan({ trangThaiCode: 0, thanhToans: [] })).toBeNull()
+    expect(trangThaiChuyenKhoan({ trangThaiCode: 0, thanhToans: [{ maPhuongThuc: 'VNPAY', trangThai: 0 }] })).toBeNull()
+  })
+  it('UC-AD-69: link QR mô phỏng dùng IP LAN thay localhost, giữ cổng; tắt / chưa có thì null', async () => {
+    const { linkQrGiaLap } = await import('./thanhToan')
+    const don = { qrGiaLap: '/thanh-toan-gia-lap/7?k=abc' }
+    const loc = { protocol: 'http:', hostname: 'localhost', port: '5173' }
+    expect(linkQrGiaLap(don, { bat: true, ipLan: '192.168.0.101' }, loc)).toBe('http://192.168.0.101:5173/thanh-toan-gia-lap/7?k=abc')
+    expect(linkQrGiaLap(don, { bat: true, ipLan: '192.168.0.101' }, { protocol: 'http:', hostname: '10.0.0.5', port: '5173' }))
+      .toBe('http://10.0.0.5:5173/thanh-toan-gia-lap/7?k=abc')
+    expect(linkQrGiaLap(don, { bat: false }, loc)).toBeNull()
+    expect(linkQrGiaLap({}, { bat: true }, loc)).toBeNull()
+  })
+  it('đồng hồ mm:ss, hết hạn thì quaHan', () => {
+    const now = Date.parse('2026-11-03T10:00:00Z')
+    expect(demNguoc({ hanThanhToan: '2026-11-03T11:00:00Z' }, now)).toMatchObject({ text: '1:00:00', quaHan: false })
+    expect(demNguoc({ hanThanhToan: '2026-11-03T10:59:30Z' }, now).text).toBe('59:30')
+    expect(demNguoc({ hanThanhToan: '2026-11-03T10:00:05.200Z' }, now).text).toBe('00:06')
+    expect(demNguoc({ hanThanhToan: '2026-11-03T09:59:00Z' }, now)).toMatchObject({ text: '00:00', quaHan: true })
+    expect(demNguoc({}, now)).toBeNull()
+  })
+})
+
+describe('#206 thongBaoDatDon', () => {
+  it('COD không cọc / đơn 0đ: thành công', () => {
+    expect(thongBaoDatDon({ ma: 'HD1', thanhToans: [] })).toEqual({ text: 'Đặt hàng thành công — HD1', tone: 'success' })
+  })
+  it('chuyển khoản / VNPay / cọc COD còn chờ: nhắc thanh toán', () => {
+    for (const ma of ['BANK', 'VNPAY', undefined]) {
+      const r = thongBaoDatDon({ ma: 'HD2', thanhToans: [{ trangThai: 0, maPhuongThuc: ma }] })
+      expect(r.tone).toBe('warning')
+      expect(r.text).toContain('vui lòng thanh toán')
+    }
+  })
+  it('đã nhận tiền: thành công', () => {
+    expect(thongBaoDatDon({ ma: 'HD3', thanhToans: [{ trangThai: 1, maPhuongThuc: 'BANK' }] }).tone).toBe('success')
   })
 })

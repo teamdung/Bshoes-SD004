@@ -32,5 +32,4 @@ public class PosSanPhamDto {
     private Integer trangThai;       // 0 Ngừng bán, 1 Đang bán, 2 Hết hàng, 3 Đặt trước
     private LocalDate ngayDuKienRaMat;
     private LocalDate ngayDuKienCoHang; // storefront hiện cho khách đặt trước
-    private Integer thoiHanBaoHanh;  // số tháng bảo hành của sản phẩm cha
 }

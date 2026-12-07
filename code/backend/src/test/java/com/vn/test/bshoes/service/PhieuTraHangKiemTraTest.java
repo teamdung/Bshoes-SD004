@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/** UC-DT-04 — nhân viên kiểm tra điều kiện trả / bảo hành. */
+/** UC-DT-04 — nhân viên kiểm tra điều kiện trả hàng. */
 class PhieuTraHangKiemTraTest {
 
     private static final LocalDateTime NGAY_MUA = LocalDateTime.of(2026, 1, 10, 9, 0);
@@ -43,19 +43,18 @@ class PhieuTraHangKiemTraTest {
         when(repo.saveAndFlush(any(PhieuTraHang.class))).thenAnswer(inv -> inv.getArgument(0));
         when(reader.findHoaDonById(10)).thenReturn(Optional.of(
                 new HoaDonInfo(10, "HD010", 4, "0911000004", "Phạm D", 3, NGAY_MUA)));
-        // dòng 101: bảo hành 12 tháng, dòng 102: bảo hành 6 tháng
         when(reader.findDong(10)).thenReturn(List.of(
-                new DongHoaDon(101, 5, "UB-41", "Ultraboost", new BigDecimal("3890000"), 1, 1, 12),
-                new DongHoaDon(102, 17, "CON-40", "Converse", new BigDecimal("1590000"), 1, 1, 6)));
-        phieu = phieu(TraHangCodes.LOAI_BAO_HANH, NGAY_MUA.plusMonths(3), 101);
+                new DongHoaDon(101, 5, "UB-41", "Ultraboost", new BigDecimal("3890000"), 1, 1),
+                new DongHoaDon(102, 17, "CON-40", "Converse", new BigDecimal("1590000"), 1, 1)));
+        phieu = phieu(NGAY_MUA.plusDays(10), 101);
     }
 
-    private PhieuTraHang phieu(int loai, LocalDateTime ngayYeuCau, Integer... idHdct) {
+    private PhieuTraHang phieu(LocalDateTime ngayYeuCau, Integer... idHdct) {
         PhieuTraHang p = new PhieuTraHang();
         p.setId(3);
-        p.setMaPhieuTra("BH00003");
+        p.setMaPhieuTra("PT00003");
         p.setIdHoaDon(10);
-        p.setLoaiPhieu(loai);
+        p.setLoaiPhieu(TraHangCodes.LOAI_TRA_HANG);
         p.setNgayYeuCau(ngayYeuCau);
         p.setTrangThai(TraHangCodes.TT_CHO_KIEM_TRA);
         p.setSoTienHoan(BigDecimal.ZERO);
@@ -90,18 +89,11 @@ class PhieuTraHangKiemTraTest {
     }
 
     @Test
-    @DisplayName("bảo hành: một dòng quá hạn (6 tháng) thì cả phiếu không trong hạn")
-    void baoHanhQuaHanMotDong() {
-        phieu(TraHangCodes.LOAI_BAO_HANH, NGAY_MUA.plusMonths(7), 101, 102);
-        assertThat(service.kiemTra(3, dat(true, null), 5, "NV005").getTrongHan()).isFalse();
-    }
-
-    @Test
     @DisplayName("trả hàng: trong hạn nếu khách gửi trong 30 ngày, tính theo ngày yêu cầu")
     void traHangHan30Ngay() {
-        phieu(TraHangCodes.LOAI_TRA_HANG, NGAY_MUA.plusDays(30), 101);
+        phieu(NGAY_MUA.plusDays(30), 101);
         assertThat(service.kiemTra(3, dat(false, null), 5, "NV005").getTrongHan()).isTrue();
-        phieu(TraHangCodes.LOAI_TRA_HANG, NGAY_MUA.plusDays(31), 101);
+        phieu(NGAY_MUA.plusDays(31), 101);
         assertThat(service.kiemTra(3, dat(true, null), 5, "NV005").getTrongHan()).isFalse();
     }
 

@@ -55,6 +55,11 @@ public class NhanVien {
     @Column(name = "dia_chi")
     private String diaChi;
 
+    /** #182: ảnh đại diện. */
+    @Nationalized
+    @Column(name = "anh", length = 500)
+    private String anh;
+
     @Nationalized
     @Column(name = "chuc_vu", length = 50)
     private String chucVu;

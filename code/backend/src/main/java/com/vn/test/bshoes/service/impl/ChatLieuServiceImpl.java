@@ -24,8 +24,9 @@ public class ChatLieuServiceImpl implements ChatLieuService {
         e.setTenChatLieu(dto.getTen());
         e.setTrangThai(dto.getTrangThai() == null ? Boolean.TRUE : dto.getTrangThai());
         e.setTrangThaiXoa(false);
+        e.setMaChatLieu(MaTuSinh.tam());
         e = repo.save(e);
-        e.setMaChatLieu("CL" + e.getId());
+        e.setMaChatLieu(MaTuSinh.ma("CL", e.getId()));
         return toDto(repo.save(e));
     }
     @Override @Transactional

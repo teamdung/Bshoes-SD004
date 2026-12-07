@@ -17,4 +17,5 @@ public class HoaDonChiTietDto {
     private Integer soLuong;
     private BigDecimal donGia;
     private BigDecimal thanhTien;
+    private String anh;                 // #188: ảnh sản phẩm (theo màu) — chỉ có ở API chi tiết một hóa đơn
 }

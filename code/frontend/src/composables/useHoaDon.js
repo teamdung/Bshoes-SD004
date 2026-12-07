@@ -11,8 +11,10 @@ import { useAuth } from './useAuth'
 import { posSanPham, posHinhThuc } from '../mock/data'
 import { dongThanhToanTaoHoaDon } from '../utils/banTaiQuay'
 import { tinhGiamGia } from '../utils/voucher'
-import { gioHangApi } from '../api/gioHang'
-import { phaiTraCoShip, taoBaoGiaShip } from '../utils/phiShip'
+import { phaiTraCoShip } from '../utils/phiShip'
+import { hangSauBaoGia, ghepDiaChi } from '../utils/vanChuyen'
+import { debounce } from '../utils/timKiem'
+import { toiDaDung, kepDiem, tienGiamDiem } from '../utils/diemThuong'
 
 const deep = v => JSON.parse(JSON.stringify(v))
 
@@ -54,6 +56,7 @@ export function useHoaDon() {
     active.value.khachHang = 'Khách lẻ'
     active.value.sdt = ''
     active.value.memberCode = ''
+    active.value.diemSuDung = 0
   }
   function chonHoiVien() { active.value.khachType = 'hoivien' }
   // Real phiếu giảm giá (id + rule) from the server. The mock `posVouchers` values
@@ -99,16 +102,22 @@ export function useHoaDon() {
   function blankInvoice() {
     seqHD++
     return {
-      id: -seqHD, serverId: null, ma: 'HD' + pad(seqHD),
+      // chưa có mã: mã HD thật do server cấp khi thêm sản phẩm đầu tiên (UC-AD-88)
+      id: -seqHD, serverId: null, ma: '',
       nhanVien: user.value?.ten || 'admin', khachHang: 'Khách lẻ',
       khachType: 'vanglai',              // 'hoivien' | 'vanglai' (chip in the inspector)
       idKhachHang: null,
       sdt: '', diaChi: '', trangThai: 'Đang tạo', trangThaiHang: '-',
       ngayTao: new Date().toLocaleDateString('vi-VN'),
-      voucher: 0, hinhThuc: 'Tiền mặt', khachDua: 0, memberCode: '', ghiChu: '',
+      voucher: 0, hinhThuc: 'Tiền mặt', khachDua: '', memberCode: '', ghiChu: '',
+      // UC-AD-90: mã giảm giá đang dùng (đối tượng phiếu) + thu ngân đã tự chọn / bỏ mã chưa (thì thôi tự áp mã tốt nhất)
+      phieu: null, tuChonMa: false,
+      diemSuDung: 0,                      // UC-AD-60: điểm khách dùng cho hóa đơn này
       // UC-AD-32: một bảng "Thanh toán"; tích "Giao hàng tận nơi" thì đơn thành đơn giao
       // (Đã xác nhận, sang màn Đơn giao hàng) và cần người nhận / SĐT / địa chỉ riêng.
       giaoHang: false, nguoiNhan: '', sdtNhan: '',
+      // UC-AD-91: địa chỉ giao theo tỉnh / phường + số nhà, hãng vận chuyển đã chọn
+      maTinh: null, maPhuong: null, tenTinh: '', tenPhuong: '', duongGiao: '', hangVC: null,
       gio: [],
     }
   }
@@ -125,17 +134,14 @@ export function useHoaDon() {
   const selectedLineId = ref(null)
 
   function pad(n) { return String(n).padStart(3, '0') }
-  // Creates a new invoice tab. The local row appears instantly (so the queue never
-  // empties); in the background it persists a real pending hoa_don (trang_thai=0) and
-  // patches in the server id + ma. checkout() reuses that serverId (no duplicate).
+  // Creates a new invoice tab — LOCAL only (UC-AD-87). The server hoa_don is created the
+  // first time a product is added (ensureServerInvoice), so opening the screen, "Đơn mới"
+  // or closing the last tab no longer leaves empty "Chờ xác nhận" invoices behind.
   function createHoaDon() {
     const hd = blankInvoice()
     hoaDons.value.push(hd)
     activeId.value = hd.id
     selectedLineId.value = null
-    hoaDonApi.createEmpty(nvId())
-      .then(inv => { hd.serverId = inv.id; if (inv.ma) hd.ma = inv.ma })
-      .catch(e => console.warn('createEmpty offline — local-only invoice', e))
     return hd
   }
   function switchHoaDon(id) {
@@ -150,6 +156,8 @@ export function useHoaDon() {
     if (inv.serverId && inv.trangThai !== 'Hoàn thành') {
       hoaDonApi.huyHoaDon(inv.serverId).catch(e => console.warn('huy offline', e))
     }
+    // tab trống duy nhất: X không làm gì — đóng rồi mở tab trống khác là vô nghĩa (UC-AD-88)
+    if (hoaDons.value.length === 1 && isPristineLocal(inv)) return
     hoaDons.value.splice(idx, 1)
     if (hoaDons.value.length === 0) { createHoaDon(); return }
     if (activeId.value === id) {
@@ -292,7 +300,10 @@ export function useHoaDon() {
   const gio = computed(() => active.value.gio)
   const selectedLine = computed(() => active.value.gio.find(l => l.id === selectedLineId.value) || null)
 
-  // Ensure the active invoice is persisted (trang_thai=0) so items can attach to it.
+  // Ensure the active invoice is persisted (trang_thai=0) so items can attach to it —
+  // called when the first product is added (UC-AD-87). Offline (no HTTP response) → null,
+  // the cart stays local; the server REFUSING (e.g. too many pending invoices) is thrown
+  // so the cashier sees why instead of silently ringing up unreserved stock.
   async function ensureServerInvoice(inv) {
     if (inv.serverId) return inv.serverId
     try {
@@ -300,7 +311,10 @@ export function useHoaDon() {
       inv.serverId = s.id
       if (s.ma) inv.ma = s.ma
       return s.id
-    } catch (e) { return null }
+    } catch (e) {
+      if (e?.response) throw e
+      return null
+    }
   }
 
   // Rebuild the local cart from a server HoaDonDto, enriching each line with product
@@ -502,15 +516,58 @@ export function useHoaDon() {
   const giamGia = computed(() => {
     const id = Number(active.value.voucher) || 0
     if (id === 0) return 0
-    return tinhGiamGia(tamTinh.value, voucherOptions.value.find(o => o.value === id))
+    return tinhGiamGia(tamTinh.value, active.value.phieu || voucherOptions.value.find(o => o.value === id))
   })
-  // UC-AD-39: đơn giao cộng phí ship server báo giá theo địa chỉ (tạo đơn server tính lại).
-  const baoGiaShip = ref(null)
-  const goiBaoGia = taoBaoGiaShip(gioHangApi.phiShip, v => { baoGiaShip.value = v })
-  watch(() => [active.value?.giaoHang, active.value?.diaChi, tamTinh.value],
-    ([giao, dc, tt]) => goiBaoGia(giao ? dc : '', tt), { immediate: true })
-  const phiShip = computed(() => (active.value?.giaoHang ? Number(baoGiaShip.value?.phiShip) || 0 : 0))
-  const phaiTra = computed(() => phaiTraCoShip(tamTinh.value, giamGia.value, phiShip.value))
+  // UC-AD-91: đơn giao chọn hãng vận chuyển — báo giá các hãng (server mô phỏng GHTK / GHN / Grab /
+  // Ahamove) theo tỉnh / phường, số đôi, giá trị đơn. Server tính lại phí theo hãng khi chốt đơn.
+  const dsHangVC = ref([])
+  const dangBaoGiaVC = ref(false)
+  const loiBaoGiaVC = ref('')
+  let lanBaoGia = 0
+  const goiBaoGiaVC = debounce(async (a, giaTri, soDoi) => {
+    const lan = ++lanBaoGia
+    dangBaoGiaVC.value = true
+    loiBaoGiaVC.value = ''
+    try {
+      const ds = await hoaDonApi.baoGiaVanChuyen({ maTinh: a.maTinh, maPhuong: a.maPhuong, giaTri, soDoi: Math.max(1, soDoi) })
+      if (lan !== lanBaoGia || a !== active.value) return      // phản hồi cũ / đã đổi sang đơn khác
+      dsHangVC.value = ds || []
+      a.hangVC = hangSauBaoGia(dsHangVC.value, a.hangVC)
+    } catch (e) {
+      if (lan !== lanBaoGia) return
+      dsHangVC.value = []
+      loiBaoGiaVC.value = e?.response?.data?.message || 'Không lấy được báo giá vận chuyển.'
+    } finally {
+      if (lan === lanBaoGia) dangBaoGiaVC.value = false
+    }
+  }, 300)
+  watch(() => [active.value?.giaoHang, active.value?.maTinh, active.value?.maPhuong, tamTinh.value, soLuong.value, activeId.value], () => {
+    const a = active.value
+    if (!a?.giaoHang || !a.maTinh || !a.maPhuong) { goiBaoGiaVC.cancel(); lanBaoGia++; dsHangVC.value = []; loiBaoGiaVC.value = ''; return }
+    goiBaoGiaVC(a, tamTinh.value, soLuong.value)
+  }, { immediate: true })
+  const hangVCChon = computed(() => dsHangVC.value.find(h => h.ma === active.value?.hangVC && h.phucVu) || null)
+  // dạng cũ { phiShip, tenVung, ngayGiaoDuKien } cho dòng "Phí vận chuyển"
+  const baoGiaShip = computed(() => (hangVCChon.value
+    ? { phiShip: hangVCChon.value.phi, tenVung: hangVCChon.value.ten, ngayGiaoDuKien: hangVCChon.value.ngayGiaoDuKien }
+    : null))
+  const phiShip = computed(() => (active.value?.giaoHang ? Number(hangVCChon.value?.phi) || 0 : 0))
+  // địa chỉ giao = số nhà, đường + phường + tỉnh (chọn theo danh mục hành chính)
+  watch(() => [active.value?.duongGiao, active.value?.tenPhuong, active.value?.tenTinh], () => {
+    const a = active.value
+    if (a?.giaoHang) a.diaChi = ghepDiaChi(a.duongGiao, a.tenPhuong, a.tenTinh)
+  })
+  // UC-AD-60: điểm của khách đang chọn; dùng tối đa min(điểm có, 50% tiền hàng sau voucher).
+  const diemKhach = ref(null)
+  watch(() => active.value?.idKhachHang, async (id) => {
+    diemKhach.value = null
+    if (!id) return
+    try { diemKhach.value = await hoaDonApi.diemKhach(id) } catch { diemKhach.value = null }
+  }, { immediate: true })
+  const toiDaDiem = computed(() => toiDaDung(Math.max(0, tamTinh.value - giamGia.value), diemKhach.value))
+  const diemDung = computed(() => (active.value?.idKhachHang ? kepDiem(active.value.diemSuDung, toiDaDiem.value) : 0))
+  const tienDiem = computed(() => tienGiamDiem(diemDung.value, diemKhach.value))
+  const phaiTra = computed(() => phaiTraCoShip(tamTinh.value, giamGia.value + tienDiem.value, phiShip.value))
   const tienThua = computed(() => Math.max(0, (Number(active.value.khachDua) || 0) - phaiTra.value))
 
   // ---- queue footer: totals for today ----
@@ -575,10 +632,13 @@ export function useHoaDon() {
         idKhachHang: active.value.idKhachHang || null,
         idNhanVien: nvId(),
         idPhieuGiamGia: voucher > 0 ? voucher : null,
+        diemSuDung: diemDung.value > 0 ? diemDung.value : null,
         // UC-AD-09: mỗi phương thức một dòng thanh_toan_hoa_don (kết hợp = 2 dòng).
         // Đơn giao tiền mặt chỉ ghi phần trả trước; còn lại thu khi giao (UC-AD-32).
         thanhToans: dongThanhToanTaoHoaDon({ giaoHang, hinhThuc: active.value.hinhThuc, phaiTra: phaiTra.value, khachDua: active.value.khachDua }),
         giaoHang,
+        // UC-AD-91: server báo giá lại theo tỉnh / phường + hãng, không nhận số tiền ship từ đây
+        ...(giaoHang ? { maTinh: active.value.maTinh, maPhuong: active.value.maPhuong, hangVanChuyen: active.value.hangVC } : {}),
         ...payment,
       })
       if (paid?.ma) active.value.ma = paid.ma
@@ -609,6 +669,8 @@ export function useHoaDon() {
     bienTheOptions, doiBienThe, locTheoTen, xoaLoc,
     // money
     soLuong, tamTinh, giamGia, phiShip, baoGiaShip, phaiTra, tienThua,
+    dsHangVC, dangBaoGiaVC, loiBaoGiaVC, hangVCChon,
+    diemKhach, toiDaDiem, diemDung, tienDiem,
     // actions
     thanhToan, checkout,
   }

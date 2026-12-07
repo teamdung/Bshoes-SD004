@@ -23,6 +23,8 @@ describe('donCuaToi — mã đơn nhớ trên máy', () => {
 
   it('tách nhiều mã từ ô nhập', () => {
     expect(tachMaDon('HD7, hd9  HD7;HD10')).toEqual(['HD7', 'HD9', 'HD10'])
+    // mã dạng mới có dấu '-' (HD + ngày - giờ phút, trùng phút thêm -2) không bị tách
+    expect(tachMaDon('hd12112026-1126, HD12112026-1126-2')).toEqual(['HD12112026-1126', 'HD12112026-1126-2'])
     expect(tachMaDon('')).toEqual([])
   })
 })

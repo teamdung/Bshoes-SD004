@@ -117,6 +117,32 @@ class KhachHangServiceImplTest {
     }
 
     @Test
+    @DisplayName("Đăng ký: dữ liệu vượt cột hoặc sai luật -> lỗi 400 dễ hiểu, không chạm CSDL (trước đây 500)")
+    void dangKyKiemTraTungTruong() {
+        assertThatThrownBy(() -> service.register(dk("A".repeat(101), null, "0912345678"), "matkhau1"))
+                .hasMessageContaining("tối đa 100");
+        assertThatThrownBy(() -> service.register(dk("Nguyễn 123", null, "0912345678"), "matkhau1"))
+                .hasMessageContaining("chỉ gồm chữ cái");
+        assertThatThrownBy(() -> service.register(dk("An", "a".repeat(95) + "@x.com", null), "matkhau1"))
+                .hasMessageContaining("tối đa 100");
+        assertThatThrownBy(() -> service.register(dk("An", "a..b@gmail.com", null), "matkhau1"))
+                .hasMessage("Email không hợp lệ");
+        assertThatThrownBy(() -> service.register(dk("An", null, "0000000000"), "matkhau1"))
+                .hasMessageContaining("Số điện thoại không hợp lệ");
+        assertThatThrownBy(() -> service.register(dk("An", null, "0912345678"), "      "))
+                .hasMessageContaining("dấu cách");
+        assertThatThrownBy(() -> service.register(dk("An", null, "0912345678"), "x".repeat(73)))
+                .hasMessageContaining("quá dài");
+        KhachHangDto gt = dk("An", null, "0912345678");
+        gt.setGioiTinh("Khác-rất-dài-quá");
+        assertThatThrownBy(() -> service.register(gt, "matkhau1")).hasMessageContaining("Nam hoặc Nữ");
+        verify(repo, never()).save(any());
+
+        service.register(dk("Nguyễn Thị Ánh", "ten.ho+shop@mail.com.vn", "02438123456"), "mậtkhẩu1");
+        assertThat(saved).isNotEmpty();
+    }
+
+    @Test
     @DisplayName("Đăng ký: email rỗng lưu NULL (unique index lọc NULL)")
     void dangKyEmailRongLaNull() {
         service.register(dk("An", "", "0912345678"), "matkhau1");
@@ -151,6 +177,18 @@ class KhachHangServiceImplTest {
         assertThat(service.login("b@gmail.com", "matkhau1")).isNull();
 
         assertThat(service.login(null, "x")).isNull();
+    }
+
+    @Test
+    @DisplayName("UC-AD-84: đăng nhập bằng tên đăng nhập khi không khớp SĐT; có '@' thì không tra tên đăng nhập")
+    void dangNhapTenDangNhap() {
+        KhachHang k = khach(11, "nhathuy@gmail.com", "0911000011", "123456");
+        when(repo.findActiveByTenDangNhap("nhathuy")).thenReturn(k);
+
+        assertThat(service.login(" nhathuy ", "123456").getId()).isEqualTo(11);
+        assertThat(service.login("nhathuy", "sai")).isNull();
+        assertThat(service.login("ai@gmail.com", "123456")).isNull();
+        org.mockito.Mockito.verify(repo, org.mockito.Mockito.never()).findActiveByTenDangNhap("ai@gmail.com");
     }
 
     // ---------- UC-TK-03 hồ sơ ----------

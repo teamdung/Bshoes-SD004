@@ -25,6 +25,21 @@ export function duongDanSanPham(p) {
 }
 
 /**
+ * Đường dẫn danh mục trên cửa hàng (UC-AD-73): /home?danh-muc=tennis-pickleball — chia sẻ được, F5 / Back giữ đúng
+ * danh mục. Không có tên (mục "Tất cả") → /home.
+ */
+export function duongDanDanhMuc(ten) {
+  const s = ten ? taoSlug(ten) : ''
+  return s ? { path: '/home', query: { 'danh-muc': s } } : { path: '/home' }
+}
+
+/** Danh mục ứng với slug trên URL (so theo tên không dấu); không khớp → null. */
+export function timDanhMuc(ds, slug, ten = c => c.name) {
+  if (!slug) return null
+  return (ds || []).find(c => taoSlug(ten(c)) === slug) || null
+}
+
+/**
  * Đọc tham số :id của trang chi tiết: số → { id }; slug kết thúc bằng mã "sp<số>" → { ma: 'SP…' };
  * còn lại → null (không hợp lệ).
  */

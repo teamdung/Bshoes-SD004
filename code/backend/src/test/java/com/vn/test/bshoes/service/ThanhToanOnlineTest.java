@@ -81,6 +81,7 @@ class ThanhToanOnlineTest {
         SanPham sp = new SanPham();
         sp.setTenSanPham("Nike Dunk Low Panda");
         SanPhamChiTiet v = new SanPhamChiTiet();
+        v.setSoLuongTon(100);   // #196: lúc đặt kiểm tra đủ tồn (COD không cọc chưa trừ)
         v.setId(7);
         v.setIdSanPham(sp);
         v.setSku("DUNK-42");
@@ -117,7 +118,8 @@ class ThanhToanOnlineTest {
         assertThat(tt).singleElement().satisfies(t -> {
             assertThat(t.getTrangThai()).isEqualTo(ThanhToanHoaDon.CHO_THANH_TOAN);
             assertThat(t.getSoTien()).isEqualByComparingTo("1000000");
-            assertThat(t.getGhiChu()).contains("HD42");
+            assertThat(don.getMaHoaDon()).matches("HD\\d{8}-\\d{4}(-\\d+)?");
+            assertThat(t.getGhiChu()).contains(don.getMaHoaDon());
         });
         assertThat(don.getTongTienDaThanhToan()).isEqualByComparingTo("0");
     }
@@ -133,7 +135,10 @@ class ThanhToanOnlineTest {
         assertThat(don.getTienConThieu()).isEqualByComparingTo("0");
 
         service.xacNhan(42, null);
+        service.xuLy(42, null, null);
+        service.dangGiao(42, null);
         service.daGiao(42, null);
+        service.hoanThanh(42, null, null);
         assertThat(don.getTrangThai()).isEqualTo(HOAN_THANH);
         assertThat(tt).hasSize(1);
     }
@@ -144,6 +149,8 @@ class ThanhToanOnlineTest {
         datHang("BANK");
         service.thanhToanThatBai(1, null);
         service.xacNhan(42, null);
+        service.xuLy(42, null, null);
+        service.dangGiao(42, null);
         service.daGiao(42, null);
 
         assertThat(tt.get(0).getTrangThai()).isEqualTo(ThanhToanHoaDon.THAT_BAI);

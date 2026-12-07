@@ -21,10 +21,12 @@ public class MauSacServiceImpl implements MauSacService {
     @Override @Transactional
     public AttributeDto create(AttributeDto dto) {
         MauSac e = new MauSac();
-        e.setMaMauSac(dto.getMa());
         e.setTenMauSac(dto.getTen());
         e.setTrangThai(dto.getTrangThai() == null ? Boolean.TRUE : dto.getTrangThai());
         e.setTrangThaiXoa(false);
+        e.setMaMauSac(MaTuSinh.tam());
+        e = repo.save(e);
+        e.setMaMauSac(MaTuSinh.ma("MS", e.getId()));
         return toDto(repo.save(e));
     }
     @Override @Transactional

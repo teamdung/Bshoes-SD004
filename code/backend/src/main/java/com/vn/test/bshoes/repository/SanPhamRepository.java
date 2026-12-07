@@ -13,6 +13,9 @@ public interface SanPhamRepository extends JpaRepository<SanPham, Integer> {
     @Query("select s from SanPham s where s.trangThaiXoa = false or s.trangThaiXoa is null")
     List<SanPham> findActive();
 
+    @Query("select s from SanPham s where s.id in ?1 and (s.trangThaiXoa = false or s.trangThaiXoa is null)")
+    List<SanPham> findActiveByIds(java.util.Collection<Integer> ids);
+
     @Query("select s from SanPham s where s.trangThaiXoa = true")
     List<SanPham> findRecycle();
 

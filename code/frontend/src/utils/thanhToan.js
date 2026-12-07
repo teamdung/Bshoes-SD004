@@ -56,6 +56,18 @@ export function dongChoVnPay(don) {
 }
 
 /**
+ * #206: thông báo ngay sau khi đặt đơn. Đơn còn khoản chuyển khoản / VNPay (kể cả tiền cọc COD) đang chờ thì
+ * chưa phải "đặt hàng thành công" — nhắc thanh toán; còn lại (COD không cọc, đơn 0đ) thì thành công.
+ * @returns {{text: string, tone: 'success'|'warning'}}
+ */
+export function thongBaoDatDon(don) {
+  const cho = (don?.thanhToans || []).some(t => t.trangThai === 0 && ['BANK', 'VNPAY'].includes(t.maPhuongThuc ?? 'BANK'))
+  return cho
+    ? { text: `Đã tạo đơn ${don.ma} — vui lòng thanh toán trước hạn`, tone: 'warning' }
+    : { text: `Đặt hàng thành công — ${don?.ma ?? ''}`, tone: 'success' }
+}
+
+/**
  * Gộp các dòng thanh_toan_hoa_don THÀNH CÔNG theo hình thức (UC-AD-38) — khách trả
  * 2 lần tiền mặt thì cộng vào một dòng "Tiền mặt". Thứ tự theo lần trả đầu tiên.
  * @returns {{phuongThuc: string, soTien: number}[]}
@@ -105,4 +117,39 @@ export function hanTraHangConLai(don, now = Date.now()) {
   const ngay = Math.ceil((han - now) / 86400000)
   if (ngay <= 0) return { het: true, text: 'Đã hết hạn yêu cầu trả hàng' }
   return { het: false, text: `Còn ${ngay} ngày để yêu cầu trả hàng` }
+}
+
+/**
+ * UC-AD-68: trạng thái thanh toán chuyển khoản của đơn online để hiện khối QR.
+ * 'cho' — còn khoản chuyển khoản chờ, đơn chưa hủy; 'da-tra' — cửa hàng đã nhận tiền chuyển khoản;
+ * 'da-huy' — đơn đã hủy mà khoản chuyển khoản không thành; null — đơn không trả bằng chuyển khoản.
+ */
+export function trangThaiChuyenKhoan(don) {
+  const ck = (don?.thanhToans || []).filter(t => (t.maPhuongThuc ?? 'BANK') === 'BANK')
+  if (!ck.length) return null
+  if (ck.some(t => t.trangThai === 1)) return 'da-tra'
+  if (don.trangThaiCode === 4) return 'da-huy'
+  return ck.some(t => t.trangThai === 0) ? 'cho' : null
+}
+
+/**
+ * UC-AD-69: địa chỉ đầy đủ để in vào QR thanh toán mô phỏng. Điện thoại không mở được "localhost"
+ * nên thay bằng IP LAN server báo về (giữ cổng của trang đang mở). Tắt / không có QR → null.
+ */
+export function linkQrGiaLap(don, cauHinh, loc = globalThis.location) {
+  if (!don?.qrGiaLap || !cauHinh?.bat || !loc) return null
+  const laMayNay = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(loc.hostname)
+  const host = laMayNay && cauHinh.ipLan ? cauHinh.ipLan : loc.hostname
+  return `${loc.protocol}//${host}${loc.port ? ':' + loc.port : ''}${don.qrGiaLap}`
+}
+
+/** UC-AD-68: đồng hồ đếm ngược tới hạn thanh toán, dạng "mm:ss" (≥ 1 giờ thì "h:mm:ss"). */
+export function demNguoc(don, now = Date.now()) {
+  const han = don?.hanThanhToan ? Date.parse(don.hanThanhToan) : NaN
+  if (Number.isNaN(han)) return null
+  const ms = Math.max(0, han - now)
+  const giay = Math.ceil(ms / 1000)
+  const h = Math.floor(giay / 3600), m = Math.floor((giay % 3600) / 60), s2 = giay % 60
+  const hai = n => String(n).padStart(2, '0')
+  return { quaHan: ms <= 0, conMs: ms, text: h > 0 ? `${h}:${hai(m)}:${hai(s2)}` : `${hai(m)}:${hai(s2)}` }
 }

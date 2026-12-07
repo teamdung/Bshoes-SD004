@@ -3,15 +3,40 @@
 // `don` là HoaDonDto: chiTiet, tongTienBanDau, tienGiamGia, thanhToans, ...
 import { vnd, ngayGio } from '../../utils/format'
 import { moTaNgayGiao } from '../../utils/phiShip'
+import ThanhToanChuyenKhoan from './ThanhToanChuyenKhoan.vue'
+import GiaoLaiKhach from './GiaoLaiKhach.vue'
+import OtpThanhToanModal from './OtpThanhToanModal.vue'
+import { ref } from 'vue'
+import { dongChoThe } from '../../utils/lienKet'
+import { useCustomerAuth } from '../../composables/useCustomerAuth'
 
-defineProps({ don: { type: Object, required: true } })
+defineProps({
+  don: { type: Object, required: true },
+  taiLai: { type: Function, default: null },   // UC-AD-68: tải lại đơn để khối chuyển khoản tự cập nhật
+})
+const emit = defineEmits(['cap-nhat'])
 
 const TT_THANH_TOAN = { 0: 'Chờ xác nhận', 1: 'Thành công', 2: 'Thất bại', 3: 'Hoàn tiền' }
+// #215: đơn trả bằng ngân hàng / thẻ liên kết còn chờ OTP — thanh toán lại ngay trong chi tiết đơn
+const { isAuthed } = useCustomerAuth()
+const donOtp = ref(null)
 </script>
 
 <template>
   <div class="don-ct">
     <div class="fw-semibold small mb-1">Chi tiết đơn hàng {{ don.ma }}</div>
+    <!-- UC-AD-68: mã QR chuyển khoản lưu trong chi tiết đơn tới khi khách thanh toán / đơn hết hạn -->
+    <ThanhToanChuyenKhoan :don="don" :tai-lai="taiLai" class="mb-2" @cap-nhat="d => emit('cap-nhat', d)" />
+    <div v-if="dongChoThe(don) && don.trangThaiCode === 0" class="alert alert-warning py-2 px-3 small d-flex align-items-center gap-2 flex-wrap mb-2" data-testid="cho-otp">
+      <span class="flex-grow-1"><i class="bi bi-credit-card"></i> Chưa thanh toán {{ vnd(dongChoThe(don).soTien) }} —
+        {{ (dongChoThe(don).ghiChu || '').replace('Chờ xác thực OTP — ', '') }}</span>
+      <span v-if="don.hetHangThanhToan" class="text-danger w-100">{{ don.hetHangThanhToan }}</span>
+      <button v-else-if="isAuthed" type="button" class="btn btn-sm btn-primary" data-testid="thanh-toan-the" @click="donOtp = don">Thanh toán ngay</button>
+      <span v-else class="text-muted">Đăng nhập để thanh toán.</span>
+    </div>
+    <OtpThanhToanModal :don="donOtp" @close="donOtp = null" @xong="d => { donOtp = null; emit('cap-nhat', d) }" />
+    <!-- #163 UC-AD-97: giao không thành công — khách tự cập nhật SĐT / địa chỉ / ngày hẹn -->
+    <GiaoLaiKhach :don="don" @cap-nhat="d => emit('cap-nhat', d)" />
     <table class="table table-sm align-middle mb-2">
       <thead><tr class="small text-muted"><th>Sản phẩm</th><th class="text-end">Đơn giá</th><th class="text-center">SL</th><th class="text-end">Thành tiền</th></tr></thead>
       <tbody>
@@ -38,6 +63,7 @@ const TT_THANH_TOAN = { 0: 'Chờ xác nhận', 1: 'Thành công', 2: 'Thất b�
         <div class="d-flex justify-content-between"><span class="text-muted">Tạm tính</span><span>{{ vnd(don.tongTienBanDau ?? don.tongTien) }}</span></div>
         <div v-if="Number(don.tienGiamGia) > 0" class="d-flex justify-content-between"><span class="text-muted">Giảm giá</span><span class="text-danger">−{{ vnd(don.tienGiamGia) }}</span></div>
         <div v-if="Number(don.phiShip) > 0 || don.ngayGiaoDuKien" class="d-flex justify-content-between"><span class="text-muted">Phí vận chuyển</span><span>{{ vnd(don.phiShip) }}</span></div>
+        <div v-if="Number(don.tienGiamPhiShip) > 0" class="d-flex justify-content-between"><span class="text-muted">Đã giảm phí ship ({{ don.maPhieuFreeship }})</span><span class="text-danger">−{{ vnd(don.tienGiamPhiShip) }}</span></div>
         <div class="d-flex justify-content-between fw-bold"><span>Tổng cộng</span><span class="tong">{{ vnd(don.tongTien) }}</span></div>
         <div v-if="don.tongTienDaThanhToan != null" class="d-flex justify-content-between"><span class="text-muted">Đã thanh toán</span><span>{{ vnd(don.tongTienDaThanhToan) }}</span></div>
         <div v-if="Number(don.tienConThieu) > 0" class="d-flex justify-content-between"><span class="text-muted">Còn phải trả</span><span class="text-warning">{{ vnd(don.tienConThieu) }}</span></div>
@@ -56,5 +82,5 @@ const TT_THANH_TOAN = { 0: 'Chờ xác nhận', 1: 'Thành công', 2: 'Thất b�
 
 <style scoped>
 .don-ct { border-top: 1px dashed #e5e7eb; padding-top: 8px; }
-.tong { color: #0B895A; }
+.tong { color: #0F52BA; }
 </style>

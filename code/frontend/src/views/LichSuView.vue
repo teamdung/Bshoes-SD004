@@ -1,254 +1,267 @@
 <script setup>
-import { ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+// #187: "Quản lý hoá đơn" theo mẫu (menu "Hóa Đơn") — bộ lọc thu gọn (tìm mã / khách / SĐT, loại hóa đơn, từ / đến ngày),
+// tab lọc nhanh theo trạng thái kèm số đơn, bảng có loại hóa đơn + nút xem / in.
+// #188: gộp màn Đơn giao hàng — nút mắt mở trang Chi tiết hóa đơn (/lich-su/:id); chọn nhiều đơn để chuyển bước tiếp
+// / in phiếu giao hàng loạt; cảnh báo + lọc đơn COD cần đối soát; nhãn giao lại / boom / hạn xác nhận / chờ hoàn tiền.
+import { ref, computed, watch, onUnmounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
-import PageHeader from '../components/ui/PageHeader.vue'
 import DemoDataBanner from '../components/ui/DemoDataBanner.vue'
-import SearchBar from '../components/ui/SearchBar.vue'
-import AppSelect from '../components/ui/AppSelect.vue'
-import DataTable from '../components/ui/DataTable.vue'
-import AppButton from '../components/ui/AppButton.vue'
-import AppModal from '../components/ui/AppModal.vue'
-import StatusBadge from '../components/ui/StatusBadge.vue'
-import { useLichSu } from '../composables/useLichSu'
+import PhanTrang from '../components/ui/PhanTrang.vue'
+import { usePhanTrang } from '../composables/usePhanTrang'
+import { useLichSu, moiNhatTruoc } from '../composables/useLichSu'
+import { useDoiSoat } from '../composables/useDoiSoat'
 import { useToast } from '../composables/useToast'
-import { useAuth } from '../composables/useAuth'
 import { hoaDonApi } from '../api/hoaDon'
 import { vnd, ngayGio } from '../utils/format'
-import { printReceipt, printHtml } from '../utils/receipt'
-import { hoaDonDienTuApi } from '../api/hoaDonDienTu'
-import { kiemTraNguoiMua, hoaDonDienTuHtml } from '../utils/hoaDonDienTu'
-import { TT_LABEL, trangThaiTone, thaoTac } from '../utils/hoaDonTrangThai'
-import { gopTheoHinhThuc, moTaHinhThuc, trangThaiThanhToan, tongHoanTien } from '../utils/thanhToan'
+import { stamp } from '../utils/csv'
+import { printHtml, receiptTuHoaDon } from '../utils/receipt'
+import XemTruocHoaDon from '../components/ui/XemTruocHoaDon.vue'
+import { chayHangLoat, moTaKetQua, phieuGiaoHtml } from '../utils/donGiao'
+import { BrowserQRCodeSvgWriter } from '@zxing/browser'
+import { TT, choHoanTien } from '../utils/hoaDonTrangThai'
+import { hanXacNhanCod } from '../utils/giaoHang'
+import { LOAI_HOA_DON, loaiHoaDon, tenKhach, locHoaDon, tabTrangThai, csvHoaDon, buocTiep } from '../utils/hoaDonQl'
 
-const { keyword, trangThai, filtered, load, isDemo } = useLichSu()
+const router = useRouter()
+const { rows, load, isDemo } = useLichSu()
+const { ds: doiSoat, taiLai: taiLaiDoiSoat } = useDoiSoat()
+const idDoiSoat = computed(() => new Set(doiSoat.value.map(d => d.id)))
+taiLaiDoiSoat()
 const { notify } = useToast()
-const { user } = useAuth()
 
-function loi(e, fallback) { notify(e?.response?.data?.message || fallback, 'warning') }
-async function daGiao() {
-  try { await hoaDonApi.daGiao(chon.value.id); notify('Hoàn thành ' + chon.value.ma, 'success'); modalOpen.value = false; await load() }
-  catch (e) { loi(e, 'Chỉ đơn Đã xác nhận / Đang giao mới hoàn thành được') }
+const boLocMo = ref(true)
+const locRong = () => ({ tuKhoa: '', loai: '', tu: '', den: '' })
+const loc = ref(locRong())
+const trangThai = ref('')        // '' | mã trạng thái | 'doi-soat'
+const daLoc = computed(() => moiNhatTruoc(locHoaDon(rows.value, loc.value)))
+const tabs = computed(() => tabTrangThai(daLoc.value))
+const filtered = computed(() => trangThai.value === '' ? daLoc.value
+  : trangThai.value === 'doi-soat' ? daLoc.value.filter(r => idDoiSoat.value.has(r.id))
+  : daLoc.value.filter(r => r.trangThaiCode === trangThai.value))
+const soDong = ref(10)
+const { trang, dong, batDau } = usePhanTrang(filtered, soDong)
+
+function xuatExcel() {
+  if (!filtered.value.length) { notify('Không có hóa đơn nào để xuất', 'warning'); return }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([csvHoaDon(filtered.value)], { type: 'text/csv;charset=utf-8' }))
+  a.download = `hoa-don-${stamp()}.csv`; a.click(); URL.revokeObjectURL(a.href)
 }
-async function traHang() {
-  if (!confirm(`Trả hàng ${chon.value.ma}? Kho sẽ được hoàn lại và hóa đơn chuyển Đã hủy.`)) return
-  try { await hoaDonApi.traHang(chon.value.id, user.value?.id); notify('Đã trả hàng ' + chon.value.ma, 'success'); modalOpen.value = false; await load() }
-  catch (e) { loi(e, 'Chỉ hóa đơn Hoàn thành mới trả hàng được') }
-}
-const tt = (r) => thaoTac(r.trangThaiCode, r.online)
+function datLai() { loc.value = locRong(); trangThai.value = '' }
+const xem = (r) => router.push(`/lich-su/${r.id}`)
 
-const statusOptions = [
-  { value: '', label: '-- Trạng thái --' },
-  ...Object.entries(TT_LABEL).map(([code, label]) => ({ value: Number(code), label })),
-]
-
-const columns = [
-  { key: 'ma', label: 'Mã HĐ' },
-  { key: 'khach', label: 'Khách' },
-  { key: 'nhanVien', label: 'Nhân viên' },
-  { key: 'ngayTao', label: 'Ngày tạo' },
-  { key: 'tongTien', label: 'Tổng tiền', align: 'end' },
-  { key: 'thanhToan', label: 'Thanh toán' },
-  { key: 'trangThai', label: 'Trạng thái' }
-]
-
-// UC-AD-38: khách đã trả qua hình thức nào, bao nhiêu (chỉ dòng thành công); 2 hình thức trở lên = kết hợp.
-const TONE_THANH_TOAN = { 0: 'text-bg-warning', 1: 'text-bg-success', 2: 'text-bg-danger', 3: 'text-bg-secondary' }
-const ketHop = (r) => gopTheoHinhThuc(r?.thanhToans).length > 1
-
-function statusOf(row) {
-  return trangThaiTone(row.trangThaiCode)
-}
-
-const modalOpen = ref(false)
-const chon = ref(null)
-
-function xem(row) {
-  chon.value = row
-  modalOpen.value = true
-  taiHddt(row)
-}
-
-// ---- UC-AD-67: hóa đơn điện tử mô phỏng của hóa đơn đang xem ----
-const hddt = ref(null)
-const hddtForm = ref({ tenDonVi: '', maSoThue: '', diaChi: '', email: '' })
-const hddtLoi = ref('')
-const dangLap = ref(false)
-async function taiHddt(row) {
-  hddt.value = null; hddtLoi.value = ''
-  hddtForm.value = { tenDonVi: '', maSoThue: '', diaChi: '', email: '' }
-  try { const d = await hoaDonDienTuApi.theoHoaDon(row.id); if (chon.value?.id === row.id) hddt.value = d }
-  catch { /* chưa có hoặc không tải được: vẫn cho lập */ }
-}
-async function lapHddt() {
-  hddtLoi.value = kiemTraNguoiMua(hddtForm.value)
-  if (hddtLoi.value) return
-  dangLap.value = true
-  try {
-    hddt.value = await hoaDonDienTuApi.lap(chon.value.id, hddtForm.value)
-    notify(`Đã xuất hóa đơn điện tử (mô phỏng) cho ${chon.value.ma} — mã tra cứu ${hddt.value.maTraCuu}`, 'success')
-  } catch (e) { hddtLoi.value = e?.response?.data?.message || 'Không xuất được hóa đơn điện tử.' }
-  finally { dangLap.value = false }
-}
-const inHddt = () => printHtml(hoaDonDienTuHtml(hddt.value))
-
-// Từ màn bán tại quầy: /lich-su?ma=HD7 mở luôn hóa đơn vừa tạo.
+// Từ màn bán tại quầy: /lich-su?ma=HD7 mở luôn trang chi tiết hóa đơn vừa tạo.
 const maMo = String(useRoute().query.ma || '')
-if (maMo) keyword.value = maMo
+if (maMo) loc.value.tuKhoa = maMo
 let daMoTuLink = false
-watch(filtered, rows => {
+watch(rows, ds => {
   if (!maMo || daMoTuLink) return
-  const row = (rows || []).find(x => x.ma === maMo)
-  if (row) { daMoTuLink = true; xem(row) }
+  const row = (ds || []).find(x => x.ma === maMo)
+  if (row) { daMoTuLink = true; router.replace(`/lich-su/${row.id}`) }
 }, { immediate: true })
 
-// Reprint an already-recorded invoice. Maps the lịch sử row (`chon`) into the
-// normalized receipt shape shared with the POS (see utils/receipt.js). Fields
-// not present on the history payload (voucher amount, subtotal) default sensibly
-// rather than being fabricated. Hình thức in kèm số tiền từng hình thức (UC-AD-38).
-function inHoaDon() {
-  if (!chon.value) return
-  const c = chon.value
-  const items = (c.chiTiet || []).map(d => ({
-    ten: d.ten,
-    soLuong: d.soLuong,
-    donGia: d.donGia,
-    thanhTien: d.thanhTien != null ? d.thanhTien : (d.donGia || 0) * (d.soLuong || 0),
-  }))
-  const giamGia = Number(c.tienGiamGia) || 0
-  const tongTien = Number(c.tongTien) || 0
-  const tamTinh = c.tongTienBanDau != null ? Number(c.tongTienBanDau) : tongTien + giamGia - (Number(c.phiShip) || 0)
-  const ok = printReceipt({
-    ma: c.ma,
-    ngay: ngayGio(c.ngayTao),
-    khach: c.khach || 'Khách lẻ',
-    hinhThuc: moTaHinhThuc(c.thanhToans) || c.phuongThucThanhToan || '',
-    items,
-    tamTinh, giamGia, phiShip: Number(c.phiShip) || 0,
-    phaiTra: tongTien,
-    paid: Number(c.tienConThieu) === 0,
-  })
-  if (!ok) notify('In hoá đơn thất bại — vui lòng thử lại', 'danger')
+// #192: xem trước hóa đơn in nhiệt rồi In / Lưu PDF
+const banIn = ref(null)
+function inHoaDon(c) { banIn.value = receiptTuHoaDon(c) }
+
+// ---- UC-AD-64 (từ màn Đơn giao hàng): chọn nhiều đơn → chuyển bước tiếp / in phiếu giao ----
+const chon = ref(new Set())
+const daChon = computed(() => rows.value.filter(r => chon.value.has(r.id)))
+const tatCaTrangDaChon = computed(() => dong.value.length > 0 && dong.value.every(r => chon.value.has(r.id)))
+function doiChon(r) { const s = new Set(chon.value); s.has(r.id) ? s.delete(r.id) : s.add(r.id); chon.value = s }
+function chonTrang() {
+  const s = new Set(chon.value)
+  if (tatCaTrangDaChon.value) dong.value.forEach(r => s.delete(r.id)); else dong.value.forEach(r => s.add(r.id))
+  chon.value = s
 }
+const dangChay = ref(false)
+const ketQuaLo = ref(null)
+async function chuyenTiepLo() {
+  if (!daChon.value.length || dangChay.value) return
+  dangChay.value = true
+  try {
+    const kq = await chayHangLoat(daChon.value, r => {
+      const b = buocTiep(r)
+      if (!b) throw new Error(`đang ${(r.trangThai || '').toLowerCase()}, không có bước tiếp`)
+      return hoaDonApi[b.api](r.id).then(x => {
+        // #196: thiếu hàng lúc xác nhận — báo trong danh sách lỗi của lô
+        if (x?.trangThaiCode === TT.CHO_KHACH_CHON) throw new Error('không đủ tồn kho, đã báo khách chọn Hủy / Đợi hàng về')
+      })
+    })
+    ketQuaLo.value = { text: moTaKetQua('Chuyển trạng thái', kq), loi: kq.loi.length > 0 }
+    notify(ketQuaLo.value.text, kq.loi.length ? 'warning' : 'success')
+    chon.value = new Set(kq.loi.map(l => rows.value.find(r => r.ma === l.ma)?.id).filter(Boolean))
+    await load(); await taiLaiDoiSoat()
+  } finally { dangChay.value = false }
+}
+async function inPhieuGiao() {
+  if (!daChon.value.length) return
+  const dons = []
+  const kq = await chayHangLoat(daChon.value, async r => dons.push(await hoaDonApi.findById(r.id)))
+  const qr = new BrowserQRCodeSvgWriter()
+  const ok = printHtml(phieuGiaoHtml(dons, ma => qr.write(ma, 96, 96).outerHTML))
+  if (!ok) notify('In phiếu giao thất bại — vui lòng thử lại', 'danger')
+  else notify(moTaKetQua('In phiếu giao', kq), kq.loi.length ? 'warning' : 'success')
+}
+
+// #174: hạn xác nhận đơn COD — cập nhật nhãn "Còn n giờ" mỗi phút
+const bayGio = ref(Date.now())
+const henGio = setInterval(() => { bayGio.value = Date.now() }, 60000)
+onUnmounted(() => clearInterval(henGio))
+const hanCod = (r) => r.trangThaiCode === TT.CHO_XAC_NHAN ? hanXacNhanCod(r.hanXacNhan, bayGio.value) : null
 </script>
 
 <template>
   <AppShell>
-    <DemoDataBanner v-if="isDemo" what="lịch sử hoá đơn" @retry="load" />
-    <PageHeader title="Lịch sử hoá đơn" />
-
-    <div class="d-flex gap-2 mb-3">
-      <SearchBar v-model="keyword" placeholder="Tìm mã HĐ / khách..." />
-      <AppSelect v-model="trangThai" :options="statusOptions" style="max-width: 200px" />
+    <DemoDataBanner v-if="isDemo" what="hoá đơn" @retry="load" />
+    <div class="hd-head">
+      <h5 class="hd-title"><i class="bi bi-receipt"></i> Quản lý hoá đơn</h5>
     </div>
 
-    <DataTable :columns="columns" :rows="filtered">
-      <template #cell-tongTien="{ value }">{{ vnd(value) }}</template>
-      <template #cell-ngayTao="{ value }">{{ ngayGio(value) }}</template>
-      <template #cell-thanhToan="{ row }">
-        <div v-for="g in gopTheoHinhThuc(row.thanhToans)" :key="g.phuongThuc" class="small text-nowrap">
-          {{ g.phuongThuc }}: <b>{{ vnd(g.soTien) }}</b>
+    <div class="card hd-card mb-3">
+      <button type="button" class="hd-loc-head" :aria-expanded="boLocMo" @click="boLocMo = !boLocMo">
+        <span><i class="bi" :class="boLocMo ? 'bi-caret-up-fill' : 'bi-caret-down-fill'"></i> Bộ lọc tìm kiếm</span>
+        <small>Nhấn để thu gọn / mở rộng</small>
+      </button>
+      <div v-show="boLocMo" class="hd-loc">
+        <div class="hd-loc-grid">
+          <div>
+            <label class="form-label" for="hd-tim">Tìm kiếm</label>
+            <input id="hd-tim" class="form-control form-control-sm" v-model="loc.tuKhoa" placeholder="Nhập mã hóa đơn, tên khách hàng, số điện thoại..." data-testid="hd-tim">
+          </div>
+          <div>
+            <label class="form-label" for="hd-loai">Loại hóa đơn</label>
+            <select id="hd-loai" class="form-select form-select-sm" v-model="loc.loai" data-testid="hd-loai">
+              <option value="">Tất cả</option>
+              <option v-for="l in LOAI_HOA_DON" :key="l.value" :value="l.value">{{ l.label }}</option>
+            </select>
+          </div>
+          <div><label class="form-label" for="hd-tu">Từ ngày</label><input id="hd-tu" type="date" class="form-control form-control-sm" v-model="loc.tu" :max="loc.den || undefined" data-testid="hd-tu"></div>
+          <div><label class="form-label" for="hd-den">Đến ngày</label><input id="hd-den" type="date" class="form-control form-control-sm" v-model="loc.den" :min="loc.tu || undefined" data-testid="hd-den"></div>
         </div>
-        <div v-if="tongHoanTien(row.thanhToans)" class="small text-nowrap text-danger">Hoàn tiền: <b>−{{ vnd(tongHoanTien(row.thanhToans)) }}</b></div>
-        <span v-if="!gopTheoHinhThuc(row.thanhToans).length && !tongHoanTien(row.thanhToans)" class="small text-muted">Chưa thanh toán</span>
-        <span v-if="ketHop(row)" class="badge text-bg-info">Kết hợp</span>
-      </template>
-      <template #cell-trangThai="{ row, value }"><StatusBadge :status="statusOf(row)" :label="value" /></template>
-      <template #actions="{ row }">
-        <AppButton size="sm" variant="outline-secondary" @click="xem(row)">Chi tiết</AppButton>
-      </template>
-    </DataTable>
+        <div class="d-flex justify-content-end gap-2 mt-3">
+          <button class="btn btn-sm btn-outline-secondary" @click="datLai" data-testid="hd-dat-lai"><i class="bi bi-arrow-counterclockwise"></i> Đặt lại</button>
+          <button class="btn btn-sm btn-success" @click="xuatExcel" data-testid="hd-excel"><i class="bi bi-file-earmark-excel"></i> Xuất Excel trang HĐ</button>
+        </div>
+      </div>
+    </div>
 
-    <AppModal v-model:open="modalOpen" size="lg" :title="chon ? `Hoá đơn ${chon.ma}` : ''">
-      <template v-if="chon">
-        <p class="mb-2">
-          <b>Khách:</b> {{ chon.khach }} — <b>NV:</b> {{ chon.nhanVien }} — <b>Ngày:</b> {{ ngayGio(chon.ngayTao) }}
-        </p>
-        <table class="table table-sm">
-          <thead>
-            <tr><th>Sản phẩm</th><th class="text-end">SL</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th></tr>
-          </thead>
+    <div v-if="doiSoat.length && trangThai !== 'doi-soat'" class="alert alert-warning py-2 small d-flex align-items-center gap-2" data-testid="canh-bao-doi-soat">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span><b>{{ doiSoat.length }} đơn COD</b> đang giao quá hạn nhưng chưa ghi nhận thu tiền — hệ thống không tự hoàn thành. Gọi khách / đơn vị vận chuyển để đối soát.</span>
+      <button class="btn btn-sm btn-warning ms-auto" @click="trangThai = 'doi-soat'">Xem đơn</button>
+    </div>
+
+    <div class="card hd-card">
+      <div class="hd-ds-head">
+        <h6 class="m-0 fw-bold"><i class="bi bi-list-ul"></i> Danh sách hóa đơn</h6>
+        <small class="text-muted">Lọc nhanh theo trạng thái</small>
+      </div>
+      <div class="hd-tabs" role="tablist" data-testid="hd-tabs">
+        <button v-for="t in tabs" :key="t.value" type="button" role="tab" class="hd-tab" :class="{ on: trangThai === t.value }"
+                :aria-selected="trangThai === t.value" @click="trangThai = t.value">
+          {{ t.label }} <span class="hd-so">{{ t.so }}</span>
+        </button>
+        <button v-if="doiSoat.length" type="button" role="tab" class="hd-tab" :class="{ on: trangThai === 'doi-soat' }" :aria-selected="trangThai === 'doi-soat'"
+                @click="trangThai = 'doi-soat'" data-testid="hd-tab-doi-soat">Cần đối soát <span class="hd-so">{{ doiSoat.length }}</span></button>
+      </div>
+      <div v-if="daChon.length" class="hd-lo" data-testid="hd-lo">
+        <span class="small fw-semibold">Đã chọn {{ daChon.length }} đơn</span>
+        <button class="btn btn-sm btn-primary" :disabled="dangChay" @click="chuyenTiepLo" data-testid="hd-lo-tiep"><i class="bi bi-arrow-right-circle"></i> Chuyển trạng thái tiếp</button>
+        <button class="btn btn-sm btn-outline-secondary" :disabled="dangChay" @click="inPhieuGiao" data-testid="hd-lo-in"><i class="bi bi-printer"></i> In phiếu giao</button>
+        <button class="btn btn-sm btn-link" @click="chon = new Set(); ketQuaLo = null">Bỏ chọn</button>
+      </div>
+      <div v-if="ketQuaLo" class="alert py-1 px-2 small mb-2" :class="ketQuaLo.loi ? 'alert-warning' : 'alert-success'">{{ ketQuaLo.text }}</div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 hd-table" data-testid="hd-bang">
+          <thead><tr>
+            <th><input type="checkbox" class="form-check-input" aria-label="Chọn cả trang" :checked="tatCaTrangDaChon" @change="chonTrang" data-testid="hd-chon-trang"></th>
+            <th>STT</th><th>Mã hóa đơn</th><th>Tên nhân viên</th><th>Khách hàng</th><th>Số điện thoại</th>
+            <th>Loại hóa đơn</th><th>Tổng tiền</th><th>Ngày tạo</th><th>Trạng thái</th><th>Hành động</th>
+          </tr></thead>
           <tbody>
-            <tr v-for="d in chon.chiTiet" :key="d.ten">
-              <td>{{ d.ten }}</td>
-              <td class="text-end">{{ d.soLuong }}</td>
-              <td class="text-end">{{ vnd(d.donGia) }}</td>
-              <td class="text-end">{{ vnd(d.donGia * d.soLuong) }}</td>
+            <tr v-for="(r, i) in dong" :key="r.id">
+              <td><input type="checkbox" class="form-check-input" :aria-label="'Chọn ' + r.ma" :checked="chon.has(r.id)" @change="doiChon(r)" data-testid="hd-chon"></td>
+              <td>{{ batDau + i + 1 }}</td>
+              <td class="fw-semibold">{{ r.ma }}</td>
+              <td>
+                <div>{{ r.nhanVien || '—' }}</div>
+                <small v-if="r.maNhanVien" class="text-muted">{{ r.maNhanVien }}</small>
+              </td>
+              <td>{{ tenKhach(r) }}</td>
+              <td>{{ r.soDienThoai || '—' }}</td>
+              <td><span class="hd-loai" :class="loaiHoaDon(r).value">{{ loaiHoaDon(r).label }}</span></td>
+              <td class="hd-tien">{{ vnd(r.tongTien) }}</td>
+              <td class="text-nowrap">{{ ngayGio(r.ngayTao) }}</td>
+              <td><span class="hd-tt" :class="'tt' + r.trangThaiCode">{{ r.trangThai }}</span>
+                <div class="hd-nhan">
+                  <span v-if="r.trangThaiCode === TT.DANG_GIAO && r.soLanGiaoThatBai" class="do" data-testid="giao-lai">Giao lại lần {{ r.soLanGiaoThatBai + 1 }}</span>
+                  <span v-if="r.trangThaiCode === TT.DANG_GIAO && r.khachDaCapNhat" class="luc" data-testid="khach-cap-nhat">Khách đã cập nhật</span>
+                  <span v-if="idDoiSoat.has(r.id)" class="do">Cần đối soát</span>
+                  <span v-if="choHoanTien(r)" class="do" data-testid="cho-hoan-tien">Chờ hoàn tiền</span>
+                  <span v-if="r.soLanBoom > 0" class="do" data-testid="boom" :title="`Khách / SĐT này đã ${r.soLanBoom} lần không nhận hàng`">Boom {{ r.soLanBoom }}</span>
+                  <span v-if="hanCod(r)" :class="hanCod(r).sapHet ? 'do' : 'vang'" data-testid="han-xac-nhan" :title="`Đơn COD: quá hạn chưa xác nhận hệ thống tự hủy (hạn ${ngayGio(r.hanXacNhan)})`"><i class="bi bi-hourglass-split"></i> {{ hanCod(r).nhan }}</span>
+                </div></td>
+              <td>
+                <div class="d-inline-flex gap-2">
+                  <button class="hd-nut xem" title="Xem chi tiết" @click="xem(r)" data-testid="hd-xem"><i class="bi bi-eye"></i></button>
+                  <button class="hd-nut in" title="In hóa đơn" @click="inHoaDon(r)" data-testid="hd-in"><i class="bi bi-printer"></i></button>
+                </div>
+              </td>
             </tr>
+            <tr v-if="!filtered.length"><td colspan="11" class="text-center text-muted py-4">Không có hóa đơn</td></tr>
           </tbody>
         </table>
-        <div class="text-end fs-5">Tổng: <b style="color: var(--c-primary)">{{ vnd(chon.tongTien) }}</b></div>
-
-        <!-- Thanh toán (UC-AD-38) -->
-        <h6 class="fw-bold mt-3 mb-2">
-          Thanh toán
-          <span v-if="ketHop(chon)" class="badge text-bg-info ms-1">Kết hợp {{ gopTheoHinhThuc(chon.thanhToans).length }} hình thức</span>
-        </h6>
-        <div v-if="gopTheoHinhThuc(chon.thanhToans).length" class="d-flex flex-wrap gap-2 mb-2">
-          <div v-for="g in gopTheoHinhThuc(chon.thanhToans)" :key="g.phuongThuc" class="tt-the">
-            <div class="small text-muted">{{ g.phuongThuc }}</div>
-            <b>{{ vnd(g.soTien) }}</b>
-          </div>
-        </div>
-        <table v-if="(chon.thanhToans || []).length" class="table table-sm mb-2">
-          <thead>
-            <tr class="small"><th>Hình thức</th><th class="text-end">Số tiền</th><th>Trạng thái</th><th>Mã GD</th><th>Thời gian</th></tr>
-          </thead>
-          <tbody>
-            <tr v-for="t in chon.thanhToans" :key="t.id" class="small">
-              <td>{{ t.phuongThuc || t.maPhuongThuc }}<div v-if="t.ghiChu" class="text-muted">{{ t.ghiChu }}</div></td>
-              <td class="text-end">{{ vnd(t.soTien) }}</td>
-              <td><span class="badge" :class="TONE_THANH_TOAN[t.trangThai] || 'text-bg-light'">{{ trangThaiThanhToan(t.trangThai) }}</span></td>
-              <td>{{ t.maGiaoDich || '—' }}</td>
-              <td>{{ t.thoiGian ? ngayGio(t.thoiGian) : '—' }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p v-else class="small text-muted mb-2">Chưa có lần thanh toán nào.</p>
-        <div class="small d-flex flex-column align-items-end">
-          <div v-if="Number(chon.phiShip) > 0" class="phi-ship">Phí vận chuyển: <b>{{ vnd(chon.phiShip) }}</b></div>
-          <div>Phải trả: <b>{{ vnd(chon.tongTien) }}</b></div>
-          <div v-if="chon.tongTienDaThanhToan != null">Đã thanh toán: <b class="text-success">{{ vnd(chon.tongTienDaThanhToan) }}</b></div>
-          <div v-if="tongHoanTien(chon.thanhToans)">Đã hoàn cho khách: <b class="text-danger">−{{ vnd(tongHoanTien(chon.thanhToans)) }}</b></div>
-          <div v-if="Number(chon.tienConThieu) > 0">Còn thiếu: <b class="text-danger">{{ vnd(chon.tienConThieu) }}</b></div>
-        </div>
-
-        <!-- Hóa đơn điện tử mô phỏng (UC-AD-67) -->
-        <div class="hddt-box border-top mt-3 pt-2">
-          <h6 class="fw-bold mb-2">Hóa đơn điện tử <span class="badge text-bg-warning">Mô phỏng</span></h6>
-          <div v-if="hddt" class="small hddt-co">
-            <div>Ký hiệu <b>{{ hddt.kyHieu }}</b> · số <b>{{ String(hddt.soHoaDon).padStart(7, '0') }}</b> · mã tra cứu <b class="ma-tra-cuu">{{ hddt.maTraCuu }}</b></div>
-            <div>{{ hddt.tenDonVi }} · MST {{ hddt.maSoThue }} · {{ hddt.email }} <span class="text-muted">({{ hddt.trangThaiEmail }})</span></div>
-            <div>Tổng thanh toán {{ vnd(hddt.tongThanhToan) }} (thuế GTGT {{ hddt.thueSuat }}%: {{ vnd(hddt.tienThue) }})</div>
-            <div :class="hddt.trangThai === 'Hợp lệ' ? 'text-success' : 'text-danger fw-semibold'">Trạng thái: {{ hddt.trangThai }}</div>
-            <div class="d-flex gap-2 mt-1">
-              <AppButton size="sm" variant="outline-secondary" @click="inHddt">In / Lưu PDF</AppButton>
-              <router-link class="btn btn-sm btn-outline-success" :to="`/hoa-don-dien-tu/${hddt.maTraCuu}`" target="_blank">Trang tra cứu</router-link>
-            </div>
-          </div>
-          <div v-else-if="chon.trangThaiCode === 3" class="hddt-form">
-            <div class="row g-2 small">
-              <div class="col-md-6"><input class="form-control form-control-sm" v-model="hddtForm.tenDonVi" placeholder="Tên đơn vị" aria-label="Tên đơn vị"></div>
-              <div class="col-md-6"><input class="form-control form-control-sm" v-model="hddtForm.maSoThue" placeholder="Mã số thuế" aria-label="Mã số thuế"></div>
-              <div class="col-md-6"><input class="form-control form-control-sm" v-model="hddtForm.diaChi" placeholder="Địa chỉ đơn vị" aria-label="Địa chỉ đơn vị"></div>
-              <div class="col-md-6"><input class="form-control form-control-sm" v-model="hddtForm.email" placeholder="Email nhận hóa đơn" aria-label="Email nhận hóa đơn"></div>
-            </div>
-            <div v-if="hddtLoi" class="text-danger small mt-1">{{ hddtLoi }}</div>
-            <AppButton size="sm" variant="success" class="mt-2" :disabled="dangLap" @click="lapHddt">Xuất hóa đơn điện tử</AppButton>
-          </div>
-          <p v-else class="small text-muted mb-0">Chỉ hóa đơn Hoàn thành mới xuất được hóa đơn điện tử.</p>
-        </div>
-      </template>
-      <template #footer>
-        <AppButton v-if="chon" variant="outline-secondary" @click="inHoaDon">In hóa đơn</AppButton>
-        <AppButton v-if="chon && tt(chon).daGiao" variant="primary" @click="daGiao">Đánh dấu Hoàn thành</AppButton>
-        <AppButton v-if="chon && tt(chon).traHang" variant="outline-danger" @click="traHang">Trả hàng</AppButton>
-        <AppButton variant="secondary" @click="modalOpen = false">Đóng</AppButton>
-      </template>
-    </AppModal>
+      </div>
+      <div class="d-flex align-items-end gap-3 flex-wrap">
+        <PhanTrang class="flex-grow-1" :trang="trang" :so-muc="filtered.length" :moi-trang="soDong" don-vi="hóa đơn" @doi="trang = $event" />
+        <select class="form-select form-select-sm hd-so-dong" v-model.number="soDong" aria-label="Số bản ghi / trang" data-testid="hd-so-dong">
+          <option v-for="s in [10, 15, 20, 50]" :key="s" :value="s">{{ s }} bản ghi / trang</option>
+        </select>
+      </div>
+    </div>
+    <XemTruocHoaDon :receipt="banIn" @dong="banIn = null" />
   </AppShell>
 </template>
 
 <style scoped>
-.tt-the { border: 1px solid var(--c-border); border-radius: var(--radius-sm); padding: 6px 12px; min-width: 140px; background: var(--c-primary-subtle); }
+.hd-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.hd-title { margin: 0; font-weight: 700; color: var(--c-text); }
+.hd-card { padding: 14px 16px; border: 1px solid var(--c-border); }
+.hd-loc-head { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 0; border-radius: 6px; background: #1F2933; color: #fff; padding: 10px 14px; font-weight: 600; font-size: 14px; }
+.hd-loc-head small { font-weight: 400; font-size: 11.5px; opacity: .85; }
+.hd-loc { padding: 14px 4px 0; }
+.hd-loc .form-label { font-size: 13px; margin-bottom: 4px; }
+.hd-loc-grid { display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr; gap: 14px 20px; }
+.hd-ds-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.hd-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.hd-tab { border: 1px solid var(--c-border); background: #fff; color: var(--c-text); border-radius: 999px; padding: 5px 14px; font-size: 13px; font-weight: 500; }
+.hd-tab.on { background: #1F2933; border-color: #1F2933; color: #fff; }
+.hd-so { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #F1F5F9; color: #475569; font-size: 11px; font-weight: 700; }
+.hd-tab.on .hd-so { background: #fff; color: #1F2933; }
+.hd-table thead th { background: #1F2933; color: #fff; font-size: 12.5px; font-weight: 600; text-align: center; white-space: nowrap; padding: 11px 6px; }
+.hd-table tbody td { text-align: center; font-size: 13px; padding: 10px 6px; }
+.hd-tien { color: #DC2626; font-weight: 700; white-space: nowrap; }
+.hd-loai { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; color: #fff; }
+.hd-loai.quay { background: #2563EB; }
+.hd-loai.quay-giao { background: #0891B2; }
+.hd-loai.online { background: #7C3AED; }
+.hd-tt { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; white-space: nowrap; background: #F1F5F9; color: #475569; }
+.hd-tt.tt0, .hd-tt.tt5, .hd-tt.tt7 { background: #FEF3C7; color: #B45309; }
+.hd-tt.tt1, .hd-tt.tt8 { background: #DBEAFE; color: #1D4ED8; }
+.hd-tt.tt9 { background: #D1FAE5; color: #047857; }
+.hd-tt.tt2 { background: #CFFAFE; color: #0E7490; }
+.hd-tt.tt3 { background: #DCFCE7; color: #15803D; }
+.hd-tt.tt4 { background: #FEE2E2; color: #B91C1C; }
+.hd-nut { width: 30px; height: 30px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; }
+.hd-nut.xem { border: 1px solid #F5B301; background: #FFFBEB; color: #B7791F; }
+.hd-nut.in { border: 1px solid #94A3B8; background: #F8FAFC; color: #334155; }
+.hd-lo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; padding: 8px 10px; border-radius: 6px; background: #EFF6FF; }
+.hd-nhan { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-top: 3px; }
+.hd-nhan span { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; white-space: nowrap; }
+.hd-nhan .do { background: #FEE2E2; color: #B91C1C; } .hd-nhan .vang { background: #FEF3C7; color: #B45309; } .hd-nhan .luc { background: #DCFCE7; color: #15803D; }
+.hd-so-dong { width: auto; margin-top: 18px; }
+@media (max-width: 992px) { .hd-loc-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 576px) { .hd-loc-grid { grid-template-columns: 1fr; } }
 </style>

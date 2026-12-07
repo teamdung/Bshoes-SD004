@@ -64,6 +64,7 @@ class DatHangOnlineTest {
         SanPham sp = new SanPham();
         sp.setTenSanPham("Nike Dunk Low Panda");
         SanPhamChiTiet v = new SanPhamChiTiet();
+        v.setSoLuongTon(100);   // #196: lúc đặt kiểm tra đủ tồn (COD không cọc chưa trừ)
         v.setId(7);
         v.setIdSanPham(sp);
         v.setSku("DUNK-PANDA-42");

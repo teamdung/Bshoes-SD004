@@ -11,6 +11,9 @@ public interface SanPhamChiTietService {
     List<BienTheDto> findAvailable();
     BienTheDto findById(int id);
     BienTheDto create(int idSanPham, BienTheDto dto);
+
+    /** UC-AD-93: tạo nhiều biến thể một lúc — cả lô hoặc không gì cả. */
+    List<BienTheDto> createMany(int idSanPham, List<BienTheDto> ds);
     BienTheDto update(int id, BienTheDto dto);
 
     /** Như update; nguoi = nhân viên sửa, ghi vào lịch sử tồn khi tồn bị sửa trực tiếp. */

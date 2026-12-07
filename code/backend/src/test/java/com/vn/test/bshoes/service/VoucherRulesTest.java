@@ -6,7 +6,9 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Guards the apply-time voucher check. Without it, POSTing a raw
@@ -113,5 +115,28 @@ class VoucherRulesTest {
     void tinhGiam_lamTronDong() {
         // 7% của 123.456 = 8.641,92 -> 8.642
         assertEquals(bd(8_642), VoucherRules.tinhGiam(0, bd(7), null, null, bd(123_456)));
+    }
+
+    // ---- UC-AD-54: mã miễn phí vận chuyển (loại 2) ----
+
+    @Test
+    void freeship_khongGiamTienHang() {
+        assertEquals(bd(0), VoucherRules.tinhGiam(2, bd(30_000), null, null, bd(1_000_000)));
+    }
+
+    @Test
+    void freeship_giamToiDaGiaTriVaKhongVuotPhiShip() {
+        assertEquals(bd(30_000), VoucherRules.tinhGiamShip(bd(30_000), bd(300_000), bd(500_000), bd(40_000)));
+        assertEquals(bd(20_000), VoucherRules.tinhGiamShip(bd(30_000), bd(300_000), bd(500_000), bd(20_000)));
+        // giá trị 0 / null = miễn toàn bộ phí ship
+        assertEquals(bd(40_000), VoucherRules.tinhGiamShip(bd(0), null, bd(100_000), bd(40_000)));
+    }
+
+    @Test
+    void freeship_duoiDonToiThieuHoacKhongCoPhiShip_khongGiam() {
+        assertEquals(bd(0), VoucherRules.tinhGiamShip(bd(30_000), bd(300_000), bd(299_999), bd(40_000)));
+        assertEquals(bd(0), VoucherRules.tinhGiamShip(bd(30_000), null, bd(5_000_000), bd(0)));
+        assertTrue(VoucherRules.laFreeship(2));
+        assertFalse(VoucherRules.laFreeship(1));
     }
 }

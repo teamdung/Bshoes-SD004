@@ -31,6 +31,15 @@ public class SanPhamQlController {
     @PostMapping
     public SanPhamDto create(@RequestBody SanPhamDto dto) { return service.create(dto); }
 
+    /** #172: trang Thêm sản phẩm — sản phẩm + biến thể lưu một lần. */
+    public record TaoKemBienThe(SanPhamDto sanPham, List<com.vn.test.bshoes.dto.BienTheDto> bienThe) { }
+
+    @PostMapping("/kem-bien-the")
+    public SanPhamDto createKemBienThe(@RequestBody TaoKemBienThe req) {
+        if (req == null || req.sanPham() == null) throw new IllegalArgumentException("Thiếu thông tin sản phẩm.");
+        return service.createKemBienThe(req.sanPham(), req.bienThe());
+    }
+
     @PutMapping
     public SanPhamDto update(@RequestBody SanPhamDto dto) { return service.update(dto); }
 

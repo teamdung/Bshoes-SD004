@@ -32,7 +32,7 @@ async function save() {
 <template>
   <div v-if="open" class="akh-overlay" @click.self="close">
     <div class="akh-modal">
-      <h5 class="mb-3"><i class="bi bi-person-plus me-2" style="color:#0B895A"></i>Thêm khách hàng</h5>
+      <h5 class="mb-3"><i class="bi bi-person-plus me-2" style="color:#0F52BA"></i>Thêm khách hàng</h5>
       <div class="mb-2"><label class="form-label small mb-1">Tên khách hàng *</label><input class="form-control form-control-sm" v-model="form.ten"></div>
       <div class="row g-2 mb-2">
         <div class="col-7"><label class="form-label small mb-1">SĐT</label><input class="form-control form-control-sm" v-model="form.sdt"></div>
@@ -43,7 +43,7 @@ async function save() {
       <div class="mb-3"><label class="form-label small mb-1">Địa chỉ</label><input class="form-control form-control-sm" v-model="form.diaChi"></div>
       <div class="d-flex gap-2">
         <button class="btn btn-outline-secondary flex-fill" @click="close">Huỷ</button>
-        <button class="btn btn-success flex-fill" :disabled="busy" @click="save">{{ busy ? 'Đang lưu...' : 'Lưu' }}</button>
+        <button class="btn btn-primary flex-fill" :disabled="busy" @click="save">{{ busy ? 'Đang lưu...' : 'Lưu' }}</button>
       </div>
     </div>
   </div>

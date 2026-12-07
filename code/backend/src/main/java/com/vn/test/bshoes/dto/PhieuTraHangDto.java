@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Phiếu trả hàng / bảo hành trả về SPA. Các trường *Text là nhãn tiếng Việt của mã int. */
+/** Phiếu trả hàng trả về SPA. Các trường *Text là nhãn tiếng Việt của mã int. */
 @Data
 public class PhieuTraHangDto {
     private Integer id;
@@ -15,8 +15,6 @@ public class PhieuTraHangDto {
     private String maHoaDon;
     private String tenKhach;
     private String soDienThoai;
-    private Integer loaiPhieu;
-    private String loaiPhieuText;
     private Integer trangThai;
     private String trangThaiText;
     private String ngayYeuCau;
@@ -36,6 +34,10 @@ public class PhieuTraHangDto {
     private String hinhThucXuLyText;
     private BigDecimal soTienHoan;
     private String ngayXuLy;
+    /** UC-AD-52: ngày cửa hàng nhận hàng trả; ảnh / video bằng chứng. */
+    private String ngayNhanHangTra;
+    private List<String> anh = new ArrayList<>();
+    private List<String> video = new ArrayList<>();
     private List<Dong> dong = new ArrayList<>();
 
     @Data

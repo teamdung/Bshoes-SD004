@@ -61,7 +61,7 @@ class KhachTokenTest {
     @Test
     void tokenNhanVienVanVaoDuocManDuocCap() throws Exception {
         String nv = sessions.create(3, "NV3", "Mai", "Nhân viên", HardcodedPermissions.getPermissionsCsv("STAFF"));
-        MockHttpServletRequest req = new MockHttpServletRequest("GET", "/api/bao-hanh");
+        MockHttpServletRequest req = new MockHttpServletRequest("GET", "/api/tra-hang");
         req.addHeader(ApiAuthFilter.TOKEN_HEADER, nv);
         MockHttpServletResponse res = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);

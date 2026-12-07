@@ -24,8 +24,9 @@ public class KieuDayGiayServiceImpl implements KieuDayGiayService {
         e.setTenDayGiay(dto.getTen());
         e.setTrangThai(dto.getTrangThai() == null ? Boolean.TRUE : dto.getTrangThai());
         e.setTrangThaiXoa(false);
+        e.setMaDayGiay(MaTuSinh.tam());
         e = repo.save(e);
-        e.setMaDayGiay("DG" + e.getId());
+        e.setMaDayGiay(MaTuSinh.ma("DG", e.getId()));
         return toDto(repo.save(e));
     }
     @Override @Transactional

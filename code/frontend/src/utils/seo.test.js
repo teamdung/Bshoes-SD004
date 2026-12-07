@@ -36,3 +36,30 @@ describe('thẻ SEO / chia sẻ (UC-AD-63)', () => {
     expect(chenVaoHtml('<head></head>', metaSanPham(sp, 'http://h'))).toContain('<title>Nike Air Force 1 White | BShoes</title>')
   })
 })
+
+describe('metaTrang / meta mọi trang (UC-AD-82)', () => {
+  it('tiêu đề "<trang> | BShoes", og:type website, mô tả mặc định, URL tuyệt đối', async () => {
+    const { metaTrang, danhSachThe, MO_TA_MAC_DINH } = await import('./seo')
+    const m = metaTrang({ tieuDe: 'Giỏ hàng', duongDan: '/gio-hang' }, 'http://h:5173')
+    expect(m).toMatchObject({ title: 'Giỏ hàng | BShoes', description: MO_TA_MAC_DINH, url: 'http://h:5173/gio-hang', robots: '' })
+    const the = danhSachThe(m)
+    expect(the.find(t => t.ten === 'og:type').noiDung).toBe('website')
+    expect(the.some(t => t.ten === 'robots')).toBe(false)
+  })
+  it('trang quản trị → robots noindex; không tiêu đề → tên cửa hàng', async () => {
+    const { metaTrang, danhSachThe } = await import('./seo')
+    expect(danhSachThe(metaTrang({ tieuDe: 'Tổng quan', anTimKiem: true }, 'http://h')).find(t => t.ten === 'robots').noiDung).toBe('noindex, nofollow')
+    expect(metaTrang({}, 'http://h').title).toBe('BShoes')
+  })
+  it('mọi route có tiêu đề', async () => {
+    const { TRANG } = await import('./seo')
+    for (const ten of ['gio-hang', 'dang-nhap', 'hoi-dap', 'dashboard', 'san-pham', 'hoa-don', 'tai-khoan']) expect(TRANG[ten]?.tieuDe).toBeTruthy()
+  })
+  it('chenVaoHtml bỏ meta mặc định (data-seo) của index.html, không để trùng description', async () => {
+    const { chenVaoHtml, metaTrang } = await import('./seo')
+    const html = '<head>\n    <title>Cũ</title>\n    <meta name="description" content="mặc định" data-seo />\n</head>'
+    const kq = chenVaoHtml(html, metaTrang({ tieuDe: 'X' }, 'http://h'))
+    expect(kq.match(/name="description"/g)).toHaveLength(1)
+    expect(kq).not.toContain('mặc định')
+  })
+})

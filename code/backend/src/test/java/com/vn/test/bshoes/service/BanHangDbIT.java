@@ -49,8 +49,9 @@ class BanHangDbIT {
     @Autowired ChuongTrinhGiamGiaService chuongTrinh;
     @Autowired JdbcTemplate jdbc;
 
-    private Integer idHd(String ma) {
-        return jdbc.queryForObject("SELECT id_hoa_don FROM hoa_don WHERE ma_hoa_don = ?", Integer.class, ma);
+    /** Mã hóa đơn sinh theo ngày giờ tạo (MaHoaDon): hóa đơn mẫu HD001…HD005 là id 1…5. */
+    private String maHd(int id) {
+        return jdbc.queryForObject("SELECT ma_hoa_don FROM hoa_don WHERE id_hoa_don = ?", String.class, id);
     }
 
     private BigDecimal cot(String sql, Object... args) {
@@ -62,22 +63,30 @@ class BanHangDbIT {
     @Test
     @DisplayName("UC-AD-10: đơn online HD005 đi đủ vòng, mỗi bước ghi lich_su_hoa_don cũ → mới")
     void vongDoiDonOnline() {
-        int id = idHd("HD005");
+        int id = 5;
         hoaDon.xacNhan(id, NV);
+        hoaDon.xuLy(id, NV, null);
         hoaDon.dangGiao(id, NV);
-        HoaDonDto d = hoaDon.daGiao(id, NV);
+        hoaDon.daGiao(id, NV);
+        HoaDonDto d = hoaDon.hoanThanh(id, NV, "Giao xong, chốt đơn");
 
         assertThat(d.getTrangThaiCode()).isEqualTo(HOAN_THANH);
         List<String> ls = jdbc.queryForList("SELECT CONCAT(trang_thai_cu, '>', trang_thai_moi) FROM lich_su_hoa_don "
                 + "WHERE id_hoa_don = ? AND id_nhan_vien = ? ORDER BY id_lich_su", String.class, id, NV);
-        assertThat(ls).endsWith("0>1", "1>2", "2>3");
+        assertThat(ls).endsWith("0>1", "1>8", "8>2", "2>9", "9>3");
+        // #188: ghi chú nhân viên nhập ở hộp xác nhận thay cho mô tả mặc định
+        assertThat(hoaDon.lichSu(id)).last().satisfies(l -> {
+            assertThat(l.moTa()).isEqualTo("Giao xong, chốt đơn");
+            assertThat(l.trangThai()).isEqualTo("Hoàn thành");
+            assertThat(l.maNhanVien()).isNotBlank();
+        });
     }
 
     @Test
     @DisplayName("UC-AD-10: trả cả hóa đơn HD004 hoàn kho và rút khỏi doanh thu")
     void traHangHoanKho() {
         // HD004 Hoàn thành, chưa có phiếu trả (HD001 đã hoàn đủ qua PT001 nên không còn trong doanh thu, UC-AD-65)
-        int id = idHd("HD004");
+        int id = 4;
         BigDecimal truoc = thongKe.tongQuan().getDoanhThu();
         BigDecimal tien = cot("SELECT tong_tien_phai_tra FROM hoa_don WHERE id_hoa_don = ?", id);
         String ton = "SELECT SUM(s.so_luong_ton) FROM san_pham_chi_tiet s WHERE s.id_san_pham_chi_tiet IN "
@@ -95,7 +104,7 @@ class BanHangDbIT {
     @DisplayName("UC-AD-65: HD001 đã hoàn tiền đủ qua PT001 → không tính vào doanh thu dashboard")
     void donDaTraKhongTinhDoanhThu() {
         BigDecimal gop = cot("SELECT ISNULL(SUM(tong_tien_phai_tra), 0) FROM hoa_don WHERE trang_thai = 3");
-        BigDecimal hd001 = cot("SELECT tong_tien_phai_tra FROM hoa_don WHERE ma_hoa_don = 'HD001'");
+        BigDecimal hd001 = cot("SELECT tong_tien_phai_tra FROM hoa_don WHERE id_hoa_don = 1");
         assertThat(cot("SELECT so_tien_hoan FROM phieu_tra_hang WHERE ma_phieu_tra = 'PT001'")).isEqualByComparingTo(hd001);
         assertThat(thongKe.tongQuan().getDoanhThu()).isEqualByComparingTo(gop.subtract(hd001));
     }
@@ -200,9 +209,9 @@ class BanHangDbIT {
     @DisplayName("UC-MH-02: tra cứu phải có SĐT + mã đơn; sai chủ đơn không xác nhận được")
     void traCuu() {
         assertThat(hoaDon.traCuu("0911000003", List.of())).isEmpty();
-        assertThat(hoaDon.traCuu("0911000003", List.of("hd003"))).extracting(HoaDonDto::getMa).containsExactly("HD003");
-        assertThat(hoaDon.traCuu("0911000003", List.of("HD002"))).isEmpty();
-        assertThatThrownBy(() -> hoaDon.khachNhanHang(idHd("HD003"), "0999999999")).isInstanceOf(IllegalArgumentException.class);
+        assertThat(hoaDon.traCuu("0911000003", List.of(maHd(3).toLowerCase()))).extracting(HoaDonDto::getMa).containsExactly(maHd(3));
+        assertThat(hoaDon.traCuu("0911000003", List.of(maHd(2)))).isEmpty();
+        assertThatThrownBy(() -> hoaDon.khachNhanHang(3, "0999999999")).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

@@ -63,11 +63,6 @@ public class SanPham {
     @Column(name = "mo_ta")
     private String moTa;
 
-    /** Số THÁNG bảo hành, tính từ ngày mua. */
-    @ColumnDefault("12")
-    @Column(name = "thoi_han_bao_hanh", nullable = false)
-    private Integer thoiHanBaoHanh;
-
     @ColumnDefault("getdate()")
     @Column(name = "ngay_tao")
     private Instant ngayTao;

@@ -11,4 +11,5 @@ public interface PhieuGiamGiaService {
     PhieuGiamGiaDto create(PhieuGiamGiaDto dto);
     PhieuGiamGiaDto update(PhieuGiamGiaDto dto);
     void delete(int id);
+    PhieuGiamGiaDto doiTrangThai(int id, boolean bat);
 }

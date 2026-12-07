@@ -4,7 +4,10 @@
 //   trạng thái Đặt trước / tồn 0 -> đặt trước (cùng điều kiện với server, xem utils/bienThe)
 // Nút bám theo BIẾN THỂ đang chọn, không phải theo sản phẩm — cùng một mẫu có thể
 // hết size 42 nhưng còn size 40.
-import StoreFooter from '../components/StoreFooter.vue'
+import BrandLogo from '../components/ui/BrandLogo.vue'
+import { useChinhSach } from '../composables/useChinhSach'
+import { tien, mienPhiThapNhat } from '../utils/chinhSach'
+import StoreFooter from '../components/ui/StoreFooter.vue'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { sanPhamPublicApi } from '../api/sanPham'
@@ -14,14 +17,23 @@ import { phanTramGiam } from '../utils/catalog'
 import { useCart } from '../composables/useCart'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import { useToast } from '../composables/useToast'
+import { useYeuThich } from '../composables/useYeuThich'
+import { yeuThichApi } from '../api/yeuThich'
+import { nhanSoNguoi } from '../utils/yeuThich'
 import ToastHost from '../components/ui/ToastHost.vue'
 import DatTruocModal from '../components/ui/DatTruocModal.vue'
 import AppModal from '../components/ui/AppModal.vue'
 import SizeGuideModal from '../components/ui/SizeGuideModal.vue'
 import { anhTheoMau } from '../utils/anhSanPham'
 import SanPhamCuon from '../components/ui/SanPhamCuon.vue'
+import VoucherStrip from '../components/ui/VoucherStrip.vue'
+import DanhGiaSanPham from '../components/ui/DanhGiaSanPham.vue'
+import SaoDiem from '../components/ui/SaoDiem.vue'
+import { diemVN } from '../utils/danhGia'
 import { themDaXem, docDaXem, ghiDaXem, locDaXem } from '../utils/daXem'
-import { docThamSo, duongDanSanPham } from '../utils/slug'
+import { cuaHangApi } from '../api/cuaHang'
+import { conBanTuServer, ANH_MAC_DINH as PLACEHOLDER } from '../utils/cuaHang'
+import { docThamSo, duongDanSanPham, duongDanDanhMuc } from '../utils/slug'
 import { metaSanPham, apDungMeta } from '../utils/seo'
 import { vnd } from '../utils/format'
 import { kepSoLuong } from '../utils/gioHang'
@@ -30,11 +42,30 @@ import { choPhepDatTruoc, choPhepMua, muaDuocTheo, chonDuocTheo, ngayVN, trangTh
 const route = useRoute()
 const router = useRouter()
 const { soLuong: cartCount, add: addToCart } = useCart()
-const { canDangNhap } = useCustomerAuth()
+const { canDangNhap, isAuthed } = useCustomerAuth()
 const { notify } = useToast()
 
-const PLACEHOLDER = '/images/shoes/img_shoe_10001.png'
 const sp = ref(null)
+
+// ---- yêu thích (UC-AD-56): nút tim + số người yêu thích ----
+const { laThich, batTatThich } = useYeuThich()
+const soNguoiThich = ref(0)
+const tomTatDg = ref(null)     // UC-AD-44: điểm trung bình + số lượt, khối DanhGiaSanPham báo lên
+const daThich = computed(() => laThich(sp.value?.id))
+async function taiSoNguoiThich(id) {
+  try { soNguoiThich.value = await yeuThichApi.soNguoi(id) } catch { soNguoiThich.value = 0 }
+}
+watch(() => sp.value?.id, (id) => { soNguoiThich.value = 0; tomTatDg.value = null; if (id != null) taiSoNguoiThich(id) })
+async function bamTim() {
+  if (!sp.value) return
+  try {
+    const thich = await batTatThich(sp.value.id)
+    notify(thich ? (isAuthed.value ? 'Đã thêm vào Yêu thích' : 'Đã thêm vào Yêu thích — đăng nhập để lưu vào tài khoản') : 'Đã bỏ khỏi Yêu thích', 'success')
+    if (isAuthed.value) taiSoNguoiThich(sp.value.id)
+  } catch {
+    notify('Không lưu được Yêu thích, thử lại sau', 'danger')
+  }
+}
 const dangTai = ref(true)
 const loi = ref('')
 const chon = ref(null)        // biến thể đang chọn
@@ -108,12 +139,6 @@ function nhapQty(e) {
 const conHang = computed(() => choPhepMua(chon.value))
 const duocDatTruoc = computed(() => choPhepDatTruoc(chon.value))
 const ngayCoHang = computed(() => ngayVN(chon.value?.ngayDuKienCoHang))
-// san_pham.thoi_han_bao_hanh (tháng). 0 = không bảo hành; null = dữ liệu cũ chưa có.
-const baoHanh = computed(() => {
-  const t = sp.value?.thoiHanBaoHanh
-  if (t == null) return ''
-  return Number(t) > 0 ? `Bảo hành ${t} tháng` : 'Không bảo hành'
-})
 
 // Xét cùng chiều còn lại đang chọn. Ô chỉ bị gạch khi không mua được VÀ không đặt trước
 // được; ô chỉ nhận đặt trước hiện kiểu riêng để khách vẫn chọn được (UC-AD-33).
@@ -170,16 +195,15 @@ function cartItem() {
     trangThai: chon.value.trangThai,
   }
 }
+// #149: thêm giỏ / mua ngay không cần đăng nhập — khách vãng lai nhập thông tin nhận hàng ở giỏ.
 function themGio() {
   if (!chon.value || !conHang.value) return
-  if (!canDangNhap(router)) return
   const r = addToCart(cartItem(), qty.value)
   notify(r.ok ? `Đã thêm ${qty.value} × "${sp.value.ten}" vào giỏ` : r.message, r.ok ? 'success' : 'warning')
 }
 function muaNgay() {
   if (!chon.value || !conHang.value) return
-  if (!canDangNhap(router)) return
-  const r = addToCart(cartItem(), qty.value)
+  const r = addToCart(cartItem(), qty.value, { tich: true })   // #176: Mua ngay → dòng này tích sẵn
   if (r.ok) router.push('/gio-hang')
   else notify(r.message, 'warning')
 }
@@ -210,16 +234,19 @@ function ghiNhanDaXem() {
 }
 async function loadConBan() {
   try {
-    const ds = await sanPhamPublicApi.findAll()
-    conBan.value = new Map((ds || []).filter(p => p.dangBan && (p.tongTon || 0) > 0)
-      .map(p => [p.id, { ten: p.ten, imageUrl: p.imageUrl, giaTu: p.giaTu, giaDen: p.giaDen, thuongHieu: p.thuongHieu }]))
+    // chỉ tra các mẫu đã xem (server trả mẫu còn bán), không tải cả danh sách sản phẩm (UC-AD-78)
+    const ids = daXemLuu.value.map(x => x.id)
+    conBan.value = ids.length ? conBanTuServer(await cuaHangApi.theoId(ids)) : new Map()
   } catch (e) { conBan.value = null }
 }
 const daXem = computed(() => locDaXem(daXemLuu.value, conBan.value, sp.value?.id ?? null))
 function xoaDaXem() { daXemLuu.value = []; ghiDaXem([]) }
 
 onMounted(() => { load(); loadConBan() })
-onBeforeUnmount(() => apDungMeta(null))   // rời trang chi tiết: tiêu đề / meta về mặc định
+onBeforeUnmount(() => apDungMeta(null))
+// Freeship / đổi trả theo chính sách thật (UC-AD-48)
+const { chinhSach } = useChinhSach()
+const mienPhiShip = computed(() => mienPhiThapNhat(chinhSach.value?.phiShip))   // rời trang chi tiết: tiêu đề / meta về mặc định
 // Đổi sản phẩm thì tải lại — trừ khi chỉ là router.replace sang slug chuẩn của chính sản phẩm đang mở.
 watch(() => route.params.id, moi => {
   if (sp.value && duongDanSanPham(sp.value) === '/san-pham/' + moi) return
@@ -231,9 +258,9 @@ watch(() => route.params.id, moi => {
   <div class="store">
     <ToastHost />
     <header class="shop-head py-3"><div class="container d-flex align-items-center gap-3">
-      <router-link to="/home" class="brand text-nowrap"><i class="bi bi-bag-heart-fill"></i> BShoes</router-link>
+      <router-link to="/home" class="brand text-nowrap"><BrandLogo :size="36" /></router-link>
       <div class="flex-grow-1"></div>
-      <router-link to="/home" class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-left"></i> Tiếp tục mua sắm</router-link>
+      <router-link to="/home" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-left"></i> Tiếp tục mua sắm</router-link>
       <router-link to="/gio-hang" class="icon-btn ms-2">
         <i class="bi bi-cart3"></i><span class="dot" v-if="cartCount">{{ cartCount }}</span>
       </router-link>
@@ -249,8 +276,8 @@ watch(() => route.params.id, moi => {
 
       <div v-else class="sec p-3 p-md-4">
         <nav class="small text-muted mb-3">
-          <router-link to="/home" style="color:#0B895A">Trang chủ</router-link>
-          <span class="mx-1">/</span><span>{{ sp.loaiSP || 'Sản phẩm' }}</span>
+          <router-link to="/home" style="color:#0F52BA">Trang chủ</router-link>
+          <span class="mx-1">/</span><router-link v-if="sp.loaiSP" :to="duongDanDanhMuc(sp.loaiSP)" style="color:#0F52BA">{{ sp.loaiSP }}</router-link><span v-else>Sản phẩm</span>
           <span class="mx-1">/</span><span class="text-dark">{{ sp.ten }}</span>
         </nav>
 
@@ -279,10 +306,20 @@ watch(() => route.params.id, moi => {
           <!-- thông tin -->
           <div>
             <div class="text-muted small">{{ sp.thuongHieu || 'BShoes' }}</div>
-            <h4 class="fw-bold mb-1">{{ sp.ten }}</h4>
-            <div class="d-flex align-items-center gap-2 mb-2">
-              <span class="p-star"><i class="bi bi-star-fill" v-for="s in 5" :key="s"></i></span>
+            <div class="d-flex align-items-start gap-2">
+              <h4 class="fw-bold mb-1 flex-grow-1">{{ sp.ten }}</h4>
+              <button type="button" class="btn-tim" :class="{ on: daThich }" @click="bamTim" :aria-pressed="daThich"
+                      :title="daThich ? 'Bỏ yêu thích' : 'Thêm vào Yêu thích'" :aria-label="daThich ? 'Bỏ yêu thích' : 'Thêm vào Yêu thích'">
+                <i class="bi" :class="daThich ? 'bi-heart-fill' : 'bi-heart'"></i>
+              </button>
+            </div>
+            <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+              <a v-if="tomTatDg && tomTatDg.soLuot" href="#danh-gia" class="dg-tom text-decoration-none">
+                <SaoDiem :diem="tomTatDg.trungBinh" co="12px" /> <span class="small">{{ diemVN(tomTatDg.trungBinh) }} · {{ tomTatDg.soLuot }} đánh giá</span>
+              </a>
+              <span v-else class="small text-muted">Chưa có đánh giá</span>
               <span class="text-muted small">Mã: {{ sp.ma }}</span>
+              <span v-if="soNguoiThich > 0" class="text-muted small so-thich"><i class="bi bi-heart-fill"></i> {{ nhanSoNguoi(soNguoiThich) }}</span>
             </div>
             <div class="price-box mb-3" v-if="!km">{{ vnd(gia) }}</div>
             <div class="mb-3" v-else>
@@ -297,9 +334,7 @@ watch(() => route.params.id, moi => {
             <div class="row g-2 small mb-3">
               <div class="col-6" v-if="sp.chatLieu"><span class="text-muted">Chất liệu:</span> <b>{{ sp.chatLieu }}</b></div>
               <div class="col-6" v-if="sp.kieuDang"><span class="text-muted">Kiểu dáng:</span> <b>{{ sp.kieuDang }}</b></div>
-              <div class="col-6" v-if="sp.loaiSP"><span class="text-muted">Danh mục:</span> <b>{{ sp.loaiSP }}</b></div>
-              <div class="col-6" v-if="sp.thoiHanBaoHanh != null"><span class="text-muted">Bảo hành:</span> <b>{{ Number(sp.thoiHanBaoHanh) > 0 ? `${sp.thoiHanBaoHanh} tháng` : 'Không' }}</b>
-              </div>
+              <div class="col-6" v-if="sp.loaiSP"><span class="text-muted">Danh mục:</span> <router-link :to="duongDanDanhMuc(sp.loaiSP)" class="fw-bold" style="color:#0F52BA">{{ sp.loaiSP }}</router-link></div>
               <div class="col-6"><span class="text-muted">Tồn kho:</span> <b :class="conHang ? 'text-success' : 'text-danger'">{{ ton }}</b>
               </div>
             </div>
@@ -343,10 +378,10 @@ watch(() => route.params.id, moi => {
                 <span class="text-muted small">còn {{ ton }} sản phẩm</span>
               </div>
               <div class="d-flex gap-2">
-                <button class="btn btn-outline-success flex-fill" @click="themGio">
+                <button class="btn btn-outline-primary flex-fill" data-cta @click="themGio">
                   <i class="bi bi-cart-plus"></i> Thêm vào giỏ
                 </button>
-                <button class="btn btn-cart flex-fill" @click="muaNgay">
+                <button class="btn btn-cart flex-fill" data-cta @click="muaNgay">
                   <i class="bi bi-lightning-charge"></i> Mua ngay
                 </button>
               </div>
@@ -361,7 +396,7 @@ watch(() => route.params.id, moi => {
                 Đặt cọc tối thiểu 15% để giữ hàng — trả phần còn lại khi nhận.
                 <div v-if="ngayCoHang" class="mt-1">Dự kiến có hàng: <b>{{ ngayCoHang }}</b></div>
               </div>
-              <button class="btn btn-pre w-100" @click="moDatTruoc">
+              <button class="btn btn-pre w-100" data-cta @click="moDatTruoc">
                 <i class="bi bi-bookmark-star"></i> Đặt trước – cọc 15%
               </button>
             </template>
@@ -369,8 +404,8 @@ watch(() => route.params.id, moi => {
             <div v-else class="alert alert-secondary py-2 small">Màu / size này đã ngừng bán.</div>
 
             <div class="mt-3 pt-3 border-top small text-muted">
-              <div><i class="bi bi-truck" style="color:#0B895A"></i> Freeship đơn từ 500.000₫ · thanh toán khi nhận hàng</div>
-              <div><i class="bi bi-shield-check" style="color:#0B895A"></i> {{ baoHanh || 'Bảo hành theo chính sách cửa hàng' }} · đổi trả 30 ngày</div>
+              <div><i class="bi bi-truck" style="color:#0F52BA"></i> <template v-if="mienPhiShip">Freeship đơn từ {{ tien(mienPhiShip) }} · </template>thanh toán khi nhận hàng · <router-link to="/chinh-sach/van-chuyen" class="cs-link">phí vận chuyển</router-link></div>
+              <div v-if="chinhSach"><i class="bi bi-arrow-repeat" style="color:#0F52BA"></i> <router-link to="/chinh-sach/doi-tra" class="cs-link">Đổi trả {{ chinhSach.hanTraHangNgay }} ngày</router-link></div>
             </div>
           </div>
         </div>
@@ -383,6 +418,8 @@ watch(() => route.params.id, moi => {
 
       <!-- gợi ý (UC-AD-59) -->
       <div v-if="sp" class="d-flex flex-column gap-3 mt-3">
+        <VoucherStrip class="sec p-3 p-md-4" :toi-da="6" />
+        <DanhGiaSanPham class="sec p-3 p-md-4" :id-san-pham="sp.id" @tom-tat="t => tomTatDg = t" />
         <div v-if="goiY.muaCung.length" class="sec p-3 p-md-4"><SanPhamCuon tieu-de="Thường được mua cùng" icon="bi-bag-plus" :ds="goiY.muaCung" /></div>
         <div v-if="goiY.tuongTu.length" class="sec p-3 p-md-4"><SanPhamCuon tieu-de="Sản phẩm tương tự" icon="bi-grid" :ds="goiY.tuongTu" /></div>
         <div v-if="daXem.length" class="sec p-3 p-md-4"><SanPhamCuon tieu-de="Đã xem gần đây" icon="bi-clock-history" :ds="daXem" xoa-duoc @xoa="xoaDaXem" /></div>
@@ -405,44 +442,47 @@ watch(() => route.params.id, moi => {
 </template>
 
 <style scoped>
-.store { background:#f4f6f8; min-height:100vh; }
+.btn-tim { border:1px solid #eef1f4; background:#fff; border-radius:50%; width:40px; height:40px; flex:none; color:#9aa4b2; font-size:20px; line-height:1; }
+.btn-tim:hover, .btn-tim.on { color:#e03131; border-color:#ffc9c9; }
+.so-thich .bi { color:#e03131; }
+.store { background: var(--bg-store); min-height:100vh; }
 /* ô số lượng đã có nút −/+, ẩn mũi tên spinner của trình duyệt */
 .qty-input { -moz-appearance:textfield; }
 .qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
 .store a { text-decoration:none; }
 .shop-head { background:#fff; border-bottom:1px solid #e5e9ef; }
-.brand { color:#0B895A; font-weight:800; font-size:24px; }
+.brand { color:#0F52BA; font-weight:800; font-size:24px; }
 .icon-btn { color:#374151; font-size:20px; position:relative; }
-.icon-btn .dot { position:absolute; top:-4px; right:-8px; background:#0B895A; color:#fff; font-size:10px; border-radius:999px; padding:0 5px; }
-.sec { background:#fff; border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
+.icon-btn .dot { position:absolute; top:-4px; right:-8px; background:#0F52BA; color:#fff; font-size:10px; border-radius:999px; padding:0 5px; }
+.sec { background:rgba(255,255,255,.86); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); border-radius:12px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
 .detail-img { position:relative; background:#f7f9fb; border-radius:12px; aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; }
 .detail-img img { width:86%; height:86%; object-fit:contain; }
 .zoom-btn { border:0; background:none; padding:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; cursor:zoom-in; }
 .nav-anh { position:absolute; top:50%; transform:translateY(-50%); width:36px; height:36px; border-radius:50%; border:1px solid #e5e9ef; background:rgba(255,255,255,.92); color:#374151; display:flex; align-items:center; justify-content:center; }
-.nav-anh:hover { color:#0B895A; border-color:#0B895A; }
+.nav-anh:hover { color:#0F52BA; border-color:#0F52BA; }
 .nav-anh.trai { left:10px; } .nav-anh.phai { right:10px; }
 .dem-anh { position:absolute; bottom:10px; right:12px; background:rgba(0,0,0,.55); color:#fff; font-size:11px; padding:2px 8px; border-radius:999px; }
 .thumbs { display:flex; gap:8px; margin-top:10px; overflow-x:auto; padding-bottom:4px; }
 .thumb { flex:0 0 64px; height:64px; border:2px solid transparent; border-radius:8px; background:#f7f9fb; padding:2px; }
 .thumb img { width:100%; height:100%; object-fit:contain; }
-.thumb.on { border-color:#0B895A; }
-.size-link { color:#0B895A; font-size:12px; text-decoration:none; }
+.thumb.on { border-color:#0F52BA; }
+.size-link { color:#0F52BA; font-size:12px; text-decoration:none; }
+.cs-link { color:inherit; text-decoration:underline dotted; }
 .lightbox { position:relative; display:flex; align-items:center; justify-content:center; background:#f7f9fb; border-radius:10px; min-height:60vh; outline:none; }
 .lightbox img { max-width:100%; max-height:75vh; object-fit:contain; }
 .tag-out { position:absolute; top:12px; left:12px; background:#556; color:#fff; font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; }
-.price-box { color:#0B895A; font-weight:800; font-size:26px; }
+.price-box { color:#0F52BA; font-weight:800; font-size:26px; }
 .price-old { color:#aab; text-decoration:line-through; font-size:16px; }
-.p-star { color:#E8A317; font-size:12px; }
 .lbl { font-size:12px; font-weight:600; color:#6b7280; }
 .opt { border:1px solid #d5dbe2; background:#fff; border-radius:8px; padding:5px 14px; font-size:13px; font-weight:600; color:#374151; cursor:pointer; }
-.opt.on { border-color:#0B895A; background:#E7F4EF; color:#0A6E48; }
+.opt.on { border-color:#0F52BA; background:#E8F0FC; color:#0B3E8F; }
 .opt.out { opacity:.45; text-decoration:line-through; }
-.opt.pre { border-style:dashed; border-color:#0B895A; }
-.opt small { font-weight:500; color:#0B895A; }
+.opt.pre { border-style:dashed; border-color:#0F52BA; }
+.opt small { font-weight:500; color:#0F52BA; }
 .pre-note { background:#FFF4E0; color:#7a5b00; font-size:12.5px; border-radius:8px; padding:8px 10px; }
-.btn-cart { background:#0B895A; color:#fff; border-radius:8px; font-weight:600; }
-.btn-cart:hover { background:#0E9F67; color:#fff; }
-.btn-pre { background:#fff; color:#0B895A; border:1.5px solid #0B895A; border-radius:8px; font-weight:600; }
-.btn-pre:hover { background:#0B895A; color:#fff; }
+.btn-cart { background:#0F52BA; color:#fff; border-radius:8px; font-weight:600; }
+.btn-cart:hover { background:#0C4399; color:#fff; }
+.btn-pre { background:#fff; color:#0F52BA; border:1.5px solid #0F52BA; border-radius:8px; font-weight:600; }
+.btn-pre:hover { background:#0F52BA; color:#fff; }
 @media (max-width: 860px) { .d-grid { grid-template-columns:1fr !important; } }
 </style>
