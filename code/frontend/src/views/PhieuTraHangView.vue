@@ -17,6 +17,7 @@ import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
 import { HINH_THUC, badgeTrangThai, buocTiepTheo, tienHoanDuKien } from '../utils/traHang'
 import { vnd } from '../utils/format'
+import { boDau } from '../utils/diaChiHanhChinh'
 
 const { notify } = useToast()
 
@@ -41,7 +42,17 @@ const columns = [
 
 const tab = ref(null)
 const rows = ref([])
-const { trang, dong, batDau } = usePhanTrang(rows)
+// TC-BH-06-01: ô tìm kiếm (mã phiếu, mã hóa đơn, tên khách, SĐT) — lọc khi bấm "Tìm kiếm" hoặc Enter
+const kwInput = ref('')
+const kw = ref('')
+const loc = computed(() => {
+  const k = boDau(kw.value.trim())
+  if (!k) return rows.value
+  return rows.value.filter(r => [r.ma, r.maHoaDon, r.tenKhach, r.soDienThoai].some(v => boDau(v).includes(k)))
+})
+function timKiem() { kw.value = kwInput.value }
+function xoaTim() { kwInput.value = ''; kw.value = '' }
+const { trang, dong, batDau } = usePhanTrang(loc)
 const dangTai = ref(false)
 
 async function load() {
@@ -187,6 +198,12 @@ onMounted(load)
     </template>
 
     <template v-else>
+    <div class="d-flex flex-wrap gap-2 mb-2" style="max-width: 520px">
+      <input v-model="kwInput" class="form-control form-control-sm flex-grow-1" placeholder="Mã phiếu, mã hóa đơn, tên khách, SĐT…"
+             data-enter-rieng @keyup.enter="timKiem" data-testid="pth-tim">
+      <AppButton size="sm" icon="search" @click="timKiem" data-testid="pth-nut-tim">Tìm kiếm</AppButton>
+      <AppButton v-if="kw" size="sm" variant="outline-secondary" @click="xoaTim">Xóa lọc</AppButton>
+    </div>
     <div class="d-flex flex-wrap gap-1 mb-3">
       <button v-for="t in TABS" :key="String(t.key)" class="btn btn-sm"
               :class="tab === t.key ? 'btn-primary' : 'btn-outline-secondary'" @click="chonTab(t.key)">{{ t.label }}</button>
@@ -202,7 +219,7 @@ onMounted(load)
         </AppButton>
       </template>
     </DataTable>
-    <PhanTrang :trang="trang" :so-muc="rows.length" :moi-trang="15" don-vi="phiếu" @doi="trang = $event" />
+    <PhanTrang :trang="trang" :so-muc="loc.length" :moi-trang="15" don-vi="phiếu" @doi="trang = $event" />
     </template>
 
     <AppModal v-model:open="modalOpen" :title="chon ? `Phiếu ${chon.ma}` : ''">

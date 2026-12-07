@@ -38,5 +38,6 @@ public class XuatSuServiceImpl implements XuatSuService {
         if (dto.getTrangThai() != null) e.setTrangThai(dto.getTrangThai());
         return toDto(repo.save(e));
     }
-    @Override @Transactional public void delete(int id) { repo.deleteById(id); }
+    // flush ngay để lỗi ràng buộc (đang được biến thể dùng) nổ trong hàm → 400 rõ ràng, không 500 lúc commit (TC-TT-01-02)
+    @Override @Transactional public void delete(int id) { repo.deleteById(id); repo.flush(); }
 }

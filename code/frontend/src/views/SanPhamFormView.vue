@@ -120,7 +120,8 @@ const thuVienMo = ref(false)
 const anhChon = ref('')
 const fileAnh = ref(null)
 function chonThuVien(mau) { anhMau.value = mau; anhChon.value = anhCuaMau(form.value.anh, mau); thuVienMo.value = true }
-watch(anhChon, url => { if (thuVienMo.value && anhMau.value && url) form.value.anh = ganAnhMau(form.value.anh, anhMau.value, url) })
+// TC-SP-07-01: gán ngay khi bấm "Chọn ảnh" (watch chạy sau khi hộp đã đóng nên trước đây bị bỏ qua)
+function nhanAnhThuVien(url) { anhChon.value = url; if (anhMau.value && url) form.value.anh = ganAnhMau(form.value.anh, anhMau.value, url) }
 function taiTuMay(mau) { anhMau.value = mau; fileAnh.value?.click() }
 async function taiFile(ev) {
   const f = ev.target.files?.[0]; ev.target.value = ''
@@ -319,7 +320,7 @@ function xemBienThe() { router.push({ path: '/san-pham', query: { tab: 'chitiet'
       </template>
     </AppModal>
 
-    <ImagePicker v-model:open="thuVienMo" v-model="anhChon" />
+    <ImagePicker v-model:open="thuVienMo" :model-value="anhChon" @update:model-value="nhanAnhThuVien" />
   </AppShell>
 </template>
 
