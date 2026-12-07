@@ -16,6 +16,7 @@ import java.util.List;
  * OPENAI_API_KEY rồi chạy nhánh main. Lỗi (vd tài khoản CSDL không có quyền tạo bảng) chỉ ghi log, backend vẫn chạy.
  */
 @Component
+@org.springframework.core.annotation.Order(10)   // sau NangCapCsdl (#262)
 public class ThuGiayKhoiTao implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(ThuGiayKhoiTao.class);
