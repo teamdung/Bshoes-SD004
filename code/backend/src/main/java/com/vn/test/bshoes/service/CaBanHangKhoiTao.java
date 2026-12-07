@@ -17,6 +17,7 @@ import java.util.List;
  * Có rồi thì bỏ qua. Lỗi chỉ ghi log, backend vẫn chạy.
  */
 @Component
+@org.springframework.core.annotation.Order(10)   // sau NangCapCsdl (#262)
 public class CaBanHangKhoiTao implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(CaBanHangKhoiTao.class);
