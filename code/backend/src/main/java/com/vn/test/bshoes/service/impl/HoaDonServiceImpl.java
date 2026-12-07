@@ -620,6 +620,10 @@ public class HoaDonServiceImpl implements HoaDonService {
 
         // Chương trình giảm giá (UC-AD-25): chốt đơn mới trừ suất. Hết suất thì dừng cả giao dịch.
         giuSuatKhuyenMai(lines);
+        // #256: giữ suất / trừ lượt voucher là UPDATE clearAutomatically → h đã bị tách khỏi phiên, nhân viên
+        // của hóa đơn còn là proxy chưa nạp (request không gửi idNhanVien) → staffName() lỗi no session.
+        // save() (merge) trả về bản đang được quản lý, giống chuyenTrangThai().
+        h = hoaDonRepository.save(h);
 
         // Thanh toán nhiều dòng (UC-AD-09): mỗi phương thức là một dòng thanh_toan_hoa_don.
         List<ThanhToanDong> dongs = dongThanhToan(req, phaiTra);
