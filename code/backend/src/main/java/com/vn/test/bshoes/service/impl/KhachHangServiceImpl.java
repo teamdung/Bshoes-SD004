@@ -260,12 +260,27 @@ public class KhachHangServiceImpl implements KhachHangService {
     public KhachHangDto login(String username, String password) {
         String u = clean(username);
         if (u == null || password == null) return null;
-        // Có "@" → email; không thì số điện thoại, không khớp số nào thì thử tên đăng nhập (UC-AD-84).
-        KhachHang e = u.contains("@") ? repo.findActiveByEmail(u) : repo.findActiveBySoDienThoai(u);
-        if (e == null && !u.contains("@")) e = repo.findActiveByTenDangNhap(u);
+        KhachHang e = timTaiKhoan(u);
         if (e == null || Boolean.FALSE.equals(e.getTrangThai())) return null;
         if (!PasswordHasher.matches(password, e.getMatKhau())) return null;
         return toDto(e);
+    }
+
+    /** Có "@" → email; không thì số điện thoại, không khớp số nào thì thử tên đăng nhập (UC-AD-84). */
+    private KhachHang timTaiKhoan(String u) {
+        KhachHang e = u.contains("@") ? repo.findActiveByEmail(u) : repo.findActiveBySoDienThoai(u);
+        if (e == null && !u.contains("@")) e = repo.findActiveByTenDangNhap(u);
+        return e;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public com.vn.test.bshoes.service.TrangThaiTaiKhoan trangThaiTaiKhoan(String username) {
+        String u = clean(username);
+        KhachHang e = u == null ? null : timTaiKhoan(u);
+        if (e == null) return com.vn.test.bshoes.service.TrangThaiTaiKhoan.KHONG_TON_TAI;
+        return Boolean.FALSE.equals(e.getTrangThai()) ? com.vn.test.bshoes.service.TrangThaiTaiKhoan.DA_TAT
+                : com.vn.test.bshoes.service.TrangThaiTaiKhoan.HOAT_DONG;
     }
 
     @Override

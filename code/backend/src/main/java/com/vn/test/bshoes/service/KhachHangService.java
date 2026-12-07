@@ -21,6 +21,9 @@ public interface KhachHangService {
     KhachHangDto register(KhachHangDto dto, String password);
     /** Đăng nhập bằng email hoặc SĐT; null khi sai, đã xóa hoặc bị khóa. */
     KhachHangDto login(String username, String password);
+
+    /** Tài khoản khách (email / SĐT / tên đăng nhập) có / đã tắt / hoạt động. */
+    TrangThaiTaiKhoan trangThaiTaiKhoan(String username);
     /** Khách tự sửa hồ sơ: chỉ ten, gioi_tinh, so_dien_thoai, email. */
     KhachHangDto updateProfile(int idKhachHang, KhachHangDto dto);
     /** Đổi mật khẩu; tài khoản chưa có mật khẩu (tạo bằng Google) thì đặt mới, không cần mật khẩu cũ. */
