@@ -45,7 +45,11 @@ public class KhachHangController {
     public List<KhachHangDto> findAll() { return service.findAll(); }
 
     @GetMapping("/{id}")
-    public KhachHangDto findById(@PathVariable int id) { return service.findById(id); }
+    public KhachHangDto findById(@PathVariable int id) {
+        KhachHangDto d = service.findById(id);  // #261: không có → 404 JSON
+        if (d == null) throw new java.util.NoSuchElementException("Không tìm thấy khách hàng id " + id + ".");
+        return d;
+    }
 
     // ApiAuthFilter đã gắn phiên nhân viên vào request; mã NV ghi vào nguoi_tao_ma / nguoi_cap_nhat.
     @PostMapping

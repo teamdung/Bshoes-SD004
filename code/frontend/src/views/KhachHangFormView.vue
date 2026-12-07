@@ -46,7 +46,10 @@ async function tai() {
     if (!k) { notify('Không tìm thấy khách hàng', 'warning'); router.push('/khach-hang'); return }
     form.value = { ...rong(), ...k, ngaySinh: k.ngaySinh || '', gioiTinh: k.gioiTinh || '' }
     await taiDiaChi()
-  } catch (e) { notify(crudErrorMessage(e), 'warning') }
+  } catch (e) {
+    notify(crudErrorMessage(e), 'warning')
+    if (e?.response?.status === 404) router.push('/khach-hang')   // #261: id không có → API trả 404
+  }
 }
 watch(() => route.fullPath, tai, { immediate: true })
 
