@@ -40,14 +40,16 @@ public class SanPhamController {
     @GetMapping("/{id}")
     public ResponseEntity<SanPhamDto> findById(@PathVariable int id) {
         SanPhamDto dto = service.findById(id);
-        return dto == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(dto);
+        if (dto == null) throw new KhongTimThayException("Sản phẩm không tồn tại hoặc đã ngừng bán.");
+        return ResponseEntity.ok(dto);
     }
 
     /** Đường dẫn thân thiện /san-pham/nike-air-force-1-white-sp001 tra theo mã (UC-AD-63); ẩn / sai mã → 404. */
     @GetMapping("/ma/{ma}")
     public ResponseEntity<SanPhamDto> findByMa(@PathVariable String ma) {
         SanPhamDto dto = service.findByMa(ma);
-        return dto == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(dto);
+        if (dto == null) throw new KhongTimThayException("Sản phẩm không tồn tại hoặc đã ngừng bán.");
+        return ResponseEntity.ok(dto);
     }
 
     @GetMapping("/search")

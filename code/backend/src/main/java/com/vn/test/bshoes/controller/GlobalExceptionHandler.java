@@ -5,6 +5,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -47,6 +48,34 @@ public class GlobalExceptionHandler {
         log.warn("400 on {} {}: {}", request.getMethod(), request.getRequestURI(), message);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("error", true, "message", message));
+    }
+
+    /** TC-SYS-06-01: bản ghi không tồn tại → 404 có message (không còn 200 rỗng). */
+    @ExceptionHandler(KhongTimThayException.class)
+    public ResponseEntity<Map<String, Object>> handleNotFound(KhongTimThayException ex, HttpServletRequest request) {
+        log.warn("404 on {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", true, "message", ex.getMessage()));
+    }
+
+    /**
+     * TC-TT-01-02: CSDL chặn vì ràng buộc (vd xóa màu đang được biến thể dùng → khóa ngoại) — trước đây rơi vào
+     * catch-all thành 500 "lỗi hệ thống". Trả 400 báo rõ dữ liệu đang được dùng / bị trùng; dữ liệu giữ nguyên.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
+        String goc = String.valueOf(ex.getMostSpecificCause().getMessage());
+        String message;
+        if (goc.contains("REFERENCE constraint")) {
+            message = "DELETE".equals(request.getMethod())
+                    ? "Không xóa được vì dữ liệu này đang được dùng ở nơi khác (vd biến thể sản phẩm, hóa đơn). Hãy chuyển sang Ngừng hoạt động."
+                    : "Dữ liệu tham chiếu không hợp lệ hoặc đang được dùng ở nơi khác.";
+        } else if (goc.contains("UNIQUE") || goc.contains("duplicate key")) {
+            message = "Dữ liệu bị trùng với bản ghi đã có.";
+        } else {
+            message = "Dữ liệu vi phạm ràng buộc của hệ thống, không lưu được.";
+        }
+        log.warn("400 on {} {}: {}", request.getMethod(), request.getRequestURI(), goc);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", true, "message", message));
     }
 
     // A multipart just over the servlet limit (e.g. an image near/over 1MB with
