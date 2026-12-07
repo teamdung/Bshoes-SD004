@@ -193,4 +193,41 @@ class PhieuTraHangTaoPhieuTest {
         verify(repo, never()).save(any());
     }
 
+    // ---------- #261 (TC-BH-08-01): nhân viên nhập CSV ----------
+
+    private com.vn.test.bshoes.dto.NhapPhieuTraCsvRequest.Dong dongCsv(String ma, String sku, int sl, String lyDo, String anh) {
+        var d = new com.vn.test.bshoes.dto.NhapPhieuTraCsvRequest.Dong();
+        d.setMaHoaDon(ma); d.setSku(sku); d.setSoLuong(sl); d.setLyDo(lyDo); d.setAnh(anh);
+        return d;
+    }
+
+    @Test
+    @DisplayName("#261 nhập CSV: gộp theo mã hóa đơn, SKU không phân biệt hoa thường → tạo phiếu; hóa đơn sai / thiếu ảnh báo lỗi riêng")
+    void nhapCsv() {
+        hoaDonHoanThanhCach(5);
+        var req = new com.vn.test.bshoes.dto.NhapPhieuTraCsvRequest();
+        req.setDong(List.of(dongCsv(" HD010 ", "dunk-40", 1, "Sai size", ANH),
+                dongCsv("HD999", "X", 1, "Sai size", ANH),
+                dongCsv("HD010", "DUNK-41", 1, "Sai size", "")));
+        var kq = service.nhapCsv(req, "NV01");
+        assertThat(kq).hasSize(2);
+        // HD010: dòng DUNK-41 đã hết số lượng có thể yêu cầu → cả hóa đơn báo lỗi, không tạo phiếu nửa vời
+        assertThat(kq.get(0).maHoaDon()).isEqualTo("HD010");
+        assertThat(kq.get(0).loi()).contains("chỉ còn 0");
+        assertThat(kq.get(1).loi()).contains("Không tìm thấy hóa đơn HD999");
+        verify(repo, never()).save(any());
+
+        req.setDong(List.of(dongCsv("HD010", "dunk-40", 2, "Sai size", ANH + " | " + ANH)));
+        kq = service.nhapCsv(req, "NV01");
+        assertThat(kq).singleElement().satisfies(k -> {
+            assertThat(k.maPhieu()).isEqualTo("PT00007");
+            assertThat(k.loi()).isNull();
+        });
+
+        req.setDong(List.of(dongCsv("HD010", "DUNK-40", 1, "Sai size", "")));
+        assertThat(service.nhapCsv(req, "NV01").get(0).loi()).contains("ít nhất 1 ảnh");
+        assertThatThrownBy(() -> service.nhapCsv(new com.vn.test.bshoes.dto.NhapPhieuTraCsvRequest(), "NV01"))
+                .hasMessageContaining("không có dòng");
+    }
+
 }

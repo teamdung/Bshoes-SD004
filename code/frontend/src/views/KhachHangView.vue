@@ -28,7 +28,8 @@ onMounted(async () => {
 })
 
 const boLocMo = ref(true)
-const locRong = () => ({ tuKhoa: '', gioiTinh: '', trangThai: '' })
+// #261 (TC-KH-03-01): mặc định chỉ hiện khách đang hoạt động; khách đã tắt (xóa mềm) xem ở "Không hoạt động" / "Tất cả".
+const locRong = () => ({ tuKhoa: '', gioiTinh: '', trangThai: 'hd' })
 const loc = ref(locRong())
 const ds = computed(() => locKhachHang(rows.value, loc.value))
 const soDong = ref(10)

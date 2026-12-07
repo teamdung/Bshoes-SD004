@@ -15,7 +15,8 @@ import PhieuTraHangCard from '../components/ui/PhieuTraHangCard.vue'
 import { traHangApi } from '../api/traHang'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
-import { HINH_THUC, badgeTrangThai, buocTiepTheo, tienHoanDuKien } from '../utils/traHang'
+import { HINH_THUC, badgeTrangThai, buocTiepTheo, tienHoanDuKien, docCsvTraHang, COT_CSV_TRA } from '../utils/traHang'
+import { parseCsv, buildCsv, downloadText } from '../utils/csv'
 import { vnd } from '../utils/format'
 import { boDau } from '../utils/diaChiHanhChinh'
 
@@ -70,6 +71,32 @@ async function load() {
 }
 
 function chonTab(k) { tab.value = k; load() }
+
+// ---- #261 (TC-BH-08-01): nhập CSV yêu cầu trả hàng (mỗi mã hóa đơn một phiếu, đủ luật như khách tự gửi) ----
+const fileCsv = ref(null)
+const dangNhap = ref(false)
+function taiMauCsv() {
+  downloadText('mau-nhap-phieu-tra.csv', buildCsv(
+    [{ 'Mã hóa đơn': 'HD001', SKU: 'AJ1-BLK-41', 'Số lượng': 1, 'Lý do': 'Sai size', 'Ảnh bằng chứng': '/uploads/th/anh1.jpg' }],
+    COT_CSV_TRA.map(c => ({ key: c, label: c }))))
+}
+async function nhapCsv(ev) {
+  const f = ev.target.files?.[0]; ev.target.value = ''
+  if (!f) return
+  if (!/\.csv$/i.test(f.name)) { notify('Chỉ nhận file .csv (dùng file mẫu).', 'warning'); return }
+  const { dong: ds, loi } = docCsvTraHang(parseCsv(await f.text()))
+  if (loi) { notify(loi, 'warning'); return }
+  dangNhap.value = true
+  try {
+    const kq = await traHangApi.nhapCsv(ds)
+    const ok = kq.filter(x => x.maPhieu); const hong = kq.filter(x => x.loi)
+    const phan = [`tạo ${ok.length} phiếu${ok.length ? ' (' + ok.map(x => x.maPhieu).join(', ') + ')' : ''}`]
+    if (hong.length) phan.push(`${hong.length} hóa đơn lỗi: ${hong.slice(0, 2).map(x => x.maHoaDon + ' – ' + x.loi).join('; ')}`)
+    notify('Nhập CSV: ' + phan.join('; '), hong.length ? 'warning' : 'success')
+    await load()
+  } catch (e) { notify(crudErrorMessage(e), 'warning') }
+  finally { dangNhap.value = false }
+}
 
 // ---- UC-DT-06: sản phẩm trả về ----
 const cheDo = ref('phieu')          // phieu | tra-ve
@@ -169,6 +196,9 @@ onMounted(load)
   <AppShell>
     <PageHeader title="Phiếu trả hàng">
       <template #actions>
+        <AppButton variant="outline-secondary" icon="file-earmark-arrow-down" @click="taiMauCsv" data-testid="th-mau-csv">File mẫu</AppButton>
+        <AppButton variant="outline-secondary" icon="upload" :disabled="dangNhap" @click="fileCsv?.click()" data-testid="th-nhap-csv">Nhập CSV</AppButton>
+        <input ref="fileCsv" type="file" accept=".csv,text/csv" class="d-none" @change="nhapCsv" data-testid="th-file-csv">
         <AppButton variant="outline-secondary" icon="arrow-clockwise" :disabled="dangTai" @click="moCheDo(cheDo)">Làm mới</AppButton>
       </template>
     </PageHeader>
