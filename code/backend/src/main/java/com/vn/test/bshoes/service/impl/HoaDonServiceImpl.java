@@ -600,6 +600,8 @@ public class HoaDonServiceImpl implements HoaDonService {
             if (pgg.getSoLuong() != null && phieuGiamGiaRepository.consumeOne(pgg.getId()) == 0) {
                 throw new IllegalStateException("Phiếu giảm giá đã hết lượt sử dụng.");
             }
+            // #256: consumeOne clearAutomatically → h bị tách khỏi phiên; gắn lại (merge) để đọc nhân viên / khách không lỗi
+            if (pgg.getSoLuong() != null) h = hoaDonRepository.save(h);
 
             h.setIdPhieuGiamGia(pgg);
             giam = tinhGiam(pgg, banDau);
@@ -620,6 +622,9 @@ public class HoaDonServiceImpl implements HoaDonService {
 
         // Chương trình giảm giá (UC-AD-25): chốt đơn mới trừ suất. Hết suất thì dừng cả giao dịch.
         giuSuatKhuyenMai(lines);
+        // #256: giữ suất chạy UPDATE clearAutomatically → h tách khỏi phiên, nhân viên của hóa đơn còn là proxy chưa nạp
+        // (request không gửi idNhanVien) → staffName nổ LazyInitializationException. Gắn lại như chuyenTrangThai.
+        h = hoaDonRepository.save(h);
 
         // Thanh toán nhiều dòng (UC-AD-09): mỗi phương thức là một dòng thanh_toan_hoa_don.
         List<ThanhToanDong> dongs = dongThanhToan(req, phaiTra);
