@@ -35,6 +35,9 @@ public interface PhieuTraHangService {
     /** Khách tự hủy phiếu còn Chờ kiểm tra / Chờ duyệt → Khách đã hủy. */
     PhieuTraHangDto huyCuaTaiKhoan(String maPhieu, int idKhachHang, String nguoi);
 
+    /** #261: nhân viên nhập CSV yêu cầu trả hàng, mỗi mã hóa đơn một phiếu; trả kết quả từng hóa đơn. */
+    List<com.vn.test.bshoes.dto.NhapPhieuTraCsvRequest.KetQua> nhapCsv(com.vn.test.bshoes.dto.NhapPhieuTraCsvRequest req, String nguoiTao);
+
     /** M-21: danh sách phiếu cho nhân viên, lọc theo trạng thái / loại (null = tất cả). */
     List<PhieuTraHangDto> danhSach(Integer trangThai);
 

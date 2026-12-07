@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { loiTraCuu, quaHan, dungYeuCau, buocTiepTheo, tienDoKhach, loaiTepBangChung } from './traHang'
+import { loiTraCuu, quaHan, dungYeuCau, buocTiepTheo, tienDoKhach, loaiTepBangChung, docCsvTraHang, COT_CSV_TRA } from './traHang'
+import { parseCsv, buildCsv } from './csv'
 
 describe('M-21 buocTiepTheo', () => {
   it('UC-DT-04: phiếu chờ kiểm tra cần kiểm tra', () => {
@@ -89,5 +90,22 @@ describe('#241 khách hủy yêu cầu trả hàng', () => {
     expect([0, 1, 2, 3, 4, 5].map(t => huyDuoc({ trangThai: t }))).toEqual([true, true, false, false, false, false])
     expect(tienDoKhach({ trangThai: 5 }).map(b => `${b.label}:${b.state}`)).toEqual(['Đã gửi yêu cầu:done', 'Khách đã hủy:fail'])
     expect(badgeTrangThai(5)).toBe('b-exp')
+  })
+})
+
+describe('#261 nhập CSV phiếu trả hàng', () => {
+  it('đọc CSV đúng mẫu, bỏ dòng trống', () => {
+    const csv = buildCsv([{ 'Mã hóa đơn': 'HD001', SKU: 'AJ1-BLK-41', 'Số lượng': 1, 'Lý do': 'Sai size', 'Ảnh bằng chứng': '/a.jpg' }, {}],
+      COT_CSV_TRA.map(c => ({ key: c, label: c })))
+    const r = docCsvTraHang(parseCsv(csv))
+    expect(r.loi).toBeNull()
+    expect(r.dong).toEqual([{ maHoaDon: 'HD001', sku: 'AJ1-BLK-41', soLuong: 1, lyDo: 'Sai size', anh: '/a.jpg' }])
+  })
+  it('sai mẫu / thiếu dữ liệu / số lượng sai → báo lỗi, không gửi gì', () => {
+    expect(docCsvTraHang(parseCsv('"a","b"\r\n"1","2"')).loi).toMatch(/không đúng mẫu/)
+    expect(docCsvTraHang(parseCsv('')).loi).toMatch(/rỗng/)
+    const dau = COT_CSV_TRA.map(c => `"${c}"`).join(',')
+    expect(docCsvTraHang(parseCsv(`${dau}\r\n"HD001","","1","Sai size",""`)).loi).toMatch(/Dòng 2/)
+    expect(docCsvTraHang(parseCsv(`${dau}\r\n"HD001","SKU1","0","Sai size",""`)).loi).toMatch(/số lượng/)
   })
 })

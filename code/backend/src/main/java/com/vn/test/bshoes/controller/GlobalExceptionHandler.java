@@ -88,6 +88,44 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", true, "message", "Ảnh phải nhỏ hơn 1MB"));
     }
 
+    /** #261: Optional.orElseThrow() (sửa / xóa theo id không có) → 404 JSON có message thay vì 500. */
+    @ExceptionHandler(java.util.NoSuchElementException.class)
+    public ResponseEntity<Map<String, Object>> handleNotFound(java.util.NoSuchElementException ex, HttpServletRequest request) {
+        String m = ex.getMessage();
+        if (m == null || m.isBlank() || "No value present".equals(m)) m = "Không tìm thấy dữ liệu yêu cầu.";
+        log.warn("404 on {} {}: {}", request.getMethod(), request.getRequestURI(), m);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", true, "message", m));
+    }
+
+    /**
+     * #261 (TC-SYS-06-01): lỗi do request sai (thiếu tham số, sai kiểu, body không đọc được, sai phương thức,
+     * đường dẫn không có) trước đây rơi vào catch-all 500 "lỗi hệ thống". Trả 4xx kèm message rõ ràng.
+     */
+    @ExceptionHandler({org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            org.springframework.http.converter.HttpMessageNotReadableException.class,
+            org.springframework.web.HttpRequestMethodNotSupportedException.class,
+            org.springframework.web.servlet.resource.NoResourceFoundException.class})
+    public ResponseEntity<Map<String, Object>> handleBadRequestShape(Exception ex, HttpServletRequest request) {
+        HttpStatus st = HttpStatus.BAD_REQUEST;
+        String m;
+        if (ex instanceof org.springframework.web.bind.MissingServletRequestParameterException e) {
+            m = "Thiếu tham số bắt buộc \"" + e.getParameterName() + "\".";
+        } else if (ex instanceof org.springframework.web.method.annotation.MethodArgumentTypeMismatchException e) {
+            m = "Tham số \"" + e.getName() + "\" không đúng kiểu dữ liệu.";
+        } else if (ex instanceof org.springframework.http.converter.HttpMessageNotReadableException) {
+            m = "Dữ liệu gửi lên không đúng định dạng JSON.";
+        } else if (ex instanceof org.springframework.web.HttpRequestMethodNotSupportedException e) {
+            st = HttpStatus.METHOD_NOT_ALLOWED;
+            m = "Phương thức " + e.getMethod() + " không được hỗ trợ cho đường dẫn này.";
+        } else {
+            st = HttpStatus.NOT_FOUND;
+            m = "Không tìm thấy đường dẫn " + request.getRequestURI() + ".";
+        }
+        log.warn("{} on {} {}: {}", st.value(), request.getMethod(), request.getRequestURI(), ex.getMessage());
+        return ResponseEntity.status(st).body(Map.of("error", true, "message", m));
+    }
+
     // Catch-all: anything else (NPE, DB errors, etc.) used to fall through to
     // Spring's default opaque 500 with no trace in our log and nothing usable
     // for the SPA's crudErrorMessage(response.data.message). Log the full stack

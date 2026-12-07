@@ -29,6 +29,13 @@ public class TraHangController {
         return service.danhSach(trangThai);
     }
 
+    /** #261 (TC-BH-08-01): nhập CSV yêu cầu trả hàng; trả kết quả từng hóa đơn (tạo được / lỗi). */
+    @PostMapping("/nhap-csv")
+    public List<com.vn.test.bshoes.dto.NhapPhieuTraCsvRequest.KetQua> nhapCsv(@RequestBody com.vn.test.bshoes.dto.NhapPhieuTraCsvRequest req,
+            @RequestAttribute(name = "bshoes.session", required = false) SessionRegistry.Session s) {
+        return service.nhapCsv(req, ma(s) != null ? ma(s) : "NV");
+    }
+
     @GetMapping("/{id}")
     public PhieuTraHangDto chiTiet(@PathVariable int id) {
         return service.chiTiet(id);

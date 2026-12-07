@@ -54,7 +54,10 @@ async function tai() {
     if (!n) { notify('Không tìm thấy nhân viên', 'warning'); router.push('/nhan-vien'); return }
     form.value = { ...rong(), ...n, matKhau: '', ngaySinh: n.ngaySinh || '' }
     dc.value = tachDiaChi(n.diaChi, dvhc.value)
-  } catch (e) { notify(crudErrorMessage(e), 'warning') }
+  } catch (e) {
+    notify(crudErrorMessage(e), 'warning')
+    if (e?.response?.status === 404) router.push('/nhan-vien')    // #261: id không có → API trả 404
+  }
 }
 watch(() => route.fullPath, tai, { immediate: true })
 watch(vaiTro, (v) => { if (cheDo.value === 'them' && !form.value.idVaiTro) form.value.idVaiTro = v.find(x => /nhân viên/i.test(x.ten))?.id ?? null })
