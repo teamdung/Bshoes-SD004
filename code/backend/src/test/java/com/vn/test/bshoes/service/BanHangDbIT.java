@@ -48,6 +48,7 @@ class BanHangDbIT {
     @Autowired ThongKeService thongKe;
     @Autowired ChuongTrinhGiamGiaService chuongTrinh;
     @Autowired JdbcTemplate jdbc;
+    @jakarta.persistence.PersistenceContext jakarta.persistence.EntityManager em;
 
     /** Mã hóa đơn sinh theo ngày giờ tạo (MaHoaDon): hóa đơn mẫu HD001…HD005 là id 1…5. */
     private String maHd(int id) {
@@ -126,6 +127,7 @@ class BanHangDbIT {
         r.setThanhToans(List.of(new ThanhToanDong("CASH", new BigDecimal("1000000"), null),
                 new ThanhToanDong("BANK", phai.subtract(new BigDecimal("1000000")), "FT-IT")));
         HoaDonDto paid = hoaDon.thanhToan(hd.getId(), r);
+        em.flush();
 
         assertThat(paid.getTrangThaiCode()).isEqualTo(HOAN_THANH);
         assertThat(paid.getTienConThieu()).isEqualByComparingTo("0");
@@ -134,8 +136,6 @@ class BanHangDbIT {
         assertThat(jdbc.queryForObject("SELECT sku FROM hoa_don_chi_tiet WHERE id_hoa_don = ?", String.class, hd.getId()))
                 .isEqualTo("AJ1-BLK-41");
     }
-
-    @Autowired jakarta.persistence.EntityManager em;
 
     /** Tạo hóa đơn quầy 1 dòng rồi xóa phiên (như request thanh toán mới: nhân viên của hóa đơn là proxy chưa nạp). */
     private HoaDonDto hoaDonQuay(int idSpct) {
@@ -166,18 +166,30 @@ class BanHangDbIT {
     }
 
     @Test
-    @DisplayName("#256: thanh toán tại quầy không gửi idNhanVien, dùng phiếu SALE10 (trừ lượt) → không lỗi, Hoàn thành")
-    void thanhToanKhongIdNhanVienCoPhieu() {
-        HoaDonDto hd = hoaDonQuay(15);
-        ThanhToanRequest r = new ThanhToanRequest();
-        r.setIdPhieuGiamGia(idPhieu("SALE10"));
-        BigDecimal phai = hd.getTongTien().subtract(hoaDon.tinhGiamGia(idPhieu("SALE10"), hd.getTongTien()));
-        r.setThanhToans(List.of(new ThanhToanDong("CASH", phai, null)));
+    @DisplayName("#256 UC-AD-09: thanh toán có phiếu (UPDATE clearAutomatically), không gửi idNhanVien → người thu là nhân viên tạo hóa đơn")
+    void posThanhToanKhongGuiNhanVien() {
+        String ma = jdbc.queryForObject("SELECT TOP 1 ma_phieu_giam FROM phieu_giam_gia WHERE ma_phieu_giam IN ('SALE10','SALE100','VIP300') "
+                + "AND so_luong > 0 ORDER BY ma_phieu_giam", String.class);
+        HoaDonDto hd = hoaDon.createEmpty(NV);
+        AddItemRequest a = new AddItemRequest();
+        a.setIdSanPhamChiTiet(15);
+        a.setSoLuong(1);
+        hd = hoaDon.addItem(hd.getId(), a);
+        BigDecimal phai = hd.getTongTien().subtract(hoaDon.tinhGiamGia(idPhieu(ma), hd.getTongTien()));
 
+        // Như một request mới: hóa đơn đọc lại từ CSDL, nhân viên của hóa đơn là proxy chưa nạp.
+        em.flush();
+        em.clear();
+        ThanhToanRequest r = new ThanhToanRequest();          // không setIdNhanVien
+        r.setIdPhieuGiamGia(idPhieu(ma));
+        r.setThanhToans(List.of(new ThanhToanDong("CASH", phai, null)));
         HoaDonDto paid = hoaDon.thanhToan(hd.getId(), r);
+        em.flush();
 
         assertThat(paid.getTrangThaiCode()).isEqualTo(HOAN_THANH);
-        assertThat(paid.getTienConThieu()).isEqualByComparingTo("0");
+        String tenNv = jdbc.queryForObject("SELECT ten_nhan_vien FROM nhan_vien WHERE id_nhan_vien = ?", String.class, NV);
+        assertThat(jdbc.queryForObject("SELECT nguoi_cap_nhat FROM hoa_don WHERE id_hoa_don = ?", String.class, hd.getId()))
+                .isEqualTo(tenNv);
     }
 
     @Test
