@@ -124,3 +124,35 @@ export function tienDoKhach(p) {
     : { label: 'Hoàn tiền / đổi hàng', state: daDuyet && p?.ngayNhanHangTra ? 'current' : 'todo' })
   return buoc
 }
+
+/** #261 (TC-BH-06-01): tìm phiếu theo mã phiếu / mã hóa đơn / tên khách / SĐT (không phân biệt hoa thường, dấu cách thừa). */
+export function timPhieu(rows, tuKhoa) {
+  const k = (tuKhoa || '').trim().toLowerCase()
+  if (!k) return rows || []
+  const so = /^[\d\s.+-]+$/.test(k) ? k.replace(/\D/g, '') : ''   // chỉ so SĐT khi từ khóa toàn số
+  return (rows || []).filter(r =>
+    [r.ma, r.maHoaDon, r.tenKhach].some(v => (v || '').toLowerCase().includes(k))
+    || (so.length >= 3 && (r.soDienThoai || '').replace(/\D/g, '').includes(so)))
+}
+
+/** #261 (TC-BH-08-01): cột file CSV nhập yêu cầu trả hàng; file mẫu tải từ màn Phiếu trả hàng. */
+export const COT_CSV_TRA = ['Mã hóa đơn', 'SKU', 'Số lượng', 'Lý do', 'Ảnh bằng chứng']
+
+/** Đọc các dòng CSV (đã parseCsv) → { dong, loi }. Sai mẫu hoặc thiếu dữ liệu bắt buộc thì loi khác null, không gửi gì. */
+export function docCsvTraHang(rows) {
+  if (!Array.isArray(rows) || !rows.length) return { dong: [], loi: 'File rỗng hoặc không đúng định dạng CSV.' }
+  const thieu = COT_CSV_TRA.filter(c => !Object.prototype.hasOwnProperty.call(rows[0], c))
+  if (thieu.length) return { dong: [], loi: `File không đúng mẫu: thiếu cột ${thieu.map(c => '"' + c + '"').join(', ')}. Hãy dùng file mẫu.` }
+  const dong = []
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i]; const n = i + 2
+    const maHoaDon = (r['Mã hóa đơn'] || '').trim(); const sku = (r['SKU'] || '').trim()
+    if (!maHoaDon && !sku) continue
+    const soLuong = Number((r['Số lượng'] || '').trim())
+    if (!maHoaDon || !sku) return { dong: [], loi: `Dòng ${n}: thiếu mã hóa đơn hoặc SKU.` }
+    if (!Number.isInteger(soLuong) || soLuong < 1) return { dong: [], loi: `Dòng ${n}: số lượng phải là số nguyên lớn hơn 0.` }
+    dong.push({ maHoaDon, sku, soLuong, lyDo: (r['Lý do'] || '').trim(), anh: (r['Ảnh bằng chứng'] || '').trim() })
+  }
+  if (!dong.length) return { dong: [], loi: 'File không có dòng dữ liệu nào.' }
+  return { dong, loi: null }
+}

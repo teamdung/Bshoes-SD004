@@ -15,7 +15,8 @@ import PhieuTraHangCard from '../components/ui/PhieuTraHangCard.vue'
 import { traHangApi } from '../api/traHang'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
-import { HINH_THUC, badgeTrangThai, buocTiepTheo, tienHoanDuKien } from '../utils/traHang'
+import { HINH_THUC, badgeTrangThai, buocTiepTheo, tienHoanDuKien, timPhieu, docCsvTraHang, COT_CSV_TRA } from '../utils/traHang'
+import { parseCsv, buildCsv, downloadText } from '../utils/csv'
 import { vnd } from '../utils/format'
 
 const { notify } = useToast()
@@ -41,7 +42,13 @@ const columns = [
 
 const tab = ref(null)
 const rows = ref([])
-const { trang, dong, batDau } = usePhanTrang(rows)
+// #261 (TC-BH-06-01): ô tìm kiếm — gõ rồi bấm "Tìm kiếm" / Enter mới lọc
+const tuKhoaNhap = ref('')
+const tuKhoa = ref('')
+const rowsLoc = computed(() => timPhieu(rows.value, tuKhoa.value))
+const { trang, dong, batDau } = usePhanTrang(rowsLoc)
+function timKiem() { tuKhoa.value = tuKhoaNhap.value; trang.value = 1 }
+function xoaTim() { tuKhoaNhap.value = ''; tuKhoa.value = ''; trang.value = 1 }
 const dangTai = ref(false)
 
 async function load() {
@@ -59,6 +66,32 @@ async function load() {
 }
 
 function chonTab(k) { tab.value = k; load() }
+
+// ---- #261 (TC-BH-08-01): nhập CSV yêu cầu trả hàng (mỗi mã hóa đơn một phiếu, đủ luật như khách tự gửi) ----
+const fileCsv = ref(null)
+const dangNhap = ref(false)
+function taiMauCsv() {
+  downloadText('mau-nhap-phieu-tra.csv', buildCsv(
+    [{ 'Mã hóa đơn': 'HD001', SKU: 'AJ1-BLK-41', 'Số lượng': 1, 'Lý do': 'Sai size', 'Ảnh bằng chứng': '/uploads/th/anh1.jpg' }],
+    COT_CSV_TRA.map(c => ({ key: c, label: c }))))
+}
+async function nhapCsv(ev) {
+  const f = ev.target.files?.[0]; ev.target.value = ''
+  if (!f) return
+  if (!/\.csv$/i.test(f.name)) { notify('Chỉ nhận file .csv (dùng file mẫu).', 'warning'); return }
+  const { dong: ds, loi } = docCsvTraHang(parseCsv(await f.text()))
+  if (loi) { notify(loi, 'warning'); return }
+  dangNhap.value = true
+  try {
+    const kq = await traHangApi.nhapCsv(ds)
+    const ok = kq.filter(x => x.maPhieu); const hong = kq.filter(x => x.loi)
+    const phan = [`tạo ${ok.length} phiếu${ok.length ? ' (' + ok.map(x => x.maPhieu).join(', ') + ')' : ''}`]
+    if (hong.length) phan.push(`${hong.length} hóa đơn lỗi: ${hong.slice(0, 2).map(x => x.maHoaDon + ' – ' + x.loi).join('; ')}`)
+    notify('Nhập CSV: ' + phan.join('; '), hong.length ? 'warning' : 'success')
+    await load()
+  } catch (e) { notify(crudErrorMessage(e), 'warning') }
+  finally { dangNhap.value = false }
+}
 
 // ---- UC-DT-06: sản phẩm trả về ----
 const cheDo = ref('phieu')          // phieu | tra-ve
@@ -158,6 +191,9 @@ onMounted(load)
   <AppShell>
     <PageHeader title="Phiếu trả hàng">
       <template #actions>
+        <AppButton variant="outline-secondary" icon="file-earmark-arrow-down" @click="taiMauCsv" data-testid="th-mau-csv">File mẫu</AppButton>
+        <AppButton variant="outline-secondary" icon="upload" :disabled="dangNhap" @click="fileCsv?.click()" data-testid="th-nhap-csv">Nhập CSV</AppButton>
+        <input ref="fileCsv" type="file" accept=".csv,text/csv" class="d-none" @change="nhapCsv" data-testid="th-file-csv">
         <AppButton variant="outline-secondary" icon="arrow-clockwise" :disabled="dangTai" @click="moCheDo(cheDo)">Làm mới</AppButton>
       </template>
     </PageHeader>
@@ -187,6 +223,12 @@ onMounted(load)
     </template>
 
     <template v-else>
+    <div class="d-flex gap-2 mb-2" style="max-width:520px">
+      <input class="form-control form-control-sm" v-model="tuKhoaNhap" @keyup.enter="timKiem"
+             placeholder="Tìm mã phiếu, mã hóa đơn, tên khách, SĐT..." data-testid="th-tim">
+      <AppButton size="sm" icon="search" class="text-nowrap" @click="timKiem" data-testid="th-tim-nut">Tìm kiếm</AppButton>
+      <AppButton v-if="tuKhoa" size="sm" variant="outline-secondary" @click="xoaTim">Xóa</AppButton>
+    </div>
     <div class="d-flex flex-wrap gap-1 mb-3">
       <button v-for="t in TABS" :key="String(t.key)" class="btn btn-sm"
               :class="tab === t.key ? 'btn-primary' : 'btn-outline-secondary'" @click="chonTab(t.key)">{{ t.label }}</button>
@@ -202,7 +244,7 @@ onMounted(load)
         </AppButton>
       </template>
     </DataTable>
-    <PhanTrang :trang="trang" :so-muc="rows.length" :moi-trang="15" don-vi="phiếu" @doi="trang = $event" />
+    <PhanTrang :trang="trang" :so-muc="rowsLoc.length" :moi-trang="15" don-vi="phiếu" @doi="trang = $event" />
     </template>
 
     <AppModal v-model:open="modalOpen" :title="chon ? `Phiếu ${chon.ma}` : ''">

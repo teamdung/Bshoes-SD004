@@ -203,6 +203,55 @@ public class PhieuTraHangServiceImpl implements PhieuTraHangService {
         return toDto(luu(p), hd);
     }
 
+    // ---------- #261: nhập CSV (nhân viên) ----------
+
+    @Override
+    @Transactional
+    public List<com.vn.test.bshoes.dto.NhapPhieuTraCsvRequest.KetQua> nhapCsv(com.vn.test.bshoes.dto.NhapPhieuTraCsvRequest req, String nguoiTao) {
+        if (req == null || req.getDong() == null || req.getDong().isEmpty()) {
+            throw new IllegalArgumentException("File không có dòng dữ liệu nào.");
+        }
+        // gộp theo mã hóa đơn, giữ thứ tự xuất hiện
+        Map<String, List<com.vn.test.bshoes.dto.NhapPhieuTraCsvRequest.Dong>> theoHd = new java.util.LinkedHashMap<>();
+        for (var d : req.getDong()) {
+            String ma = d.getMaHoaDon() == null ? "" : d.getMaHoaDon().trim();
+            theoHd.computeIfAbsent(ma, k -> new java.util.ArrayList<>()).add(d);
+        }
+        List<com.vn.test.bshoes.dto.NhapPhieuTraCsvRequest.KetQua> kq = new java.util.ArrayList<>();
+        for (var e : theoHd.entrySet()) {
+            String ma = e.getKey();
+            try {
+                if (ma.isEmpty()) throw new IllegalArgumentException("Thiếu mã hóa đơn.");
+                HoaDonInfo hd = hoaDonReader.findHoaDonByMa(ma)
+                        .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy hóa đơn " + ma + "."));
+                Map<String, DongHoaDon> theoSku = hoaDonReader.findDong(hd.id()).stream()
+                        .collect(Collectors.toMap(l -> l.sku().trim().toUpperCase(), Function.identity(), (a, b) -> a));
+                TaoPhieuTraRequest t = new TaoPhieuTraRequest();
+                t.setMaHoaDon(ma);
+                t.setDong(new java.util.ArrayList<>());
+                java.util.LinkedHashSet<String> anh = new java.util.LinkedHashSet<>();
+                for (var d : e.getValue()) {
+                    String sku = d.getSku() == null ? "" : d.getSku().trim().toUpperCase();
+                    DongHoaDon l = theoSku.get(sku);
+                    if (l == null) throw new IllegalArgumentException("SKU " + d.getSku() + " không có trong hóa đơn " + ma + ".");
+                    TaoPhieuTraRequest.Dong td = new TaoPhieuTraRequest.Dong();
+                    td.setIdHoaDonChiTiet(l.idHoaDonChiTiet());
+                    td.setSoLuong(d.getSoLuong());
+                    td.setLyDo(d.getLyDo());
+                    t.getDong().add(td);
+                    if (d.getAnh() != null) {
+                        for (String u : d.getAnh().split("\\|")) if (!u.isBlank()) anh.add(u.trim());
+                    }
+                }
+                t.setAnh(new java.util.ArrayList<>(anh));
+                kq.add(new com.vn.test.bshoes.dto.NhapPhieuTraCsvRequest.KetQua(ma, tao(hd, t, nguoiTao).getMa(), null));
+            } catch (IllegalArgumentException | IllegalStateException ex) {
+                kq.add(new com.vn.test.bshoes.dto.NhapPhieuTraCsvRequest.KetQua(ma, null, ex.getMessage()));
+            }
+        }
+        return kq;
+    }
+
     // ---------- UC-DT-02 ----------
 
     @Override

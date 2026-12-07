@@ -10,6 +10,8 @@ export const traHangApi = {
   nhanHang: (id) => http.put(`/tra-hang/${id}/nhan-hang`).then(r => r.data),
   traVe: (params) => http.get('/tra-hang/san-pham-tra-ve', { params }).then(r => r.data),
   xuLyTraVe: (id, body) => http.put(`/tra-hang/san-pham-tra-ve/${id}`, body).then(r => r.data),
+  // #261: nhập CSV yêu cầu trả hàng → [{ maHoaDon, maPhieu, loi }]
+  nhapCsv: (dong) => http.post('/tra-hang/nhap-csv', { dong }).then(r => r.data),
 }
 
 // #241: trả hàng từ tài khoản khách (token khách gửi tường minh); đơn phải thuộc tài khoản.
