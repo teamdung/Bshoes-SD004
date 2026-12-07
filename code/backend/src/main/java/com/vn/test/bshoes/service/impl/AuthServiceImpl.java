@@ -6,6 +6,7 @@ import com.vn.test.bshoes.repository.NhanVienRepository;
 import com.vn.test.bshoes.service.AuthService;
 import com.vn.test.bshoes.service.NhanVienQuyenService;
 import com.vn.test.bshoes.service.PasswordHasher;
+import com.vn.test.bshoes.service.TrangThaiTaiKhoan;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,5 +40,13 @@ public class AuthServiceImpl implements AuthService {
                 // useAuth tự giãn theo SCREENS.
                 quyenService.quyenCsv(n.getId())
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TrangThaiTaiKhoan trangThaiTaiKhoan(String taiKhoan) {
+        NhanVien n = taiKhoan == null ? null : nhanVienRepository.findWithVaiTroByTaiKhoan(taiKhoan.trim());
+        if (n == null || Boolean.TRUE.equals(n.getTrangThaiXoa())) return TrangThaiTaiKhoan.KHONG_TON_TAI;
+        return Boolean.FALSE.equals(n.getTrangThai()) ? TrangThaiTaiKhoan.DA_TAT : TrangThaiTaiKhoan.HOAT_DONG;
     }
 }

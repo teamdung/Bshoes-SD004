@@ -120,8 +120,7 @@ const thuVienMo = ref(false)
 const anhChon = ref('')
 const fileAnh = ref(null)
 function chonThuVien(mau) { anhMau.value = mau; anhChon.value = anhCuaMau(form.value.anh, mau); thuVienMo.value = true }
-// #261: ImagePicker phát update:modelValue rồi update:open=false liền nhau; watch(anhChon) chạy sau khi
-// thuVienMo đã về false nên không gắn ảnh. Gắn ảnh ngay khi picker trả URL.
+// TC-SP-07-01: gán ngay khi bấm "Chọn ảnh" (watch chạy sau khi hộp đã đóng nên trước đây bị bỏ qua)
 function nhanAnhThuVien(url) { anhChon.value = url; if (anhMau.value && url) form.value.anh = ganAnhMau(form.value.anh, anhMau.value, url) }
 function taiTuMay(mau) { anhMau.value = mau; fileAnh.value?.click() }
 async function taiFile(ev) {

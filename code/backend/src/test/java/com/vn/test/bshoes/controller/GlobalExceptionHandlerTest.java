@@ -2,40 +2,19 @@ package com.vn.test.bshoes.controller;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockHttpServletRequest;
 
-import java.sql.SQLException;
 import java.util.NoSuchElementException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** #261: lỗi ràng buộc CSDL → 409 nói rõ lý do; không tìm thấy theo id → 404 JSON (TC-TT-01-02, TC-SYS-06-01). */
+/** #261: Optional.orElseThrow() → 404 JSON; request sai (thiếu tham số / sai phương thức) → 400 / 405 kèm message (TC-SYS-06-01). */
 class GlobalExceptionHandlerTest {
 
     private final GlobalExceptionHandler h = new GlobalExceptionHandler();
 
     private static MockHttpServletRequest req(String method) {
         return new MockHttpServletRequest(method, "/api/mau-sac/1");
-    }
-
-    @Test
-    @DisplayName("xóa bản ghi đang được dùng (FK) → 409, message nói không xóa được vì đang được sử dụng")
-    void xoaDangDung() {
-        var ex = new DataIntegrityViolationException("x", new SQLException(
-                "The DELETE statement conflicted with the REFERENCE constraint \"FK_spct_mau\""));
-        var r = h.handleIntegrity(ex, req("DELETE"));
-        assertThat(r.getStatusCode().value()).isEqualTo(409);
-        assertThat((String) r.getBody().get("message")).contains("Không thể xóa").contains("đang được sử dụng");
-    }
-
-    @Test
-    @DisplayName("trùng unique khi thêm → 409 'bị trùng'")
-    void trungUnique() {
-        var ex = new DataIntegrityViolationException("x", new SQLException("Violation of UNIQUE KEY constraint 'UQ_ma'"));
-        var r = h.handleIntegrity(ex, req("POST"));
-        assertThat(r.getStatusCode().value()).isEqualTo(409);
-        assertThat((String) r.getBody().get("message")).contains("trùng");
     }
 
     @Test

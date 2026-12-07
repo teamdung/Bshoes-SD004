@@ -5,6 +5,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -49,6 +50,34 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", true, "message", message));
     }
 
+    /** TC-SYS-06-01: bản ghi không tồn tại → 404 có message (không còn 200 rỗng). */
+    @ExceptionHandler(KhongTimThayException.class)
+    public ResponseEntity<Map<String, Object>> handleNotFound(KhongTimThayException ex, HttpServletRequest request) {
+        log.warn("404 on {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", true, "message", ex.getMessage()));
+    }
+
+    /**
+     * TC-TT-01-02: CSDL chặn vì ràng buộc (vd xóa màu đang được biến thể dùng → khóa ngoại) — trước đây rơi vào
+     * catch-all thành 500 "lỗi hệ thống". Trả 400 báo rõ dữ liệu đang được dùng / bị trùng; dữ liệu giữ nguyên.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
+        String goc = String.valueOf(ex.getMostSpecificCause().getMessage());
+        String message;
+        if (goc.contains("REFERENCE constraint")) {
+            message = "DELETE".equals(request.getMethod())
+                    ? "Không xóa được vì dữ liệu này đang được dùng ở nơi khác (vd biến thể sản phẩm, hóa đơn). Hãy chuyển sang Ngừng hoạt động."
+                    : "Dữ liệu tham chiếu không hợp lệ hoặc đang được dùng ở nơi khác.";
+        } else if (goc.contains("UNIQUE") || goc.contains("duplicate key")) {
+            message = "Dữ liệu bị trùng với bản ghi đã có.";
+        } else {
+            message = "Dữ liệu vi phạm ràng buộc của hệ thống, không lưu được.";
+        }
+        log.warn("400 on {} {}: {}", request.getMethod(), request.getRequestURI(), goc);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", true, "message", message));
+    }
+
     // A multipart just over the servlet limit (e.g. an image near/over 1MB with
     // boundary overhead) would otherwise surface as an opaque 500 — turn it into
     // the same friendly 400 the upload endpoint uses for its own size check.
@@ -59,27 +88,7 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", true, "message", "Ảnh phải nhỏ hơn 1MB"));
     }
 
-    /**
-     * #261 (TC-TT-01-02): vi phạm khóa ngoại / unique ở CSDL. Xóa bản ghi đang được nơi khác dùng (ví dụ màu
-     * đang gắn với biến thể) trước đây rơi vào catch-all 500 "lỗi hệ thống"; giờ trả 409 nói rõ lý do.
-     */
-    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
-    public ResponseEntity<Map<String, Object>> handleIntegrity(org.springframework.dao.DataIntegrityViolationException ex, HttpServletRequest request) {
-        String goc = ex.getMostSpecificCause() != null ? String.valueOf(ex.getMostSpecificCause().getMessage()) : "";
-        String message;
-        if ("DELETE".equalsIgnoreCase(request.getMethod()) || goc.contains("REFERENCE constraint")) {
-            message = "Không thể xóa: dữ liệu đang được sử dụng ở nơi khác (ví dụ thuộc tính đang được biến thể sản phẩm dùng). "
-                    + "Hãy chuyển sang Ngừng hoạt động thay vì xóa.";
-        } else if (goc.contains("UNIQUE") || goc.contains("duplicate key")) {
-            message = "Dữ liệu bị trùng (mã hoặc tên đã tồn tại).";
-        } else {
-            message = "Dữ liệu vi phạm ràng buộc của hệ thống (thiếu trường bắt buộc hoặc giá trị không hợp lệ).";
-        }
-        log.warn("409 on {} {}: {}", request.getMethod(), request.getRequestURI(), goc);
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", true, "message", message));
-    }
-
-    /** #261 (TC-SYS-06-01): tìm theo id không có → 404 JSON có message, không trả 200 rỗng / 500. */
+    /** #261: Optional.orElseThrow() (sửa / xóa theo id không có) → 404 JSON có message thay vì 500. */
     @ExceptionHandler(java.util.NoSuchElementException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(java.util.NoSuchElementException ex, HttpServletRequest request) {
         String m = ex.getMessage();

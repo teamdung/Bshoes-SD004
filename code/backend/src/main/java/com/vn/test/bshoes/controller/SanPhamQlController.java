@@ -20,12 +20,7 @@ public class SanPhamQlController {
     public List<SanPhamDto> findAll() { return service.findAllActive(); }
 
     @GetMapping("/{id}")
-    public SanPhamDto findById(@PathVariable int id) {
-        // #261: không có → 404 JSON (GlobalExceptionHandler), không trả 200 rỗng
-        SanPhamDto d = service.findById(id);
-        if (d == null) throw new java.util.NoSuchElementException("Không tìm thấy sản phẩm id " + id + ".");
-        return d;
-    }
+    public SanPhamDto findById(@PathVariable int id) { return service.findById(id); }
 
     @GetMapping("/search")
     public List<SanPhamDto> search(@RequestParam String keyword) { return service.search(keyword); }

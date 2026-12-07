@@ -1,5 +1,7 @@
 package com.vn.test.bshoes.controller;
 
+import com.vn.test.bshoes.service.TrangThaiTaiKhoan;
+
 import com.vn.test.bshoes.dto.KhachHangDto;
 import com.vn.test.bshoes.dto.LoginRequest;
 import com.vn.test.bshoes.dto.LoginResponse;
@@ -41,12 +43,30 @@ public class AuthController {
         this.nhatKyThaoTacService = nhatKyThaoTacService;
     }
 
+    /**
+     * Xét tài khoản trước mật khẩu (Dũng chốt 08/12/2026): sai tài khoản → "Tài khoản không tồn tại";
+     * tài khoản đã tắt → báo đã tắt, không cần biết mật khẩu đúng hay sai. Hai trường hợp này không tính vào
+     * lượt nhập sai. Tài khoản hoạt động mới kiểm mật khẩu (sai → "Sai mật khẩu", đếm lượt khóa tạm).
+     */
+    static ResponseEntity<?> loiTaiKhoan(TrangThaiTaiKhoan tt) {
+        if (tt == TrangThaiTaiKhoan.KHONG_TON_TAI) {
+            return ResponseEntity.status(401).body(Map.of("error", true, "message", "Tài khoản không tồn tại."));
+        }
+        if (tt == TrangThaiTaiKhoan.DA_TAT) {
+            return ResponseEntity.status(403).body(Map.of("error", true, "message",
+                    "Hệ thống đã tắt sử dụng tài khoản này. Vui lòng liên hệ cửa hàng để được hỗ trợ."));
+        }
+        return null;
+    }
+
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest req) {
         if (req == null || req.getTaiKhoan() == null) {
             return ResponseEntity.status(401).body(Map.of("error", true, "message", "Nhập tài khoản và mật khẩu"));
         }
         String taiKhoan = req.getTaiKhoan().trim();
+        ResponseEntity<?> loiTk = loiTaiKhoan(service.trangThaiTaiKhoan(taiKhoan));
+        if (loiTk != null) return loiTk;
         if (loginLockService.isLocked(taiKhoan)) {
             long remaining = loginLockService.getRemainingLockMinutes(taiKhoan);
             return ResponseEntity.status(423).body(Map.of(
@@ -71,7 +91,7 @@ public class AuthController {
             }
             return ResponseEntity.status(401).body(Map.of(
                     "error", true,
-                    "message", "Sai tài khoản hoặc mật khẩu. Còn " + remaining + " lần thử trước khi bị khóa tạm thời."
+                    "message", "Sai mật khẩu. Còn " + remaining + " lần thử trước khi bị khóa tạm thời."
             ));
         }
         loginLockService.recordSuccess(taiKhoan);
@@ -131,6 +151,8 @@ public class AuthController {
             return ResponseEntity.status(401).body(Map.of("error", true, "message", "Nhập email, số điện thoại hoặc tên đăng nhập và mật khẩu"));
         }
         String taiKhoan = req.getTaiKhoan().trim();
+        ResponseEntity<?> loiTk = loiTaiKhoan(khachService.trangThaiTaiKhoan(taiKhoan));
+        if (loiTk != null) return loiTk;
         if (loginLockService.isLocked(taiKhoan)) {
             long remaining = loginLockService.getRemainingLockMinutes(taiKhoan);
             return ResponseEntity.status(423).body(Map.of(
@@ -155,7 +177,7 @@ public class AuthController {
             }
             return ResponseEntity.status(401).body(Map.of(
                     "error", true,
-                    "message", "Sai tài khoản hoặc mật khẩu. Còn " + remaining + " lần thử trước khi bị khóa tạm thời."
+                    "message", "Sai mật khẩu. Còn " + remaining + " lần thử trước khi bị khóa tạm thời."
             ));
         }
         loginLockService.recordSuccess(taiKhoan);

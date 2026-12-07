@@ -125,16 +125,6 @@ export function tienDoKhach(p) {
   return buoc
 }
 
-/** #261 (TC-BH-06-01): tìm phiếu theo mã phiếu / mã hóa đơn / tên khách / SĐT (không phân biệt hoa thường, dấu cách thừa). */
-export function timPhieu(rows, tuKhoa) {
-  const k = (tuKhoa || '').trim().toLowerCase()
-  if (!k) return rows || []
-  const so = /^[\d\s.+-]+$/.test(k) ? k.replace(/\D/g, '') : ''   // chỉ so SĐT khi từ khóa toàn số
-  return (rows || []).filter(r =>
-    [r.ma, r.maHoaDon, r.tenKhach].some(v => (v || '').toLowerCase().includes(k))
-    || (so.length >= 3 && (r.soDienThoai || '').replace(/\D/g, '').includes(so)))
-}
-
 /** #261 (TC-BH-08-01): cột file CSV nhập yêu cầu trả hàng; file mẫu tải từ màn Phiếu trả hàng. */
 export const COT_CSV_TRA = ['Mã hóa đơn', 'SKU', 'Số lượng', 'Lý do', 'Ảnh bằng chứng']
 

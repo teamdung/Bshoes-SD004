@@ -600,6 +600,8 @@ public class HoaDonServiceImpl implements HoaDonService {
             if (pgg.getSoLuong() != null && phieuGiamGiaRepository.consumeOne(pgg.getId()) == 0) {
                 throw new IllegalStateException("Phiếu giảm giá đã hết lượt sử dụng.");
             }
+            // #256: consumeOne clearAutomatically → h bị tách khỏi phiên; gắn lại (merge) để đọc nhân viên / khách không lỗi
+            if (pgg.getSoLuong() != null) h = hoaDonRepository.save(h);
 
             h.setIdPhieuGiamGia(pgg);
             giam = tinhGiam(pgg, banDau);

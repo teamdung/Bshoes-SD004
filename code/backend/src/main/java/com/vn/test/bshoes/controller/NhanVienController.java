@@ -24,11 +24,7 @@ public class NhanVienController {
     public List<NhanVienDto> findAll() { return service.findAll(); }
 
     @GetMapping("/{id}")
-    public NhanVienDto findById(@PathVariable int id) {
-        NhanVienDto d = service.findById(id);   // #261: không có → 404 JSON
-        if (d == null) throw new java.util.NoSuchElementException("Không tìm thấy nhân viên id " + id + ".");
-        return d;
-    }
+    public NhanVienDto findById(@PathVariable int id) { return service.findById(id); }
 
     @PostMapping
     public NhanVienDto create(@RequestBody NhanVienDto dto) { return service.create(dto); }

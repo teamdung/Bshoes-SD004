@@ -137,6 +137,34 @@ class BanHangDbIT {
                 .isEqualTo("AJ1-BLK-41");
     }
 
+    /** Tạo hóa đơn quầy 1 dòng rồi xóa phiên (như request thanh toán mới: nhân viên của hóa đơn là proxy chưa nạp). */
+    private HoaDonDto hoaDonQuay(int idSpct) {
+        HoaDonDto hd = hoaDon.createEmpty(NV);
+        AddItemRequest a = new AddItemRequest();
+        a.setIdSanPhamChiTiet(idSpct);
+        a.setSoLuong(1);
+        hd = hoaDon.addItem(hd.getId(), a);
+        em.flush();
+        em.clear();
+        return hd;
+    }
+
+    @Test
+    @DisplayName("#256: thanh toán tại quầy KHÔNG gửi idNhanVien, dòng có chương trình giảm giá → 200, Hoàn thành, người thu là NV tạo đơn")
+    void thanhToanKhongIdNhanVienCoKhuyenMai() {
+        HoaDonDto hd = hoaDonQuay(5);   // biến thể có CTGG001
+        assertThat(cot("SELECT tien_giam FROM hoa_don_chi_tiet WHERE id_hoa_don = ?", hd.getId())).isPositive();
+        ThanhToanRequest r = new ThanhToanRequest();
+        r.setThanhToans(List.of(new ThanhToanDong("CASH", hd.getTongTien(), null)));
+
+        HoaDonDto paid = hoaDon.thanhToan(hd.getId(), r);
+
+        assertThat(paid.getTrangThaiCode()).isEqualTo(HOAN_THANH);
+        String tenNv = jdbc.queryForObject("SELECT ten_nhan_vien FROM nhan_vien WHERE id_nhan_vien = ?", String.class, NV);
+        assertThat(jdbc.queryForObject("SELECT nguoi_tao FROM thanh_toan_hoa_don WHERE id_hoa_don = ?", String.class, hd.getId()))
+                .isEqualTo(tenNv);
+    }
+
     @Test
     @DisplayName("#256 UC-AD-09: thanh toán có phiếu (UPDATE clearAutomatically), không gửi idNhanVien → người thu là nhân viên tạo hóa đơn")
     void posThanhToanKhongGuiNhanVien() {
