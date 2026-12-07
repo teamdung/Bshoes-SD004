@@ -33,3 +33,30 @@ export function csvThuocTinh(ds, loai) {
   const dong = ds.map((r, i) => [i + 1, r.ma, r.ten].concat(loai.moTa ? [r.moTa] : [], [r.trangThai !== false ? 'Hoạt động' : 'Ngừng hoạt động']).map(o).join(','))
   return '﻿' + [dau.map(o).join(',')].concat(dong).join('\r\n')
 }
+
+/**
+ * #261 (TC-DM-05, TC-TT-03): đọc file CSV nhập thuộc tính — cùng định dạng file "Tải Excel" (cột tên là nhãn loại,
+ * ví dụ "Màu sắc", hoặc "Tên"; tùy chọn "Mô tả", "Trạng thái"). Tên đã có (không phân biệt hoa thường, bỏ khoảng
+ * trắng thừa) hoặc lặp trong file thì bỏ qua → xuất rồi nhập lại chính file đó không sinh dữ liệu rác.
+ * Trả { them: [payload], boQua, loi }; loi khác null thì không nhập gì.
+ */
+export function docCsvThuocTinh(rows, loai, dsHienCo) {
+  if (!Array.isArray(rows) || !rows.length) return { them: [], boQua: 0, loi: 'File rỗng hoặc không đúng định dạng CSV.' }
+  const cotTen = [loai.label, 'Tên', 'Ten', 'ten'].find(c => Object.prototype.hasOwnProperty.call(rows[0], c))
+  if (!cotTen) return { them: [], boQua: 0, loi: `File không đúng mẫu: thiếu cột "${loai.label}" (hoặc "Tên"). Hãy dùng file tải từ nút Tải Excel.` }
+  const chuan = s => (s ?? '').toString().trim().replace(/\s+/g, ' ')
+  const daCo = new Set((dsHienCo || []).map(r => chuan(r.ten).toLowerCase()))
+  const them = []; let boQua = 0
+  for (const r of rows) {
+    const ten = chuan(r[cotTen])
+    if (!ten) { boQua++; continue }
+    if (ten.length > 100) return { them: [], boQua: 0, loi: `Tên "${ten.slice(0, 30)}…" dài quá 100 ký tự.` }
+    if (daCo.has(ten.toLowerCase())) { boQua++; continue }
+    daCo.add(ten.toLowerCase())
+    const tt = chuan(r['Trạng thái']).toLowerCase()
+    const p = { id: null, ten, trangThai: !(tt.startsWith('ngừng') || tt === 'false' || tt === '0') }
+    if (loai.moTa) p.moTa = chuan(r['Mô tả'])
+    them.push(p)
+  }
+  return { them, boQua, loi: null }
+}
