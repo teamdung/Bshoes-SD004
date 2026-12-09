@@ -59,3 +59,16 @@ describe('#170 bộ lọc danh sách sản phẩm', async () => {
     expect(s).toContain('Hết hàng')
   })
 })
+
+describe('#265 lựa chọn ô lọc màn quản lý', async () => {
+  const { luaChonLoc } = await import('./sanPhamQl')
+  it('loại đang hoạt động chưa có sản phẩm vẫn có trong ô lọc', () => {
+    expect(luaChonLoc(['Football', 'Badminton', 'Casual'], ['Football', 'Casual', 'Football'])).toEqual(['Badminton', 'Casual', 'Football'])
+  })
+  it('thuộc tính đã tắt nhưng sản phẩm còn dùng vẫn lọc được; bỏ rỗng / trùng', () => {
+    expect(luaChonLoc(['Đen'], ['Trắng', '', null, 'Đen'])).toEqual(['Đen', 'Trắng'])
+  })
+  it('size xếp theo số', () => {
+    expect(luaChonLoc(['40', '39', '41.5', '9'], [])).toEqual(['9', '39', '40', '41.5'])
+  })
+})
