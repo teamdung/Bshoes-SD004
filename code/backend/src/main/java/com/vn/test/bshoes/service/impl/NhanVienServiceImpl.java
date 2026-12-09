@@ -173,6 +173,35 @@ public class NhanVienServiceImpl implements NhanVienService {
         dto.setGioiTinh(gt);
     }
 
+    @Override
+    @Transactional
+    public void doiMatKhau(int id, String matKhauCu, String matKhauMoi) {
+        NhanVien e = repo.findById(id).orElseThrow(() -> new IllegalArgumentException("Nhân viên không tồn tại."));
+        if (matKhauCu == null || !PasswordHasher.matches(matKhauCu, e.getMatKhau())) {
+            throw new IllegalArgumentException("Mật khẩu hiện tại không đúng");
+        }
+        if (matKhauMoi == null) throw new IllegalArgumentException("Nhập mật khẩu mới");
+        kiemTraMatKhau(matKhauMoi);
+        if (PasswordHasher.matches(matKhauMoi, e.getMatKhau())) throw new IllegalArgumentException("Mật khẩu mới phải khác mật khẩu hiện tại");
+        e.setMatKhau(PasswordHasher.hash(matKhauMoi));
+        e.setNgayCapNhat(Instant.now());
+        repo.save(e);
+    }
+
+    @Override
+    @Transactional
+    public NhanVienDto doiAnh(int id, String anh) {
+        NhanVien e = repo.findById(id).orElseThrow(() -> new IllegalArgumentException("Nhân viên không tồn tại."));
+        String a = clean(anh);
+        if (a != null && (a.length() > 500 || !(a.startsWith("/") || a.startsWith("http://") || a.startsWith("https://")))) {
+            throw new IllegalArgumentException("Ảnh đại diện không hợp lệ");
+        }
+        e.setAnh(a);
+        e.setNgayCapNhat(Instant.now());
+        repo.save(e);
+        return findById(id);
+    }
+
     private static void kiemTraMatKhau(String matKhau) {
         if (matKhau.length() < MAT_KHAU_TOI_THIEU) {
             throw new IllegalArgumentException("Mật khẩu phải có ít nhất " + MAT_KHAU_TOI_THIEU + " ký tự");

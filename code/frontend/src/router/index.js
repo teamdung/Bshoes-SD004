@@ -51,6 +51,7 @@ const routes = [
   // #226: ca bán hàng — quản lý (quyền lich-lam-viec) + màn của mọi nhân viên (meta.moiNhanVien)
   { path: '/lich-lam-viec/ca', name: 'ca-lam-viec', component: () => import('../views/ca/CaLamViecView.vue'), meta: { quyen: 'lich-lam-viec' } },
   { path: '/lich-lam-viec/lich-nhan-vien', name: 'lich-lam-viec', component: () => import('../views/ca/LichNhanVienView.vue'), meta: { quyen: 'lich-lam-viec' } },
+  { path: '/tai-khoan-cua-toi', name: 'tai-khoan-cua-toi', component: () => import('../views/NhanVienFormView.vue'), meta: { moiNhanVien: true } },   // #270
   { path: '/lich-lam-viec/cua-toi', name: 'lich-cua-toi', component: () => import('../views/ca/LichCuaToiView.vue'), meta: { moiNhanVien: true } },
   // #253: chấm công (QL + Admin) + ca bán hàng toàn cửa hàng (QL + Admin) — thay màn Doanh thu ca làm
   { path: '/lich-lam-viec/cham-cong', name: 'cham-cong', component: () => import('../views/ca/ChamCongView.vue'), meta: { quyen: 'lich-lam-viec' } },

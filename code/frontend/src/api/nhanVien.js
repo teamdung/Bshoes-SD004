@@ -12,3 +12,10 @@ export const nhanVienApi = {
   // --- phân quyền (chỉ xem): quyền cố định theo vai trò, UC-AD-17 ---
   bangQuyen: () => http.get('/nhan-vien/quyen').then(r => r.data),
 }
+
+// #270: tài khoản của chính nhân viên đang đăng nhập (mọi vai trò): xem, đổi mật khẩu, đổi ảnh đại diện
+export const taiKhoanCuaToiApi = {
+  xem: () => http.get('/tai-khoan-cua-toi').then(r => r.data),
+  doiMatKhau: (matKhauCu, matKhauMoi) => http.put('/tai-khoan-cua-toi/mat-khau', { matKhauCu, matKhauMoi }).then(r => r.data),
+  doiAnh: (anh) => http.put('/tai-khoan-cua-toi/anh', { anh }).then(r => r.data),
+}

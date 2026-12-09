@@ -11,7 +11,8 @@ import PasswordInput from '../components/ui/PasswordInput.vue'
 import QrScanner from '../components/ui/QrScanner.vue'
 import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
-import { nhanVienApi } from '../api/nhanVien'
+import { nhanVienApi, taiKhoanCuaToiApi } from '../api/nhanVien'
+import { useAuth } from '../composables/useAuth'
 import { vaiTroApi } from '../api/vaiTro'
 import { uploadApi } from '../api/upload'
 import { dvhcApi } from '../api/dvhc'
@@ -23,8 +24,12 @@ const route = useRoute()
 const router = useRouter()
 const { notify } = useToast()
 
+// #270: /tai-khoan-cua-toi — thông tin tài khoản của chính mình (mọi nhân viên): chỉ xem, đổi được mật khẩu và ảnh đại diện
+const cuaToi = computed(() => route.name === 'tai-khoan-cua-toi')
+const { user } = useAuth()
+const laAdmin = computed(() => (user.value?.quyen || '').trim() === '*')
 const id = computed(() => (route.params.id ? Number(route.params.id) : null))
-const cheDo = computed(() => (route.name === 'nhan-vien-xem' ? 'xem' : id.value ? 'sua' : 'them'))
+const cheDo = computed(() => (route.name === 'nhan-vien-xem' || cuaToi.value ? 'xem' : id.value ? 'sua' : 'them'))
 const chiXem = computed(() => cheDo.value === 'xem')
 const TIEU_DE = { them: 'Thêm nhân viên', sua: 'Sửa nhân viên', xem: 'Thông tin nhân viên' }
 
@@ -38,13 +43,25 @@ const dvhc = ref([])
 const dangLuu = ref(false)
 const capMoi = ref(null)
 
+// #270: quản lý chỉ tạo / gán chức vụ Nhân viên (backend cũng chặn)
+const dsVaiTro = computed(() => (laAdmin.value || cuaToi.value || chiXem.value ? vaiTro.value
+  : vaiTro.value.filter(v => /^staff$/i.test(v.ma || '') || /nhân viên/i.test(v.ten))))
 onMounted(async () => {
-  try { vaiTro.value = await vaiTroApi.findAll() } catch { vaiTro.value = [] }
+  if (!cuaToi.value) { try { vaiTro.value = await vaiTroApi.findAll() } catch { vaiTro.value = [] } }
   try { dvhc.value = await dvhcApi.danhSach() } catch { dvhc.value = [] }
   if (form.value.diaChi) dc.value = tachDiaChi(form.value.diaChi, dvhc.value)
 })
 async function tai() {
   form.value = rong(); dc.value = { maTinh: null, maPhuong: null, duong: '' }
+  if (cuaToi.value) {
+    try {
+      const n = await taiKhoanCuaToiApi.xem()
+      vaiTro.value = n.idVaiTro ? [{ id: n.idVaiTro, ten: n.vaiTro }] : []
+      form.value = { ...rong(), ...n, matKhau: '', ngaySinh: n.ngaySinh || '' }
+      dc.value = tachDiaChi(n.diaChi, dvhc.value)
+    } catch (e) { notify(crudErrorMessage(e), 'warning') }
+    return
+  }
   if (!id.value) {
     if (!form.value.idVaiTro) form.value.idVaiTro = vaiTro.value.find(v => /nhân viên|staff/i.test(v.ten + ' ' + (v.ma || '')))?.id ?? null
     return
@@ -71,7 +88,36 @@ async function chonAnh(ev) {
   if (!f) return
   const { ok, error } = validateImageFile(f)
   if (!ok) { notify(error, 'warning'); return }
-  try { form.value.anh = (await uploadApi.image(f)).url } catch (e) { notify(crudErrorMessage(e) || 'Tải ảnh thất bại', 'warning') }
+  try {
+    const url = (await uploadApi.image(f)).url
+    if (cuaToi.value) { await luuAnhCuaToi(url); return }
+    form.value.anh = url
+  } catch (e) { notify(crudErrorMessage(e) || 'Tải ảnh thất bại', 'warning') }
+}
+// #270: trang của tôi — đổi ảnh lưu ngay
+async function luuAnhCuaToi(url) {
+  try {
+    const n = await taiKhoanCuaToiApi.doiAnh(url)
+    form.value.anh = n?.anh || ''
+    notify(url ? 'Đã đổi ảnh đại diện' : 'Đã bỏ ảnh đại diện', 'success')
+  } catch (e) { notify(crudErrorMessage(e), 'warning') }
+}
+// #270: đổi mật khẩu của chính mình
+const mkMo = ref(false)
+const mk = ref({ cu: '', moi: '', lai: '' })
+const dangDoiMk = ref(false)
+function moDoiMk() { mk.value = { cu: '', moi: '', lai: '' }; mkMo.value = true }
+async function doiMk() {
+  const { cu, moi, lai } = mk.value
+  if (!cu) { notify('Nhập mật khẩu hiện tại', 'warning'); return }
+  if (!moi) { notify('Nhập mật khẩu mới', 'warning'); return }
+  if (moi !== lai) { notify('Nhập lại mật khẩu mới chưa khớp', 'warning'); return }
+  dangDoiMk.value = true
+  try {
+    await taiKhoanCuaToiApi.doiMatKhau(cu, moi)
+    notify('Đã đổi mật khẩu — lần đăng nhập sau dùng mật khẩu mới', 'success')
+    mkMo.value = false
+  } catch (e) { notify(crudErrorMessage(e), 'warning') } finally { dangDoiMk.value = false }
 }
 
 // ---- quét QR CCCD ----
@@ -125,28 +171,29 @@ function xongCapMoi() { router.push('/nhan-vien') }
       <h5 class="nvf-title" data-testid="nvf-tieu-de"><i class="bi bi-person-vcard"></i> {{ TIEU_DE[cheDo] }}</h5>
       <div class="d-flex gap-2">
         <button v-if="!chiXem" class="btn btn-sm btn-outline-primary" @click="quetMo = true" data-testid="nvf-quet"><i class="bi bi-qr-code-scan"></i> Quét QR CCCD</button>
+        <button v-else-if="cuaToi" class="btn btn-sm btn-outline-primary" @click="moDoiMk" data-testid="nvf-doi-mk"><i class="bi bi-key"></i> Đổi mật khẩu</button>
         <button v-else class="btn btn-sm btn-outline-warning" @click="router.push(`/nhan-vien/sua/${id}`)" data-testid="nvf-sang-sua"><i class="bi bi-pencil-square"></i> Sửa</button>
-        <button class="btn btn-sm btn-outline-secondary" @click="router.push('/nhan-vien')" data-testid="nvf-quay-lai"><i class="bi bi-arrow-left"></i> Quay lại danh sách</button>
+        <button v-if="!cuaToi" class="btn btn-sm btn-outline-secondary" @click="router.push('/nhan-vien')" data-testid="nvf-quay-lai"><i class="bi bi-arrow-left"></i> Quay lại danh sách</button>
       </div>
     </div>
 
     <div class="card nvf-card">
-      <fieldset :disabled="chiXem">
-        <div class="text-center mb-3">
-          <button type="button" class="nvf-anh" :title="chiXem ? '' : 'Chọn ảnh đại diện'" @click="fileAnh?.click()" data-testid="nvf-anh">
+      <div class="text-center mb-3">
+          <button type="button" class="nvf-anh" :disabled="chiXem && !cuaToi" :title="chiXem && !cuaToi ? '' : 'Chọn ảnh đại diện'" @click="fileAnh?.click()" data-testid="nvf-anh">
             <img v-if="form.anh" :src="form.anh" alt="Ảnh đại diện">
             <span v-else>{{ form.ten ? viTat(form.ten) : 'NV' }}</span>
           </button>
           <input ref="fileAnh" type="file" accept="image/png,image/jpeg" class="d-none" @change="chonAnh">
-          <div class="small text-muted mt-1">PNG, JPG — tối đa 1MB.<button v-if="form.anh && !chiXem" type="button" class="btn btn-link btn-sm p-0 ms-2" @click="form.anh = ''">Bỏ ảnh</button></div>
-        </div>
+          <div class="small text-muted mt-1">{{ cuaToi ? 'Bấm vào ảnh để đổi ảnh đại diện · ' : '' }}PNG, JPG — tối đa 1MB.<button v-if="form.anh && (!chiXem || cuaToi)" type="button" class="btn btn-link btn-sm p-0 ms-2" @click="cuaToi ? luuAnhCuaToi('') : (form.anh = '')" data-testid="nvf-bo-anh">Bỏ ảnh</button></div>
+      </div>
+      <fieldset :disabled="chiXem">
         <div class="nvf-luoi">
           <div><label class="form-label">Mã nhân viên</label><input class="form-control" :value="maHienThi" readonly tabindex="-1"></div>
           <div>
             <label class="form-label" for="nvf-cv">Chức vụ <span class="text-danger">*</span></label>
             <select id="nvf-cv" class="form-select" v-model="form.idVaiTro" data-testid="nvf-cv">
               <option :value="null" disabled>-- Chọn chức vụ --</option>
-              <option v-for="v in vaiTro" :key="v.id" :value="v.id">{{ v.ten }}</option>
+              <option v-for="v in dsVaiTro" :key="v.id" :value="v.id">{{ v.ten }}</option>
             </select>
           </div>
           <div><label class="form-label" for="nvf-ten">Tên nhân viên <span class="text-danger">*</span></label><input id="nvf-ten" class="form-control" v-model="form.ten" maxlength="100" data-testid="nvf-ten"></div>
@@ -189,6 +236,20 @@ function xongCapMoi() { router.push('/nhan-vien') }
     </div>
 
     <QrScanner v-model:open="quetMo" @detected="daQuet" />
+    <AppModal v-if="cuaToi" v-model:open="mkMo" title="Đổi mật khẩu">
+      <div data-testid="nvf-hop-mk">
+        <label class="form-label small mb-1" for="mk-cu">Mật khẩu hiện tại</label>
+        <PasswordInput id="mk-cu" v-model="mk.cu" autocomplete="current-password" />
+        <label class="form-label small mb-1 mt-3" for="mk-moi">Mật khẩu mới</label>
+        <PasswordInput id="mk-moi" v-model="mk.moi" autocomplete="new-password" />
+        <label class="form-label small mb-1 mt-3" for="mk-lai">Nhập lại mật khẩu mới</label>
+        <PasswordInput id="mk-lai" v-model="mk.lai" autocomplete="new-password" />
+      </div>
+      <template #footer>
+        <button class="btn btn-secondary btn-sm" @click="mkMo = false">Hủy</button>
+        <button class="btn btn-primary btn-sm" :disabled="dangDoiMk" @click="doiMk" data-testid="nvf-luu-mk">{{ dangDoiMk ? 'Đang đổi…' : 'Đổi mật khẩu' }}</button>
+      </template>
+    </AppModal>
     <AppModal :open="!!capMoi" title="Tài khoản nhân viên mới" @update:open="v => { if (!v) xongCapMoi() }">
       <div v-if="capMoi" data-testid="tk-moi">
         <p class="small mb-2">Đã tạo tài khoản cho <b>{{ capMoi.ten }}</b>. Mật khẩu chỉ hiện <b>một lần</b> — hãy sao chép và gửi cho nhân viên.</p>

@@ -50,6 +50,13 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", true, "message", message));
     }
 
+    /** #270: thao tác ngoài phạm vi quyền (vd quản lý xem tài khoản quản trị viên) → 403 có message. */
+    @ExceptionHandler(KhongCoQuyenException.class)
+    public ResponseEntity<Map<String, Object>> handleForbidden(KhongCoQuyenException ex, HttpServletRequest request) {
+        log.warn("403 on {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", true, "message", ex.getMessage()));
+    }
+
     /** TC-SYS-06-01: bản ghi không tồn tại → 404 có message (không còn 200 rỗng). */
     @ExceptionHandler(KhongTimThayException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(KhongTimThayException ex, HttpServletRequest request) {
