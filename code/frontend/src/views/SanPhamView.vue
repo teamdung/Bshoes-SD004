@@ -12,7 +12,7 @@ import { crudErrorMessage } from '../composables/useCrud'
 import { vnd } from '../utils/format'
 import { downloadJson, stamp } from '../utils/csv'
 import { sanPhamApi } from '../api/sanPham'
-import { rollup, khoangGia, LOC_SO_LUONG, giaToiDa, locSanPham, timTheoMaQuet, csvSanPham } from '../utils/sanPhamQl'
+import { rollup, khoangGia, LOC_SO_LUONG, giaToiDa, locSanPham, timTheoMaQuet, csvSanPham, luaChonLoc } from '../utils/sanPhamQl'
 import ThungRacModal from '../components/san-pham/ThungRacModal.vue'
 import NhapKhoPanel from '../components/panels/NhapKhoPanel.vue'
 import PhanTrang from '../components/ui/PhanTrang.vue'
@@ -22,7 +22,7 @@ import DanhSachBienThe from '../components/san-pham/DanhSachBienThe.vue'
 import { traiPhang } from '../utils/bienTheQl'
 
 const {
-  filtered, load, add, isDemo,
+  filtered, load, add, isDemo, dangHoatDong,
   thuongHieuList, chatLieuList, loaiSanPhamList, kieuDangList,
   kieuCoGiayList, kieuDayGiayList, xuatXuList, mauSacList, kichThuocList,
 } = useSanPham()
@@ -61,8 +61,9 @@ const buocGia = computed(() => (spGiaMax.value > 2000000 ? 50000 : 10000))
 function keoGiaTu(v) { spLoc.value.giaTu = Math.min(Number(v), giaDenHieuLuc.value) }
 function keoGiaDen(v) { spLoc.value.giaDen = Math.max(Number(v), spLoc.value.giaTu) }
 function datLaiLoc() { spLoc.value = locRong() }
-const spThuongHieu = computed(() => [...new Set(filtered.value.map(p => p.thuongHieu).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'vi')))
-const spLoai = computed(() => [...new Set(filtered.value.map(p => p.loaiSP).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'vi')))
+// #265: ô lọc hiện mọi thương hiệu / loại đang hoạt động (kể cả chưa có sản phẩm) + giá trị sản phẩm đang dùng
+const spThuongHieu = computed(() => luaChonLoc(dangHoatDong['thuong-hieu'], filtered.value.map(p => p.thuongHieu)))
+const spLoai = computed(() => luaChonLoc(dangHoatDong['loai-san-pham'], filtered.value.map(p => p.loaiSP)))
 const spRows = computed(() => locSanPham(filtered.value, { ...spLoc.value, giaDen: giaDenHieuLuc.value, giaMax: spGiaMax.value }))
 const spSoDong = ref(10)
 const { trang: spTrang, dong: spDong, batDau: spBd } = usePhanTrang(spRows, spSoDong)
@@ -300,7 +301,7 @@ watch([() => route.query.spct, ctTatCa], ([id]) => {
 
     <!-- ==================== DANH SÁCH BIẾN THỂ (#173) ==================== -->
     <div v-if="tab === 'chitiet'">
-      <DanhSachBienThe ref="dsBienThe" v-model:id-san-pham="btLocSp" :san-phams="filtered" :maus="mauSacList" :sizes="kichThuocList"
+      <DanhSachBienThe ref="dsBienThe" v-model:id-san-pham="btLocSp" :san-phams="filtered" :maus="mauSacList" :sizes="kichThuocList" :mau-hoat-dong="dangHoatDong['mau-sac']" :size-hoat-dong="dangHoatDong['kich-co']"
                        :day-du="btDayDu" @changed="load" @nhap-kho="moNhapKho" />
     </div>
 

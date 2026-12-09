@@ -41,11 +41,15 @@ export function useSanPham() {
     ['kich-co', kichThuocList],
   ]
 
+  // #265: tên đang hoạt động (chưa tắt, chưa xóa) theo từng loại thuộc tính — ô lọc ở màn quản lý luôn hiện đủ
+  const dangHoatDong = reactive(Object.fromEntries(nguon.map(([path]) => [path, []])))
+
   async function loadAttributes() {
     await Promise.all(nguon.map(async ([path, list]) => {
       try {
         const rows = await catalogApi(path).findAll()
         list.splice(0, list.length, ...rows.filter(x => x.trangThaiXoa !== true).map(x => x.ten))
+        dangHoatDong[path] = rows.filter(x => x.trangThaiXoa !== true && x.trangThai !== false).map(x => x.ten)
       } catch (e) { console.warn(`API offline, using mock ${path}`, e) }
     }))
   }
@@ -59,7 +63,7 @@ export function useSanPham() {
   }
 
   return {
-    ...crud, remove, loadAttributes,
+    ...crud, remove, loadAttributes, dangHoatDong,
     thuongHieuList, chatLieuList, loaiSanPhamList, kieuDangList,
     kieuCoGiayList, kieuDayGiayList, xuatXuList, mauSacList, kichThuocList,
   }

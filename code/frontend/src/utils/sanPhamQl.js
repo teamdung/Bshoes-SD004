@@ -86,3 +86,13 @@ export function csvSanPham(ds) {
   })
   return '﻿' + [dau.map(o).join(',')].concat(dong).join('\r\n')
 }
+
+/**
+ * #265: lựa chọn cho ô lọc ở màn quản lý = mọi giá trị ĐANG HOẠT ĐỘNG (kể cả chưa có sản phẩm, vd loại mới thêm)
+ * ∪ giá trị dữ liệu đang dùng (thuộc tính đã tắt nhưng sản phẩm cũ còn dùng vẫn lọc được). Bỏ trống / trùng, xếp theo tiếng Việt
+ * (số theo giá trị: size 39 < 40 < 41.5).
+ */
+export function luaChonLoc(dangHoatDong = [], dangDung = []) {
+  return [...new Set([...dangHoatDong, ...dangDung].filter(x => x != null && String(x).trim() !== ''))]
+    .sort((a, b) => String(a).localeCompare(String(b), 'vi', { numeric: true }))
+}

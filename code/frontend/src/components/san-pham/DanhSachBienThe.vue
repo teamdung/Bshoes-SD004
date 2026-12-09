@@ -19,7 +19,7 @@ import { uploadApi } from '../../api/upload'
 import { validateImageFile } from '../../utils/upload'
 import { vnd } from '../../utils/format'
 import { stamp } from '../../utils/csv'
-import { LOC_SO_LUONG } from '../../utils/sanPhamQl'
+import { LOC_SO_LUONG, luaChonLoc } from '../../utils/sanPhamQl'
 import { TRANG_THAI_BIEN_THE, TT_DANG_BAN, TT_NGUNG_BAN } from '../../utils/bienThe'
 import { traiPhang, locBienThe, nhanBang, trangThaiKhiBat, csvBienThe } from '../../utils/bienTheQl'
 import { qrSvg, taiPngQr } from '../../utils/qrBienThe'
@@ -29,6 +29,8 @@ const props = defineProps({
   sanPhams: { type: Array, default: () => [] },
   maus: { type: Array, default: () => [] },
   sizes: { type: Array, default: () => [] },
+  mauHoatDong: { type: Array, default: () => [] },    // #265: màu / size đang hoạt động — ô lọc luôn hiện đủ
+  sizeHoatDong: { type: Array, default: () => [] },
   dayDu: { type: Boolean, default: false },
 })
 const idSanPham = defineModel('idSanPham', { type: Number, default: null })   // lọc theo 1 sản phẩm (chip)
@@ -48,8 +50,8 @@ const buoc = computed(() => (giaMax.value > 2000000 ? 50000 : 10000))
 function keoTu(v) { loc.value.giaTu = Math.min(Number(v), giaDen.value) }
 function keoDen(v) { loc.value.giaDen = Math.max(Number(v), loc.value.giaTu) }
 function datLai() { loc.value = locRong() }
-const dsMau = computed(() => [...new Set(tatCa.value.map(r => r.mau).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi')))
-const dsSize = computed(() => [...new Set(tatCa.value.map(r => r.size).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true })))
+const dsMau = computed(() => luaChonLoc(props.mauHoatDong, tatCa.value.map(r => r.mau)))
+const dsSize = computed(() => luaChonLoc(props.sizeHoatDong, tatCa.value.map(r => r.size)))
 const rows = computed(() => locBienThe(tatCa.value, { ...loc.value, giaDen: giaDen.value, giaMax: giaMax.value, idSanPham: idSanPham.value, dayDu: props.dayDu }))
 const soDong = ref(10)
 const { trang, dong, batDau } = usePhanTrang(rows, soDong)
