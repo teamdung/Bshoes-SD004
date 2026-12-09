@@ -9,8 +9,9 @@ import PhanTrang from '../../components/ui/PhanTrang.vue'
 import { usePhanTrang } from '../../composables/usePhanTrang'
 import { useToast } from '../../composables/useToast'
 import { caLamApi } from '../../api/caLam'
-import { downloadText, stamp } from '../../utils/csv'
+import { stamp } from '../../utils/csv'
 import { isoNgay, congNgay, ngayVN, tenThu, tuanCua, thangCua, csvLich, TRANG_THAI_LICH, nhanTrangThaiLich } from '../../utils/caLam'
+import { taiExcel } from '../../utils/xlsx'
 
 const route = useRoute()
 const router = useRouter()
@@ -57,7 +58,7 @@ const soDong = ref(10)
 const { trang, dong, batDau } = usePhanTrang(lich, soDong)
 function xuat() {
   if (!lich.value.length) { notify('Không có lịch để xuất', 'warning'); return }
-  downloadText(`lich-nhan-vien-${stamp()}.csv`, csvLich(lich.value))
+  taiExcel(`lich-nhan-vien-${stamp()}.xlsx`, csvLich(lich.value), 'Lịch nhân viên')
 }
 
 // ---- phân ca 1 ngày / hàng loạt

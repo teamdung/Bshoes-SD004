@@ -9,8 +9,8 @@ import AppModal from '../components/ui/AppModal.vue'
 import { diemThuongQlApi } from '../api/diemThuongQl'
 import { useToast } from '../composables/useToast'
 import { vnd } from '../utils/format'
-import { downloadText } from '../utils/csv'
 import { tenLoaiDiem, LOAI_DIEM, MAU_HANG, soNgayConLai, phanTramDoi, csvThanhVien, loiCauHinhDiem } from '../utils/diemThuong'
+import { taiExcel } from '../utils/xlsx'
 
 const route = useRoute()
 const router = useRouter()
@@ -51,7 +51,7 @@ watch(locHang, taiThanhVien)
 watch(tim, () => { clearTimeout(henTim); henTim = setTimeout(taiThanhVien, 300) })
 function xuatExcel() {
   if (!tv.value.length) { notify('Không có thành viên nào để xuất', 'warning'); return }
-  downloadText(`diem-thuong-thanh-vien-${new Date().toISOString().slice(0, 10)}.csv`, csvThanhVien(tv.value))
+  taiExcel(`diem-thuong-thanh-vien-${new Date().toISOString().slice(0, 10)}.xlsx`, csvThanhVien(tv.value), 'Thành viên')
 }
 
 // chi tiết 1 khách (modal)

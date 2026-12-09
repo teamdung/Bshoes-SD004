@@ -13,4 +13,8 @@ public interface NhanVienService {
     void delete(int id);
     /** #182: công tắc Đang làm ⇄ Đã nghỉ ở danh sách (đã nghỉ = khóa đăng nhập). */
     NhanVienDto doiTrangThai(int id, boolean dangLam);
+    /** #270: nhân viên tự đổi mật khẩu (phải đúng mật khẩu hiện tại). */
+    void doiMatKhau(int id, String matKhauCu, String matKhauMoi);
+    /** #270: nhân viên tự đổi ảnh đại diện (đường dẫn upload); rỗng = bỏ ảnh. */
+    NhanVienDto doiAnh(int id, String anh);
 }

@@ -28,9 +28,10 @@ const trongHeThong = computed(() => route.path.startsWith('/he-thong'))
         <i class="bi bi-shop"></i> <span>Xem cửa hàng</span>
       </RouterLink>
       <ChuongNhanVien v-if="user" />   <!-- #226 -->
-      <component :is="coHeThong ? RouterLink : 'div'" :to="coHeThong ? '/he-thong' : undefined"
-                 class="user-chip d-flex align-items-center gap-2 text-decoration-none" :class="{ 'co-menu': coHeThong, 'dang-o': trongHeThong }"
-                 :title="coHeThong ? 'Hệ thống' : undefined" data-testid="user-chip">
+      <!-- #270: Admin bấm tên → Hệ thống (như cũ); quản lý / nhân viên bấm tên → thông tin tài khoản của mình -->
+      <component :is="user ? RouterLink : 'div'" :to="user ? (coHeThong ? '/he-thong' : '/tai-khoan-cua-toi') : undefined"
+                 class="user-chip d-flex align-items-center gap-2 text-decoration-none" :class="{ 'co-menu': !!user, 'dang-o': coHeThong ? trongHeThong : route.path === '/tai-khoan-cua-toi' }"
+                 :title="user ? (coHeThong ? 'Hệ thống' : 'Thông tin tài khoản của tôi') : undefined" data-testid="user-chip">
         <i class="bi bi-person-circle"></i>
         <span>{{ user?.ten || 'Khách' }}</span>
         <span v-if="user?.vaiTro" class="badge bg-light text-dark ms-1">{{ user.vaiTro }}</span>

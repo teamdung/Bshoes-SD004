@@ -24,6 +24,9 @@ public interface KhachHangService {
 
     /** Tài khoản khách (email / SĐT / tên đăng nhập) có / đã tắt / hoạt động. */
     TrangThaiTaiKhoan trangThaiTaiKhoan(String username);
+
+    /** #271: hồ sơ chưa có mật khẩu → lỗi 409 hướng dẫn kích hoạt (dùng ở đăng nhập). */
+    com.vn.test.bshoes.controller.ChuaKichHoatException loiChuaKichHoat(String username, boolean dangKy);
     /** Khách tự sửa hồ sơ: chỉ ten, gioi_tinh, so_dien_thoai, email. */
     KhachHangDto updateProfile(int idKhachHang, KhachHangDto dto);
     /** Đổi mật khẩu; tài khoản chưa có mật khẩu (tạo bằng Google) thì đặt mới, không cần mật khẩu cũ. */

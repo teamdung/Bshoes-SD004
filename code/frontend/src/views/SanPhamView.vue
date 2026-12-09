@@ -20,6 +20,7 @@ import { usePhanTrang } from '../composables/usePhanTrang'
 import { useRoute, useRouter } from 'vue-router'
 import DanhSachBienThe from '../components/san-pham/DanhSachBienThe.vue'
 import { traiPhang } from '../utils/bienTheQl'
+import { taiExcel } from '../utils/xlsx'
 
 const {
   filtered, load, add, isDemo, dangHoatDong,
@@ -70,11 +71,7 @@ const { trang: spTrang, dong: spDong, batDau: spBd } = usePhanTrang(spRows, spSo
 const SO_DONG = [10, 15, 20, 50]
 function spTaiExcel() {
   if (!spRows.value.length) { notify('Không có sản phẩm nào để tải', 'warning'); return }
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([csvSanPham(spRows.value)], { type: 'text/csv;charset=utf-8' }))
-  a.download = `san-pham-${stamp()}.csv`
-  a.click()
-  URL.revokeObjectURL(a.href)
+  taiExcel(`san-pham-${stamp()}.xlsx`, csvSanPham(spRows.value), 'Sản phẩm')
 }
 // Quét QR / mã vạch: mã sản phẩm hoặc mã biến thể → lọc ra và mở chi tiết sản phẩm đó
 const quetMo = ref(false)

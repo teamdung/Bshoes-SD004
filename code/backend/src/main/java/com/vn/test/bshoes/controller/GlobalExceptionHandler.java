@@ -50,6 +50,25 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", true, "message", message));
     }
 
+    /** #271: trùng hồ sơ khách chưa có mật khẩu → 409 kèm cách kích hoạt để giao diện hiện nút hướng dẫn. */
+    @ExceptionHandler(ChuaKichHoatException.class)
+    public ResponseEntity<Map<String, Object>> handleChuaKichHoat(ChuaKichHoatException ex, HttpServletRequest request) {
+        log.info("409 on {} {}: hồ sơ chưa kích hoạt ({})", request.getMethod(), request.getRequestURI(), ex.cach());
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("error", true);
+        body.put("message", ex.getMessage());
+        body.put("kichHoat", ex.cach());
+        if (ex.email() != null) body.put("email", ex.email());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
+    /** #270: thao tác ngoài phạm vi quyền (vd quản lý xem tài khoản quản trị viên) → 403 có message. */
+    @ExceptionHandler(KhongCoQuyenException.class)
+    public ResponseEntity<Map<String, Object>> handleForbidden(KhongCoQuyenException ex, HttpServletRequest request) {
+        log.warn("403 on {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", true, "message", ex.getMessage()));
+    }
+
     /** TC-SYS-06-01: bản ghi không tồn tại → 404 có message (không còn 200 rỗng). */
     @ExceptionHandler(KhongTimThayException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(KhongTimThayException ex, HttpServletRequest request) {

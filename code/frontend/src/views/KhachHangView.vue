@@ -16,6 +16,7 @@ import { MAU_HANG } from '../utils/diemThuong'
 import { stamp } from '../utils/csv'
 import { viTat } from '../utils/nhanVienQl'
 import { locKhachHang, csvKhachHang } from '../utils/khachHangQl'
+import { taiExcel } from '../utils/xlsx'
 
 const router = useRouter()
 const { rows, load, isDemo } = useKhachHang()
@@ -37,9 +38,7 @@ const { trang, dong, batDau } = usePhanTrang(ds, soDong)
 
 function xuatExcel() {
   if (!ds.value.length) { notify('Không có khách hàng nào để xuất', 'warning'); return }
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([csvKhachHang(ds.value)], { type: 'text/csv;charset=utf-8' }))
-  a.download = `khach-hang-${stamp()}.csv`; a.click(); URL.revokeObjectURL(a.href)
+  taiExcel(`khach-hang-${stamp()}.xlsx`, csvKhachHang(ds.value), 'Khách hàng')
 }
 
 async function batTat(k, o) {

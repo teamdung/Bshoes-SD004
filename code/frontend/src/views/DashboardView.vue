@@ -17,6 +17,7 @@ import { locTonKho, tonKhoXlsHtml } from '../utils/tonKho'
 import { TT_LABEL, THU_TU_TT, trangThaiTone } from '../utils/hoaDonTrangThai'
 import { MAU_HANG } from '../utils/diemThuong'
 import { tenKy, kyHienTai, kyTruoc, thamSoKy, thangInput, tuThangInput, phanTramSo, tienGon } from '../utils/thongKeKy'
+import { taiExcel, sheetTuHtml } from '../utils/xlsx'
 
 const { notify } = useToast()
 // dataviz palette (validated colorblind-safe): blue / green / magenta + brand
@@ -160,9 +161,7 @@ async function loadTonKho() {
   try { tonKho.value = await thongKeApi.tonKho(nguong.value); tonLoi.value = false } catch { tonKho.value = []; tonLoi.value = true }
 }
 function xuatTonKho() {
-  const blob = new Blob([tonKhoXlsHtml(tonHienThi.value, nguong.value)], { type: 'application/vnd.ms-excel' })
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob); a.download = 'BShoes-TonKho.xls'; a.click(); URL.revokeObjectURL(a.href)
+  taiExcel('BShoes-TonKho.xlsx', sheetTuHtml(tonKhoXlsHtml(tonHienThi.value, nguong.value), 'Tồn kho'))
 }
 
 // ================= xuất Excel tổng hợp
@@ -177,8 +176,7 @@ function exportExcel() {
     <h4>Từ ${ngayVN(loc.value.tuNgay)} đến ${ngayVN(loc.value.denNgay)}</h4>
     <table border=1><tr><th>#</th><th>Sản phẩm bán chạy</th><th>Đã bán</th><th>Tồn</th><th>Doanh thu</th></tr>${top}</table><br>
     <table border=1><tr><th>#</th><th>Khách hàng tiềm năng</th><th>SĐT</th><th>Hạng</th><th>Số đơn</th><th>Tổng chi tiêu</th></tr>${khach}</table></body></html>`
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([html], { type: 'application/vnd.ms-excel' })); a.download = 'BShoes-ThongKe.xls'; a.click(); URL.revokeObjectURL(a.href)
+  taiExcel('BShoes-ThongKe.xlsx', sheetTuHtml(html, 'Thống kê'))
 }
 
 onMounted(async () => {

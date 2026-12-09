@@ -4,6 +4,7 @@ import { ref, onMounted } from 'vue'
 import { thongKeApi } from '../api/thongKe'
 import { vnd } from '../utils/format'
 import { baoCaoCsv, baoCaoXlsHtml } from '../utils/baoCao'
+import { taiExcel, sheetTuHtml } from '../utils/xlsx'
 
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const hom = new Date()
@@ -28,7 +29,7 @@ function taiXuong(noiDung, type, ten) {
 }
 const tenFile = ext => `BShoes-BaoCao-${tuNgay.value}_${denNgay.value}.${ext}`
 const xuatCsv = () => taiXuong(baoCaoCsv(bc.value), 'text/csv;charset=utf-8', tenFile('csv'))
-const xuatExcel = () => taiXuong(baoCaoXlsHtml(bc.value), 'application/vnd.ms-excel', tenFile('xls'))
+const xuatExcel = () => taiExcel(tenFile('xlsx'), sheetTuHtml(baoCaoXlsHtml(bc.value), 'Báo cáo kinh doanh'))
 
 onMounted(tai)
 </script>
