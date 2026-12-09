@@ -243,6 +243,14 @@ public class KhachHangServiceImpl implements KhachHangService {
         kiemTraMatKhau(password);
         // Khách mua tại quầy / đặt trước đã có hồ sơ (chưa có mật khẩu) với SĐT này. Không tự
         // gán mật khẩu vào hồ sơ đó: không xác minh được người đăng ký là chủ SĐT.
+        // #271: nhưng báo rõ cách kích hoạt (OTP email / SMS / Google) thay vì chỉ "đã được sử dụng".
+        KhachHang theoEmail = email == null ? null : repo.findActiveByEmail(email);
+        KhachHang theoSdt = sdt == null ? null : repo.findActiveBySoDienThoai(sdt);
+        KhachHang trung = theoEmail != null ? theoEmail : theoSdt;
+        boolean motHoSo = theoEmail == null || theoSdt == null || Objects.equals(theoEmail.getId(), theoSdt.getId());
+        if (trung != null && motHoSo && cachKichHoat(trung) != null) {
+            throw taoLoiChuaKichHoat(trung, theoEmail != null ? email : null, true);
+        }
         kiemTraLienHe(email, sdt, null);
 
         KhachHang e = new KhachHang();
@@ -266,6 +274,37 @@ public class KhachHangServiceImpl implements KhachHangService {
         return toDto(e);
     }
 
+    /** #271: hồ sơ chưa có mật khẩu thì cách kích hoạt: google | email | sms; có mật khẩu rồi → null. */
+    static String cachKichHoat(KhachHang e) {
+        if (e == null || e.getMatKhau() != null) return null;
+        if (e.getGoogleSub() != null) return "google";
+        return e.getEmail() != null ? "email" : "sms";
+    }
+
+    private static com.vn.test.bshoes.controller.ChuaKichHoatException taoLoiChuaKichHoat(KhachHang e, String emailDaNhap, boolean dangKy) {
+        String cach = cachKichHoat(e);
+        String dau = dangKy
+                ? "Email / số điện thoại này đã có hồ sơ khách hàng tại cửa hàng (tạo khi bạn mua tại quầy) nhưng chưa có mật khẩu. "
+                : "Tài khoản này chưa có mật khẩu (cửa hàng tạo khi bạn mua tại quầy). ";
+        String msg = switch (cach) {
+            case "google" -> "Tài khoản này đăng nhập bằng Google và chưa có mật khẩu. Hãy bấm \"Đăng nhập với Google\", "
+                    + "hoặc \"Quên mật khẩu\" để đặt mật khẩu.";
+            case "email" -> dau + "Bấm \"Kích hoạt tài khoản\" để nhận mã OTP qua email và đặt mật khẩu — lịch sử mua hàng, "
+                    + "điểm thưởng được giữ nguyên.";
+            default -> dau + "Hãy đăng nhập bằng SMS (mã OTP gửi về số điện thoại), sau đó đặt mật khẩu ở mục Tài khoản.";
+        };
+        return new com.vn.test.bshoes.controller.ChuaKichHoatException(msg, cach, "email".equals(cach) || "google".equals(cach) ? emailDaNhap : null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public com.vn.test.bshoes.controller.ChuaKichHoatException loiChuaKichHoat(String username, boolean dangKy) {
+        String u = clean(username);
+        KhachHang e = u == null ? null : timTaiKhoan(u);
+        if (cachKichHoat(e) == null) return null;
+        return taoLoiChuaKichHoat(e, u.contains("@") ? u : null, dangKy);
+    }
+
     /** Có "@" → email; không thì số điện thoại, không khớp số nào thì thử tên đăng nhập (UC-AD-84). */
     private KhachHang timTaiKhoan(String u) {
         KhachHang e = u.contains("@") ? repo.findActiveByEmail(u) : repo.findActiveBySoDienThoai(u);
@@ -279,7 +318,8 @@ public class KhachHangServiceImpl implements KhachHangService {
         String u = clean(username);
         KhachHang e = u == null ? null : timTaiKhoan(u);
         if (e == null) return com.vn.test.bshoes.service.TrangThaiTaiKhoan.KHONG_TON_TAI;
-        return Boolean.FALSE.equals(e.getTrangThai()) ? com.vn.test.bshoes.service.TrangThaiTaiKhoan.DA_TAT
+        if (Boolean.FALSE.equals(e.getTrangThai())) return com.vn.test.bshoes.service.TrangThaiTaiKhoan.DA_TAT;
+        return e.getMatKhau() == null ? com.vn.test.bshoes.service.TrangThaiTaiKhoan.CHUA_CO_MAT_KHAU
                 : com.vn.test.bshoes.service.TrangThaiTaiKhoan.HOAT_DONG;
     }
 

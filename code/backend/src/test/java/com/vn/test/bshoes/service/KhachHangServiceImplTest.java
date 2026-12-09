@@ -81,9 +81,9 @@ class KhachHangServiceImplTest {
     }
 
     @Test
-    @DisplayName("Đăng ký: trùng email -> lỗi, không lưu")
+    @DisplayName("Đăng ký: trùng email tài khoản đã có mật khẩu -> lỗi, không lưu")
     void dangKyTrungEmail() {
-        KhachHang co = khach(1, "an@gmail.com", null, null);
+        KhachHang co = khach(1, "an@gmail.com", null, "matkhaucu1");
         when(repo.findActiveByEmail("an@gmail.com")).thenReturn(co);
 
         assertThatThrownBy(() -> service.register(dk("An", "an@gmail.com", "0912345678"), "matkhau1"))
@@ -92,13 +92,14 @@ class KhachHangServiceImplTest {
     }
 
     @Test
-    @DisplayName("Đăng ký: trùng SĐT (kể cả khách mua tại quầy chưa có mật khẩu) -> lỗi")
+    @DisplayName("Đăng ký: trùng SĐT khách mua tại quầy chưa có mật khẩu -> #271 hướng dẫn kích hoạt bằng SMS, không lưu")
     void dangKyTrungSdt() {
         KhachHang muaTaiQuay = khach(2, null, "0912345678", null);
         when(repo.findActiveBySoDienThoai("0912345678")).thenReturn(muaTaiQuay);
 
         assertThatThrownBy(() -> service.register(dk("An", null, "0912345678"), "matkhau1"))
-                .hasMessage("Số điện thoại đã được sử dụng");
+                .isInstanceOf(com.vn.test.bshoes.controller.ChuaKichHoatException.class)
+                .satisfies(e -> assertThat(((com.vn.test.bshoes.controller.ChuaKichHoatException) e).cach()).isEqualTo("sms"));
         verify(repo, never()).save(any());
     }
 

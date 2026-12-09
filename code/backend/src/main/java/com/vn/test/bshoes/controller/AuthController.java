@@ -151,7 +151,12 @@ public class AuthController {
             return ResponseEntity.status(401).body(Map.of("error", true, "message", "Nhập email, số điện thoại hoặc tên đăng nhập và mật khẩu"));
         }
         String taiKhoan = req.getTaiKhoan().trim();
-        ResponseEntity<?> loiTk = loiTaiKhoan(khachService.trangThaiTaiKhoan(taiKhoan));
+        TrangThaiTaiKhoan tt = khachService.trangThaiTaiKhoan(taiKhoan);
+        if (tt == TrangThaiTaiKhoan.CHUA_CO_MAT_KHAU) {   // #271: hướng dẫn kích hoạt, không tính lượt sai
+            ChuaKichHoatException loi = khachService.loiChuaKichHoat(taiKhoan, false);
+            if (loi != null) throw loi;
+        }
+        ResponseEntity<?> loiTk = loiTaiKhoan(tt);
         if (loiTk != null) return loiTk;
         if (loginLockService.isLocked(taiKhoan)) {
             long remaining = loginLockService.getRemainingLockMinutes(taiKhoan);

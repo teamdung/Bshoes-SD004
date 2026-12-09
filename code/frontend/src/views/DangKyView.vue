@@ -44,6 +44,16 @@
           </div>
 
           <div v-if="error" class="alert alert-danger py-2 small" role="alert">{{ error }}</div>
+          <!-- #271: email / SĐT trùng hồ sơ cửa hàng tạo (chưa có mật khẩu) → hướng dẫn kích hoạt thay vì đăng ký mới -->
+          <div v-if="kichHoat" class="alert alert-warning py-2 small" role="alert" data-testid="kich-hoat">
+            <div>{{ kichHoat.message }}</div>
+            <router-link v-if="kichHoat.kichHoat === 'email'" class="btn btn-sm btn-warning mt-2" data-testid="nut-kich-hoat"
+                         :to="{ path: '/dang-nhap', query: { ...route.query, kichHoat: 'email', email: kichHoat.email || undefined } }">
+              <i class="bi bi-envelope-check"></i> Kích hoạt tài khoản</router-link>
+            <router-link v-else-if="kichHoat.kichHoat === 'sms'" class="btn btn-sm btn-warning mt-2" data-testid="nut-dang-nhap-sms"
+                         :to="{ path: '/dang-nhap', query: { ...route.query, cach: 'sms' } }">
+              <i class="bi bi-phone"></i> Đăng nhập bằng SMS</router-link>
+          </div>
           <button type="submit" class="btn btn-brand w-100" :disabled="dangGui">
             {{ dangGui ? 'Đang tạo tài khoản...' : 'Đăng ký' }}
           </button>
@@ -75,6 +85,7 @@ const linkDangNhap = computed(() => ({ path: '/dang-nhap', query: route.query.re
 const { login } = useCustomerAuth()
 const form = ref({ ten: '', gioiTinh: '', email: '', sdt: '', matKhau: '', nhapLai: '' })
 const error = ref('')
+const kichHoat = ref(null)   // #271: { message, kichHoat: 'email' | 'sms' | 'google', email? }
 const dangGui = ref(false)
 const choXacThuc = ref(false)   // #198
 const tiepTuc = () => router.push(duongDanQuayLai(route.query.redirect))
@@ -84,6 +95,7 @@ function xongXacThuc() {
 }
 
 async function submit() {
+  kichHoat.value = null
   error.value = loiDangKy(form.value)
   if (error.value) return
   dangGui.value = true
@@ -95,7 +107,8 @@ async function submit() {
     if (body.email?.trim()) choXacThuc.value = true   // #198
     else tiepTuc()
   } catch (err) {
-    error.value = loiServer(err, 'Đăng ký thất bại, vui lòng thử lại')
+    if (err?.response?.data?.kichHoat) kichHoat.value = err.response.data
+    else error.value = loiServer(err, 'Đăng ký thất bại, vui lòng thử lại')
   } finally {
     dangGui.value = false
   }

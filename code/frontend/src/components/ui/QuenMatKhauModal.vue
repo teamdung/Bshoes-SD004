@@ -6,6 +6,8 @@ import { loiServer } from '../../utils/taiKhoan'
 const props = defineProps({
   show: { type: Boolean, default: false },
   loai: { type: String, default: 'KHACH' }, // 'KHACH' | 'NHAN_VIEN'
+  kichHoat: { type: Boolean, default: false },   // #271: kích hoạt hồ sơ cửa hàng tạo (chưa có mật khẩu) — cùng luồng OTP
+  emailBanDau: { type: String, default: '' },
 })
 
 const emit = defineEmits(['close', 'success'])
@@ -23,11 +25,11 @@ const demNguoc = ref(0)
 let timerId = null
 
 const laNhanVien = computed(() => props.loai === 'NHAN_VIEN')
-const tieuDeModal = computed(() => laNhanVien.value ? 'Quên mật khẩu nhân viên' : 'Quên mật khẩu')
+const tieuDeModal = computed(() => props.kichHoat ? 'Kích hoạt tài khoản' : laNhanVien.value ? 'Quên mật khẩu nhân viên' : 'Quên mật khẩu')
 
 function resetState() {
   step.value = 1
-  email.value = ''
+  email.value = props.emailBanDau || ''
   otp.value = ''
   matKhauMoi.value = ''
   matKhauXacNhan.value = ''

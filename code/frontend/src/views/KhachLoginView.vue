@@ -26,6 +26,14 @@
             <PasswordInput id="kl-mk" v-model="matKhau" autocomplete="current-password" />
           </div>
           <div v-if="error" class="alert alert-danger py-2 small" role="alert">{{ error }}</div>
+          <!-- #271: hồ sơ chưa có mật khẩu → hướng dẫn kích hoạt -->
+          <div v-if="kichHoat" class="alert alert-warning py-2 small" role="alert" data-testid="kich-hoat">
+            <div>{{ kichHoat.message }}</div>
+            <button v-if="kichHoat.kichHoat === 'email'" type="button" class="btn btn-sm btn-warning mt-2" data-testid="nut-kich-hoat" @click="moKichHoat(kichHoat.email)">
+              <i class="bi bi-envelope-check"></i> Kích hoạt tài khoản</button>
+            <button v-else-if="kichHoat.kichHoat === 'sms'" type="button" class="btn btn-sm btn-warning mt-2" data-testid="nut-dang-nhap-sms" @click="kichHoat = null; cach = 'sms'">
+              <i class="bi bi-phone"></i> Đăng nhập bằng SMS</button>
+          </div>
           <button type="submit" class="btn btn-brand w-100" :disabled="dangGui">
             {{ dangGui ? 'Đang đăng nhập...' : 'Đăng nhập' }}
           </button>
@@ -35,7 +43,8 @@
         <div class="mt-1 small text-center"><router-link to="/home" class="text-muted">← Về cửa hàng</router-link></div>
       </div>
     </div>
-    <QuenMatKhauModal :show="hienQuenMatKhau" loai="KHACH" @close="hienQuenMatKhau = false" @success="onDoiMatKhauThanhCong" />
+    <QuenMatKhauModal :show="hienQuenMatKhau" loai="KHACH" :kich-hoat="dangKichHoat" :email-ban-dau="emailKichHoat"
+                      @close="hienQuenMatKhau = false; dangKichHoat = false" @success="onDoiMatKhauThanhCong" />
     <StoreFooter />
   </div>
 </template>
@@ -44,7 +53,7 @@
 import StoreFooter from '../components/ui/StoreFooter.vue'
 import DangNhapMxh from '../components/ui/DangNhapMxh.vue'
 import DangNhapOtp from '../components/ui/DangNhapOtp.vue'
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCustomerAuth } from '../composables/useCustomerAuth'
 import PasswordInput from '../components/ui/PasswordInput.vue'
@@ -59,6 +68,13 @@ const matKhau = ref('')
 const error = ref('')
 const dangGui = ref(false)
 const hienQuenMatKhau = ref(false)
+// #271: kích hoạt hồ sơ cửa hàng tạo (chưa có mật khẩu): cùng luồng OTP qua email của Quên mật khẩu, email điền sẵn
+const kichHoat = ref(null)          // { message, kichHoat: 'email' | 'sms' | 'google', email? }
+const dangKichHoat = ref(false)
+const emailKichHoat = ref('')
+function moKichHoat(email) { emailKichHoat.value = email || ''; dangKichHoat.value = true; hienQuenMatKhau.value = true }
+// từ trang Đăng ký chuyển sang: /dang-nhap?kichHoat=email&email=… mở sẵn hộp kích hoạt
+onMounted(() => { if (route.query.kichHoat === 'email') moKichHoat(String(route.query.email || '')) })
 const cach = ref(route.query.cach === 'sms' ? 'sms' : 'mat-khau')
 
 function onDoiMatKhauThanhCong(emailReset) {
@@ -73,6 +89,7 @@ const linkDangKy = computed(() => ({ path: '/dang-ky', query: route.query.redire
 
 async function submit() {
   error.value = ''
+  kichHoat.value = null
   if (!taiKhoan.value.trim() || !matKhau.value) {
     error.value = 'Nhập email / số điện thoại và mật khẩu'
     return
@@ -82,7 +99,8 @@ async function submit() {
     await login(taiKhoan.value.trim(), matKhau.value)
     router.push(dich())
   } catch (err) {
-    error.value = loiServer(err, 'Không đăng nhập được, vui lòng thử lại')
+    if (err?.response?.data?.kichHoat) kichHoat.value = err.response.data
+    else error.value = loiServer(err, 'Không đăng nhập được, vui lòng thử lại')
   } finally {
     dangGui.value = false
   }
