@@ -9,8 +9,9 @@ import ONhapTien from '../../components/ui/ONhapTien.vue'
 import { useToast } from '../../composables/useToast'
 import { caBanHangApi } from '../../api/caLam'
 import { vnd } from '../../utils/format'
-import { downloadText, stamp } from '../../utils/csv'
+import { stamp } from '../../utils/csv'
 import { isoNgay, thangCua, gioVN, loiPhieu, nhanCaBanHang, csvCaBanHang, MENH_GIA, tongMenhGia } from '../../utils/caLam'
+import { taiExcel } from '../../utils/xlsx'
 
 const { notify } = useToast()
 const ngayGio = (iso) => (iso ? new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' }) : '')
@@ -133,7 +134,7 @@ async function xemChiTiet(c) {
 }
 function xuat() {
   if (!lichSu.value.ds.length) { notify('Không có ca để xuất', 'warning'); return }
-  downloadText(`ca-ban-hang-${stamp()}.csv`, csvCaBanHang(lichSu.value.ds))
+  taiExcel(`ca-ban-hang-${stamp()}.xlsx`, csvCaBanHang(lichSu.value.ds), 'Ca bán hàng')
 }
 
 onMounted(() => { taiDangMo(); taiLoai(); taiLichSu() })

@@ -24,6 +24,7 @@ import { TRANG_THAI_BIEN_THE, TT_DANG_BAN, TT_NGUNG_BAN } from '../../utils/bien
 import { traiPhang, locBienThe, nhanBang, trangThaiKhiBat, csvBienThe } from '../../utils/bienTheQl'
 import { qrSvg, taiPngQr } from '../../utils/qrBienThe'
 import { ANH_MAC_DINH as PLACEHOLDER } from '../../utils/cuaHang'
+import { taiExcel as taiFileExcel } from '../../utils/xlsx'
 
 const props = defineProps({
   sanPhams: { type: Array, default: () => [] },
@@ -66,9 +67,7 @@ function daQuet(ma) {
 }
 function taiExcel() {
   if (!rows.value.length) { notify('Không có biến thể nào để tải', 'warning'); return }
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([csvBienThe(rows.value)], { type: 'text/csv;charset=utf-8' }))
-  a.download = `bien-the-${stamp()}.csv`; a.click(); URL.revokeObjectURL(a.href)
+  taiFileExcel(`bien-the-${stamp()}.xlsx`, csvBienThe(rows.value), 'Biến thể')
 }
 const thungRac = ref(null)
 defineExpose({ moQuet: () => { quetMo.value = true }, taiExcel, moThungRac: () => thungRac.value?.mo() })

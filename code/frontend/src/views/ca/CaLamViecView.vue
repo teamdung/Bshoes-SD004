@@ -7,8 +7,9 @@ import PhanTrang from '../../components/ui/PhanTrang.vue'
 import { usePhanTrang } from '../../composables/usePhanTrang'
 import { useToast } from '../../composables/useToast'
 import { caLamApi } from '../../api/caLam'
-import { downloadText, stamp } from '../../utils/csv'
+import { stamp } from '../../utils/csv'
 import { csvCa, loiCa } from '../../utils/caLam'
+import { taiExcel } from '../../utils/xlsx'
 
 const { notify } = useToast()
 const ds = ref([])
@@ -33,7 +34,7 @@ const { trang, dong, batDau } = usePhanTrang(locDs, soDong)
 function datLai() { loc.value = { q: '', tuGio: '', denGio: '', trangThai: '' } }
 function xuat() {
   if (!locDs.value.length) { notify('Không có ca nào để xuất', 'warning'); return }
-  downloadText(`ca-lam-viec-${stamp()}.csv`, csvCa(locDs.value))
+  taiExcel(`ca-lam-viec-${stamp()}.xlsx`, csvCa(locDs.value), 'Ca làm việc')
 }
 
 const form = ref(null)   // { id?, tenCa, gioBatDau, gioKetThuc, moTa, trangThai }

@@ -5,8 +5,9 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import AppShell from '../../components/layout/AppShell.vue'
 import { useToast } from '../../composables/useToast'
 import { caCuaToiApi } from '../../api/caLam'
-import { downloadText, stamp } from '../../utils/csv'
+import { stamp } from '../../utils/csv'
 import { isoNgay, ngayVN, tenThu, tuanCua, csvChiTietCong, TRANG_THAI_LICH, nhanTrangThaiLich, gioPhut, gioVN } from '../../utils/caLam'
+import { taiExcel } from '../../utils/xlsx'
 
 const { notify } = useToast()
 const homNay = isoNgay(new Date())
@@ -60,7 +61,7 @@ const truPhut = (hhmm, phut) => { const [h, m] = hhmm.split(':').map(Number); co
 const tongPhut = computed(() => ds.value.reduce((t, l) => t + (l.phutLam || 0), 0))
 function xuat() {
   if (!ds.value.length) { notify('Không có lịch để xuất', 'warning'); return }
-  downloadText(`lich-cua-toi-${stamp()}.csv`, csvChiTietCong(ds.value))
+  taiExcel(`lich-cua-toi-${stamp()}.xlsx`, csvChiTietCong(ds.value), 'Lịch của tôi')
 }
 </script>
 

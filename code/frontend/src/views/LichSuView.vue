@@ -22,6 +22,7 @@ import { BrowserQRCodeSvgWriter } from '@zxing/browser'
 import { TT, choHoanTien } from '../utils/hoaDonTrangThai'
 import { hanXacNhanCod } from '../utils/giaoHang'
 import { LOAI_HOA_DON, loaiHoaDon, tenKhach, locHoaDon, tabTrangThai, csvHoaDon, buocTiep } from '../utils/hoaDonQl'
+import { taiExcel } from '../utils/xlsx'
 
 const router = useRouter()
 const { rows, load, isDemo } = useLichSu()
@@ -44,9 +45,7 @@ const { trang, dong, batDau } = usePhanTrang(filtered, soDong)
 
 function xuatExcel() {
   if (!filtered.value.length) { notify('Không có hóa đơn nào để xuất', 'warning'); return }
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([csvHoaDon(filtered.value)], { type: 'text/csv;charset=utf-8' }))
-  a.download = `hoa-don-${stamp()}.csv`; a.click(); URL.revokeObjectURL(a.href)
+  taiExcel(`hoa-don-${stamp()}.xlsx`, csvHoaDon(filtered.value), 'Hóa đơn')
 }
 function datLai() { loc.value = locRong(); trangThai.value = '' }
 const xem = (r) => router.push(`/lich-su/${r.id}`)

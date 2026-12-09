@@ -15,6 +15,7 @@ import { phieuGiamGiaApi } from '../api/phieuGiamGia'
 import { vnd } from '../utils/format'
 import { stamp } from '../utils/csv'
 import { LOAI_GIAM, trangThaiPhieu, giaTriPhieu, locPhieu, csvPhieu, ngayVN } from '../utils/phieuGiamGiaQl'
+import { taiExcel } from '../utils/xlsx'
 
 const router = useRouter()
 const { rows, load, isDemo } = usePhieuGiamGia()
@@ -30,9 +31,7 @@ const ngay = (iso) => { const d = ngayVN(iso); return d ? d.split('-').reverse()
 
 function xuatExcel() {
   if (!ds.value.length) { notify('Không có phiếu nào để xuất', 'warning'); return }
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([csvPhieu(ds.value)], { type: 'text/csv;charset=utf-8' }))
-  a.download = `phieu-giam-gia-${stamp()}.csv`; a.click(); URL.revokeObjectURL(a.href)
+  taiExcel(`phieu-giam-gia-${stamp()}.xlsx`, csvPhieu(ds.value), 'Phiếu giảm giá')
 }
 async function batTat(p, o) {
   const bat = o.checked

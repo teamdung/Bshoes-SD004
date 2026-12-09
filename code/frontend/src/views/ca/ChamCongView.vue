@@ -7,8 +7,9 @@ import AppShell from '../../components/layout/AppShell.vue'
 import AppModal from '../../components/ui/AppModal.vue'
 import { useToast } from '../../composables/useToast'
 import { caLamApi } from '../../api/caLam'
-import { downloadText, stamp } from '../../utils/csv'
+import { stamp } from '../../utils/csv'
 import { isoNgay, ngayVN, tenThu, tuanCua, thangCua, gioPhut, gioVN, csvChamCong, csvChiTietCong, TRANG_THAI_LICH, nhanTrangThaiLich } from '../../utils/caLam'
+import { taiExcel } from '../../utils/xlsx'
 
 const { notify } = useToast()
 const homNay = isoNgay(new Date())
@@ -68,8 +69,8 @@ async function luuSua() {
 
 function xuat() {
   if (!bang.value.nhanVien.length) { notify('Không có dữ liệu để xuất', 'warning'); return }
-  if (chon.value) downloadText(`cham-cong-${tenChon.value}-${stamp()}.csv`, csvChiTietCong(chiTietNv.value))
-  else downloadText(`bang-cham-cong-${stamp()}.csv`, csvChamCong(bang.value.nhanVien))
+  if (chon.value) taiExcel(`cham-cong-${tenChon.value}-${stamp()}.xlsx`, csvChiTietCong(chiTietNv.value), 'Chấm công')
+  else taiExcel(`bang-cham-cong-${stamp()}.xlsx`, csvChamCong(bang.value.nhanVien), 'Bảng chấm công')
 }
 </script>
 

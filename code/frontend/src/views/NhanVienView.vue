@@ -15,6 +15,7 @@ import { vaiTroApi } from '../api/vaiTro'
 import { nhanVienApi } from '../api/nhanVien'
 import { stamp } from '../utils/csv'
 import { viTat, locNhanVien, csvNhanVien } from '../utils/nhanVienQl'
+import { taiExcel } from '../utils/xlsx'
 
 const router = useRouter()
 const { rows, load, isDemo } = useNhanVien()
@@ -36,9 +37,7 @@ const { trang, dong, batDau } = usePhanTrang(ds, soDong)
 
 function xuatExcel() {
   if (!ds.value.length) { notify('Không có nhân viên nào để xuất', 'warning'); return }
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([csvNhanVien(ds.value, tenVaiTro)], { type: 'text/csv;charset=utf-8' }))
-  a.download = `nhan-vien-${stamp()}.csv`; a.click(); URL.revokeObjectURL(a.href)
+  taiExcel(`nhan-vien-${stamp()}.xlsx`, csvNhanVien(ds.value, tenVaiTro), 'Nhân viên')
 }
 
 async function batTat(n, o) {

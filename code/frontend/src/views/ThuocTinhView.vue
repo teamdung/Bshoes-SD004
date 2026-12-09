@@ -12,7 +12,7 @@ import { useToast } from '../composables/useToast'
 import { crudErrorMessage } from '../composables/useCrud'
 import { catalogApi } from '../api/catalog'
 import { LOAI_THUOC_TINH, SO_DONG_TUY_CHON, loaiTheoSlug, locThuocTinh, csvThuocTinh, docCsvThuocTinh } from '../utils/thuocTinh'
-import { parseCsv } from '../utils/csv'
+import { taiExcel as taiFileExcel, docBangTuFile } from '../utils/xlsx'
 
 const route = useRoute()
 const { notify } = useToast()
@@ -70,9 +70,7 @@ async function doiTrangThai(r) {
 watch(() => loai.value.slug, () => { tuKhoa.value = ''; moForm.value = false; tai() }, { immediate: true })
 
 function taiExcel() {
-  const blob = new Blob([csvThuocTinh(loc.value, loai.value)], { type: 'text/csv;charset=utf-8' })
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob); a.download = `${loai.value.slug}.csv`; a.click(); URL.revokeObjectURL(a.href)
+  taiFileExcel(`${loai.value.slug}.xlsx`, csvThuocTinh(loc.value, loai.value), loai.value.label)
 }
 
 // ---- #261: nhập CSV (cùng mẫu file Tải Excel); tên đã có thì bỏ qua ----
@@ -81,18 +79,18 @@ const dangNhap = ref(false)
 async function nhapCsv(ev) {
   const f = ev.target.files?.[0]; ev.target.value = ''
   if (!f) return
-  if (!/.csv$/i.test(f.name)) { notify('Chỉ nhận file .csv (dùng mẫu từ nút Tải Excel).', 'warning'); return }
+  if (!/\.(xlsx|csv)$/i.test(f.name)) { notify('Chỉ nhận file Excel .xlsx hoặc .csv (dùng file từ nút Tải Excel).', 'warning'); return }
   dangNhap.value = true
   try {
     await tai()
-    const { them, boQua, loi } = docCsvThuocTinh(parseCsv(await f.text()), loai.value, ds.value)
+    const { them, boQua, loi } = docCsvThuocTinh(await docBangTuFile(f), loai.value, ds.value)
     if (loi) { notify(loi, 'warning'); return }
     let ok = 0; const hong = []
     for (const p of them) {
       try { await api.value.create(payload(p)); ok++ } catch (e) { hong.push(`${p.ten}: ${crudErrorMessage(e)}`) }
     }
     await tai()
-    notify(`Nhập CSV: thêm ${ok}, bỏ qua ${boQua} dòng trùng / trống${hong.length ? `, lỗi ${hong.length} (${hong.slice(0, 2).join('; ')})` : ''}`, hong.length ? 'warning' : 'success')
+    notify(`Nhập Excel: thêm ${ok}, bỏ qua ${boQua} dòng trùng / trống${hong.length ? `, lỗi ${hong.length} (${hong.slice(0, 2).join('; ')})` : ''}`, hong.length ? 'warning' : 'success')
   } finally { dangNhap.value = false }
 }
 </script>
@@ -108,8 +106,8 @@ async function nhapCsv(ev) {
         <input id="tt-tim" class="form-control flex-grow-1" style="min-width:220px;flex-basis:0" v-model="tuKhoa"
                :placeholder="`Tìm kiếm ${loai.label.toLowerCase()}...`" data-testid="tt-tim">
         <button class="btn btn-outline-secondary" @click="taiExcel" data-testid="tt-excel"><i class="bi bi-download"></i> Tải Excel</button>
-        <button class="btn btn-outline-secondary" :disabled="dangNhap" @click="fileCsv?.click()" data-testid="tt-nhap-csv"><i class="bi bi-upload"></i> Nhập CSV</button>
-        <input ref="fileCsv" type="file" accept=".csv,text/csv" class="d-none" @change="nhapCsv" data-testid="tt-file-csv">
+        <button class="btn btn-outline-secondary" :disabled="dangNhap" @click="fileCsv?.click()" data-testid="tt-nhap-csv"><i class="bi bi-upload"></i> Nhập Excel</button>
+        <input ref="fileCsv" type="file" accept=".xlsx,.csv" class="d-none" @change="nhapCsv" data-testid="tt-file-csv">
         <button class="btn btn-primary" @click="moThem" data-testid="tt-them"><i class="bi bi-plus-lg"></i> Thêm {{ loai.label.toLowerCase() }}</button>
       </div>
     </div>
