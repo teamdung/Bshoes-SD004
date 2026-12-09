@@ -11,8 +11,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * Màn Tài khoản nhân viên. #270: ADMIN mọi tài khoản; MANAGER chỉ tài khoản chức vụ Nhân viên (danh sách, xem, sửa,
- * tắt, xóa, bảng quyền) và chỉ tạo / gán chức vụ Nhân viên — ngoài phạm vi trả 403. Tài khoản của mình: /api/tai-khoan-cua-toi.
+ * Màn Tài khoản nhân viên. #270 (Dũng chốt 10/12): danh sách / bảng quyền hiện đủ mọi tài khoản; ADMIN thao tác mọi tài khoản,
+ * MANAGER chỉ xem chi tiết / sửa / tắt / xóa tài khoản chức vụ Nhân viên và chỉ tạo / gán chức vụ Nhân viên — ngoài phạm vi
+ * trả 403. Tài khoản của mình: /api/tai-khoan-cua-toi.
  */
 @RestController
 @RequestMapping("/api/nhan-vien")
@@ -36,7 +37,7 @@ public class NhanVienController {
 
     @GetMapping
     public List<NhanVienDto> findAll(@RequestAttribute(name = PHIEN, required = false) Session s) {
-        return phamVi.locNhanVien(nguoi(s), service.findAll());
+        return service.findAll();
     }
 
     @GetMapping("/{id}")
@@ -75,7 +76,7 @@ public class NhanVienController {
     @GetMapping("/search")
     public List<NhanVienDto> search(@RequestParam String ten, @RequestParam(defaultValue = "all") String gioiTinh,
                                     @RequestAttribute(name = PHIEN, required = false) Session s) {
-        return phamVi.locNhanVien(nguoi(s), service.search(ten, gioiTinh));
+        return service.search(ten, gioiTinh);
     }
 
     // --- phân quyền (tab trong màn Nhân Viên) ---
@@ -84,6 +85,6 @@ public class NhanVienController {
      *  /{id} không sao — Spring ưu tiên segment tĩnh hơn biến đường dẫn. */
     @GetMapping("/quyen")
     public List<NhanVienQuyenDto> bangQuyen(@RequestAttribute(name = PHIEN, required = false) Session s) {
-        return phamVi.locBangQuyen(nguoi(s), quyenService.bangQuyen());
+        return quyenService.bangQuyen();
     }
 }

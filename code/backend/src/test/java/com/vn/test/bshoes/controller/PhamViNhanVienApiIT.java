@@ -69,15 +69,14 @@ class PhamViNhanVienApiIT {
     }
 
     @Test
-    @DisplayName("Quản lý: danh sách / bảng quyền chỉ có Nhân viên; Admin thấy cả quản trị viên và quản lý")
+    @DisplayName("Quản lý: danh sách / bảng quyền vẫn hiện đủ mọi tài khoản (chỉ chặn thao tác)")
     void danhSach() throws Exception {
-        String ql = mvc.perform(get("/api/nhan-vien").header("X-Auth-Token", tkQl)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        List<Integer> vt = JsonPath.read(ql, "$[*].idVaiTro");
-        assertThat(vt).isNotEmpty().containsOnly(idVtNv);
+        for (String tk : List.of(tkQl, tkAdmin)) {
+            String ds = mvc.perform(get("/api/nhan-vien").header("X-Auth-Token", tk)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(JsonPath.<List<Integer>>read(ds, "$[*].idVaiTro")).contains(idVtAdmin, idVtQl, idVtNv);
+        }
         String q = mvc.perform(get("/api/nhan-vien/quyen").header("X-Auth-Token", tkQl)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(JsonPath.<List<Integer>>read(q, "$[*].idVaiTro")).isNotEmpty().containsOnly(idVtNv);
-        String ad = mvc.perform(get("/api/nhan-vien").header("X-Auth-Token", tkAdmin)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(JsonPath.<List<Integer>>read(ad, "$[*].idVaiTro")).contains(idVtAdmin, idVtQl, idVtNv);
+        assertThat(JsonPath.<List<Integer>>read(q, "$[*].idVaiTro")).contains(idVtAdmin, idVtQl, idVtNv);
     }
 
     @Test

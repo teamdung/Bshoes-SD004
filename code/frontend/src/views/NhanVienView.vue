@@ -14,6 +14,7 @@ import { crudErrorMessage } from '../composables/useCrud'
 import { vaiTroApi } from '../api/vaiTro'
 import { nhanVienApi } from '../api/nhanVien'
 import { stamp } from '../utils/csv'
+import { useAuth } from '../composables/useAuth'
 import { viTat, locNhanVien, csvNhanVien } from '../utils/nhanVienQl'
 import { taiExcel } from '../utils/xlsx'
 
@@ -23,10 +24,15 @@ const { notify } = useToast()
 
 const vaiTro = ref([])
 onMounted(async () => {
-  try { vaiTro.value = (await vaiTroApi.findAll()).map(v => ({ id: v.id, ten: v.ten })) } catch { vaiTro.value = [] }
+  try { vaiTro.value = (await vaiTroApi.findAll()).map(v => ({ id: v.id, ma: v.ma, ten: v.ten })) } catch { vaiTro.value = [] }
 })
 // Chức vụ = tên vai trò (vai trò là nguồn sự thật duy nhất)
 const tenVaiTro = (n) => vaiTro.value.find(v => v.id === n.idVaiTro)?.ten || n.vaiTro || '—'
+// #270: quản trị viên thao tác mọi tài khoản; quản lý chỉ Xem / Sửa / Bật-tắt được tài khoản chức vụ Nhân viên (backend cũng chặn)
+const { user } = useAuth()
+const laAdmin = computed(() => (user.value?.quyen || '').trim() === '*')
+const thaoTacDuoc = (n) => laAdmin.value || vaiTro.value.find(v => v.id === n.idVaiTro)?.ma === 'STAFF'
+const LY_DO_KHOA = 'Quản lý chỉ thao tác được với tài khoản nhân viên'
 
 const boLocMo = ref(true)
 const locRong = () => ({ tuKhoa: '', idVaiTro: '', trangThai: '' })
@@ -113,11 +119,11 @@ async function batTat(n, o) {
               <td><span class="nv-tt" :class="n.trangThai === false ? 'nghi' : 'lam'">{{ n.trangThai === false ? 'Đã nghỉ' : 'Đang làm' }}</span></td>
               <td>
                 <div class="d-inline-flex align-items-center gap-2">
-                  <button class="nv-nut xem" title="Xem" @click="router.push(`/nhan-vien/xem/${n.id}`)" data-testid="nv-xem"><i class="bi bi-eye"></i></button>
-                  <button class="nv-nut sua" title="Sửa" @click="router.push(`/nhan-vien/sua/${n.id}`)" data-testid="nv-sua"><i class="bi bi-pencil-square"></i></button>
+                  <button class="nv-nut xem" :disabled="!thaoTacDuoc(n)" :title="thaoTacDuoc(n) ? 'Xem' : LY_DO_KHOA" @click="router.push(`/nhan-vien/xem/${n.id}`)" data-testid="nv-xem"><i class="bi bi-eye"></i></button>
+                  <button class="nv-nut sua" :disabled="!thaoTacDuoc(n)" :title="thaoTacDuoc(n) ? 'Sửa' : LY_DO_KHOA" @click="router.push(`/nhan-vien/sua/${n.id}`)" data-testid="nv-sua"><i class="bi bi-pencil-square"></i></button>
                   <div class="form-check form-switch m-0">
-                    <input class="form-check-input nv-switch" type="checkbox" role="switch" :checked="n.trangThai !== false"
-                           :title="n.trangThai === false ? 'Bật = đi làm lại' : 'Tắt = đã nghỉ (khóa đăng nhập)'" data-testid="nv-switch" @change="batTat(n, $event.target)">
+                    <input class="form-check-input nv-switch" type="checkbox" role="switch" :checked="n.trangThai !== false" :disabled="!thaoTacDuoc(n)"
+                           :title="!thaoTacDuoc(n) ? LY_DO_KHOA : n.trangThai === false ? 'Bật = đi làm lại' : 'Tắt = đã nghỉ (khóa đăng nhập)'" data-testid="nv-switch" @change="batTat(n, $event.target)">
                   </div>
                 </div>
               </td>
@@ -157,6 +163,7 @@ async function batTat(n, o) {
 .nv-nut { width: 30px; height: 30px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; background: #fff; }
 .nv-nut.xem { border: 1px solid var(--c-primary); color: var(--c-primary); }
 .nv-nut.sua { border: 1px solid #F5B301; color: #B7791F; background: #FFFBEB; }
+.nv-nut:disabled, .nv-switch:disabled { opacity: .35; cursor: not-allowed; }
 .nv-switch { width: 2.6em; height: 1.35em; cursor: pointer; }
 .nv-so-dong { width: auto; margin-top: 18px; }
 @media (max-width: 992px) { .nv-loc-grid { grid-template-columns: 1fr; } }

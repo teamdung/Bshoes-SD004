@@ -1,8 +1,6 @@
 package com.vn.test.bshoes.service;
 
 import com.vn.test.bshoes.controller.KhongCoQuyenException;
-import com.vn.test.bshoes.dto.NhanVienDto;
-import com.vn.test.bshoes.dto.NhanVienQuyenDto;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -10,10 +8,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
 
 /**
- * #270: phạm vi tài khoản nhân viên mà người đang đăng nhập được xem / sửa ở màn Tài khoản.
+ * #270: phạm vi tài khoản nhân viên mà người đang đăng nhập được xem chi tiết / sửa / tắt ở màn Tài khoản (danh sách vẫn hiện đủ).
  * ADMIN: mọi tài khoản. MANAGER: chỉ tài khoản chức vụ Nhân viên (STAFF) — không thấy quản trị viên và quản lý khác,
  * không tạo / đổi ai thành ADMIN / MANAGER. Vai trò khác: không có màn này (ApiAuthFilter đã chặn).
  * Tài khoản của chính mình xem ở /api/tai-khoan-cua-toi.
@@ -51,22 +48,6 @@ public class PhamViNhanVien {
     static boolean duocQuanLy(String maNguoi, String maMucTieu) {
         if (ADMIN.equals(maNguoi)) return true;
         return MANAGER.equals(maNguoi) && STAFF.equals(maMucTieu);
-    }
-
-    /** Lọc danh sách theo phạm vi (ADMIN giữ nguyên; MANAGER chỉ còn STAFF). */
-    public <T> List<T> loc(Integer idNguoi, List<T> ds, Function<T, Integer> idVaiTro) {
-        String ma = maVaiTroNhanVien(idNguoi);
-        if (ADMIN.equals(ma)) return ds;
-        Map<Integer, String> vt = maTheoIdVaiTro();
-        return ds.stream().filter(x -> duocQuanLy(ma, vt.get(idVaiTro.apply(x)))).toList();
-    }
-
-    public List<NhanVienDto> locNhanVien(Integer idNguoi, List<NhanVienDto> ds) {
-        return loc(idNguoi, ds, NhanVienDto::getIdVaiTro);
-    }
-
-    public List<NhanVienQuyenDto> locBangQuyen(Integer idNguoi, List<NhanVienQuyenDto> ds) {
-        return loc(idNguoi, ds, NhanVienQuyenDto::getIdVaiTro);
     }
 
     /** Chặn xem / sửa / tắt / xóa tài khoản ngoài phạm vi (403). */
