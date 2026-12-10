@@ -6,14 +6,16 @@
 // Đặt trước hoặc tồn = 0 (xem utils/bienThe.choPhepDatTruoc).
 // Phải cọc tối thiểu 15% giá trị (utils/datTruoc.tienCocToiThieu, server kiểm tra lại).
 import ONhapTien from './ONhapTien.vue'
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import { BrowserQRCodeSvgWriter } from '@zxing/browser'
+import { gioHangApi } from '../../api/gioHang'
 import { datTruocApi } from '../../api/datTruoc'
 import { authApi } from '../../api/auth'
 import { useCustomerAuth } from '../../composables/useCustomerAuth'
 import { vnd } from '../../utils/format'
 import { ngayVN } from '../../utils/bienThe'
 import { tienCocToiThieu } from '../../utils/datTruoc'
-import { vietQrUrl } from '../../utils/thanhToan'
+import { vietQrUrl, linkQrGiaLap } from '../../utils/thanhToan'
 
 const props = defineProps({
   product: { type: Object, default: null },   // null = đóng
@@ -26,6 +28,26 @@ const waiting = ref(0)
 const saving = ref(false)
 const done = ref(null)
 const error = ref('')
+
+// #276: QR mô phỏng trả cọc (như đơn online): quét bằng điện thoại → Đã nhận cọc; khung tự hỏi lại trạng thái
+const cauHinhGiaLap = ref(null)
+gioHangApi.qrGiaLapCauHinh().then(c => { cauHinhGiaLap.value = c }).catch(() => { cauHinhGiaLap.value = null })
+const linkCoc = computed(() => linkQrGiaLap(done.value, cauHinhGiaLap.value))
+const svgCoc = computed(() => (linkCoc.value ? new BrowserQRCodeSvgWriter().write(linkCoc.value, 220, 220).outerHTML : ''))
+const daNhanCoc = ref(false)
+let hoiCoc = null
+function dungHoiCoc() { clearInterval(hoiCoc); hoiCoc = null }
+watch(done, (d) => {
+  dungHoiCoc(); daNhanCoc.value = false
+  if (!d?.qrGiaLap) return
+  hoiCoc = setInterval(async () => {
+    try {
+      const t = await gioHangApi.qrGiaLapXem(d.qrGiaLap)
+      if (t.trangThai === 'da-tra') { daNhanCoc.value = true; dungHoiCoc() }
+    } catch { /* lần sau hỏi lại */ }
+  }, 4000)
+})
+onBeforeUnmount(dungHoiCoc)
 
 function blank() {
   return { tenKhachHang: '', soDienThoai: '', email: '', soLuong: 1, tienCoc: 0, diaChi: '', ghiChu: '' }
@@ -92,10 +114,20 @@ async function submit() {
         <i class="bi bi-check-circle-fill" style="font-size:40px;color:#0F52BA"></i>
         <h5 class="fw-bold mt-2 mb-1">Đã giữ chỗ cho bạn!</h5>
         <p class="text-muted mb-2">Mã phiếu: <span class="fw-bold" style="color:#0F52BA">{{ done.ma }}</span></p>
-        <div class="pre-step text-start mb-2">
-          <b>Bước cuối:</b> chuyển khoản <b>{{ vnd(done.tienCoc) }}</b> tiền cọc, nội dung <b>{{ done.ma }}</b>.
+        <div v-if="daNhanCoc" class="alert alert-success py-2 mb-2" data-testid="dt-da-nhan-coc">
+          <i class="bi bi-check-circle-fill"></i> Đã nhận tiền cọc <b>{{ vnd(done.tienCoc) }}</b> — cửa hàng giữ hàng cho bạn.
         </div>
-        <img :src="vietQrUrl(done.tienCoc, done.ma)" alt="Mã QR chuyển khoản tiền cọc" class="pre-qr mb-2">
+        <template v-else>
+          <div class="pre-step text-start mb-2">
+            <b>Bước cuối:</b> chuyển khoản <b>{{ vnd(done.tienCoc) }}</b> tiền cọc, nội dung <b>{{ done.ma }}</b>.
+          </div>
+          <!-- #276: QR mô phỏng — quét bằng điện thoại (cùng Wi-Fi) là trả cọc xong -->
+          <template v-if="svgCoc">
+            <div class="pre-qr-sim mb-1" v-html="svgCoc" data-testid="dt-qr-coc"></div>
+            <div class="small text-muted mb-2"><i class="bi bi-phone"></i> Quét bằng camera điện thoại để thanh toán cọc — khung này tự cập nhật.</div>
+          </template>
+          <img v-else :src="vietQrUrl(done.tienCoc, done.ma)" alt="Mã QR chuyển khoản tiền cọc" class="pre-qr mb-2">
+        </template>
         <p class="text-muted small mb-3">
           Cửa hàng xác nhận khi nhận được tiền cọc. Khi hàng về, BShoes gọi số <b>{{ done.soDienThoai }}</b>
           <span v-if="done.ngayDuKien">(dự kiến {{ ngayVN(done.ngayDuKien) }})</span>
@@ -185,6 +217,7 @@ async function submit() {
 .pre-money { background: #f7f9fb; border: 1px solid #e5e9ef; border-radius: 8px; padding: 10px; font-size: 13px; }
 .pre-step { background: #E8F0FC; color: #0B5E3F; font-size: 13px; border-radius: 8px; padding: 8px 10px; }
 .pre-qr { width: 220px; max-width: 100%; border-radius: 8px; border: 1px solid #e5e9ef; }
+.pre-qr-sim { display: inline-block; padding: 8px; border-radius: 8px; border: 1px solid #e5e9ef; background: #fff; }
 .lbl { font-size: 12px; font-weight: 600; color: #6b7280; margin-bottom: 2px; }
 .btn-pre-ok { background: #0F52BA; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; }
 .btn-pre-ok:hover { background: #0C4399; color: #fff; }

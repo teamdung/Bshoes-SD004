@@ -87,6 +87,30 @@ PR [#37](https://github.com/teamdung/Bshoes-SD004/pull/37) từ `feature/01-auth
    npm ci
    npm run dev                   # http://localhost:5173
    ```
+4. Gửi email (mật khẩu nhân viên mới, mã OTP, thông báo đơn hàng…) — **mỗi máy tự cài 1 lần**, xem mục dưới.
+
+### Cài Gmail để hệ thống gửi email (mỗi máy 1 lần)
+
+Backend gửi mail qua Gmail của chính bạn. Thông tin Gmail đặt trong **biến môi trường của Windows**, không ghi vào code, không commit lên GitHub. Máy chưa cài thì app vẫn chạy bình thường nhưng **không gửi email nào** (log backend có dòng `Chưa cấu hình SMTP (MAIL_HOST) — bỏ qua email ...`).
+
+1. **Bật xác minh 2 bước** cho Gmail: <https://myaccount.google.com/signinoptions/twosv> (chưa bật thì Google không cho tạo mật khẩu ứng dụng).
+2. **Tạo mật khẩu ứng dụng**: <https://myaccount.google.com/apppasswords> → đặt tên `BShoes` → **Tạo** → Google hiện 16 ký tự dạng `abcd efgh ijkl mnop`. Chép lại, **bỏ dấu cách**. Đây không phải mật khẩu Gmail thường; không gửi cho ai, không dán vào code.
+3. **Đặt biến môi trường**: mở **PowerShell** (không cần quyền admin), sửa 2 dòng đầu rồi chạy:
+   ```powershell
+   $gmail = "tenban@gmail.com"
+   $matKhauUngDung = "abcdefghijklmnop"
+   [Environment]::SetEnvironmentVariable("MAIL_HOST", "smtp.gmail.com", "User")
+   [Environment]::SetEnvironmentVariable("MAIL_PORT", "587", "User")
+   [Environment]::SetEnvironmentVariable("MAIL_USERNAME", $gmail, "User")
+   [Environment]::SetEnvironmentVariable("MAIL_PASSWORD", $matKhauUngDung, "User")
+   [Environment]::SetEnvironmentVariable("MAIL_FROM", "BShoes <$gmail>", "User")
+   ```
+4. **Tắt hẳn rồi mở lại** IntelliJ / VS Code / cửa sổ terminal đang chạy backend (chương trình chỉ đọc biến môi trường lúc mở), rồi chạy lại backend.
+5. **Kiểm tra**: tạo thử 1 nhân viên với email của bạn → hộp thư nhận được mật khẩu (xem cả mục Spam). Log backend có dòng `Đã gửi email tới ...`.
+   - Log `Chưa cấu hình SMTP` → chương trình chưa nhận biến: làm lại bước 4 (tắt hẳn IntelliJ, không chỉ bấm chạy lại).
+   - Log `Gửi email tới ... lỗi: Authentication failed` → sai Gmail hoặc mật khẩu ứng dụng: tạo mật khẩu ứng dụng mới, chạy lại bước 3–4.
+
+Muốn tắt gửi mail: chạy `[Environment]::SetEnvironmentVariable("MAIL_HOST", $null, "User")` rồi mở lại IntelliJ. Muốn thu hồi: xóa mật khẩu ứng dụng `BShoes` ở trang <https://myaccount.google.com/apppasswords>.
 
 Chi tiết cài đặt xem [doc/project-overview.md](doc/project-overview.md).
 | Tài liệu | File |

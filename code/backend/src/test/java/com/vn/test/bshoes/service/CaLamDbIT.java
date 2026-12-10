@@ -175,4 +175,82 @@ class CaLamDbIT {
         assertThat(b.tong().phutLam()).isGreaterThanOrEqualTo(390);
         assertThat(b.chiTiet()).hasSizeGreaterThanOrEqualTo(3);
     }
+
+    // ================================================================ #272 ca gãy (2 khoảng)
+
+    @Test
+    @DisplayName("#272 Ca gãy: khoảng 2 phải sau khoảng 1 (có nghỉ giữa), ≥ 30 phút; khung giờ hiển thị đủ 2 khoảng")
+    void caGayMau() {
+        CaLamService.Ca g = ca.luuCa(null, "T272 Gãy", "08:00", "12:00", "17:00", "21:00", null, true, "Test");
+        assertThat(g.khungGio()).isEqualTo("08:00–12:00, 17:00–21:00");
+        assertThat(g.gioBatDau2()).isEqualTo("17:00");
+        assertThatThrownBy(() -> ca.luuCa(null, "T272 X", "08:00", "12:00", "12:00", "16:00", null, true, "T")).hasMessageContaining("sau khi khoảng 1 kết thúc");
+        assertThatThrownBy(() -> ca.luuCa(null, "T272 X", "08:00", "12:00", "17:00", "16:00", null, true, "T")).hasMessageContaining("khoảng 2");
+        assertThatThrownBy(() -> ca.luuCa(null, "T272 X", "08:00", "12:00", "17:00", "17:20", null, true, "T")).hasMessageContaining("30 phút");
+        assertThatThrownBy(() -> ca.luuCa(null, "T272 X", "08:00", "12:00", "17:00", null, null, true, "T")).hasMessageContaining("khoảng 2");
+        // bỏ khoảng 2 khi sửa → thành ca 1 khoảng
+        assertThat(ca.luuCa(g.id(), "T272 Gãy", "08:00", "12:00", null, null, null, true, "T").gioBatDau2()).isNull();
+    }
+
+    @Test
+    @DisplayName("#272 Ca gãy: xếp lịch chặn trùng giờ khoảng 2; Vào / Tan theo từng khoảng, muộn / về sớm / giờ làm cộng 2 khoảng")
+    void caGayChamCong() {
+        int gay = ca.luuCa(null, "T272 Gãy", "08:00", "12:00", "17:00", "21:00", null, true, "Test").id();
+        int toi = ca.luuCa(null, "T272 Tối", "18:00", "20:00", null, true, "Test").id();
+        ca.themLich(staff, gay, List.of(NGAY), null, "QL", luc("07:00"));
+        assertThatThrownBy(() -> ca.themLich(staff, toi, List.of(NGAY), null, "QL", luc("07:00"))).hasMessageContaining("trùng giờ T272 Gãy (08:00–12:00, 17:00–21:00)");
+        ca.themLich(staff, caChieu, List.of(NGAY), null, "QL", luc("07:00"));   // 13:00–17:00 nằm trong giờ nghỉ → được
+        int id = lichCua(staff, gay, NGAY);
+
+        CaLamService.Lich l = ca.vaoCa(staff, id, luc("07:50"));
+        assertThat(l.trangThai()).isEqualTo("DANG_LAM");
+        assertThat(l.khoangHienTai()).isEqualTo(1);
+        l = ca.tanCa(staff, id, luc("12:00"));
+        // nghỉ giữa: sắp tới khoảng 2, vào từ 16:45
+        l = ca.danhSachLich(NGAY, NGAY, staff, gay, null, luc("12:30")).get(0);
+        assertThat(l.trangThai()).isEqualTo("SAP_TOI");
+        assertThat(l.khoangHienTai()).isEqualTo(2);
+        assertThat(l.gioVaoTu()).isEqualTo("16:45");
+        assertThatThrownBy(() -> ca.vaoCa(staff, id, luc("12:30"))).hasMessageContaining("khoảng 2 từ 16:45");
+        l = ca.vaoCa(staff, id, luc("17:10"));
+        assertThat(l.khoang().get(1).phutMuon()).isEqualTo(10);
+        assertThatThrownBy(() -> ca.vaoCa(staff, id, luc("17:20"))).hasMessageContaining("khoảng 2");
+        l = ca.tanCa(staff, id, luc("20:00"));
+        l = ca.danhSachLich(NGAY, NGAY, staff, gay, null, luc("21:30")).get(0);
+        assertThat(l.trangThai()).isEqualTo("DA_XONG");
+        assertThat(l.phutLich()).isEqualTo(480);
+        assertThat(l.phutLam()).isEqualTo(250 + 170);
+        assertThat(l.phutMuon()).isEqualTo(10);
+        assertThat(l.phutVeSom()).isEqualTo(60);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM cham_cong WHERE id_lich = ?", Integer.class, id)).isEqualTo(2);
+        assertThatThrownBy(() -> ca.tanCa(staff, id, luc("21:30"))).hasMessageContaining("đã tan ca lúc 20:00");
+    }
+
+    @Test
+    @DisplayName("#272 Ca gãy: vắng khoảng 1 vẫn vào được khoảng 2 (không tính vắng cả ca); quản lý sửa chấm công theo khoảng")
+    void caGayVangMotKhoang() {
+        int gay = ca.luuCa(null, "T272 Gãy", "08:00", "12:00", "17:00", "21:00", null, true, "Test").id();
+        ca.themLich(staff, gay, List.of(NGAY), null, "QL", luc("07:00"));
+        int id = lichCua(staff, gay, NGAY);
+        assertThat(ca.danhSachLich(NGAY, NGAY, staff, gay, null, luc("13:00")).get(0).khoang().get(0).trangThai()).isEqualTo("VANG");
+        CaLamService.Lich l = ca.vaoCa(staff, id, luc("16:50"));
+        assertThat(l.khoang().get(1).gioVao()).isNotNull();
+        ca.tanCa(staff, id, luc("21:00"));
+        CaLamService.DongCong d = ca.bangChamCong(NGAY, NGAY, staff, null, luc("22:00")).nhanVien().get(0);
+        assertThat(d.soVang()).isZero();
+        assertThat(d.soCaLam()).isEqualTo(1);
+        assertThat(d.phutLam()).isEqualTo(250);
+        // quản lý bổ sung khoảng 1, sửa khoảng 3 / ca thường khoảng 2 → lỗi
+        l = ca.suaChamCong(id, 1, "08:00", "12:00", "Quên bấm", "QL", luc("22:00"));
+        assertThat(l.phutLam()).isEqualTo(250 + 240);
+        assertThat(l.khoang().get(0).trangThai()).isEqualTo("DA_XONG");
+        assertThatThrownBy(() -> ca.suaChamCong(id, 3, "08:00", "12:00", "x", "QL", luc("22:00"))).hasMessageContaining("không có khoảng 3");
+        ca.themLich(staff2, caSang, List.of(NGAY), null, "QL", luc("07:00"));
+        int thuong = lichCua(staff2, caSang, NGAY);
+        assertThatThrownBy(() -> ca.suaChamCong(thuong, 2, "08:00", "12:00", "x", "QL", luc("22:00"))).hasMessageContaining("không có khoảng 2");
+        // xóa giờ vào khoảng 1 → chỉ khoảng 1 vắng
+        l = ca.suaChamCong(id, 1, "", "", "Nhập nhầm", "QL", luc("22:00"));
+        assertThat(l.khoang().get(0).gioVao()).isNull();
+        assertThat(l.khoang().get(1).gioVao()).isNotNull();
+    }
 }

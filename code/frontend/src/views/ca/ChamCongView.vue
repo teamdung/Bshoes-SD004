@@ -8,7 +8,7 @@ import AppModal from '../../components/ui/AppModal.vue'
 import { useToast } from '../../composables/useToast'
 import { caLamApi } from '../../api/caLam'
 import { stamp } from '../../utils/csv'
-import { isoNgay, ngayVN, tenThu, tuanCua, thangCua, gioPhut, gioVN, csvChamCong, csvChiTietCong, TRANG_THAI_LICH, nhanTrangThaiLich } from '../../utils/caLam'
+import { isoNgay, ngayVN, tenThu, tuanCua, thangCua, gioPhut, gioVN, csvChamCong, csvChiTietCong, TRANG_THAI_LICH, nhanTrangThaiLich, khungGio, gioCacKhoang } from '../../utils/caLam'
 import { taiExcel } from '../../utils/xlsx'
 
 const { notify } = useToast()
@@ -50,9 +50,16 @@ const tiLe = (d) => (d.phutLich ? Math.round((d.phutLam / d.phutLich) * 100) : 0
 // ---- sửa chấm công
 const sua = ref(null)
 const dangLuu = ref(false)
-function batSua(l) {
-  sua.value = { l, gioVao: gioVN(l.gioVao) || l.gioBatDau, gioRa: gioVN(l.gioRa) || (l.gioVao ? '' : l.gioKetThuc), lyDo: '', vang: false }
+// #272: ca gãy — sửa từng khoảng (chọn khoảng 1 / 2)
+function giaTriKhoang(l, so) {
+  const k = l.khoang?.[so - 1]
+  if (!k) return { gioVao: gioVN(l.gioVao) || l.gioBatDau, gioRa: gioVN(l.gioRa) || (l.gioVao ? '' : l.gioKetThuc) }
+  return { gioVao: gioVN(k.gioVao) || k.gioBatDau, gioRa: gioVN(k.gioRa) || (k.gioVao ? '' : k.gioKetThuc) }
 }
+function batSua(l) {
+  sua.value = { l, khoang: 1, ...giaTriKhoang(l, 1), lyDo: '', vang: false }
+}
+function doiKhoangSua(so) { sua.value = { ...sua.value, khoang: so, ...giaTriKhoang(sua.value.l, so) } }
 async function luuSua() {
   const s = sua.value
   if (!s.lyDo.trim()) { notify('Nhập lý do sửa chấm công', 'warning'); return }
@@ -60,7 +67,7 @@ async function luuSua() {
   if (!s.vang && s.gioRa && s.gioRa <= s.gioVao) { notify('Giờ ra phải sau giờ vào', 'warning'); return }
   dangLuu.value = true
   try {
-    await caLamApi.suaChamCong(s.l.id, { gioVao: s.vang ? '' : s.gioVao, gioRa: s.vang ? '' : (s.gioRa || ''), lyDo: s.lyDo.trim() })
+    await caLamApi.suaChamCong(s.l.id, { gioVao: s.vang ? '' : s.gioVao, gioRa: s.vang ? '' : (s.gioRa || ''), lyDo: s.lyDo.trim(), khoang: s.khoang })
     notify('Đã cập nhật chấm công', 'success')
     sua.value = null
     await tai()
@@ -148,8 +155,8 @@ function xuat() {
           <thead class="table-light"><tr><th>Ngày</th><th>Ca</th><th>Vào</th><th>Ra</th><th>Muộn</th><th>Về sớm</th><th>Giờ làm</th><th>Trạng thái</th><th>Ghi chú sửa</th><th></th></tr></thead>
           <tbody>
             <tr v-for="l in chiTietNv" :key="l.id" :data-testid="'cc-lich-' + l.id">
-              <td>{{ tenThu(l.ngayLam) }} {{ ngayVN(l.ngayLam) }}</td><td>{{ l.tenCa }} <span class="small text-muted">{{ l.gioBatDau }}–{{ l.gioKetThuc }}</span></td>
-              <td>{{ gioVN(l.gioVao) }}</td><td>{{ gioVN(l.gioRa) }}</td>
+              <td>{{ tenThu(l.ngayLam) }} {{ ngayVN(l.ngayLam) }}</td><td>{{ l.tenCa }} <span class="small text-muted">{{ khungGio(l) }}</span></td>
+              <td>{{ gioCacKhoang(l, 'gioVao') }}</td><td>{{ gioCacKhoang(l, 'gioRa') }}</td>
               <td :class="{ 'text-danger': l.phutMuon }">{{ l.phutMuon ? l.phutMuon + ' phút' : '' }}</td>
               <td :class="{ 'text-warning': l.phutVeSom }">{{ l.phutVeSom ? l.phutVeSom + ' phút' : '' }}</td>
               <td>{{ l.phutLam ? gioPhut(l.phutLam) : '' }}</td>
@@ -167,7 +174,11 @@ function xuat() {
 
     <AppModal :open="!!sua" :title="sua ? `Sửa chấm công — ${sua.l.tenNhanVien}` : ''" @update:open="v => { if (!v) sua = null }">
       <div v-if="sua" data-testid="cc-modal-sua">
-        <div class="small text-muted mb-2">{{ sua.l.tenCa }} {{ sua.l.gioBatDau }}–{{ sua.l.gioKetThuc }} · {{ tenThu(sua.l.ngayLam) }} {{ ngayVN(sua.l.ngayLam) }}</div>
+        <div class="small text-muted mb-2">{{ sua.l.tenCa }} {{ khungGio(sua.l) }} · {{ tenThu(sua.l.ngayLam) }} {{ ngayVN(sua.l.ngayLam) }}</div>
+        <div v-if="sua.l.khoang?.length > 1" class="btn-group btn-group-sm mb-2" role="group" data-testid="cc-chon-khoang">
+          <button v-for="k in sua.l.khoang" :key="k.so" type="button" class="btn" :class="sua.khoang === k.so ? 'btn-primary' : 'btn-outline-primary'"
+                  @click="doiKhoangSua(k.so)">Khoảng {{ k.so }} ({{ k.gioBatDau }}–{{ k.gioKetThuc }})</button>
+        </div>
         <div class="form-check mb-2">
           <input id="cc-vang" v-model="sua.vang" class="form-check-input" type="checkbox">
           <label for="cc-vang" class="form-check-label">Đánh dấu vắng (xóa giờ vào / ra)</label>
