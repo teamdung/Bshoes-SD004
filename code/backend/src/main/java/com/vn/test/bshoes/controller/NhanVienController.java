@@ -69,7 +69,7 @@ public class NhanVienController {
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable int id, @RequestAttribute(name = PHIEN, required = false) Session s) {
-        phamVi.yeuCauQuanLy(nguoi(s), id);
+        phamVi.yeuCauXoaNhanVien(nguoi(s), id);   // #278: chỉ ADMIN, không xóa ADMIN
         service.delete(id);
     }
 

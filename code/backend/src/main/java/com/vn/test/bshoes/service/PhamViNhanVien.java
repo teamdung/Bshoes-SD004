@@ -62,6 +62,19 @@ public class PhamViNhanVien {
         }
     }
 
+    /** #278: chỉ ADMIN được xóa tài khoản (khách hàng / nhân viên / quản lý) — người khác 403. */
+    public void yeuCauAdmin(Integer idNguoi) {
+        if (!laAdmin(idNguoi)) throw new KhongCoQuyenException("Chỉ quản trị viên (ADMIN) mới được xóa tài khoản.");
+    }
+
+    /** #278: ADMIN xóa tài khoản Nhân viên / Quản lý; không xóa tài khoản quản trị viên. */
+    public void yeuCauXoaNhanVien(Integer idNguoi, Integer idMucTieu) {
+        yeuCauAdmin(idNguoi);
+        if (ADMIN.equals(maVaiTroNhanVien(idMucTieu))) {
+            throw new KhongCoQuyenException("Không xóa được tài khoản quản trị viên (ADMIN).");
+        }
+    }
+
     /** Chặn gán chức vụ ngoài phạm vi khi tạo / sửa (quản lý chỉ gán được Nhân viên). */
     public void yeuCauGanVaiTro(Integer idNguoi, Integer idVaiTro) {
         String ma = maVaiTroNhanVien(idNguoi);
