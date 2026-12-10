@@ -61,3 +61,21 @@ export function csvBienThe(ds) {
   const dong = (ds || []).map((r, i) => [i + 1, r.maSP, r.tenSP, r.ma, r.mau, r.size, r.ton, vnd(r.gia), nhanBang(r).nhan].map(o).join(','))
   return '﻿' + [dau.map(o).join(',')].concat(dong).join('\r\n')
 }
+
+/**
+ * #275: validate hàng Đặt trước ở form sửa biến thể (khớp SanPhamChiTietServiceImpl.kiemTraDatTruoc). Khi CHUYỂN SANG Đặt trước
+ * hoặc đổi ngày ra mắt: bắt buộc ngày ra mắt, phải SAU hôm nay (tới ngày đó sản phẩm tự rời khối Đặt trước của cửa hàng).
+ * x / goc: { trangThai, ngayDuKienRaMat 'yyyy-MM-dd', ngayDuKienCoHang }; homNay 'yyyy-MM-dd'. Trả '' nếu hợp lệ.
+ */
+export function loiDatTruoc(x, goc, homNay) {
+  if (x.ngayDuKienRaMat && x.ngayDuKienCoHang && x.ngayDuKienCoHang < x.ngayDuKienRaMat) return 'Ngày dự kiến có hàng không được trước ngày dự kiến ra mắt'
+  if (trangThaiSo(x.trangThai) !== TT_DAT_TRUOC) return ''
+  const doi = !goc || trangThaiSo(goc.trangThai) !== TT_DAT_TRUOC || (goc.ngayDuKienRaMat || '') !== (x.ngayDuKienRaMat || '')
+  if (!doi) return ''
+  if (!x.ngayDuKienRaMat) return 'Hàng Đặt trước phải có ngày dự kiến ra mắt'
+  if (x.ngayDuKienRaMat <= homNay) {
+    const [y, m, d] = homNay.split('-')
+    return `Ngày dự kiến ra mắt của hàng Đặt trước phải sau hôm nay (${d}/${m}/${y}) — tới ngày ra mắt sản phẩm tự rời khối Đặt trước của cửa hàng`
+  }
+  return ''
+}

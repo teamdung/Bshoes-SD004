@@ -21,7 +21,7 @@ import { vnd } from '../../utils/format'
 import { stamp } from '../../utils/csv'
 import { LOC_SO_LUONG, luaChonLoc } from '../../utils/sanPhamQl'
 import { TRANG_THAI_BIEN_THE, TT_DANG_BAN, TT_NGUNG_BAN } from '../../utils/bienThe'
-import { traiPhang, locBienThe, nhanBang, trangThaiKhiBat, csvBienThe } from '../../utils/bienTheQl'
+import { traiPhang, locBienThe, nhanBang, trangThaiKhiBat, csvBienThe, loiDatTruoc } from '../../utils/bienTheQl'
 import { qrSvg, taiPngQr } from '../../utils/qrBienThe'
 import { ANH_MAC_DINH as PLACEHOLDER } from '../../utils/cuaHang'
 import { taiExcel as taiFileExcel } from '../../utils/xlsx'
@@ -82,7 +82,8 @@ async function taiQr(r) { try { await taiPngQr(r.ma) } catch { notify('Không t�
 // ---- sửa biến thể (hộp thoại) ----
 const suaMo = ref(false)
 const f = ref({})
-function moSua(r) { f.value = { ...r }; suaMo.value = true }
+const goc = ref(null)   // #275: giá trị trước khi sửa (chỉ kiểm hàng Đặt trước khi đổi trạng thái / ngày ra mắt)
+function moSua(r) { f.value = { ...r }; goc.value = { ...r }; suaMo.value = true }
 function loi(x) {
   if (!x.mau) return 'Chọn màu sắc cho biến thể'
   if (!x.size) return 'Chọn kích cỡ cho biến thể'
@@ -90,8 +91,8 @@ function loi(x) {
   if (x.giaNhap !== '' && x.giaNhap != null && Number(x.giaNhap) < 0) return 'Giá nhập không được âm'
   if (Number(x.ton) < 0) return 'Số lượng tồn không được âm'
   if (!(Number(x.tonToiThieu) >= 0)) return 'Tồn tối thiểu phải là số không âm'
-  if (x.ngayDuKienRaMat && x.ngayDuKienCoHang && x.ngayDuKienCoHang < x.ngayDuKienRaMat) return 'Ngày dự kiến có hàng không được trước ngày dự kiến ra mắt'
-  return ''
+  const d = new Date(), pad = n => String(n).padStart(2, '0')
+  return loiDatTruoc(x, goc.value, `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`)
 }
 // Gửi đủ trường: API sửa coi null là xóa giá nhập / ngày dự kiến.
 function dto(x) {
@@ -281,7 +282,8 @@ async function batTat(r, bat) {
               <select class="form-select form-select-sm" v-model.number="f.trangThai"><option v-for="t in TRANG_THAI_BIEN_THE" :key="t.value" :value="t.value">{{ t.label }}</option></select>
             </div>
             <div class="col-6"></div>
-            <div class="col-6"><label class="form-label small mb-1">Dự kiến ra mắt</label><input type="date" class="form-control form-control-sm" v-model="f.ngayDuKienRaMat"></div>
+            <div class="col-6"><label class="form-label small mb-1">Dự kiến ra mắt<span v-if="f.trangThai === 3" class="text-danger"> *</span></label><input type="date" class="form-control form-control-sm" v-model="f.ngayDuKienRaMat" data-testid="bt-f-ra-mat">
+              <div v-if="f.trangThai === 3" class="form-text small">Hàng Đặt trước: chọn ngày sau hôm nay — tới ngày này sản phẩm tự rời khối Đặt trước của cửa hàng.</div></div>
             <div class="col-6"><label class="form-label small mb-1">Dự kiến có hàng</label><input type="date" class="form-control form-control-sm" v-model="f.ngayDuKienCoHang"></div>
           </div>
         </div>

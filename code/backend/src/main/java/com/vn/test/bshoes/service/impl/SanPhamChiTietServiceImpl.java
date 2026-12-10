@@ -74,6 +74,34 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         return t == null ? null : t.toLocalDate();
     }
 
+    /**
+     * #275: validate hàng Đặt trước. Khi biến thể CHUYỂN SANG Đặt trước hoặc đổi ngày dự kiến ra mắt: bắt buộc có ngày ra mắt
+     * và ngày đó phải SAU hôm nay (giờ VN) — tới ngày ra mắt sản phẩm tự rời khối "Đặt trước – sắp ra mắt" của cửa hàng (#274).
+     * Biến thể Đặt trước cũ đã quá ngày vẫn sửa giá / tồn được (không đổi trạng thái / ngày thì không kiểm).
+     * Luôn kiểm: ngày dự kiến có hàng không trước ngày dự kiến ra mắt.
+     */
+    static void kiemTraDatTruoc(SanPhamChiTiet v, Integer trangThaiCu, LocalDateTime raMatCu, LocalDate homNay) {
+        LocalDateTime raMat = v.getNgayDuKienRaMat(), coHang = v.getNgayDuKienCoHang();
+        if (raMat != null && coHang != null && coHang.toLocalDate().isBefore(raMat.toLocalDate())) {
+            throw new IllegalArgumentException("Ngày dự kiến có hàng không được trước ngày dự kiến ra mắt.");
+        }
+        Integer tt = v.getTrangThai();
+        if (tt == null || tt != TrangThaiBienThe.DAT_TRUOC) return;
+        boolean doi = trangThaiCu == null || trangThaiCu != TrangThaiBienThe.DAT_TRUOC
+                || !Objects.equals(raMatCu == null ? null : raMatCu.toLocalDate(), raMat == null ? null : raMat.toLocalDate());
+        if (!doi) return;
+        if (raMat == null) throw new IllegalArgumentException("Hàng Đặt trước phải có ngày dự kiến ra mắt.");
+        if (!raMat.toLocalDate().isAfter(homNay)) {
+            throw new IllegalArgumentException("Ngày dự kiến ra mắt của hàng Đặt trước phải sau hôm nay ("
+                    + homNay.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                    + ") — tới ngày ra mắt sản phẩm tự rời khối Đặt trước của cửa hàng.");
+        }
+    }
+
+    private static LocalDate homNayVN() {
+        return LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+    }
+
     private static LocalDateTime toDateTime(LocalDate d) {
         return d == null ? null : d.atStartOfDay();
     }
@@ -138,6 +166,7 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         // null = để @PrePersist tự chọn Đang bán / Hết hàng theo tồn.
         v.setTrangThai(trangThaiHopLe(dto.getTrangThai()));
         v.setTrangThaiXoa(false);
+        kiemTraDatTruoc(v, null, null, homNayVN());   // #275
         kiemTraTrung(v);
         // Lưu lần đầu để lấy id, rồi mới sinh SKU — SKU luôn do server đặt, không nhận
         // từ client (xem sinhMa). Cột sku NOT NULL + UNIQUE nên lần lưu đầu cần một SKU
@@ -230,6 +259,8 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
     }
 
     private BienTheDto capNhat(SanPhamChiTiet v, BienTheDto dto) {
+        Integer trangThaiCu = v.getTrangThai();          // #275: so với trước khi sửa
+        LocalDateTime raMatCu = v.getNgayDuKienRaMat();
         if (dto.getTon() != null) {
             if (dto.getTon() < 0) throw new IllegalArgumentException("Tồn kho không được âm");
             v.setSoLuongTon(dto.getTon());
@@ -254,6 +285,7 @@ public class SanPhamChiTietServiceImpl implements SanPhamChiTietService {
         // Ngày dự kiến gửi null nghĩa là xóa ngày (form có thể bỏ trống).
         v.setNgayDuKienRaMat(toDateTime(dto.getNgayDuKienRaMat()));
         v.setNgayDuKienCoHang(toDateTime(dto.getNgayDuKienCoHang()));
+        kiemTraDatTruoc(v, trangThaiCu, raMatCu, homNayVN());   // #275
         kiemTraTrung(v);
         // Mã do server sở hữu, dto.getMa() bị bỏ qua có chủ ý: sinh lại sau khi màu /
         // kích cỡ đã cập nhật để mã không bao giờ mô tả sai biến thể.
