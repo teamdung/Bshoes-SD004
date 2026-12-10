@@ -10,7 +10,7 @@ import { usePhanTrang } from '../../composables/usePhanTrang'
 import { useToast } from '../../composables/useToast'
 import { caLamApi } from '../../api/caLam'
 import { stamp } from '../../utils/csv'
-import { isoNgay, congNgay, ngayVN, tenThu, tuanCua, thangCua, csvLich, TRANG_THAI_LICH, nhanTrangThaiLich } from '../../utils/caLam'
+import { isoNgay, congNgay, ngayVN, tenThu, tuanCua, thangCua, csvLich, TRANG_THAI_LICH, nhanTrangThaiLich, khungGio } from '../../utils/caLam'
 import { taiExcel } from '../../utils/xlsx'
 
 const route = useRoute()
@@ -143,7 +143,7 @@ const mauTt = (tt) => TRANG_THAI_LICH[tt]?.mau || 'secondary'
             <input v-model="loc.q" class="form-control form-control-sm" placeholder="Tên hoặc mã NV…" data-testid="ln-tim"></div>
           <div class="col-md-3"><label class="form-label small mb-1">Ca làm việc</label>
             <select v-model="loc.idCa" class="form-select form-select-sm"><option value="">Tất cả ca</option>
-              <option v-for="c in dsCa" :key="c.id" :value="c.id">{{ c.tenCa }} ({{ c.gioBatDau }}–{{ c.gioKetThuc }})</option></select></div>
+              <option v-for="c in dsCa" :key="c.id" :value="c.id">{{ c.tenCa }} ({{ khungGio(c) }})</option></select></div>
           <template v-if="che === 'danh-sach'">
             <div class="col-md-2"><label class="form-label small mb-1">Từ ngày</label><input v-model="khoang.tuNgay" type="date" class="form-control form-control-sm"></div>
             <div class="col-md-2"><label class="form-label small mb-1">Đến ngày</label><input v-model="khoang.denNgay" type="date" class="form-control form-control-sm"></div>
@@ -168,7 +168,7 @@ const mauTt = (tt) => TRANG_THAI_LICH[tt]?.mau || 'secondary'
             <th v-for="n in tuan" :key="n" :class="{ 'ln-hom-nay': n === homNay }">{{ tenThu(n) }}<div class="small fw-normal">{{ ngayVN(n) }}</div></th></tr></thead>
           <tbody>
             <tr v-for="c in hangCa" :key="c.id">
-              <td class="ln-ca"><div class="fw-semibold">{{ c.tenCa }}</div><div class="small text-muted">{{ c.gioBatDau }} – {{ c.gioKetThuc }}</div>
+              <td class="ln-ca"><div class="fw-semibold">{{ c.tenCa }}</div><div class="small text-muted">{{ khungGio(c) }}</div>
                 <span v-if="!c.trangThai" class="badge text-bg-light border">Ngừng</span></td>
               <td v-for="n in tuan" :key="n" class="ln-o" :class="{ 'ln-qua': n < homNay, 'ln-hom-nay': n === homNay }"
                   :data-testid="`ln-o-${c.id}-${n}`" @click.self="n >= homNay && c.trangThai && moPhanCa(c.id, n)">
@@ -198,7 +198,7 @@ const mauTt = (tt) => TRANG_THAI_LICH[tt]?.mau || 'secondary'
             <tr v-for="(l, i) in dong" :key="l.id">
               <td>{{ batDau + i + 1 }}</td><td>{{ ngayVN(l.ngayLam) }}</td><td>{{ tenThu(l.ngayLam) }}</td>
               <td><span class="badge text-bg-light border">{{ l.maNhanVien }}</span></td><td>{{ l.tenNhanVien }}</td>
-              <td><span class="badge text-bg-primary">{{ l.tenCa }}</span></td><td>{{ l.gioBatDau }} – {{ l.gioKetThuc }}</td>
+              <td><span class="badge text-bg-primary">{{ l.tenCa }}</span></td><td>{{ khungGio(l) }}</td>
               <td><span class="badge" :class="'text-bg-' + mauTt(l.trangThai)">{{ nhanTrangThaiLich(l.trangThai) }}</span></td>
               <td class="text-muted small">{{ l.ghiChu || '' }}</td>
               <td class="text-end text-nowrap">
@@ -239,7 +239,7 @@ const mauTt = (tt) => TRANG_THAI_LICH[tt]?.mau || 'secondary'
           <label class="form-label small mb-1">Ca làm việc <span class="text-danger">*</span></label>
           <select v-model="hl.idCa" class="form-select form-select-sm mb-3" data-testid="ln-ca">
             <option value="">— Chọn ca —</option>
-            <option v-for="c in caHd" :key="c.id" :value="c.id">{{ c.tenCa }} ({{ c.gioBatDau }} – {{ c.gioKetThuc }})</option></select>
+            <option v-for="c in caHd" :key="c.id" :value="c.id">{{ c.tenCa }} ({{ khungGio(c) }})</option></select>
           <label class="form-label small mb-1">Ghi chú</label>
           <input v-model="hl.ghiChu" class="form-control form-control-sm mb-3" maxlength="255" placeholder="VD: tăng ca, trực thay…">
           <template v-if="!hl.mot">
@@ -273,11 +273,11 @@ const mauTt = (tt) => TRANG_THAI_LICH[tt]?.mau || 'secondary'
     <AppModal :open="!!sua" :title="sua ? `${sua.tenNhanVien} — ${sua.tenCa} ${ngayVN(sua.ngayLam)}` : ''" @update:open="v => { if (!v) sua = null }">
       <div v-if="sua" data-testid="ln-sua">
         <div class="mb-3"><span class="badge" :class="'text-bg-' + mauTt(sua.trangThai)">{{ nhanTrangThaiLich(sua.trangThai) }}</span>
-          <span class="small text-muted ms-2">{{ sua.maNhanVien }} · {{ sua.gioBatDau }}–{{ sua.gioKetThuc }}</span></div>
+          <span class="small text-muted ms-2">{{ sua.maNhanVien }} · {{ khungGio(sua) }}</span></div>
         <template v-if="sua.suaDuoc">
           <label class="form-label small mb-1">Ca</label>
           <select v-model="sua.idCaMoi" class="form-select form-select-sm mb-2">
-            <option v-for="c in dsCa.filter(x => x.trangThai || x.id === sua.idCa)" :key="c.id" :value="c.id">{{ c.tenCa }} ({{ c.gioBatDau }} – {{ c.gioKetThuc }})</option></select>
+            <option v-for="c in dsCa.filter(x => x.trangThai || x.id === sua.idCa)" :key="c.id" :value="c.id">{{ c.tenCa }} ({{ khungGio(c) }})</option></select>
           <label class="form-label small mb-1">Ngày làm</label>
           <input v-model="sua.ngayMoi" type="date" class="form-control form-control-sm mb-2" :min="homNay">
           <label class="form-label small mb-1">Ghi chú</label>

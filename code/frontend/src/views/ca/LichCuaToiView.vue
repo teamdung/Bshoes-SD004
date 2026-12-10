@@ -6,7 +6,7 @@ import AppShell from '../../components/layout/AppShell.vue'
 import { useToast } from '../../composables/useToast'
 import { caCuaToiApi } from '../../api/caLam'
 import { stamp } from '../../utils/csv'
-import { isoNgay, ngayVN, tenThu, tuanCua, csvChiTietCong, TRANG_THAI_LICH, nhanTrangThaiLich, gioPhut, gioVN } from '../../utils/caLam'
+import { isoNgay, ngayVN, tenThu, tuanCua, csvChiTietCong, TRANG_THAI_LICH, nhanTrangThaiLich, gioPhut, gioVN, khungGio, gioCacKhoang } from '../../utils/caLam'
 import { taiExcel } from '../../utils/xlsx'
 
 const { notify } = useToast()
@@ -48,7 +48,8 @@ async function vao(l) {
   } catch (e) { notify(e?.response?.data?.message || 'Không vào ca được', 'warning') } finally { dang.value = null }
 }
 async function tan(l) {
-  if (!confirm(`Tan ${l.tenCa} ${l.gioBatDau}–${l.gioKetThuc}?`)) return
+  const k = l.khoang?.length > 1 && l.khoangHienTai ? l.khoang[l.khoangHienTai - 1] : null
+  if (!confirm(`Tan ${l.tenCa} ${k ? `khoảng ${k.so} (${k.gioBatDau}–${k.gioKetThuc})` : khungGio(l)}?`)) return
   dang.value = l.id
   try {
     const r = await caCuaToiApi.tanCa(l.id)
@@ -56,7 +57,6 @@ async function tan(l) {
     await Promise.all([taiTrangThai(), tai()])
   } catch (e) { notify(e?.response?.data?.message || 'Không tan ca được', 'warning') } finally { dang.value = null }
 }
-const truPhut = (hhmm, phut) => { const [h, m] = hhmm.split(':').map(Number); const t = h * 60 + m - phut; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` }
 
 const tongPhut = computed(() => ds.value.reduce((t, l) => t + (l.phutLam || 0), 0))
 function xuat() {
@@ -79,13 +79,25 @@ function xuat() {
           <div v-if="!caChamCong.length" class="text-muted small py-2">Hôm nay bạn không có ca nào.</div>
           <div v-for="l in caChamCong" :key="l.id" class="cc-dong" :data-testid="'cc-' + l.id">
             <div class="flex-grow-1 min-w-0">
-              <div class="fw-semibold">{{ l.tenCa }} {{ l.gioBatDau }}–{{ l.gioKetThuc }}
+              <div class="fw-semibold">{{ l.tenCa }} {{ khungGio(l) }}
                 <span v-if="l.ngayLam !== homNay" class="small text-danger">({{ ngayVN(l.ngayLam) }})</span>
                 <span class="badge ms-1" :class="'text-bg-' + mau(l.trangThai)">{{ nhanTrangThaiLich(l.trangThai) }}</span></div>
               <div class="small text-muted">
-                <template v-if="l.gioVao">Vào {{ gioVN(l.gioVao) }}<span v-if="l.phutMuon" class="text-danger"> (muộn {{ l.phutMuon }}′)</span></template>
-                <template v-if="l.gioRa"> · Ra {{ gioVN(l.gioRa) }}<span v-if="l.phutVeSom" class="text-danger"> (về sớm {{ l.phutVeSom }}′)</span> · làm {{ gioPhut(l.phutLam) }}</template>
-                <template v-if="l.trangThai === 'SAP_TOI'">Vào ca từ {{ truPhut(l.gioBatDau, 15) }}</template>
+                <!-- #272 ca gãy: từng khoảng một dòng -->
+                <template v-if="l.khoang?.length > 1">
+                  <div v-for="k in l.khoang" :key="k.so" :data-testid="'cc-khoang-' + k.so">
+                    Khoảng {{ k.so }} ({{ k.gioBatDau }}–{{ k.gioKetThuc }}):
+                    <template v-if="k.gioVao">vào {{ gioVN(k.gioVao) }}<span v-if="k.phutMuon" class="text-danger"> (muộn {{ k.phutMuon }}′)</span></template>
+                    <template v-if="k.gioRa"> · ra {{ gioVN(k.gioRa) }}<span v-if="k.phutVeSom" class="text-danger"> (về sớm {{ k.phutVeSom }}′)</span></template>
+                    <template v-if="!k.gioVao">{{ nhanTrangThaiLich(k.trangThai) }}</template>
+                  </div>
+                  <div v-if="l.phutLam">Tổng giờ làm {{ gioPhut(l.phutLam) }}</div>
+                </template>
+                <template v-else>
+                  <template v-if="l.gioVao">Vào {{ gioVN(l.gioVao) }}<span v-if="l.phutMuon" class="text-danger"> (muộn {{ l.phutMuon }}′)</span></template>
+                  <template v-if="l.gioRa"> · Ra {{ gioVN(l.gioRa) }}<span v-if="l.phutVeSom" class="text-danger"> (về sớm {{ l.phutVeSom }}′)</span> · làm {{ gioPhut(l.phutLam) }}</template>
+                </template>
+                <div v-if="l.trangThai === 'SAP_TOI' && l.gioVaoTu">Vào {{ l.khoang?.length > 1 ? 'khoảng ' + l.khoangHienTai : 'ca' }} từ {{ l.gioVaoTu }}</div>
                 <template v-if="l.trangThai === 'VANG'">Không chấm công — nhờ quản lý bổ sung nếu bạn có đi làm</template>
               </div>
             </div>
@@ -125,9 +137,9 @@ function xuat() {
           <tbody>
             <tr v-for="(l, i) in ds" :key="l.id" :class="{ 'ct-hom-nay': l.ngayLam === homNay }">
               <td>{{ i + 1 }}</td><td>{{ ngayVN(l.ngayLam) }}</td><td>{{ tenThu(l.ngayLam) }}</td><td class="fw-semibold">{{ l.tenCa }}</td>
-              <td>{{ l.gioBatDau }} – {{ l.gioKetThuc }}</td>
-              <td>{{ gioVN(l.gioVao) }}<span v-if="l.phutMuon" class="small text-danger"> +{{ l.phutMuon }}′</span></td>
-              <td>{{ gioVN(l.gioRa) }}<span v-if="l.phutVeSom" class="small text-danger"> −{{ l.phutVeSom }}′</span></td>
+              <td>{{ khungGio(l) }}</td>
+              <td>{{ gioCacKhoang(l, 'gioVao') }}<span v-if="l.phutMuon" class="small text-danger"> +{{ l.phutMuon }}′</span></td>
+              <td>{{ gioCacKhoang(l, 'gioRa') }}<span v-if="l.phutVeSom" class="small text-danger"> −{{ l.phutVeSom }}′</span></td>
               <td>{{ l.phutLam ? gioPhut(l.phutLam) : '' }}</td>
               <td><span class="badge" :class="'text-bg-' + mau(l.trangThai)">{{ nhanTrangThaiLich(l.trangThai) }}</span></td>
               <td class="small text-muted">{{ l.ghiChu || '' }}<span v-if="l.lyDoSua" class="d-block" :title="'Sửa bởi ' + (l.nguoiSua || '')">QL sửa: {{ l.lyDoSua }}</span></td>

@@ -37,16 +37,18 @@ function xuat() {
   taiExcel(`ca-lam-viec-${stamp()}.xlsx`, csvCa(locDs.value), 'Ca làm việc')
 }
 
-const form = ref(null)   // { id?, tenCa, gioBatDau, gioKetThuc, moTa, trangThai }
+const form = ref(null)   // { id?, tenCa, gioBatDau, gioKetThuc, caGay, gioBatDau2, gioKetThuc2, moTa, trangThai } — #272 ca gãy
 const dangLuu = ref(false)
-function moThem() { form.value = { id: null, tenCa: '', gioBatDau: '08:00', gioKetThuc: '12:00', moTa: '', trangThai: true } }
-function moSua(c) { form.value = { ...c } }
+function moThem() { form.value = { id: null, tenCa: '', gioBatDau: '08:00', gioKetThuc: '12:00', caGay: false, gioBatDau2: '17:00', gioKetThuc2: '21:00', moTa: '', trangThai: true } }
+function moSua(c) { form.value = { ...c, caGay: !!c.gioBatDau2, gioBatDau2: c.gioBatDau2 || '17:00', gioKetThuc2: c.gioKetThuc2 || '21:00' } }
 async function luu() {
   const loi = loiCa(form.value)
   if (loi) { notify(loi, 'warning'); return }
   dangLuu.value = true
   try {
-    const body = { tenCa: form.value.tenCa.trim(), gioBatDau: form.value.gioBatDau, gioKetThuc: form.value.gioKetThuc, moTa: form.value.moTa, trangThai: form.value.trangThai }
+    const f = form.value
+    const body = { tenCa: f.tenCa.trim(), gioBatDau: f.gioBatDau, gioKetThuc: f.gioKetThuc,
+      gioBatDau2: f.caGay ? f.gioBatDau2 : null, gioKetThuc2: f.caGay ? f.gioKetThuc2 : null, moTa: f.moTa, trangThai: f.trangThai }
     if (form.value.id) await caLamApi.suaCa(form.value.id, body)
     else await caLamApi.themCa(body)
     notify(form.value.id ? 'Đã cập nhật ca' : 'Đã thêm ca', 'success')
@@ -105,9 +107,9 @@ async function batTat(c, el) {
           <tbody>
             <tr v-for="(c, i) in dong" :key="c.id" :data-testid="'ca-dong-' + c.id">
               <td>{{ batDau + i + 1 }}</td>
-              <td class="fw-semibold">{{ c.tenCa }}</td>
-              <td>{{ c.gioBatDau }}</td>
-              <td>{{ c.gioKetThuc }}</td>
+              <td class="fw-semibold">{{ c.tenCa }} <span v-if="c.gioBatDau2" class="badge text-bg-warning ms-1" title="Ca có 2 khoảng giờ">Ca gãy</span></td>
+              <td>{{ c.gioBatDau }}<div v-if="c.gioBatDau2" class="small text-muted">{{ c.gioBatDau2 }}</div></td>
+              <td>{{ c.gioKetThuc }}<div v-if="c.gioKetThuc2" class="small text-muted">{{ c.gioKetThuc2 }}</div></td>
               <td class="text-muted">{{ c.moTa || '—' }}</td>
               <td><span class="cl-tt" :class="c.trangThai ? 'hd' : 'ngung'">{{ c.trangThai ? 'Hoạt động' : 'Ngừng' }}</span></td>
               <td class="text-end">
@@ -139,10 +141,21 @@ async function batTat(c, el) {
           <div class="col"><label class="form-label small mb-1">Giờ kết thúc <span class="text-danger">*</span></label>
             <input v-model="form.gioKetThuc" type="time" class="form-control form-control-sm" data-testid="ca-kt"></div>
         </div>
+        <!-- #272: ca gãy — thêm khoảng 2 (VD sáng 08:00–12:00, chiều 17:00–21:00) -->
+        <div class="form-check form-switch mb-2">
+          <input id="ca-gay" v-model="form.caGay" class="form-check-input" type="checkbox" data-testid="ca-gay">
+          <label for="ca-gay" class="form-check-label small">Ca gãy (thêm khoảng 2, nghỉ giữa ca)</label>
+        </div>
+        <div v-if="form.caGay" class="row g-2 mb-3">
+          <div class="col"><label class="form-label small mb-1">Khoảng 2 — bắt đầu <span class="text-danger">*</span></label>
+            <input v-model="form.gioBatDau2" type="time" class="form-control form-control-sm" data-testid="ca-bd2"></div>
+          <div class="col"><label class="form-label small mb-1">Khoảng 2 — kết thúc <span class="text-danger">*</span></label>
+            <input v-model="form.gioKetThuc2" type="time" class="form-control form-control-sm" data-testid="ca-kt2"></div>
+        </div>
         <label class="form-label small mb-1">Mô tả / ghi chú</label>
         <textarea v-model="form.moTa" class="form-control form-control-sm mb-3" rows="3" maxlength="255"></textarea>
         <div class="form-check form-switch"><input id="ca-hd" v-model="form.trangThai" class="form-check-input" type="checkbox"><label for="ca-hd" class="form-check-label small">Hoạt động</label></div>
-        <div class="small text-muted mt-2">Ca không qua đêm. Ca đang có lịch từ hôm nay trở đi thì không đổi giờ được.</div>
+        <div class="small text-muted mt-2">Ca không qua đêm. Ca gãy: nhân viên bấm Vào / Tan ca riêng cho từng khoảng. Ca đang có lịch từ hôm nay trở đi thì không đổi giờ được.</div>
       </div>
       <template #footer>
         <button class="btn btn-secondary btn-sm" @click="form = null">Hủy bỏ</button>

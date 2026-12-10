@@ -44,6 +44,20 @@ export function thangCua(iso) {
   return Array.from({ length: soNgay }, (_, i) => isoNgay(new Date(d.getFullYear(), d.getMonth(), i + 1)))
 }
 
+/** #272: khung giờ hiển thị của ca / lịch — ca gãy có 2 khoảng: "08:00–12:00, 17:00–21:00". */
+export function khungGio(x) {
+  if (!x) return ''
+  if (x.khungGio) return x.khungGio
+  return `${x.gioBatDau}–${x.gioKetThuc}` + (x.gioBatDau2 ? `, ${x.gioBatDau2}–${x.gioKetThuc2}` : '')
+}
+
+/** #272: giờ vào / ra từng khoảng của lịch ca gãy ("07:58 · 17:02"); ca 1 khoảng → giờ như cũ. */
+export function gioCacKhoang(l, truong) {
+  const ks = l?.khoang
+  if (!ks || ks.length < 2) return gioVN(l?.[truong])
+  return ks.some(k => k[truong]) ? ks.map(k => gioVN(k[truong]) || '—').join(' · ') : ''
+}
+
 /** Hai khung giờ 'HH:mm' chồng nhau (nửa mở [bd, kt)). */
 export function chongGio(a, b) {
   return a.gioBatDau < b.gioKetThuc && b.gioBatDau < a.gioKetThuc
@@ -98,6 +112,12 @@ export function loiCa(f) {
   if (!/^\d{2}:\d{2}/.test(f.gioBatDau || '')) return 'Chọn giờ bắt đầu'
   if (!/^\d{2}:\d{2}/.test(f.gioKetThuc || '')) return 'Chọn giờ kết thúc'
   if (f.gioKetThuc.slice(0, 5) <= f.gioBatDau.slice(0, 5)) return 'Giờ kết thúc phải sau giờ bắt đầu (ca không qua đêm)'
+  if (f.caGay) {   // #272: ca gãy — khoảng 2 sau khoảng 1, có giờ nghỉ giữa
+    if (!/^\d{2}:\d{2}/.test(f.gioBatDau2 || '')) return 'Chọn giờ bắt đầu khoảng 2'
+    if (!/^\d{2}:\d{2}/.test(f.gioKetThuc2 || '')) return 'Chọn giờ kết thúc khoảng 2'
+    if (f.gioBatDau2.slice(0, 5) <= f.gioKetThuc.slice(0, 5)) return 'Khoảng 2 phải bắt đầu sau khi khoảng 1 kết thúc (có giờ nghỉ giữa)'
+    if (f.gioKetThuc2.slice(0, 5) <= f.gioBatDau2.slice(0, 5)) return 'Giờ kết thúc khoảng 2 phải sau giờ bắt đầu khoảng 2'
+  }
   return null
 }
 
@@ -105,14 +125,15 @@ const o = (v) => `"${(v ?? '').toString().replace(/"/g, '""')}"`
 const csv = (dau, dong) => '﻿' + [dau.map(o).join(',')].concat(dong.map(r => r.map(o).join(','))).join('\r\n')
 
 export function csvCa(ds) {
-  return csv(['STT', 'Tên ca', 'Giờ bắt đầu', 'Giờ kết thúc', 'Mô tả', 'Trạng thái'],
-    (ds || []).map((c, i) => [i + 1, c.tenCa, c.gioBatDau, c.gioKetThuc, c.moTa, c.trangThai ? 'Hoạt động' : 'Ngừng']))
+  return csv(['STT', 'Tên ca', 'Giờ bắt đầu', 'Giờ kết thúc', 'Khoảng 2 (ca gãy)', 'Mô tả', 'Trạng thái'],
+    (ds || []).map((c, i) => [i + 1, c.tenCa, c.gioBatDau, c.gioKetThuc, c.gioBatDau2 ? `${c.gioBatDau2} - ${c.gioKetThuc2}` : '',
+      c.moTa, c.trangThai ? 'Hoạt động' : 'Ngừng']))
 }
 
 export function csvLich(ds) {
   return csv(['STT', 'Ngày làm', 'Thứ', 'Mã NV', 'Tên nhân viên', 'Ca', 'Khung giờ', 'Trạng thái', 'Ghi chú'],
     (ds || []).map((l, i) => [i + 1, ngayVN(l.ngayLam), tenThu(l.ngayLam), l.maNhanVien, l.tenNhanVien, l.tenCa,
-      `${l.gioBatDau} - ${l.gioKetThuc}`, nhanTrangThaiLich(l.trangThai), l.ghiChu]))
+      khungGio(l), nhanTrangThaiLich(l.trangThai), l.ghiChu]))
 }
 
 const so = (n) => (n == null ? '' : Math.round(Number(n)))
@@ -127,8 +148,8 @@ export function csvChamCong(ds) {
 /** #253: chi tiết chấm công từng ca. */
 export function csvChiTietCong(ds) {
   return csv(['STT', 'Ngày', 'Mã NV', 'Nhân viên', 'Ca', 'Khung giờ', 'Giờ vào', 'Giờ ra', 'Muộn (phút)', 'Về sớm (phút)', 'Giờ làm', 'Trạng thái', 'Ghi chú sửa'],
-    (ds || []).map((l, i) => [i + 1, ngayVN(l.ngayLam), l.maNhanVien, l.tenNhanVien, l.tenCa, `${l.gioBatDau} - ${l.gioKetThuc}`, gioVN(l.gioVao),
-      gioVN(l.gioRa), l.phutMuon || '', l.phutVeSom || '', l.phutLam ? gioPhut(l.phutLam) : '', nhanTrangThaiLich(l.trangThai),
+    (ds || []).map((l, i) => [i + 1, ngayVN(l.ngayLam), l.maNhanVien, l.tenNhanVien, l.tenCa, khungGio(l), gioCacKhoang(l, 'gioVao'),
+      gioCacKhoang(l, 'gioRa'), l.phutMuon || '', l.phutVeSom || '', l.phutLam ? gioPhut(l.phutLam) : '', nhanTrangThaiLich(l.trangThai),
       l.lyDoSua ? `${l.lyDoSua} (${l.nguoiSua || ''})` : '']))
 }
 

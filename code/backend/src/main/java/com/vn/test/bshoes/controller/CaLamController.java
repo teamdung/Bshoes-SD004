@@ -24,7 +24,8 @@ public class CaLamController {
         this.ca = ca;
     }
 
-    public record CaRequest(String tenCa, String gioBatDau, String gioKetThuc, String moTa, Boolean trangThai) {
+    /** #272: gioBatDau2 / gioKetThuc2 = khoảng 2 của ca gãy (bỏ trống = ca 1 khoảng). */
+    public record CaRequest(String tenCa, String gioBatDau, String gioKetThuc, String gioBatDau2, String gioKetThuc2, String moTa, Boolean trangThai) {
     }
 
     public record LichRequest(Integer idNhanVien, Integer idCa, List<LocalDate> ngays, String ghiChu) {
@@ -45,13 +46,13 @@ public class CaLamController {
 
     @PostMapping("/ca")
     public CaLamService.Ca themCa(@RequestBody CaRequest r, @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
-        return ca.luuCa(null, r.tenCa(), r.gioBatDau(), r.gioKetThuc(), r.moTa(), r.trangThai(), ten(s));
+        return ca.luuCa(null, r.tenCa(), r.gioBatDau(), r.gioKetThuc(), r.gioBatDau2(), r.gioKetThuc2(), r.moTa(), r.trangThai(), ten(s));
     }
 
     @PutMapping("/ca/{id}")
     public CaLamService.Ca suaCa(@PathVariable int id, @RequestBody CaRequest r,
                                  @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
-        return ca.luuCa(id, r.tenCa(), r.gioBatDau(), r.gioKetThuc(), r.moTa(), r.trangThai(), ten(s));
+        return ca.luuCa(id, r.tenCa(), r.gioBatDau(), r.gioKetThuc(), r.gioBatDau2(), r.gioKetThuc2(), r.moTa(), r.trangThai(), ten(s));
     }
 
     @PatchMapping("/ca/{id}/trang-thai")
@@ -91,7 +92,8 @@ public class CaLamController {
     }
 
     // ---- #253: chấm công
-    public record SuaChamCongRequest(String gioVao, String gioRa, String lyDo) {
+    /** #272: khoang = 1 / 2 (ca gãy), bỏ trống = 1. */
+    public record SuaChamCongRequest(String gioVao, String gioRa, String lyDo, Integer khoang) {
     }
 
     @GetMapping("/cham-cong")
@@ -104,6 +106,6 @@ public class CaLamController {
     @PutMapping("/cham-cong/{idLich}")
     public CaLamService.Lich suaChamCong(@PathVariable int idLich, @RequestBody SuaChamCongRequest r,
                                          @RequestAttribute(name = SESSION, required = false) SessionRegistry.Session s) {
-        return ca.suaChamCong(idLich, r.gioVao(), r.gioRa(), r.lyDo(), ten(s), CaLamService.bayGioVN());
+        return ca.suaChamCong(idLich, r.khoang(), r.gioVao(), r.gioRa(), r.lyDo(), ten(s), CaLamService.bayGioVN());
     }
 }

@@ -64,3 +64,25 @@ describe('#226 ca bán hàng — tiện ích', () => {
       .toContain('"650000"')
   })
 })
+
+describe('#272 ca gãy (2 khoảng giờ)', async () => {
+  const { khungGio, gioCacKhoang, loiCa } = await import('./caLam')
+  it('khung giờ hiển thị 1 / 2 khoảng', () => {
+    expect(khungGio({ gioBatDau: '08:00', gioKetThuc: '12:00' })).toBe('08:00–12:00')
+    expect(khungGio({ gioBatDau: '08:00', gioKetThuc: '12:00', gioBatDau2: '17:00', gioKetThuc2: '21:00' })).toBe('08:00–12:00, 17:00–21:00')
+    expect(khungGio({ khungGio: 'sẵn' })).toBe('sẵn')
+  })
+  it('giờ vào / ra từng khoảng; khoảng chưa chấm hiện —', () => {
+    const l = { khoang: [{ gioVao: '2030-06-03T00:58:00Z' }, { gioVao: null }] }
+    expect(gioCacKhoang(l, 'gioVao')).toBe('07:58 · —')
+    expect(gioCacKhoang({ khoang: [{}, {}] }, 'gioRa')).toBe('')
+    expect(gioCacKhoang({ gioVao: '2030-06-03T01:00:00Z', khoang: [{}] }, 'gioVao')).toBe('08:00')
+  })
+  it('form ca gãy: khoảng 2 phải sau khoảng 1 và có giờ kết thúc sau giờ bắt đầu', () => {
+    const f = { tenCa: 'Gãy', gioBatDau: '08:00', gioKetThuc: '12:00', caGay: true, gioBatDau2: '17:00', gioKetThuc2: '21:00' }
+    expect(loiCa(f)).toBeNull()
+    expect(loiCa({ ...f, gioBatDau2: '11:00' })).toMatch(/sau khi khoảng 1 kết thúc/)
+    expect(loiCa({ ...f, gioKetThuc2: '16:00' })).toMatch(/khoảng 2/)
+    expect(loiCa({ ...f, caGay: false, gioBatDau2: '' })).toBeNull()
+  })
+})

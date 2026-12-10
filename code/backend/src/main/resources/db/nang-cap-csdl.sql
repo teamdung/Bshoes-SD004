@@ -152,6 +152,8 @@ CREATE TABLE ca_lam_viec
     ten_ca NVARCHAR(100) NOT NULL,
     gio_bat_dau TIME(0) NOT NULL,
     gio_ket_thuc TIME(0) NOT NULL,
+    gio_bat_dau_2 TIME(0) NULL,                 -- #272: ca gãy — khoảng 2 (VD 17:00–21:00), NULL = ca 1 khoảng
+    gio_ket_thuc_2 TIME(0) NULL,
     mo_ta NVARCHAR(255) NULL,
     trang_thai BIT NOT NULL CONSTRAINT DF_ca_lam_viec_trang_thai DEFAULT 1,      -- 1 hoạt động, 0 ngừng
     trang_thai_xoa BIT NOT NULL CONSTRAINT DF_ca_lam_viec_xoa DEFAULT 0,
@@ -160,7 +162,9 @@ CREATE TABLE ca_lam_viec
     nguoi_cap_nhat NVARCHAR(100) NULL,
     ngay_cap_nhat DATETIME NULL,
     CONSTRAINT PK_ca_lam_viec PRIMARY KEY (id_ca),
-    CONSTRAINT CK_ca_lam_viec_gio CHECK (gio_ket_thuc > gio_bat_dau)
+    CONSTRAINT CK_ca_lam_viec_gio CHECK (gio_ket_thuc > gio_bat_dau),
+    CONSTRAINT CK_ca_lam_viec_khoang2 CHECK ((gio_bat_dau_2 IS NULL AND gio_ket_thuc_2 IS NULL)
+        OR (gio_bat_dau_2 > gio_ket_thuc AND gio_ket_thuc_2 > gio_bat_dau_2))
 );
 GO
 IF OBJECT_ID('lich_lam_viec') IS NULL
@@ -273,16 +277,38 @@ CREATE TABLE cham_cong
 (
     id_cham_cong INT IDENTITY(1,1) NOT NULL,
     id_lich INT NOT NULL,
+    khoang TINYINT NOT NULL CONSTRAINT DF_cham_cong_khoang DEFAULT 1,   -- #272: khoảng 1 / 2 của ca gãy
     gio_vao DATETIME NOT NULL,
     gio_ra DATETIME NULL,
     nguoi_sua NVARCHAR(100) NULL,
     ly_do_sua NVARCHAR(255) NULL,
     ngay_sua DATETIME NULL,
     CONSTRAINT PK_cham_cong PRIMARY KEY (id_cham_cong),
-    CONSTRAINT UQ_cham_cong_lich UNIQUE (id_lich),
+    CONSTRAINT UQ_cham_cong_lich_khoang UNIQUE (id_lich, khoang),
+    CONSTRAINT CK_cham_cong_khoang CHECK (khoang IN (1, 2)),
     CONSTRAINT FK_cham_cong_lich FOREIGN KEY (id_lich) REFERENCES lich_lam_viec(id_lich),
     CONSTRAINT CK_cham_cong_gio CHECK (gio_ra IS NULL OR gio_ra > gio_vao)
 );
+GO
+/* #272: ca gãy (2 khoảng giờ) — nâng cấp CSDL đã có bảng cũ (chạy lại không sao) */
+IF COL_LENGTH('ca_lam_viec', 'gio_bat_dau_2') IS NULL
+    ALTER TABLE ca_lam_viec ADD gio_bat_dau_2 TIME(0) NULL, gio_ket_thuc_2 TIME(0) NULL;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_ca_lam_viec_khoang2')
+    ALTER TABLE ca_lam_viec ADD CONSTRAINT CK_ca_lam_viec_khoang2 CHECK ((gio_bat_dau_2 IS NULL AND gio_ket_thuc_2 IS NULL)
+        OR (gio_bat_dau_2 > gio_ket_thuc AND gio_ket_thuc_2 > gio_bat_dau_2));
+GO
+IF COL_LENGTH('cham_cong', 'khoang') IS NULL
+    ALTER TABLE cham_cong ADD khoang TINYINT NOT NULL CONSTRAINT DF_cham_cong_khoang DEFAULT 1;
+GO
+IF EXISTS (SELECT 1 FROM sys.key_constraints WHERE name = 'UQ_cham_cong_lich')
+    ALTER TABLE cham_cong DROP CONSTRAINT UQ_cham_cong_lich;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE name = 'UQ_cham_cong_lich_khoang')
+    ALTER TABLE cham_cong ADD CONSTRAINT UQ_cham_cong_lich_khoang UNIQUE (id_lich, khoang);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_cham_cong_khoang')
+    ALTER TABLE cham_cong ADD CONSTRAINT CK_cham_cong_khoang CHECK (khoang IN (1, 2));
 GO
 IF COL_LENGTH('hoa_don', 'id_ca_ban_hang') IS NULL
     ALTER TABLE hoa_don ADD id_ca_ban_hang INT NULL CONSTRAINT FK_hoa_don_ca_ban_hang REFERENCES ca_ban_hang(id_ca_ban_hang);
