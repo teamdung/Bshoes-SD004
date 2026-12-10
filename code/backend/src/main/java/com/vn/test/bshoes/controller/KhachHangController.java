@@ -82,8 +82,23 @@ public class KhachHangController {
         return kemDiaChi.tao(req.khachHang(), req.diaChi(), s != null ? s.ma() : null);
     }
 
+    /** #278: chỉ ADMIN xóa tài khoản khách (xóa mềm) — hủy luôn phiên đăng nhập của khách. */
+    private com.vn.test.bshoes.service.PhamViNhanVien phamVi;
+    private SessionRegistry sessions;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPhamVi(com.vn.test.bshoes.service.PhamViNhanVien phamVi) { this.phamVi = phamVi; }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSessions(SessionRegistry sessions) { this.sessions = sessions; }
+
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable int id) { service.delete(id); }
+    public void delete(@PathVariable int id,
+                       @RequestAttribute(name = "bshoes.session", required = false) SessionRegistry.Session s) {
+        if (phamVi != null) phamVi.yeuCauAdmin(s == null ? null : s.idNhanVien());
+        service.delete(id);
+        if (sessions != null) sessions.revokeAllForKhach(id);
+    }
 
     @GetMapping("/search")
     public List<KhachHangDto> search(@RequestParam String keyword) { return service.search(keyword); }

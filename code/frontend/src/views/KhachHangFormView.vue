@@ -22,7 +22,8 @@ import { TOI_DA_DIA_CHI, loiDiaChiKhach, dongDiaChiKhach, chuanMacDinh } from '.
 const route = useRoute()
 const router = useRouter()
 const { notify } = useToast()
-const { can } = useAuth()
+const { can, user } = useAuth()
+const laAdmin = computed(() => (user.value?.quyen || '').trim() === '*')   // #278: chỉ ADMIN xóa tài khoản
 
 const id = computed(() => (route.params.id ? Number(route.params.id) : null))
 const cheDo = computed(() => (route.name === 'khach-hang-xem' ? 'xem' : id.value ? 'sua' : 'them'))
@@ -137,6 +138,13 @@ async function luu() {
     router.push('/khach-hang')
   } catch (e) { notify(crudErrorMessage(e), 'warning') } finally { dangLuu.value = false }
 }
+// #278: ADMIN xóa tài khoản khách (xóa mềm — hóa đơn cũ giữ nguyên)
+async function xoaTaiKhoan() {
+  if (!confirm(`Xóa tài khoản khách hàng ${form.value.ma} - ${form.value.ten}? Khách sẽ không đăng nhập được nữa.`)) return
+  dangLuu.value = true
+  try { await khachHangApi.remove(id.value); notify('Đã xóa tài khoản khách hàng', 'success'); router.push('/khach-hang') }
+  catch (e) { notify(crudErrorMessage(e), 'warning') } finally { dangLuu.value = false }
+}
 
 // #166: cảnh báo khách boom hàng + quản lý gỡ hạn chế COD (giữ từ màn cũ)
 const boomKq = ref(null)
@@ -229,6 +237,7 @@ async function goHanCheCod() {
       <div v-if="!chiXem" class="d-flex justify-content-between align-items-center mt-3">
         <span class="small text-muted fst-italic">Vui lòng điền đầy đủ các thông tin.</span>
         <div class="d-flex gap-2">
+          <button v-if="cheDo === 'sua' && laAdmin" class="btn btn-outline-danger" :disabled="dangLuu" @click="xoaTaiKhoan" data-testid="khf-xoa-tk"><i class="bi bi-trash"></i> Xóa tài khoản</button>
           <button class="btn btn-light" @click="router.push('/khach-hang')">Hủy</button>
           <button class="btn btn-primary fw-semibold" :disabled="dangLuu" @click="luu" data-testid="khf-luu">{{ cheDo === 'them' ? 'Thêm mới' : 'Lưu' }}</button>
         </div>

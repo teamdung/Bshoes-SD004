@@ -163,6 +163,15 @@ async function saoChep() {
 // Không đóng hộp trước khi chuyển trang: đang chạy hiệu ứng đóng mà trang bị gỡ thì bootstrap lỗi
 // (_hideModal đọc phần tử đã mất). Rời trang luôn — AppModal tự gỡ hộp khi unmount.
 function xongCapMoi() { router.push('/nhan-vien') }
+// #278: ADMIN xóa tài khoản Nhân viên / Quản lý (xóa mềm); không xóa ADMIN, không tự xóa mình
+const xoaDuoc = computed(() => cheDo.value === 'sua' && laAdmin.value && form.value.id !== user.value?.id
+  && vaiTro.value.find(v => v.id === form.value.idVaiTro)?.ma !== 'ADMIN')
+async function xoaTaiKhoan() {
+  if (!confirm(`Xóa tài khoản ${form.value.ma} - ${form.value.ten}? Tài khoản sẽ không đăng nhập được nữa.`)) return
+  dangLuu.value = true
+  try { await nhanVienApi.remove(id.value); notify('Đã xóa tài khoản', 'success'); router.push('/nhan-vien') }
+  catch (e) { notify(crudErrorMessage(e), 'warning') } finally { dangLuu.value = false }
+}
 </script>
 
 <template>
@@ -229,6 +238,7 @@ function xongCapMoi() { router.push('/nhan-vien') }
       <div v-if="!chiXem" class="d-flex justify-content-between align-items-center mt-3">
         <span class="small text-muted fst-italic">Vui lòng điền đầy đủ các thông tin (*).</span>
         <div class="d-flex gap-2">
+          <button v-if="xoaDuoc" class="btn btn-outline-danger" :disabled="dangLuu" @click="xoaTaiKhoan" data-testid="nvf-xoa-tk"><i class="bi bi-trash"></i> Xóa tài khoản</button>
           <button class="btn btn-light" @click="router.push('/nhan-vien')" data-testid="nvf-huy">Hủy</button>
           <button class="btn btn-primary fw-semibold" :disabled="dangLuu" @click="luu" data-testid="nvf-luu">{{ dangLuu ? 'Đang lưu…' : 'Lưu nhân viên' }}</button>
         </div>

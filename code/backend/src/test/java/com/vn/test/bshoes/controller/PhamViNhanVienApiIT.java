@@ -101,6 +101,28 @@ class PhamViNhanVienApiIT {
     }
 
     @Test
+    @DisplayName("#278: chỉ ADMIN xóa tài khoản nhân viên / quản lý / khách (xóa mềm); không xóa ADMIN")
+    void xoaTaiKhoan() throws Exception {
+        String tkQlKh = sessions.create(quanLy, "QL", "Quản lý", "Quản lý", "nhan-vien,khach-hang");
+        int khach = mot("SELECT TOP 1 id_khach_hang FROM khach_hang WHERE trang_thai_xoa = 0 ORDER BY id_khach_hang");
+        // quản lý: không xóa được nhân viên lẫn khách
+        mvc.perform(delete("/api/nhan-vien/" + nhanVien).header("X-Auth-Token", tkQlKh)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Chỉ quản trị viên (ADMIN) mới được xóa tài khoản."));
+        mvc.perform(delete("/api/khach-hang/" + khach).header("X-Auth-Token", tkQlKh)).andExpect(status().isForbidden());
+        // admin: không xóa tài khoản ADMIN
+        mvc.perform(delete("/api/nhan-vien/" + admin).header("X-Auth-Token", tkAdmin)).andExpect(status().isForbidden());
+        // admin: xóa nhân viên, quản lý, khách
+        mvc.perform(delete("/api/nhan-vien/" + nhanVien).header("X-Auth-Token", tkAdmin)).andExpect(status().isOk());
+        mvc.perform(delete("/api/nhan-vien/" + quanLy).header("X-Auth-Token", tkAdmin)).andExpect(status().isOk());
+        mvc.perform(delete("/api/khach-hang/" + khach).header("X-Auth-Token", tkAdmin)).andExpect(status().isOk());
+        em.flush();
+        assertThat(mot("SELECT CAST(trang_thai_xoa AS INT) FROM nhan_vien WHERE id_nhan_vien = ?", nhanVien)).isEqualTo(1);
+        assertThat(mot("SELECT CAST(trang_thai_xoa AS INT) FROM nhan_vien WHERE id_nhan_vien = ?", quanLy)).isEqualTo(1);
+        assertThat(mot("SELECT CAST(trang_thai_xoa AS INT) FROM khach_hang WHERE id_khach_hang = ?", khach)).isEqualTo(1);
+        assertThat(mot("SELECT CAST(trang_thai_xoa AS INT) FROM nhan_vien WHERE id_nhan_vien = ?", admin)).isEqualTo(0);
+    }
+
+    @Test
     @DisplayName("Tài khoản của tôi: nhân viên (không có quyền màn Tài khoản) xem được của mình, không gọi được /api/nhan-vien")
     void cuaToiXem() throws Exception {
         mvc.perform(get("/api/tai-khoan-cua-toi").header("X-Auth-Token", tkNv)).andExpect(status().isOk())
