@@ -35,6 +35,13 @@ public class CuaHangReader {
         DAT_TRUOC
     }
 
+    /**
+     * #274: biến thể "sắp ra mắt" = trạng thái Đặt trước VÀ chưa tới ngày dự kiến ra mắt (ngày VN; chưa khai báo ngày vẫn tính).
+     * Từ ngày dự kiến trở đi không còn ở khối "Đặt trước – sắp ra mắt", về lưới sản phẩm chính.
+     */
+    static final String SAP_RA_MAT = "(v.trang_thai = 3 AND (v.ngay_du_kien_ra_mat IS NULL "
+            + "OR CAST(v.ngay_du_kien_ra_mat AS DATE) > CAST(DATEADD(HOUR, 7, SYSUTCDATETIME()) AS DATE)))";
+
     /** Cách sắp xếp; mẫu mua được luôn đứng trước mẫu chỉ đặt trước (UC-AD-77). */
     public enum SapXep { BAN_CHAY, GIA_TANG, GIA_GIAM, GIAM_SAU, SAP_VE, TEN }
 
@@ -166,7 +173,7 @@ public class CuaHangReader {
     /** Giá trị khác nhau của danh mục / thương hiệu / màu / size trên hàng đang bày, tách theo hàng đặt trước. */
     public List<DongLuaChon> luaChon() {
         String bt = "WITH bt AS (SELECT CAST(sp.id_loai_san_pham AS NVARCHAR(100)) AS loai, th.ten_thuong_hieu AS th, "
-                + "ms.ten_mau_sac AS mau, kc.ten_kich_co AS size, CASE WHEN v.trang_thai = 3 THEN 1 ELSE 0 END AS dt "
+                + "ms.ten_mau_sac AS mau, kc.ten_kich_co AS size, CASE WHEN " + SAP_RA_MAT + " THEN 1 ELSE 0 END AS dt "
                 + TU_BANG + " WHERE " + DIEU_KIEN_BAY + ") ";
         return jdbc.query(bt
                         + "SELECT 'loai' AS k, loai AS v, dt FROM bt GROUP BY loai, dt "
@@ -202,7 +209,7 @@ public class CuaHangReader {
 
     /** Số mẫu có hàng đặt trước. */
     public int soMauDatTruoc() {
-        Integer n = jdbc.queryForObject("SELECT COUNT(DISTINCT v.id_san_pham) " + TU_BANG + " WHERE v.trang_thai = 3 AND " + DIEU_KIEN_BAY,
+        Integer n = jdbc.queryForObject("SELECT COUNT(DISTINCT v.id_san_pham) " + TU_BANG + " WHERE " + SAP_RA_MAT + " AND " + DIEU_KIEN_BAY,
                 new MapSqlParameterSource(), Integer.class);
         return n == null ? 0 : n;
     }
@@ -217,9 +224,9 @@ public class CuaHangReader {
     private static String cte(DieuKien d, MapSqlParameterSource p) {
         StringBuilder w = new StringBuilder(DIEU_KIEN_BAY);
         switch (d.phamVi()) {
-            case LUOI -> { if (d.idLoai() == null) w.append(" AND v.trang_thai <> 3"); }
+            case LUOI -> { if (d.idLoai() == null) w.append(" AND NOT ").append(SAP_RA_MAT); }
             case DANG_BAN -> w.append(" AND v.so_luong_ton > 0 AND v.trang_thai <> 3");
-            case DAT_TRUOC -> w.append(" AND v.trang_thai = 3");
+            case DAT_TRUOC -> w.append(" AND ").append(SAP_RA_MAT);
             case TAT_CA -> { }
         }
         if (d.idLoai() != null) { w.append(" AND sp.id_loai_san_pham = :idLoai"); p.addValue("idLoai", d.idLoai()); }

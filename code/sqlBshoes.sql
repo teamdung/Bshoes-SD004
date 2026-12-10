@@ -3061,6 +3061,14 @@ VALUES
  '2026-12-20', '2026-12-20',
  '/images/shoes/img_shoe_10056.png', 3, N'NV001');
 GO
+/* #274: ngày dự kiến ra mắt / có hàng tính theo NGÀY CHẠY SCRIPT (ngày cứng bên trên sẽ cũ dần) để khối
+   "Đặt trước – sắp ra mắt" luôn có hàng demo; giữ thứ tự ra mắt cũ: SP10 → SP12 → SP9 → SP13 → SP11 → SP14. */
+UPDATE v SET ngay_du_kien_ra_mat = DATEADD(DAY, x.ngay, CAST(DATEADD(HOUR, 7, SYSUTCDATETIME()) AS DATE)),
+             ngay_du_kien_co_hang = DATEADD(DAY, x.ngay, CAST(DATEADD(HOUR, 7, SYSUTCDATETIME()) AS DATE))
+FROM san_pham_chi_tiet v
+JOIN (VALUES (10, 10), (12, 15), (9, 20), (13, 25), (11, 30), (14, 35)) x(id_san_pham, ngay) ON x.id_san_pham = v.id_san_pham
+WHERE v.trang_thai = 3;
+GO
 
 
 /* ============================================================

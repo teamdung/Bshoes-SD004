@@ -2,6 +2,7 @@ package com.vn.test.bshoes.service;
 
 import com.vn.test.bshoes.dto.CuaHangDto;
 import com.vn.test.bshoes.dto.PosSanPhamDto;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -34,6 +35,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CuaHangDbIT {
 
     @Autowired CuaHangService cuaHang;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    /** #274: hàng đặt trước chỉ ở khối "Sắp ra mắt" trước ngày dự kiến → đặt ngày ra sau hôm nay (rollback sau test). */
+    @BeforeEach
+    void ngayRaMatTuongLai() {
+        jdbc.update("UPDATE san_pham_chi_tiet SET ngay_du_kien_ra_mat = DATEADD(DAY, 10 + id_san_pham, CAST(DATEADD(HOUR, 7, SYSUTCDATETIME()) AS DATE)), "
+                + "ngay_du_kien_co_hang = DATEADD(DAY, 10 + id_san_pham, CAST(DATEADD(HOUR, 7, SYSUTCDATETIME()) AS DATE)) WHERE trang_thai = 3");
+    }
     @Autowired SanPhamChiTietService bienThe;
     @Autowired SanPhamService sanPham;
     @PersistenceContext EntityManager em;
@@ -129,6 +138,25 @@ class CuaHangDbIT {
         assertThat(tr.noiDung()).hasSizeLessThanOrEqualTo(5).allMatch(t -> !t.coTheMua() && t.ngayDuKienCoHang() != null);
         assertThat(tr.noiDung().stream().map(CuaHangDto.TheMau::ngayDuKienCoHang).toList()).isSorted();
         assertThat(cuaHang.tongQuan().soMauDatTruoc()).isEqualTo(mau(dts).size());
+    }
+
+    @Test
+    @DisplayName("#274: tới / quá ngày dự kiến ra mắt → rời khối Sắp ra mắt (cả số đếm), về lưới sản phẩm chính")
+    void quaNgayRaMat() {
+        int truoc = (int) cuaHang.timMau(loc("dat-truoc", null, null, null, "sap-ve"), 1, 48).tong();
+        int luoiTruoc = (int) cuaHang.timMau(loc(null, null, null, null, null), 1, 48).tong();
+        List<Integer> sps = jdbc.queryForList("SELECT DISTINCT TOP 2 id_san_pham FROM san_pham_chi_tiet WHERE trang_thai = 3 ORDER BY id_san_pham", Integer.class);
+        assertThat(sps).hasSize(2);
+        // 1 mẫu đúng hôm nay, 1 mẫu đã qua
+        jdbc.update("UPDATE san_pham_chi_tiet SET ngay_du_kien_ra_mat = CAST(DATEADD(HOUR, 7, SYSUTCDATETIME()) AS DATE) WHERE trang_thai = 3 AND id_san_pham = ?", sps.get(0));
+        jdbc.update("UPDATE san_pham_chi_tiet SET ngay_du_kien_ra_mat = DATEADD(DAY, -5, CAST(DATEADD(HOUR, 7, SYSUTCDATETIME()) AS DATE)) WHERE trang_thai = 3 AND id_san_pham = ?", sps.get(1));
+        CuaHangDto.Trang<CuaHangDto.TheMau> dt = cuaHang.timMau(loc("dat-truoc", null, null, null, "sap-ve"), 1, 48);
+        assertThat(dt.tong()).isEqualTo(truoc - 2);
+        assertThat(dt.noiDung()).noneMatch(t -> sps.contains(t.idSanPham()));
+        assertThat(cuaHang.tongQuan().soMauDatTruoc()).isEqualTo(truoc - 2);
+        List<CuaHangDto.TheMau> luoi = tatCaTrang(loc(null, null, null, null, null));
+        assertThat(luoi).hasSize(luoiTruoc + 2);
+        assertThat(luoi.stream().map(CuaHangDto.TheMau::idSanPham)).contains(sps.get(0), sps.get(1));
     }
 
     @Test
