@@ -4,7 +4,9 @@ import com.vn.test.bshoes.dto.DatTruocDto;
 import com.vn.test.bshoes.dto.DatTruocRequest;
 import com.vn.test.bshoes.security.ApiAuthFilter;
 import com.vn.test.bshoes.security.SessionRegistry;
+import com.vn.test.bshoes.service.DatCocRules;
 import com.vn.test.bshoes.service.DatTruocService;
+import com.vn.test.bshoes.service.QrGiaLap;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,6 +19,11 @@ public class DatTruocController {
 
     private final DatTruocService service;
     private final SessionRegistry sessions;
+    private QrGiaLap qr;
+
+    /** #276: QR mô phỏng trả cọc (setter để test dựng controller không cần bean này). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setQr(QrGiaLap qr) { this.qr = qr; }
 
     public DatTruocController(DatTruocService service, SessionRegistry sessions) {
         this.service = service;
@@ -41,7 +48,13 @@ public class DatTruocController {
             return ResponseEntity.status(401).body(Map.of("error", true, "message", "Bạn cần đăng nhập để đặt trước"));
         }
         req.setIdKhachHang(s.idKhachHang());
-        return ResponseEntity.ok(service.dangKy(req));
+        DatTruocDto d = service.dangKy(req);
+        // #276: QR mô phỏng trả cọc — quét bằng điện thoại là ghi nhận Đã nhận cọc
+        if (qr != null && qr.bat() && d.getTienCoc() != null && d.getTienCoc().signum() > 0
+                && (d.getTrangThaiCoc() == null || d.getTrangThaiCoc() == DatCocRules.CHUA_NHAN)) {
+            d.setQrGiaLap(qr.duongDanCoc(d.getId()));
+        }
+        return ResponseEntity.ok(d);
     }
 
     /** Số người đang chờ hàng của một biến thể (hiện trên trang cửa hàng). */

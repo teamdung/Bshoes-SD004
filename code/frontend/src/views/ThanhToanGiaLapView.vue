@@ -1,8 +1,9 @@
 <script setup>
 // /thanh-toan-gia-lap/:id?k=… — trang mở ra khi khách quét QR thanh toán mô phỏng bằng điện thoại
 // (UC-AD-69, đồ án — không phải cổng thanh toán thật). Mở trang là ghi nhận đơn đã thanh toán.
+// #276: /dat-coc-gia-lap/:id?k=… — cùng trang cho tiền cọc phiếu đặt trước (ghi nhận Đã nhận cọc).
 import BrandLogo from '../components/ui/BrandLogo.vue'
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { gioHangApi } from '../api/gioHang'
 import { vnd } from '../utils/format'
@@ -11,9 +12,10 @@ const route = useRoute()
 const ttin = ref(null)       // { maHoaDon, soTien, trangThai }
 const loi = ref('')
 const dangXuLy = ref(true)
+const coc = computed(() => route.name === 'dat-coc-gia-lap')
 
 onMounted(async () => {
-  const duongDan = `/thanh-toan-gia-lap/${route.params.id}?k=${encodeURIComponent(route.query.k || '')}`
+  const duongDan = `/${coc.value ? 'dat-coc-gia-lap' : 'thanh-toan-gia-lap'}/${route.params.id}?k=${encodeURIComponent(route.query.k || '')}`
   try {
     const t = await gioHangApi.qrGiaLapXem(duongDan)
     ttin.value = t.trangThai === 'cho' ? await gioHangApi.qrGiaLapThanhToan(duongDan) : t
@@ -29,7 +31,7 @@ onMounted(async () => {
   <div class="tgl" data-khong-enter>
     <div class="tgl-the">
       <div class="tgl-thuong-hieu"><BrandLogo :size="38" /></div>
-      <div class="small text-muted mb-3">Thanh toán chuyển khoản</div>
+      <div class="small text-muted mb-3">{{ coc ? 'Thanh toán tiền cọc đặt trước' : 'Thanh toán chuyển khoản' }}</div>
 
       <div v-if="dangXuLy" class="py-4"><div class="spinner-border text-success" role="status"></div><div class="mt-2">Đang thanh toán…</div></div>
 
@@ -41,15 +43,17 @@ onMounted(async () => {
 
       <div v-else-if="ttin.trangThai === 'da-tra'" class="tgl-ket ok" data-testid="tgl-thanh-cong">
         <i class="bi bi-check-circle-fill"></i>
-        <div class="fw-bold fs-5">Thanh toán thành công</div>
-        <div class="mt-1">Đơn <b>{{ ttin.maHoaDon }}</b> · <b>{{ vnd(ttin.soTien) }}</b></div>
-        <div class="small mt-2">Đơn hàng đã được đặt thành công. Bạn có thể đóng trang này — màn hình đặt hàng sẽ tự cập nhật.</div>
+        <div class="fw-bold fs-5">{{ coc ? 'Đã thanh toán tiền cọc' : 'Thanh toán thành công' }}</div>
+        <div class="mt-1">{{ coc ? 'Phiếu' : 'Đơn' }} <b>{{ ttin.maHoaDon }}</b> · <b>{{ vnd(ttin.soTien) }}</b></div>
+        <div v-if="coc && ttin.tenSanPham" class="small mt-1">{{ ttin.tenSanPham }}</div>
+        <div class="small mt-2">{{ coc ? 'Cửa hàng đã nhận cọc, giữ hàng cho bạn. Bạn có thể đóng trang này — khung đặt trước sẽ tự cập nhật.'
+          : 'Đơn hàng đã được đặt thành công. Bạn có thể đóng trang này — màn hình đặt hàng sẽ tự cập nhật.' }}</div>
       </div>
 
       <div v-else class="tgl-ket loi" data-testid="tgl-da-huy">
         <i class="bi bi-x-circle-fill"></i>
-        <div class="fw-bold fs-5">Đơn hàng đã hủy</div>
-        <div class="small">Đơn {{ ttin.maHoaDon }} đã quá thời hạn thanh toán.</div>
+        <div class="fw-bold fs-5">{{ coc ? 'Phiếu đặt trước đã đóng' : 'Đơn hàng đã hủy' }}</div>
+        <div class="small">{{ coc ? `Phiếu ${ttin.maHoaDon} đã hủy hoặc đã chuyển thành đơn — không thanh toán cọc được nữa.` : `Đơn ${ttin.maHoaDon} đã quá thời hạn thanh toán.` }}</div>
       </div>
     </div>
   </div>

@@ -55,10 +55,29 @@ public class QrGiaLap {
 
     /** Mã bảo vệ của một dòng thanh toán (16 ký tự base64url). */
     public String maBaoVe(int idThanhToan) {
+        return hmac("tt:" + idThanhToan);
+    }
+
+    /** #276: mã bảo vệ QR tiền cọc của phiếu đặt trước — tiền tố riêng nên không dùng lẫn với QR đơn hàng. */
+    public String maBaoVeCoc(int idDatTruoc) {
+        return hmac("dt:" + idDatTruoc);
+    }
+
+    public boolean dungMaCoc(int idDatTruoc, String k) {
+        if (k == null) return false;
+        return MessageDigest.isEqual(maBaoVeCoc(idDatTruoc).getBytes(StandardCharsets.UTF_8), k.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** #276: đường dẫn trang thanh toán cọc mô phỏng (không gồm host). */
+    public String duongDanCoc(int idDatTruoc) {
+        return "/dat-coc-gia-lap/" + idDatTruoc + "?k=" + maBaoVeCoc(idDatTruoc);
+    }
+
+    private String hmac(String noiDung) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(khoa, "HmacSHA256"));
-            byte[] h = mac.doFinal(("tt:" + idThanhToan).getBytes(StandardCharsets.UTF_8));
+            byte[] h = mac.doFinal(noiDung.getBytes(StandardCharsets.UTF_8));
             return Base64.getUrlEncoder().withoutPadding().encodeToString(h).substring(0, 16);
         } catch (Exception e) {
             throw new IllegalStateException("Không tạo được mã bảo vệ", e);

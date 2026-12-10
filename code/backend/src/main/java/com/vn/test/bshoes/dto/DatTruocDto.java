@@ -38,4 +38,6 @@ public class DatTruocDto {
     // Chỉ điền trong kết quả chuyển đơn (CSDL mới không lưu id_hoa_don trên phiếu).
     private Integer idHoaDon;
     private String maHoaDon;
+    /** #276: đường dẫn QR mô phỏng trả cọc (chỉ có trong kết quả đăng ký khi QR mô phỏng bật và chưa nhận cọc). */
+    private String qrGiaLap;
 }
