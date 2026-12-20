@@ -108,6 +108,35 @@ class ThongKeKyDbIT {
     }
 
     @Test
+    @DisplayName("#280 Biểu đồ theo khoảng ngày: mỗi ngày 1 điểm (qua tháng / năm), nhãn dd/MM, tổng khớp; 1 ngày; kiểm tra khoảng")
+    void bieuDoKhoangNgay() {
+        don("2030-12-30", 3, 1, null);
+        don("2031-01-02", 3, 4, null);
+        don("2031-01-02", 4, 9, null);     // đơn hủy: không vào doanh thu
+        don("2031-01-05", 3, 2, null);     // ngoài khoảng
+        LocalDate tu = LocalDate.of(2030, 12, 29), den = LocalDate.of(2031, 1, 3);
+        var b = tk.bieuDo("NGAY", null, null, null, tu, den);
+        assertThat(b.nhan()).containsExactly("29/12", "30/12", "31/12", "01/01", "02/01", "03/01");
+        assertThat(b.tieuDe()).isEqualTo("29/12/2030 – 03/01/2031");
+        assertThat(b.doanhThu().get(1)).isEqualByComparingTo("100000");
+        assertThat(b.doanhThu().get(4)).isEqualByComparingTo("400000");
+        assertThat(b.loiNhuan().get(4)).isEqualByComparingTo("160000");
+        assertThat(b.tongDoanhThu()).isEqualByComparingTo("500000");
+
+        var motNgay = tk.bieuDo("NGAY", null, null, null, LocalDate.of(2031, 1, 2), LocalDate.of(2031, 1, 2));
+        assertThat(motNgay.nhan()).containsExactly("02/01");
+        assertThat(motNgay.tieuDe()).isEqualTo("ngày 02/01/2031");
+        assertThat(motNgay.tongDoanhThu()).isEqualByComparingTo("400000");
+
+        assertThatThrownBy(() -> tk.bieuDo("NGAY", null, null, null, den, tu)).hasMessageContaining("Đến ngày phải sau");
+        assertThatThrownBy(() -> tk.bieuDo("NGAY", null, null, null, null, den)).hasMessageContaining("Chọn từ ngày");
+        assertThatThrownBy(() -> tk.bieuDo("NGAY", null, null, null, tu, tu.plusDays(ThongKeKyService.NGAY_TOI_DA)))
+                .hasMessageContaining("tối đa 366");
+        assertThat(tk.bieuDo("NGAY", null, null, null, tu, tu.plusDays(ThongKeKyService.NGAY_TOI_DA - 1)).nhan()).hasSize(366);
+        assertThatThrownBy(() -> tk.bieuDo("THANG", null, 3, null, null, null)).hasMessageContaining("Chọn năm");
+    }
+
+    @Test
     @DisplayName("Bảng theo khoảng: top bán chạy, đơn theo trạng thái, khách tiềm năng có hạng, danh mục, ROI")
     @SuppressWarnings("unchecked")
     void khoang() {
