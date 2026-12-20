@@ -41,13 +41,18 @@ public class ThongKeController {
         return ky.bonKy(ngayVN());
     }
 
-    /** Biểu đồ doanh thu + lợi nhuận: kieu = THANG (từng ngày) / QUY (từng tuần) / NAM (từng tháng). */
+    /**
+     * Biểu đồ doanh thu + lợi nhuận: kieu = THANG (từng ngày) / QUY (từng tuần) / NAM (từng tháng) cần nam;
+     * NGAY (#280, từng ngày của khoảng) cần tuNgay + denNgay (yyyy-MM-dd).
+     */
     @GetMapping("/bieu-do")
     public com.vn.test.bshoes.service.ThongKeKyService.BieuDo bieuDo(@RequestParam(defaultValue = "THANG") String kieu,
-                                                                    @RequestParam int nam,
+                                                                    @RequestParam(required = false) Integer nam,
                                                                     @RequestParam(required = false) Integer thang,
-                                                                    @RequestParam(required = false) Integer quy) {
-        return ky.bieuDo(kieu, nam, thang, quy);
+                                                                    @RequestParam(required = false) Integer quy,
+                                                                    @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate tuNgay,
+                                                                    @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate denNgay) {
+        return ky.bieuDo(kieu, nam, thang, quy, tuNgay, denNgay);
     }
 
     /** Các bảng theo khoảng ngày: top bán chạy, đơn theo trạng thái, khách tiềm năng, bán chậm, theo danh mục, ROI. */

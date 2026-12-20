@@ -1,5 +1,5 @@
 <script setup>
-// Thống kê & Phân tích. #229: 4 ô Hôm nay / Tuần / Tháng / Năm (so cùng kỳ), biểu đồ doanh thu + lợi nhuận theo
+// Thống kê & Phân tích. #280: khung Doanh thu thêm kiểu Theo ngày (Từ – Đến tự chọn, so sánh 2 khoảng cùng số ngày). #229: 4 ô Hôm nay / Tuần / Tháng / Năm (so cùng kỳ), biểu đồ doanh thu + lợi nhuận theo
 // tháng / quý / năm + so sánh 2 kỳ, các bảng theo khoảng ngày (top bán chạy, đơn theo trạng thái, khách tiềm năng,
 // bán chậm & tồn kho, ROI, danh mục). Giữ: giữ chân khách, xu hướng, báo cáo kinh doanh, sắp hết hàng, tồn kho.
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
@@ -16,7 +16,7 @@ import { vnd } from '../utils/format'
 import { locTonKho, tonKhoXlsHtml } from '../utils/tonKho'
 import { TT_LABEL, THU_TU_TT, trangThaiTone } from '../utils/hoaDonTrangThai'
 import { MAU_HANG } from '../utils/diemThuong'
-import { tenKy, kyHienTai, kyTruoc, thamSoKy, thangInput, tuThangInput, phanTramSo, tienGon } from '../utils/thongKeKy'
+import { tenKy, kyHienTai, kyTruoc, thamSoKy, thangInput, tuThangInput, phanTramSo, tienGon, soNgay, loiKhoangNgay, khoangCungDoDai } from '../utils/thongKeKy'
 import { taiExcel, sheetTuHtml } from '../utils/xlsx'
 
 const { notify } = useToast()
@@ -45,7 +45,17 @@ const bdEl = ref(null)
 let bdChart = null
 const namChon = ref([homNay.getFullYear()])
 const thangKy = computed({ get: () => thangInput(ky.value.kieu === 'THANG' ? ky.value : kyHienTai('THANG')), set: (v) => { const k = tuThangInput(v); if (k) { ky.value = k; taiBieuDo() } } })
-function doiKieu(kieu) { ky.value = kieu === ky.value.kieu ? ky.value : { ...kyHienTai(kieu), nam: ky.value.nam }; kySoSanh.value = null; taiBieuDo() }
+function doiKieu(kieu) {
+  if (kieu !== ky.value.kieu) ky.value = kieu === 'NGAY' || ky.value.kieu === 'NGAY' ? kyHienTai(kieu) : { ...kyHienTai(kieu), nam: ky.value.nam }
+  kySoSanh.value = null; taiBieuDo()
+}
+// #280: đổi Từ ngày / Đến ngày của kiểu Theo ngày — khoảng sai thì báo và trả ô về giá trị cũ
+function doiKhoang(truong, ev) {
+  const k = { ...ky.value, [truong]: ev.target.value }
+  const loi = loiKhoangNgay(k)
+  if (loi) { notify(loi, 'warning'); ev.target.value = ky.value[truong]; return }
+  ky.value = k; kySoSanh.value = null; taiBieuDo()
+}
 async function taiBieuDo() {
   try {
     const [a, b] = await Promise.all([thongKeApi.bieuDo(thamSoKy(ky.value)), kySoSanh.value ? thongKeApi.bieuDo(thamSoKy(kySoSanh.value)) : null])
@@ -67,7 +77,10 @@ function veBieuDo() {
     data: { labels: bd.value.nhan, datasets: ds },
     options: {
       responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.dataset.label + ': ' + vnd(c.raw) } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: {
+        // #280: so sánh 2 khoảng ngày — trục ghi ngày của khoảng A, tiêu đề tooltip ghi thêm ngày tương ứng của khoảng B
+        title: items => (bdSs.value && ky.value.kieu === 'NGAY' && items.length ? `${items[0].label} ↔ ${bdSs.value.nhan[items[0].dataIndex] ?? ''}` : items[0]?.label),
+        label: c => c.dataset.label + ': ' + vnd(c.raw) } } },
       scales: {
         x: { grid: { display: false }, border: { display: false }, ticks: { color: MUTED, font: { size: 11 }, autoSkip: true, maxTicksLimit: 16 } },
         // tháng chưa có doanh thu: trục vẫn từ 0 (không hiện -1 … 0,6)
@@ -82,12 +95,23 @@ const ssPhanTram = computed(() => (bdSs.value ? phanTramSo(bd.value?.tongDoanhTh
 // modal so sánh
 const ss = ref(null)   // { kieu, a, b }
 function moSoSanh() { ss.value = { kieu: ky.value.kieu, a: { ...ky.value }, b: kySoSanh.value ? { ...kySoSanh.value } : kyTruoc(ky.value) } }
-function ssDoiKieu(kieu) { const a = { ...kyHienTai(kieu), nam: ss.value.a.nam }; ss.value = { kieu, a, b: kyTruoc(a) } }
+function ssDoiKieu(kieu) {
+  const a = kieu === 'NGAY' ? (ky.value.kieu === 'NGAY' ? { ...ky.value } : kyHienTai('NGAY')) : { ...kyHienTai(kieu), nam: ss.value.a.nam ?? homNay.getFullYear() }
+  ss.value = { kieu, a, b: kyTruoc(a) }
+}
+// #280: khoảng B (Theo ngày) chỉ chọn ngày bắt đầu, ngày cuối tự tính cho cùng số ngày với khoảng A
+const ssB = computed(() => (ss.value?.kieu === 'NGAY' && ss.value.b?.tu ? khoangCungDoDai(ss.value.a, ss.value.b.tu) : ss.value?.b))
 const ssThangA = computed({ get: () => thangInput(ss.value.a), set: (v) => { const k = tuThangInput(v); if (k) ss.value.a = k } })
 const ssThangB = computed({ get: () => thangInput(ss.value.b), set: (v) => { const k = tuThangInput(v); if (k) ss.value.b = k } })
 function apDungSoSanh() {
-  if (tenKy(ss.value.a) === tenKy(ss.value.b)) { notify('Chọn 2 kỳ khác nhau để so sánh', 'warning'); return }
-  ky.value = { ...ss.value.a }; kySoSanh.value = { ...ss.value.b }; ss.value = null; taiBieuDo()
+  if (ss.value.kieu === 'NGAY') {
+    const loi = loiKhoangNgay(ss.value.a)
+    if (loi) { notify('Khoảng A: ' + loi, 'warning'); return }
+    if (!ss.value.b?.tu) { notify('Chọn ngày bắt đầu của khoảng B', 'warning'); return }
+  }
+  const b = ssB.value
+  if (tenKy(ss.value.a) === tenKy(b)) { notify('Chọn 2 kỳ khác nhau để so sánh', 'warning'); return }
+  ky.value = { ...ss.value.a }; kySoSanh.value = { ...b }; ss.value = null; taiBieuDo()
 }
 function boSoSanh() { kySoSanh.value = null; taiBieuDo() }
 
@@ -231,12 +255,18 @@ onBeforeUnmount(() => { bdChart?.destroy(); retChart?.destroy(); khCharts.forEac
             <div class="d-flex align-items-center gap-2 flex-wrap">
               <span><i class="bi bi-graph-up-arrow text-success"></i> Doanh thu</span>
               <select class="form-select form-select-sm w-auto" :value="ky.kieu" data-testid="tk-kieu" @change="doiKieu($event.target.value)">
-                <option value="THANG">Theo tháng</option><option value="QUY">Theo quý</option><option value="NAM">Theo năm</option>
+                <option value="NGAY">Theo ngày</option><option value="THANG">Theo tháng</option><option value="QUY">Theo quý</option><option value="NAM">Theo năm</option>
               </select>
+              <template v-if="ky.kieu === 'NGAY'">
+                <span class="small text-muted">Từ</span>
+                <input :value="ky.tu" type="date" class="form-control form-control-sm w-auto" data-testid="tk-ngay-tu" @change="doiKhoang('tu', $event)">
+                <span class="small text-muted">đến</span>
+                <input :value="ky.den" type="date" class="form-control form-control-sm w-auto" data-testid="tk-ngay-den" @change="doiKhoang('den', $event)">
+              </template>
               <input v-if="ky.kieu === 'THANG'" v-model="thangKy" type="month" class="form-control form-control-sm w-auto" data-testid="tk-thang">
               <select v-if="ky.kieu === 'QUY'" v-model.number="ky.quy" class="form-select form-select-sm w-auto" @change="kySoSanh = null; taiBieuDo()">
                 <option v-for="q in 4" :key="q" :value="q">Q{{ q }}</option></select>
-              <select v-if="ky.kieu !== 'THANG'" v-model.number="ky.nam" class="form-select form-select-sm w-auto" @change="kySoSanh = null; taiBieuDo()">
+              <select v-if="ky.kieu === 'QUY' || ky.kieu === 'NAM'" v-model.number="ky.nam" class="form-select form-select-sm w-auto" @change="kySoSanh = null; taiBieuDo()">
                 <option v-for="n in namChon" :key="n" :value="n">{{ n }}</option></select>
             </div>
             <div class="d-flex gap-2">
@@ -422,9 +452,22 @@ onBeforeUnmount(() => { bdChart?.destroy(); retChart?.destroy(); khCharts.forEac
       <div v-if="ss" data-testid="tk-ss-form">
         <label class="form-label small mb-1">So sánh theo</label>
         <select class="form-select form-select-sm mb-3" :value="ss.kieu" data-testid="tk-ss-kieu" @change="ssDoiKieu($event.target.value)">
-          <option value="THANG">Theo tháng</option><option value="QUY">Theo quý</option><option value="NAM">Theo năm</option>
+          <option value="NGAY">Theo ngày</option><option value="THANG">Theo tháng</option><option value="QUY">Theo quý</option><option value="NAM">Theo năm</option>
         </select>
-        <div class="row g-2">
+        <div v-if="ss.kieu === 'NGAY'" class="row g-2" data-testid="tk-ss-ngay">
+          <div class="col-6">
+            <label class="form-label small mb-1">Khoảng A</label>
+            <input v-model="ss.a.tu" type="date" class="form-control form-control-sm mb-1" data-testid="tk-ss-a-tu">
+            <input v-model="ss.a.den" type="date" class="form-control form-control-sm" data-testid="tk-ss-a-den">
+            <div class="small text-muted mt-1">{{ soNgay(ss.a) > 0 ? soNgay(ss.a) + ' ngày' : '' }}</div>
+          </div>
+          <div class="col-6">
+            <label class="form-label small mb-1">Khoảng B — từ ngày</label>
+            <input v-model="ss.b.tu" type="date" class="form-control form-control-sm mb-1" data-testid="tk-ss-b-tu">
+            <div v-if="ssB?.den && soNgay(ss.a) > 0" class="small text-muted" data-testid="tk-ss-b-den">đến {{ ssB.den.split('-').reverse().join('/') }} (cùng {{ soNgay(ss.a) }} ngày)</div>
+          </div>
+        </div>
+        <div v-else class="row g-2">
           <div v-for="(ten, k) in { a: 'Kỳ A', b: 'Kỳ B' }" :key="k" class="col-6">
             <label class="form-label small mb-1">{{ ten }}</label>
             <template v-if="ss.kieu === 'THANG'">
@@ -437,7 +480,7 @@ onBeforeUnmount(() => { bdChart?.destroy(); retChart?.destroy(); khCharts.forEac
             </div>
           </div>
         </div>
-        <div class="small text-muted mt-2"><i class="bi bi-lightbulb"></i> Biểu đồ sẽ vẽ 2 đường doanh thu: {{ tenKy(ss.a) }} (liền) và {{ tenKy(ss.b) }} (nét đứt).</div>
+        <div class="small text-muted mt-2"><i class="bi bi-lightbulb"></i> Biểu đồ sẽ vẽ 2 đường doanh thu: {{ tenKy(ss.a) }} (liền) và {{ tenKy(ssB) }} (nét đứt).</div>
       </div>
       <template #footer>
         <button class="btn btn-secondary btn-sm" @click="ss = null">Hủy</button>

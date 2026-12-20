@@ -33,6 +33,9 @@ public class ThongKeKyService {
     public record The(String ma, String ten, LocalDate tuNgay, LocalDate denNgay, SoLieu nay, SoLieu truoc, Integer phanTramDoi) {
     }
 
+    private static final java.time.format.DateTimeFormatter NGAY_VN_FMT = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final java.time.format.DateTimeFormatter NHAN_NGAY = java.time.format.DateTimeFormatter.ofPattern("dd/MM");
+
     public record BieuDo(String tieuDe, List<String> nhan, List<BigDecimal> doanhThu, List<BigDecimal> loiNhuan,
                          BigDecimal tongDoanhThu, BigDecimal tongLoiNhuan) {
     }
@@ -108,16 +111,34 @@ public class ThongKeKyService {
         return m;
     }
 
-    /**
-     * kieu = THANG (từng ngày của tháng), QUY (từng tuần của quý: tuần 1 = 7 ngày đầu quý), NAM (từng tháng).
-     * Các kỳ cùng kiểu có cùng số điểm (THANG lấy 31 điểm) để vẽ so sánh 2 kỳ trên cùng trục.
-     */
+    /** #280: khoảng ngày tự chọn tối đa 366 ngày (1 năm nhuận). */
+    public static final int NGAY_TOI_DA = 366;
+
     public BieuDo bieuDo(String kieu, int nam, Integer thang, Integer quy) {
+        return bieuDo(kieu, nam, thang, quy, null, null);
+    }
+
+    /**
+     * kieu = THANG (từng ngày của tháng), QUY (từng tuần của quý: tuần 1 = 7 ngày đầu quý), NAM (từng tháng),
+     * NGAY (#280: từng ngày từ tuNgay đến denNgay, tối đa {@link #NGAY_TOI_DA} ngày; nam / thang / quy bỏ qua).
+     * Các kỳ cùng kiểu có cùng số điểm (THANG lấy 31 điểm) để vẽ so sánh 2 kỳ trên cùng trục; NGAY so sánh 2 khoảng
+     * cùng số ngày (giao diện tự tính ngày cuối của khoảng so sánh).
+     */
+    public BieuDo bieuDo(String kieu, Integer nam, Integer thang, Integer quy, LocalDate tuNgay, LocalDate denNgay) {
         String k = kieu == null ? "THANG" : kieu.toUpperCase();
+        if (!"NGAY".equals(k) && nam == null) throw new IllegalArgumentException("Chọn năm.");
         LocalDate tu, den;
         String tieuDe;
         int soDiem;
         switch (k) {
+            case "NGAY" -> {
+                if (tuNgay == null || denNgay == null) throw new IllegalArgumentException("Chọn từ ngày và đến ngày.");
+                if (denNgay.isBefore(tuNgay)) throw new IllegalArgumentException("Đến ngày phải sau từ ngày.");
+                long n = ChronoUnit.DAYS.between(tuNgay, denNgay) + 1;
+                if (n > NGAY_TOI_DA) throw new IllegalArgumentException("Khoảng ngày tối đa " + NGAY_TOI_DA + " ngày.");
+                tu = tuNgay; den = denNgay; soDiem = (int) n;
+                tieuDe = tu.equals(den) ? "ngày " + NGAY_VN_FMT.format(tu) : NGAY_VN_FMT.format(tu) + " – " + NGAY_VN_FMT.format(den);
+            }
             case "NAM" -> { tu = LocalDate.of(nam, 1, 1); den = LocalDate.of(nam, 12, 31); tieuDe = "năm " + nam; soDiem = 12; }
             case "QUY" -> {
                 int q = quy == null ? 1 : quy;
@@ -131,7 +152,7 @@ public class ThongKeKyService {
                 tu = LocalDate.of(nam, t, 1); den = tu.plusMonths(1).minusDays(1); tieuDe = "tháng " + String.format("%02d", t) + "/" + nam;
                 soDiem = 31;
             }
-            default -> throw new IllegalArgumentException("Kiểu biểu đồ: THANG, QUY hoặc NAM.");
+            default -> throw new IllegalArgumentException("Kiểu biểu đồ: NGAY, THANG, QUY hoặc NAM.");
         }
         BigDecimal[] dt = new BigDecimal[soDiem], gv = new BigDecimal[soDiem];
         java.util.Arrays.fill(dt, BigDecimal.ZERO);
@@ -140,6 +161,7 @@ public class ThongKeKyService {
             int i = switch (k) {
                 case "NAM" -> e.getKey().getMonthValue() - 1;
                 case "QUY" -> (int) (ChronoUnit.DAYS.between(tu, e.getKey()) / 7);
+                case "NGAY" -> (int) ChronoUnit.DAYS.between(tu, e.getKey());
                 default -> e.getKey().getDayOfMonth() - 1;
             };
             if (i < 0 || i >= soDiem) continue;
@@ -149,7 +171,8 @@ public class ThongKeKyService {
         List<String> nhan = new ArrayList<>();
         List<BigDecimal> ln = new ArrayList<>();
         for (int i = 0; i < soDiem; i++) {
-            nhan.add(switch (k) { case "NAM" -> "T" + (i + 1); case "QUY" -> "Tuần " + (i + 1); default -> String.valueOf(i + 1); });
+            nhan.add(switch (k) { case "NAM" -> "T" + (i + 1); case "QUY" -> "Tuần " + (i + 1);
+                case "NGAY" -> NHAN_NGAY.format(tu.plusDays(i)); default -> String.valueOf(i + 1); });
             ln.add(dt[i].subtract(gv[i]));
         }
         BigDecimal tong = List.of(dt).stream().reduce(BigDecimal.ZERO, BigDecimal::add);
