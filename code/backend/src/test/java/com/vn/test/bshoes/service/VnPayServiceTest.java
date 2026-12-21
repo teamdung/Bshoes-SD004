@@ -46,13 +46,14 @@ class VnPayServiceTest {
     private HoaDon don;
     private HoaDonServiceImpl hoaDon;
     private VnPayService vnPay;
+    private ThanhToanHoaDonRepository ttRepo;
 
     @BeforeEach
     void setUp() {
         HoaDonRepository hoaDonRepo = mock(HoaDonRepository.class);
         HoaDonChiTietRepository chiTietRepo = mock(HoaDonChiTietRepository.class);
         SanPhamChiTietRepository spctRepo = mock(SanPhamChiTietRepository.class);
-        ThanhToanHoaDonRepository ttRepo = mock(ThanhToanHoaDonRepository.class);
+        ttRepo = mock(ThanhToanHoaDonRepository.class);
         PhuongThucThanhToanRepository ptRepo = mock(PhuongThucThanhToanRepository.class);
         hoaDon = spy(new HoaDonServiceImpl(hoaDonRepo, chiTietRepo, spctRepo, mock(NhanVienRepository.class),
                 mock(KhachHangRepository.class), mock(PhieuGiamGiaRepository.class), mock(LichSuHoaDonRepository.class),
@@ -89,7 +90,7 @@ class VnPayServiceTest {
 
         Clock dongHo = Clock.fixed(Instant.parse("2026-10-29T03:00:00Z"), ZoneOffset.UTC);
         vnPay = new VnPayService(ttRepo, hoaDon, dongHo, "TESTTMN", SECRET,
-                "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html", "http://localhost:5173/thanh-toan/vnpay");
+                "https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html", "http://localhost:5173/thanh-toan/vnpay");
     }
 
     private void datHang(String ht) {
@@ -143,7 +144,7 @@ class VnPayServiceTest {
         assertThat(tt).singleElement().satisfies(t -> assertThat(t.getTrangThai()).isEqualTo(ThanhToanHoaDon.CHO_THANH_TOAN));
         String url = vnPay.taoUrlThanhToan(42, "10.0.0.5");
         Map<String, String> q = queryCua(url);
-        assertThat(url).startsWith("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?");
+        assertThat(url).startsWith("https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html?");
         assertThat(q).containsEntry("vnp_Amount", "100000000").containsEntry("vnp_TmnCode", "TESTTMN")
                 .containsEntry("vnp_CreateDate", "20261029100000").containsEntry("vnp_IpAddr", "10.0.0.5");
         assertThat(q.get("vnp_TxnRef")).startsWith("1-");
@@ -200,11 +201,49 @@ class VnPayServiceTest {
     }
 
     @Test
-    @DisplayName("Chưa cấu hình khóa VNPay → không tạo link, mọi kết quả gửi về coi như sai chữ ký")
+    @DisplayName("#282 Chưa có khóa VNPay → link sang cổng giả lập; kết quả ký bằng khóa thật không được nhận")
     void chuaCauHinh() {
-        VnPayService rong = new VnPayService(mock(ThanhToanHoaDonRepository.class), hoaDon, Clock.systemUTC(), "", "", "u", "r");
+        VnPayService rong = new VnPayService(ttRepo, hoaDon, Clock.fixed(Instant.parse("2026-10-29T03:00:00Z"), ZoneOffset.UTC),
+                "", "", "u", "http://localhost:5173/thanh-toan/vnpay", 10);
         assertThat(rong.daCauHinh()).isFalse();
-        assertThatThrownBy(() -> rong.taoUrlThanhToan(42, null)).hasMessageContaining("VNPAY_TMN_CODE");
-        assertThat(rong.xuLyKetQua(ketQuaVnPay("1-1", "100", "00")).rspCode()).isEqualTo("97");
+        assertThat(rong.dangGiaLap()).isTrue();
+        datHang("VNPAY");
+        String url = rong.taoUrlThanhToan(42, null);
+        assertThat(url).startsWith("http://localhost:5173/thanh-toan/vnpay-gia-lap?");
+        assertThat(queryCua(url)).containsEntry("vnp_TmnCode", VnPayService.MA_GIA_LAP).containsEntry("vnp_Amount", "100000000");
+        assertThat(rong.xuLyKetQua(ketQuaVnPay("1-1", "100000000", "00")).rspCode()).isEqualTo("97");
+        assertThatThrownBy(() -> vnPay.giaLapKetThuc(queryCua(url), true)).hasMessageContaining("cổng VNPay thật");
+    }
+
+    @Test
+    @DisplayName("#282 Cổng giả lập: Hủy → đơn vẫn Chờ; Thanh toán → quay về trang kết quả, đơn đã thanh toán; link bị sửa / quá hạn bị chặn")
+    void congGiaLap() {
+        Clock dongHo = Clock.fixed(Instant.parse("2026-10-29T03:00:00Z"), ZoneOffset.UTC);
+        VnPayService gl = new VnPayService(ttRepo, hoaDon, dongHo, "", "", "u", "http://localhost:5173/thanh-toan/vnpay", 10);
+        datHang("VNPAY");
+        Map<String, String> cong = queryCua(gl.taoUrlThanhToan(42, null));
+
+        Map<String, String> sua = new HashMap<>(cong);
+        sua.put("vnp_Amount", "100");
+        assertThatThrownBy(() -> gl.giaLapKetThuc(sua, true)).hasMessageContaining("không hợp lệ");
+
+        String huy = gl.giaLapKetThuc(cong, false);
+        assertThat(huy).startsWith("http://localhost:5173/thanh-toan/vnpay?");
+        VnPayService.KetQua kqHuy = gl.xuLyKetQua(queryCua(huy));
+        assertThat(kqHuy.daThanhToan()).isFalse();
+        assertThat(tt.get(0).getTrangThai()).isEqualTo(ThanhToanHoaDon.CHO_THANH_TOAN);
+
+        VnPayService.KetQua kq = gl.xuLyKetQua(queryCua(gl.giaLapKetThuc(cong, true)));
+        assertThat(kq.daThanhToan()).isTrue();
+        assertThat(kq.maDon()).isEqualTo(don.getMaHoaDon());
+        assertThat(tt.get(0).getTrangThai()).isEqualTo(ThanhToanHoaDon.THANH_CONG);
+        assertThat(tt.get(0).getMaGiaoDich()).startsWith("VNPAY-");
+
+        VnPayService muon = new VnPayService(ttRepo, hoaDon, Clock.offset(dongHo, java.time.Duration.ofMinutes(11)),
+                "", "", "u", "r", 10);
+        muon.dungKhoaGiaLapCua(gl);      // cùng khóa → chỉ khác đồng hồ: quá 10 phút hạn của link
+        assertThatThrownBy(() -> muon.giaLapKetThuc(cong, true)).hasMessageContaining("quá thời gian");
+        VnPayService khacKhoa = new VnPayService(ttRepo, hoaDon, dongHo, "", "", "u", "r", 10);
+        assertThatThrownBy(() -> khacKhoa.giaLapKetThuc(cong, true)).hasMessageContaining("không hợp lệ");   // backend khởi động lại → link cũ hết dùng
     }
 }

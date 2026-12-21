@@ -15,6 +15,7 @@ export const MO_TA_MAC_DINH = 'BShoes — giày chính hãng Nike, Adidas, Biti\
 export const TRANG = {
   'gio-hang': { tieuDe: 'Giỏ hàng', rieng: true },
   'thanh-toan-vnpay': { tieuDe: 'Kết quả thanh toán', rieng: true },
+  'thanh-toan-vnpay-gia-lap': { tieuDe: 'Thanh toán VNPay (mô phỏng)', rieng: true },
   'thanh-toan-gia-lap': { tieuDe: 'Thanh toán chuyển khoản', rieng: true },
   'doi-tra': { tieuDe: 'Đổi trả', moTa: 'Gửi yêu cầu đổi trả giày đã mua tại BShoes và theo dõi đến khi hoàn tiền.' },
   'doi-tra-chi-tiet': { tieuDe: 'Theo dõi yêu cầu đổi trả', rieng: true },
