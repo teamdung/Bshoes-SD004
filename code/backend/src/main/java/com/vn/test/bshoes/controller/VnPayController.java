@@ -68,6 +68,19 @@ public class VnPayController {
         return ResponseEntity.ok(body);
     }
 
+    /**
+     * #282: trang cổng giả lập (máy chưa có khóa VNPay) gửi lại tham số của link kèm lựa chọn của khách
+     * (thanh toán / hủy); trả link quay về trang kết quả, đã ký như VNPay.
+     */
+    @PostMapping("/gia-lap")
+    public Map<String, String> giaLap(@RequestBody Map<String, Object> body) {
+        Map<String, String> thamSo = new HashMap<>();
+        if (body.get("thamSo") instanceof Map<?, ?> m) {
+            m.forEach((k, v) -> { if (k != null && v != null) thamSo.put(k.toString(), v.toString()); });
+        }
+        return Map.of("url", vnPay.giaLapKetThuc(thamSo, Boolean.TRUE.equals(body.get("thanhToan"))));
+    }
+
     private void chuDon(int idHoaDon, String soDienThoai) {
         HoaDonDto d = hoaDonService.findById(idHoaDon);
         if (d == null || soDienThoai == null || d.getSoDienThoai() == null || !d.getSoDienThoai().equals(soDienThoai.trim())) {

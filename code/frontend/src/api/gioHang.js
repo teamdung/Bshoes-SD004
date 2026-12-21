@@ -12,6 +12,8 @@ export const gioHangApi = {
   vnpayThanhToan: (idHoaDon, soDienThoai) => http.post(`/gio-hang/vnpay/thanh-toan/${idHoaDon}`, null, { params: { soDienThoai } }).then(r => r.data),
   vnpayDoiCod: (idHoaDon, soDienThoai) => http.post(`/gio-hang/vnpay/doi-cod/${idHoaDon}`, null, { params: { soDienThoai } }).then(r => r.data),
   vnpayKetQua: (query) => http.get('/gio-hang/vnpay/ket-qua', { params: query }).then(r => r.data),
+  // #282: cổng giả lập (máy chưa có khóa VNPay) — khách bấm Thanh toán / Hủy, trả link quay về trang kết quả.
+  vnpayGiaLap: (thamSo, thanhToan) => http.post('/gio-hang/vnpay/gia-lap', { thamSo, thanhToan }).then(r => r.data),
   // UC-AD-50 dòng thời gian đơn: theo SĐT (tra cứu) hoặc token khách (tab Đơn hàng).
   dongThoiGian: (idHoaDon, soDienThoai) => http.get(`/gio-hang/don-hang/${idHoaDon}/dong-thoi-gian`, { params: { soDienThoai } }).then(r => r.data),
   dongThoiGianCuaToi: (idHoaDon, token) => http.get(`/gio-hang/don-cua-toi/${idHoaDon}/dong-thoi-gian`, asKhach(token)).then(r => r.data),

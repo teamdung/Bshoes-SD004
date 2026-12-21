@@ -8,6 +8,7 @@ const routes = [
   { path: '/home', name: 'home', component: () => import('../views/HomeView.vue'), meta: { tuDatMeta: true } },
   { path: '/gio-hang', name: 'gio-hang', component: () => import('../views/GioHangView.vue') },
   { path: '/thanh-toan/vnpay', name: 'thanh-toan-vnpay', component: () => import('../views/VnPayKetQuaView.vue') },
+  { path: '/thanh-toan/vnpay-gia-lap', name: 'thanh-toan-vnpay-gia-lap', component: () => import('../views/VnPayGiaLapView.vue') },   // #282
   // chi tiết SP ở storefront (công khai). Không đụng /san-pham của màn quản trị:
   // '/san-pham' và '/san-pham/:id' là 2 path khác nhau nên không che nhau.
   { path: '/san-pham/:id', name: 'san-pham-detail', component: () => import('../views/SanPhamDetailView.vue'), meta: { tuDatMeta: true } },
@@ -85,7 +86,7 @@ const router = createRouter({
 })
 
 // Public routes bypass auth; storefront + chi tiết SP + giỏ hàng + login are open to everyone.
-const PUBLIC = ['login', 'home', 'gio-hang', 'thanh-toan-vnpay', 'san-pham-detail', 'doi-tra', 'doi-tra-chi-tiet', 'style-guide', 'dang-ky', 'dang-nhap', 'tai-khoan', 'hoa-don-dien-tu', 'chinh-sach', 'hoi-dap', 'thanh-toan-gia-lap', 'dat-coc-gia-lap', 'dang-nhap-zalo']
+const PUBLIC = ['login', 'home', 'gio-hang', 'thanh-toan-vnpay', 'thanh-toan-vnpay-gia-lap', 'san-pham-detail', 'doi-tra', 'doi-tra-chi-tiet', 'style-guide', 'dang-ky', 'dang-nhap', 'tai-khoan', 'hoa-don-dien-tu', 'chinh-sach', 'hoi-dap', 'thanh-toan-gia-lap', 'dat-coc-gia-lap', 'dang-nhap-zalo']
 
 router.beforeEach((to) => {
   const { isAuthed, allowed, landingRoute } = useAuth()
