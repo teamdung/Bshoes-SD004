@@ -590,3 +590,13 @@ BEGIN
     WHERE NOT EXISTS (SELECT 1 FROM hoa_don x WHERE x.ma_hoa_don = moi.ma AND x.id_hoa_don NOT IN (SELECT id FROM @ids286));
 END
 GO
+
+/* #288: nhân viên đã nghỉ (tắt / xóa) còn lịch làm việc từ hôm nay trở đi chưa vào ca → hủy. Lịch đã qua / đã chấm công giữ nguyên. */
+UPDATE l SET da_huy = 1, nguoi_cap_nhat = N'Hệ thống (nhân viên nghỉ)', ngay_cap_nhat = SYSUTCDATETIME()
+FROM lich_lam_viec l
+JOIN nhan_vien n ON n.id_nhan_vien = l.id_nhan_vien
+WHERE l.da_huy = 0
+  AND (n.trang_thai = 0 OR n.trang_thai_xoa = 1)
+  AND l.ngay_lam >= CAST(DATEADD(HOUR, 7, SYSUTCDATETIME()) AS DATE)
+  AND NOT EXISTS (SELECT 1 FROM cham_cong cc WHERE cc.id_lich = l.id_lich);
+GO

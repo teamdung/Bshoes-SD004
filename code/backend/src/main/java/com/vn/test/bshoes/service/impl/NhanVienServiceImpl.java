@@ -49,6 +49,18 @@ public class NhanVienServiceImpl implements NhanVienService {
         this.nhatKyThaoTacService = nhatKyThaoTacService;
     }
 
+    private com.vn.test.bshoes.service.CaLamService caLam;
+
+    /** #288: nhân viên nghỉ (tắt / xóa) thì hủy lịch làm việc sắp tới chưa vào ca. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCaLam(@org.springframework.context.annotation.Lazy com.vn.test.bshoes.service.CaLamService caLam) {
+        this.caLam = caLam;
+    }
+
+    private void huyLichSapToi(NhanVien e) {
+        if (caLam != null) caLam.huyLichSapToiCuaNhanVien(e.getId(), "Hệ thống (nhân viên nghỉ)");
+    }
+
     private SessionRegistry sessions;
 
     /** Khóa / xóa / đổi vai trò / đổi mật khẩu thì hủy các phiên đang mở của nhân viên đó. */
@@ -343,6 +355,7 @@ public class NhanVienServiceImpl implements NhanVienService {
         kiemTraTaiKhoanTrung(dto.getTaiKhoan(), dto.getId());
         chanNangQuyen(e);   // tài khoản đang là ADMIN
         if (Boolean.FALSE.equals(dto.getTrangThai()) && !Boolean.FALSE.equals(e.getTrangThai())) chanTuKhoa(e, "khóa");
+        boolean choNghi = Boolean.FALSE.equals(dto.getTrangThai()) && !Boolean.FALSE.equals(e.getTrangThai());
         boolean huyPhien = StringUtils.hasText(dto.getMatKhau())
                 || (Boolean.FALSE.equals(dto.getTrangThai()) && !Boolean.FALSE.equals(e.getTrangThai()));
         e.setTenNhanVien(dto.getTen());
@@ -371,6 +384,7 @@ public class NhanVienServiceImpl implements NhanVienService {
         // Quyền suy ra từ vai trò (HardcodedPermissions), nên đổi vai trò là đổi quyền luôn.
         NhanVienDto kq = toDto(repo.save(e));
         if (huyPhien) huyPhien(e.getId());
+        if (choNghi) huyLichSapToi(e);
         return kq;
     }
 
@@ -385,7 +399,7 @@ public class NhanVienServiceImpl implements NhanVienService {
         e.setTrangThai(dangLam);
         e.setNgayCapNhat(Instant.now());
         NhanVienDto kq = toDto(repo.save(e));
-        if (!dangLam) huyPhien(e.getId());   // đã nghỉ: đăng xuất ngay mọi phiên
+        if (!dangLam) { huyPhien(e.getId()); huyLichSapToi(e); }   // đã nghỉ: đăng xuất ngay mọi phiên, hủy lịch sắp tới
         if (nhatKyThaoTacService != null) {
             nhatKyThaoTacService.ghiLog(null, dangLam ? "MO_KHOA_NHAN_VIEN" : "KHOA_NHAN_VIEN", "NHAN_VIEN", e.getMaNhanVien(),
                     dangLamCu ? "Đang làm" : "Đã nghỉ", dangLam ? "Đang làm" : "Đã nghỉ",
@@ -403,5 +417,6 @@ public class NhanVienServiceImpl implements NhanVienService {
         e.setTrangThaiXoa(true);
         repo.save(e);
         huyPhien(e.getId());
+        huyLichSapToi(e);
     }
 }

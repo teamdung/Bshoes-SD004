@@ -33,6 +33,7 @@ class CaLamDbIT {
     @Autowired CaLamService ca;
     @Autowired ThongBaoNhanVienService thongBao;
     @Autowired JdbcTemplate jdbc;
+    @Autowired NhanVienService nhanVien;
 
     static final LocalDate NGAY = LocalDate.of(2030, 6, 3);   // thứ 2
     int staff, staff2, quanLy, caSang, caChieu, caHanhChinh;
@@ -252,5 +253,33 @@ class CaLamDbIT {
         l = ca.suaChamCong(id, 1, "", "", "Nhập nhầm", "QL", luc("22:00"));
         assertThat(l.khoang().get(0).gioVao()).isNull();
         assertThat(l.khoang().get(1).gioVao()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("#288: nhân viên nghỉ (tắt / xóa) → hủy lịch từ hôm nay trở đi chưa vào ca; lịch đã qua / đã chấm công giữ nguyên")
+    void nhanVienNghiHuyLichSapToi() {
+        ca.themLich(staff2, caSang, List.of(NGAY, NGAY.plusDays(1), NGAY.plusDays(2)), null, "QL", luc("07:00"));
+        int daVao = lichCua(staff2, caSang, NGAY), mai = lichCua(staff2, caSang, NGAY.plusDays(1)), kia = lichCua(staff2, caSang, NGAY.plusDays(2));
+        ca.vaoCa(staff2, daVao, luc("08:00"));
+        // "hôm nay" = NGAY + 2: lịch ngày đã qua giữ nguyên, chỉ hủy lịch từ hôm nay
+        assertThat(ca.huyLichSapToiCuaNhanVien(staff2, "T", NGAY.plusDays(2))).isEqualTo(1);
+        assertThat(daHuy(kia)).isTrue();
+        assertThat(daHuy(mai)).isFalse();
+        // cho nghỉ thật (hôm nay < 2030): lịch chưa vào bị hủy, lịch đã vào ca giữ nguyên; bật lại không khôi phục
+        nhanVien.doiTrangThai(staff2, false);
+        assertThat(daHuy(mai)).isTrue();
+        assertThat(daHuy(daVao)).isFalse();
+        nhanVien.doiTrangThai(staff2, true);
+        assertThat(daHuy(mai)).isTrue();
+        // xóa nhân viên cũng hủy
+        ca.themLich(staff2, caChieu, List.of(NGAY.plusDays(3)), null, "QL", luc("07:00"));
+        int chieu = lichCua(staff2, caChieu, NGAY.plusDays(3));
+        nhanVien.delete(staff2);
+        assertThat(daHuy(chieu)).isTrue();
+        assertThat(ca.danhSachLich(NGAY, NGAY.plusDays(3), staff2, null, null, luc("07:00"))).extracting(CaLamService.Lich::id).containsExactly(daVao);
+    }
+
+    private boolean daHuy(int idLich) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("SELECT da_huy FROM lich_lam_viec WHERE id_lich = ?", Boolean.class, idLich));
     }
 }
