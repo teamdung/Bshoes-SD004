@@ -465,6 +465,20 @@ public class CaLamService {
                 cu.tenCa() + " " + cu.khungGio() + " ngày " + cu.ngayLam().format(NGAY), "/lich-lam-viec/cua-toi");
     }
 
+    /**
+     * #288: nhân viên nghỉ việc (tắt / xóa) → hủy các lịch từ hôm nay trở đi mà chưa vào ca.
+     * Lịch đã qua và lịch đã có chấm công giữ nguyên để bảng công đúng.
+     */
+    public int huyLichSapToiCuaNhanVien(int idNhanVien, String nguoi, LocalDate homNay) {
+        return jdbc.update("UPDATE lich_lam_viec SET da_huy = 1, nguoi_cap_nhat = ?, ngay_cap_nhat = SYSUTCDATETIME() "
+                + "WHERE id_nhan_vien = ? AND da_huy = 0 AND ngay_lam >= ? "
+                + "AND NOT EXISTS (SELECT 1 FROM cham_cong cc WHERE cc.id_lich = lich_lam_viec.id_lich)", nguoi, idNhanVien, homNay);
+    }
+
+    public int huyLichSapToiCuaNhanVien(int idNhanVien, String nguoi) {
+        return huyLichSapToiCuaNhanVien(idNhanVien, nguoi, bayGioVN().toLocalDate());
+    }
+
     // ================================================================ chấm công (#253)
 
     public TrangThaiCuaToi trangThaiCuaToi(int idNhanVien, LocalDateTime bayGio) {

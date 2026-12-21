@@ -546,4 +546,57 @@ IF NOT EXISTS (SELECT 1 FROM cau_hinh WHERE khoa = 'thu_giay.tao_anh_ngay')
     INSERT INTO cau_hinh (khoa, gia_tri) VALUES ('thu_giay.tao_anh_ngay', '3');
 GO
 
+/* ============================================================
+   #286: 5 hóa đơn mẫu HD001–HD005 (id 1–5) và dòng đi kèm từng lấy DEFAULT GETDATE() = giờ máy (VN)
+   trong khi ngay_tao lưu UTC (hiển thị +7 giờ) → chạy script sau 17:00 thì hóa đơn nhảy sang ngày hôm sau.
+   Đổi về UTC: chỉ những giờ do DEFAULT điền (trong 30 phút quanh lúc tạo CSDL), lùi đúng độ lệch giờ máy so
+   với UTC; giờ ghi sẵn (VD lịch sử 01/06) hoặc do web cập nhật về sau giữ nguyên. Đổi xong giờ cách lúc tạo
+   CSDL 7 tiếng → chạy lại không đổi nữa. Máy để giờ UTC thì không làm gì. Đặt lại mã hóa đơn theo giờ mới.
+   ============================================================ */
+DECLARE @lech286 INT = CAST(ROUND(DATEDIFF(SECOND, GETUTCDATE(), GETDATE()) / 900.0, 0) * 15 AS INT);   -- phút; VN = 420
+DECLARE @tao286 DATETIME = (SELECT create_date FROM sys.databases WHERE database_id = DB_ID());
+DECLARE @ids286 TABLE (id INT PRIMARY KEY);
+IF @lech286 <> 0
+    INSERT INTO @ids286 (id)
+    SELECT id_hoa_don FROM hoa_don
+    WHERE id_hoa_don BETWEEN 1 AND 5 AND ABS(DATEDIFF(MINUTE, @tao286, ngay_tao)) <= 30;
+IF EXISTS (SELECT 1 FROM @ids286)
+BEGIN
+    UPDATE hoa_don SET ngay_cap_nhat = DATEADD(MINUTE, -@lech286, ngay_cap_nhat)
+    WHERE id_hoa_don IN (SELECT id FROM @ids286) AND ABS(DATEDIFF(MINUTE, @tao286, ngay_cap_nhat)) <= 30;
+    UPDATE hoa_don SET ngay_tao = DATEADD(MINUTE, -@lech286, ngay_tao)
+    WHERE id_hoa_don IN (SELECT id FROM @ids286);
+    UPDATE hoa_don_chi_tiet SET ngay_tao = DATEADD(MINUTE, -@lech286, ngay_tao)
+    WHERE id_hoa_don IN (SELECT id FROM @ids286) AND ABS(DATEDIFF(MINUTE, @tao286, ngay_tao)) <= 30;
+    UPDATE thanh_toan_hoa_don SET thoi_gian_thanh_toan = DATEADD(MINUTE, -@lech286, thoi_gian_thanh_toan)
+    WHERE id_hoa_don IN (SELECT id FROM @ids286) AND ABS(DATEDIFF(MINUTE, @tao286, thoi_gian_thanh_toan)) <= 30;
+    UPDATE thanh_toan_hoa_don SET ngay_tao = DATEADD(MINUTE, -@lech286, ngay_tao)
+    WHERE id_hoa_don IN (SELECT id FROM @ids286) AND ABS(DATEDIFF(MINUTE, @tao286, ngay_tao)) <= 30;
+    UPDATE lich_su_hoa_don SET thoi_gian_thay_doi = DATEADD(MINUTE, -@lech286, thoi_gian_thay_doi)
+    WHERE id_hoa_don IN (SELECT id FROM @ids286) AND ABS(DATEDIFF(MINUTE, @tao286, thoi_gian_thay_doi)) <= 30;
+    UPDATE lich_su_hoa_don SET ngay_tao = DATEADD(MINUTE, -@lech286, ngay_tao)
+    WHERE id_hoa_don IN (SELECT id FROM @ids286) AND ABS(DATEDIFF(MINUTE, @tao286, ngay_tao)) <= 30;
+    /* mã HD + giờ VN như MaHoaDon ở backend; trùng phút thêm -2, -3…; mã mới đã có ở đơn khác thì giữ mã cũ */
+    WITH m AS (
+        SELECT id_hoa_don,
+               'HD' + FORMAT(DATEADD(HOUR, 7, ngay_tao), 'ddMMyyyy-HHmm') AS goc,
+               ROW_NUMBER() OVER (PARTITION BY FORMAT(DATEADD(HOUR, 7, ngay_tao), 'ddMMyyyy-HHmm') ORDER BY id_hoa_don) AS n
+        FROM hoa_don WHERE id_hoa_don IN (SELECT id FROM @ids286)
+    ), moi AS (
+        SELECT id_hoa_don, CASE WHEN n = 1 THEN goc ELSE goc + '-' + CAST(n AS VARCHAR(3)) END AS ma FROM m
+    )
+    UPDATE h SET ma_hoa_don = moi.ma
+    FROM hoa_don h JOIN moi ON moi.id_hoa_don = h.id_hoa_don
+    WHERE NOT EXISTS (SELECT 1 FROM hoa_don x WHERE x.ma_hoa_don = moi.ma AND x.id_hoa_don NOT IN (SELECT id FROM @ids286));
+END
+GO
 
+/* #288: nhân viên đã nghỉ (tắt / xóa) còn lịch làm việc từ hôm nay trở đi chưa vào ca → hủy. Lịch đã qua / đã chấm công giữ nguyên. */
+UPDATE l SET da_huy = 1, nguoi_cap_nhat = N'Hệ thống (nhân viên nghỉ)', ngay_cap_nhat = SYSUTCDATETIME()
+FROM lich_lam_viec l
+JOIN nhan_vien n ON n.id_nhan_vien = l.id_nhan_vien
+WHERE l.da_huy = 0
+  AND (n.trang_thai = 0 OR n.trang_thai_xoa = 1)
+  AND l.ngay_lam >= CAST(DATEADD(HOUR, 7, SYSUTCDATETIME()) AS DATE)
+  AND NOT EXISTS (SELECT 1 FROM cham_cong cc WHERE cc.id_lich = l.id_lich);
+GO
