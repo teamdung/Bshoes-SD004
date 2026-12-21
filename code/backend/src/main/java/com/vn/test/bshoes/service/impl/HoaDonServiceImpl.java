@@ -422,6 +422,10 @@ public class HoaDonServiceImpl implements HoaDonService {
                     dto.setMa(s.getSku());
                     dto.setIdSanPham(s.getIdSanPham() != null ? s.getIdSanPham().getId() : null);
                     dto.setTen(s.getIdSanPham() != null ? s.getIdSanPham().getTenSanPham() : null);
+                    // #284: mã sản phẩm cha + hãng — hộp "Gán sản phẩm" của chương trình giảm giá nhóm / tìm theo đó
+                    dto.setMaSanPham(s.getIdSanPham() != null ? s.getIdSanPham().getMaSanPham() : null);
+                    dto.setThuongHieu(s.getIdSanPham() != null && s.getIdSanPham().getIdThuongHieu() != null
+                            ? s.getIdSanPham().getIdThuongHieu().getTenThuongHieu() : null);
                     dto.setMau(s.getIdMauSac() != null ? s.getIdMauSac().getTenMauSac() : null);
                     dto.setSize(s.getIdKichCo() != null ? s.getIdKichCo().getTenKichCo() : null);
                     dto.setTon(s.getSoLuongTon());

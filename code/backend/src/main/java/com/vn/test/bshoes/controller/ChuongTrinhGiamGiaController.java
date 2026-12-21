@@ -48,6 +48,14 @@ public class ChuongTrinhGiamGiaController {
         return service.ganBienThe(id, idSanPhamChiTiet, gioiHanSoLuong);
     }
 
+    /** #284: gán nhiều biến thể cùng lúc, 1 giới hạn suất chung (bỏ trống = không giới hạn). */
+    public record GanNhieuRequest(java.util.List<Integer> idSanPhamChiTiets, Integer gioiHanSoLuong) {}
+
+    @PostMapping("/{id}/bien-the/nhieu")
+    public ChuongTrinhGiamGiaDto ganNhieu(@PathVariable int id, @RequestBody GanNhieuRequest req) {
+        return service.ganNhieu(id, req == null ? null : req.idSanPhamChiTiets(), req == null ? null : req.gioiHanSoLuong());
+    }
+
     @DeleteMapping("/bien-the/{idChuongTrinhSpct}")
     public ChuongTrinhGiamGiaDto boBienThe(@PathVariable int idChuongTrinhSpct) {
         return service.boBienThe(idChuongTrinhSpct);

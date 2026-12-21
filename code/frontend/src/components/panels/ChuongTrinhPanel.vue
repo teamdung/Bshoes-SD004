@@ -1,8 +1,9 @@
 <script setup>
 // Chương trình giảm giá theo sản phẩm (UC-AD-25) — tab ở màn Khuyến mãi (M-14).
 // Trái: danh sách + form tạo/sửa chương trình. Phải: biến thể đã gán (giá gốc → giá sau
-// giảm, suất đã bán / giới hạn) và ô gán thêm biến thể.
+// giảm, suất đã bán / giới hạn) và nút "Gán sản phẩm" (#284: hộp tìm + gán nhiều biến thể cùng lúc).
 import ONhapTien from '../ui/ONhapTien.vue'
+import GanSanPhamModal from './GanSanPhamModal.vue'
 import { ref, computed, onMounted } from 'vue'
 import { chuongTrinhGiamGiaApi as api } from '../../api/chuongTrinhGiamGia'
 import { hoaDonApi } from '../../api/hoaDon'
@@ -14,8 +15,9 @@ const { notify } = useToast()
 const ds = ref([])
 const chon = ref(null)          // chương trình đang xem (có bienThes)
 const form = ref(blank())
-const bienTheOptions = ref([])
-const ganForm = ref({ idSanPhamChiTiet: '', gioiHan: '' })
+const bienTheRows = ref([])     // pos-products: biến thể để chọn gán
+const dangTaiBienThe = ref(true)
+const moGan = ref(false)
 const kw = ref('')
 
 function blank() {
@@ -26,10 +28,6 @@ const loi = (e, fb) => notify(e?.response?.data?.message || fb, 'warning')
 const dsLoc = computed(() => {
   const k = kw.value.trim().toLowerCase()
   return ds.value.filter(c => !k || (c.ma || '').toLowerCase().includes(k) || (c.ten || '').toLowerCase().includes(k))
-})
-const chuaGan = computed(() => {
-  const da = new Set((chon.value?.bienThes || []).map(b => b.idSanPhamChiTiet))
-  return bienTheOptions.value.filter(o => !da.has(o.id))
 })
 
 async function load() {
@@ -65,16 +63,9 @@ async function xoa() {
   try { await api.remove(chon.value.id); notify('Đã xóa chương trình', 'success'); moi(); await load() }
   catch (e) { loi(e, 'Không xóa được chương trình') }
 }
-async function ganBienThe() {
-  const id = Number(ganForm.value.idSanPhamChiTiet)
-  if (!chon.value || !id) return
-  const gh = ganForm.value.gioiHan === '' ? null : Number(ganForm.value.gioiHan)
-  try {
-    chon.value = await api.ganBienThe(chon.value.id, id, gh)
-    ganForm.value = { idSanPhamChiTiet: '', gioiHan: '' }
-    notify('Đã gán biến thể', 'success')
-    await load()
-  } catch (e) { loi(e, 'Không gán được biến thể') }
+async function daGan(kq) {
+  chon.value = kq
+  await load()
 }
 async function boBienThe(b) {
   if (!confirm(`Bỏ ${b.sku} khỏi chương trình?`)) return
@@ -82,11 +73,10 @@ async function boBienThe(b) {
 }
 
 onMounted(async () => {
-  await load()
-  try {
-    const rows = await hoaDonApi.posProducts()
-    bienTheOptions.value = rows.map(p => ({ id: p.id, nhan: `${p.ma} — ${p.ten} (${p.mau}/${p.size}) — ${vnd(p.giaGoc ?? p.gia)}` }))
-  } catch { bienTheOptions.value = [] }
+  // tải song song: mở hộp Gán sản phẩm ngay cũng không thấy danh sách rỗng (hộp hiện "Đang tải…")
+  const taiBienThe = hoaDonApi.posProducts().then(r => { bienTheRows.value = r }, () => { bienTheRows.value = []; notify('Không tải được danh sách sản phẩm để gán', 'warning') })
+    .finally(() => { dangTaiBienThe.value = false })
+  await Promise.all([load(), taiBienThe])
 })
 </script>
 
@@ -134,13 +124,9 @@ onMounted(async () => {
       <template v-else>
         <h6 class="fw-bold mb-1">{{ chon.ten }} <span class="text-muted small">({{ mucGiam(chon, vnd) }})</span></h6>
         <div class="small text-muted mb-2">Giá bán dùng giá sau giảm khi chương trình đang chạy và biến thể còn suất.</div>
-        <div class="d-flex gap-2 mb-2">
-          <select class="form-select form-select-sm" v-model="ganForm.idSanPhamChiTiet">
-            <option value="">— Chọn biến thể để gán —</option>
-            <option v-for="o in chuaGan" :key="o.id" :value="o.id">{{ o.nhan }}</option>
-          </select>
-          <input type="number" min="0" class="form-control form-control-sm" style="width:120px" v-model="ganForm.gioiHan" placeholder="Giới hạn suất">
-          <button class="btn btn-sm btn-primary text-nowrap" :disabled="!ganForm.idSanPhamChiTiet" @click="ganBienThe">Gán</button>
+        <div class="d-flex gap-2 mb-2 align-items-center">
+          <button class="btn btn-sm btn-primary text-nowrap" data-testid="ct-mo-gan" @click="moGan = true"><i class="bi bi-plus-lg"></i> Gán sản phẩm</button>
+          <span class="small text-muted">Tìm và chọn nhiều sản phẩm / màu / size cùng lúc</span>
         </div>
         <table class="table table-sm align-middle mb-0">
           <thead><tr class="small"><th class="text-center">STT</th><th>SKU</th><th>Sản phẩm</th><th class="text-end">Giá gốc</th><th class="text-end">Sau giảm</th><th class="text-end">Đã bán / suất</th><th></th></tr></thead>
@@ -157,6 +143,7 @@ onMounted(async () => {
         </table>
       </template>
     </div></div>
+    <GanSanPhamModal v-model:open="moGan" :chuong-trinh="chon" :bien-thes="bienTheRows" :dang-tai="dangTaiBienThe" @da-gan="daGan" />
   </div>
 </template>
 

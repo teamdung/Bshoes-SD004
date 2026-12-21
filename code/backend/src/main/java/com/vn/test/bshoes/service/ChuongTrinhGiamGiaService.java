@@ -94,7 +94,38 @@ public class ChuongTrinhGiamGiaService {
         if (gioiHanSoLuong != null && gioiHanSoLuong < 0) throw new IllegalArgumentException("Giới hạn số lượng không được âm.");
         SanPhamChiTiet spct = sanPhamChiTietRepository.findById(idSanPhamChiTiet)
                 .orElseThrow(() -> new IllegalArgumentException("Biến thể không tồn tại."));
-        ChuongTrinhGiamGiaSpct l = spctRepo.findByChuongTrinh(id).stream()
+        ganMot(c, spct, gioiHanSoLuong, spctRepo.findByChuongTrinh(id));
+        return toDto(c, true);
+    }
+
+    /** #284: số biến thể tối đa trong 1 lần gán nhiều. */
+    public static final int GAN_TOI_DA = 500;
+
+    /**
+     * #284: gán nhiều biến thể cùng lúc, 1 giới hạn suất chung cho từng biến thể (null = không giới hạn).
+     * Kiểm tra hết trước khi lưu: có 1 biến thể không tồn tại thì không gán biến thể nào. Trùng id thì gán 1 lần;
+     * biến thể đã có trong chương trình thì cập nhật giá + giới hạn như gán lại từng cái.
+     */
+    @Transactional
+    public ChuongTrinhGiamGiaDto ganNhieu(int id, List<Integer> idSanPhamChiTiets, Integer gioiHanSoLuong) {
+        ChuongTrinhGiamGia c = require(id);
+        List<Integer> ids = idSanPhamChiTiets == null ? List.of()
+                : idSanPhamChiTiets.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) throw new IllegalArgumentException("Chọn ít nhất 1 biến thể để gán.");
+        if (ids.size() > GAN_TOI_DA) throw new IllegalArgumentException("Mỗi lần gán tối đa " + GAN_TOI_DA + " biến thể.");
+        if (gioiHanSoLuong != null && gioiHanSoLuong < 0) throw new IllegalArgumentException("Giới hạn số lượng không được âm.");
+        java.util.Map<Integer, SanPhamChiTiet> theoId = new java.util.HashMap<>();
+        sanPhamChiTietRepository.findAllById(ids).forEach(s -> theoId.put(s.getId(), s));
+        List<Integer> thieu = ids.stream().filter(x -> !theoId.containsKey(x)).toList();
+        if (!thieu.isEmpty()) throw new IllegalArgumentException("Biến thể không tồn tại: " + thieu + ". Chưa gán biến thể nào.");
+        List<ChuongTrinhGiamGiaSpct> hienCo = spctRepo.findByChuongTrinh(id);
+        for (Integer x : ids) ganMot(c, theoId.get(x), gioiHanSoLuong, hienCo);
+        return toDto(c, true);
+    }
+
+    private void ganMot(ChuongTrinhGiamGia c, SanPhamChiTiet spct, Integer gioiHanSoLuong, List<ChuongTrinhGiamGiaSpct> hienCo) {
+        Integer idSanPhamChiTiet = spct.getId();
+        ChuongTrinhGiamGiaSpct l = hienCo.stream()
                 .filter(x -> x.getIdSanPhamChiTiet().getId().equals(idSanPhamChiTiet)).findFirst()
                 .orElseGet(() -> {
                     ChuongTrinhGiamGiaSpct n = new ChuongTrinhGiamGiaSpct();
@@ -112,7 +143,6 @@ public class ChuongTrinhGiamGiaService {
         l.setTrangThai(true);
         l.setNgayCapNhat(Instant.now());
         spctRepo.save(l);
-        return toDto(c, true);
     }
 
     @Transactional

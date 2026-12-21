@@ -313,4 +313,22 @@ class BanHangDbIT {
             assertThat(b.getGiaSauGiam()).isEqualByComparingTo("3861000");   // 4.290.000 − 10%
         });
     }
+
+    @Test
+    @DisplayName("#284 Gán nhiều biến thể 1 lần: giới hạn chung, trùng id gán 1 lần, đã có thì cập nhật; 1 biến thể sai → không gán gì")
+    void ganNhieuBienThe() {
+        ChuongTrinhGiamGiaDto sau = chuongTrinh.ganNhieu(1, java.util.Arrays.asList(15, 16, 1, 15, null), 3);
+        assertThat(sau.getBienThes()).hasSize(7);                               // 5 seed + 15, 16 (biến thể 1 đã có)
+        assertThat(sau.getBienThes()).filteredOn(b -> List.of(15, 16, 1).contains(b.getIdSanPhamChiTiet()))
+                .hasSize(3).allSatisfy(b -> assertThat(b.getGioiHanSoLuong()).isEqualTo(3));
+        assertThat(sau.getBienThes()).filteredOn(b -> b.getIdSanPhamChiTiet() == 16).singleElement()
+                .satisfies(b -> assertThat(b.getGiaSauGiam()).isEqualByComparingTo("3861000"));
+
+        int truoc = chuongTrinh.findById(2).getBienThes().size();
+        assertThatThrownBy(() -> chuongTrinh.ganNhieu(2, List.of(16, 999_999), null))
+                .hasMessageContaining("999999").hasMessageContaining("Chưa gán biến thể nào");
+        assertThat(chuongTrinh.findById(2).getBienThes()).hasSize(truoc);
+        assertThatThrownBy(() -> chuongTrinh.ganNhieu(2, List.of(), null)).hasMessageContaining("ít nhất 1");
+        assertThatThrownBy(() -> chuongTrinh.ganNhieu(2, List.of(16), -1)).hasMessageContaining("không được âm");
+    }
 }
